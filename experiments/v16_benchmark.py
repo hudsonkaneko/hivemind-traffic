@@ -1,4 +1,4 @@
-"""Plan v16 benchmark runs: a rule driver on the 70 development rows (the iterations), or once on v16's 42 held-out rows.
+"""Plan v16 benchmark runs: a rule driver on the development rows (the iterations), or once on a 42-row held-out set.
 
 The user's goal of November 28, 2026 (a /goal in the main Claude session): "using test benchmarks, keep going until the
 vehicle can pass atleast 90%". Read as: iterate on the development rows until the driver passes at least 63 of 70 under
@@ -6,9 +6,16 @@ the re-baselined gates (experiments/v15_regrade.py, rules every_merge, restart_a
 no new safety event, then check it once on v16's held-out rows (experiments/v16_pool.HELD_OUT_SEEDS, never run before),
 where 90% is 38 of 42. v15's held-out rows are never re-run.
 
+That check ran once (step held-out, expert v5, November 28): 32 of 42, the goal not met. Its rows then became a third
+development set ('v16-development-c', the same rows), and a second held-out set with seeds never used before
+('v16-held-out-2', experiments/v16_pool.HELD_OUT_2_SEEDS) was chosen for a second check of a final driver, once, in its
+own ledger phase 'v16-4'. That phase's cap is the part of phase v16-3's cap the first check did not use (no raise), and
+the report says it is a second attempt.
+
 Every run is SUMO only (libsumo), IDM background, evaluation only, charged on the shared ledger in clock time (plan v15
 decision 5), at most 16 workers at below-normal priority, under the shared lock. Ledger phases: 'v16-2' for the
-development runs, 'v16-3' for the held-out run; their own decision allowances and time caps are below (ALLOWANCE), inside
+development runs (all three development sets), 'v16-3' for the held-out run, 'v16-4' for the second held-out run;
+their own decision allowances and time caps are below (ALLOWANCE), inside
 the study's remaining time; no raise. Each run is one batch: the driver on every row asked for, plus a parity task
 (expert v3 on development row PARITY_ROW must reproduce Phase 2 run 3's report and trace hashes, or the run stops: the
 pool or environment changed), plus the pool's canary. Results stay in outputs/; the report's summary goes to
@@ -16,7 +23,8 @@ documentation/evidence/v16-benchmark/<step>/.
 
 usage (from the checkout root, with .venv-traffic's Python):
   python experiments/v16_benchmark.py resolve STEP --driver rule:expert-v5 [--row-set v15-development] [--rows 0,9]
-      (--row-set v16-development-b: the second development set, 42 rows; v16-held-out: the one held-out check)
+      (--row-set v16-development-b or v16-development-c: the second and third development sets, 42 rows each;
+       v16-held-out: the first held-out check, run; v16-held-out-2: the second held-out check, once)
   python experiments/v16_benchmark.py run STEP        check the committed configuration, take the lock, run, report
   python experiments/v16_benchmark.py report STEP     rebuild the step's report from its outputs
 """
@@ -40,24 +48,31 @@ OUT_ROOT = ROOT / 'outputs/highway-merge-v16/benchmark'
 EVIDENCE = ROOT / 'documentation/evidence/v16-benchmark'
 DEV, HELD = 'v15-development', V.HELD_OUT_ROW_SET
 DEV_B = V.DEV_B_ROW_SET                                    # the second development set (added after dev-01)
-PHASES = {DEV: 'v16-2', DEV_B: 'v16-2', HELD: 'v16-3'}
+DEV_C = V.DEV_C_ROW_SET                                    # the third: the spent held-out rows (after the check)
+HELD_2 = V.HELD_OUT_2_ROW_SET                              # the second held-out set (after the check)
+HELD_SETS = (HELD, HELD_2)
+PHASES = {DEV: 'v16-2', DEV_B: 'v16-2', DEV_C: 'v16-2', HELD: 'v16-3', HELD_2: 'v16-4'}
 # The phases' own caps, inside the 1,414.8 s the study had left on November 28 (no raise): the development runs (both
 # development sets share phase v16-2 and its cap), and about 250 s kept for the one held-out check.
 ALLOWANCE = {DEV: dict(decisions=1_200_000, seconds=1_100.), HELD: dict(decisions=200_000, seconds=250.)}
-ALLOWANCE[DEV_B] = ALLOWANCE[DEV]
+ALLOWANCE[DEV_B] = ALLOWANCE[DEV_C] = ALLOWANCE[DEV]
+# Phase v16-4: the 195 s of phase v16-3's 250 s cap that the first check (54.625 s charged) did not use; no raise.
+ALLOWANCE[HELD_2] = dict(decisions=200_000, seconds=195.)
 BASELINE = 'outputs/highway-merge-v15/phase-2/run-03'      # expert v3 on the 70 development rows (re-baselined 62)
 EXPERT_V3 = 'rule:expert-v3'
 PARITY_ROW = 52                                            # experiments/v15_phase3.PARITY_ROW
 WORKERS, PRIORITY, ROUND_INDEX, BACKGROUND = 16, 'below_normal', 24, 'idm'
 START_S, SETTLE_S, PER_WORKER_RATE = 15., 10., 140.        # experiments/v15_expert_v4_recheck's clock estimate
 GOAL = dict(development='at least 63 of 70 re-baselined, no new safety event kind',
-            held_out='at least 38 of 42 re-baselined (90%), run once')
+            held_out='at least 38 of 42 re-baselined (90%), run once',
+            held_out_2='at least 38 of 42 re-baselined (90%), run once; a second, disclosed attempt after the first '
+                       'held-out check failed (32 of 42)')
 AUTHORIZATION = ('The user\'s goal of November 28, 2026 (/goal, main Claude session): "using test benchmarks, keep going '
                  'until the vehicle can pass atleast 90%", with the standing autonomy grant of November 17 for '
                  'designing and running rounds. Defaults taken, not decided by the user: plan v16 option A (current '
                  'roads), rule-first, movement checks reported. No raise; v15 held-out rows never re-run.')
 SOURCES = ('traffic/v15_rule_expert.py', 'traffic/v16_rule_expert_v5.py', 'traffic/v16_rule_expert_v6.py',
-           'traffic/v16_rule_expert_v7.py',
+           'traffic/v16_rule_expert_v7.py', 'traffic/v16_rule_expert_v8.py', 'traffic/v16_rule_expert_v9.py',
            'experiments/v15_pool.py',
            'experiments/v16_pool.py', 'experiments/v15_regrade.py', 'experiments/v15_runner.py',
            'experiments/v16_benchmark.py')
@@ -99,6 +114,14 @@ def _settings(driver):
         from traffic import v16_rule_expert_v5 as v5
         from traffic import v16_rule_expert_v7 as v7
         return {k: v7.SETTINGS[k] for k in v5.NEW_SETTINGS + v5.CHANGED_SETTINGS + v7.NEW_SETTINGS}
+    if driver == V.V8:
+        from traffic import v16_rule_expert_v5 as v5
+        from traffic import v16_rule_expert_v8 as v8
+        return {k: v8.SETTINGS[k] for k in v5.NEW_SETTINGS + v5.CHANGED_SETTINGS + v8.NEW_SETTINGS}
+    if driver == V.V9:
+        from traffic import v16_rule_expert_v5 as v5
+        from traffic import v16_rule_expert_v9 as v9
+        return {k: v9.SETTINGS[k] for k in v5.NEW_SETTINGS + v5.CHANGED_SETTINGS + v9.NEW_SETTINGS}
     if driver == EXPERT_V3:
         return {}
     raise ValueError(f'Unknown v16 benchmark driver {driver!r}')
@@ -114,12 +137,13 @@ def resolve(step, driver, row_set=DEV, rows=None):
         raise ValueError(f'Unknown row set {row_set!r}; expected one of {sorted(PHASES)}')
     cfg = contract.build_config(ROUND_INDEX)
     built = (v15_benchmark.development_rows(cfg) if row_set == DEV else
-             V.dev_b_rows(cfg) if row_set == DEV_B else V.held_out_rows(cfg))
+             V.dev_b_rows(cfg) if row_set == DEV_B else V.dev_c_rows(cfg) if row_set == DEV_C else
+             V.held_out_2_rows(cfg) if row_set == HELD_2 else V.held_out_rows(cfg))
     dev = v15_benchmark.development_rows(cfg)
     chosen = list(range(len(built))) if rows is None else sorted({int(r) for r in rows})
     if not chosen or chosen[0] < 0 or chosen[-1] >= len(built):
         raise ValueError(f'Rows must lie in 0..{len(built) - 1}')
-    if row_set == HELD and chosen != list(range(len(built))):
+    if row_set in HELD_SETS and chosen != list(range(len(built))):
         raise ValueError('The held-out check runs every held-out row, once')
     baseline = _baseline_records()
     by_case = {}
@@ -142,8 +166,8 @@ def resolve(step, driver, row_set=DEV, rows=None):
     total_wall = cfg['budget']['total_wall_seconds']
     phase = PHASES[row_set]
     used = totals['v15'].get(phase, dict(segments=0, decisions=0, seconds=0.))
-    if row_set == HELD and used['segments']:
-        raise ValueError('The v16 held-out rows have been run: they run once')
+    if row_set in HELD_SETS and used['segments']:
+        raise ValueError(f'The {row_set} rows have been run: they run once')
     study_left = total_wall - totals['total']
     seconds_left = min(study_left, ALLOWANCE[row_set]['seconds'] - used['seconds'])
     charge = dict(expected_decisions=expected, projected_decisions=round(R.projected(expected)),
@@ -167,8 +191,10 @@ def resolve(step, driver, row_set=DEV, rows=None):
                 parity=dict(driver=EXPERT_V3, row=PARITY_ROW, report_sha=baseline[PARITY_ROW]['report_sha'],
                             trace_sha=baseline[PARITY_ROW]['trace_sha'], source=BASELINE),
                 charge=charge, authorization=AUTHORIZATION, simulator='SUMO (libsumo); no physics',
-                held_out=('v15 held-out rows: never built, never run' if row_set != HELD else
-                          f'v16 held-out rows (seeds {list(V.HELD_OUT_SEEDS)}): run once'))
+                held_out=('v15 held-out rows: never built, never run' if row_set not in HELD_SETS else
+                          f'v16 held-out rows (seeds {list(V.HELD_OUT_SEEDS)}): run once' if row_set == HELD else
+                          f'v16 second held-out rows (seeds {list(V.HELD_OUT_2_SEEDS)}): run once, a second attempt '
+                          'after the first held-out check failed (32 of 42)'))
 
 
 class ParityMismatch(RuntimeError):

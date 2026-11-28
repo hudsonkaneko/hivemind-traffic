@@ -244,7 +244,7 @@ def test_the_runner_refuses_a_partial_held_out_check_and_unknown_drivers():
     with pytest.raises(ValueError):
         B.resolve('t', B.V.V5, B.HELD, [0, 1])
     with pytest.raises(ValueError):
-        B.resolve('t', 'rule:expert-v9')
+        B.resolve('t', 'rule:expert-v99')
 
 
 def test_the_runner_resolves_a_development_step_with_parity_and_canary():
