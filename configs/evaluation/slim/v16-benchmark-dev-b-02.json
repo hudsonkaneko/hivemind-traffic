@@ -1,0 +1,128 @@
+{
+ "generated": [
+  "batches",
+  "parity",
+  "rows"
+ ],
+ "note": "Generated sections are rebuilt by the runner at run time; the full resolved configuration is written to the run's outputs/ folder (experiments/v15_runner.py).",
+ "resolved_sha256": "9c848979986a89c4ee2c8eedd34af83420315241ea8e3f2d245cf166c857f256",
+ "schema": "highway_merge_v15_slim_config_v01",
+ "settings": {
+  "allowance": {
+   "decisions": 1200000,
+   "seconds": 1100.0
+  },
+  "authorization": "The user's goal of November 28, 2026 (/goal, main Claude session): \"using test benchmarks, keep going until the vehicle can pass atleast 90%\", with the standing autonomy grant of November 17 for designing and running rounds. Defaults taken, not decided by the user: plan v16 option A (current roads), rule-first, movement checks reported. No raise; v15 held-out rows never re-run.",
+  "backend": "libsumo",
+  "backgrounds": [
+   "idm"
+  ],
+  "charge": {
+   "decisions_left": 559296,
+   "estimate_source": {
+    "canary": {
+     "row": 0,
+     "task": 0
+    },
+    "per_row": "expert v3's decisions in outputs/highway-merge-v15/phase-2/run-03 (rows outside it: the mean of the same case's development rows)",
+    "rate_decisions_per_clock_second": 1298.3
+   },
+   "expected_clock_seconds": 90.2,
+   "expected_decisions": 84624,
+   "expected_episodes": 44,
+   "guard_margin": 0.05,
+   "phase_used": {
+    "decisions": 640704,
+    "seconds": 331.515,
+    "segments": 5
+   },
+   "projected_decisions": 88855,
+   "raise_needed": false,
+   "reserve_seconds": 174.289,
+   "seconds_left": 768.485,
+   "study_seconds_left": 1028.624,
+   "total_wall_seconds": 64700
+  },
+  "driver": "rule:expert-v9",
+  "goal": {
+   "development": "at least 63 of 70 re-baselined, no new safety event kind",
+   "held_out": "at least 38 of 42 re-baselined (90%), run once",
+   "held_out_2": "at least 38 of 42 re-baselined (90%), run once; a second, disclosed attempt after the first held-out check failed (32 of 42)"
+  },
+  "held_out": "v15 held-out rows: never built, never run",
+  "mode": "validate",
+  "phase": "v16-2",
+  "priority": "below_normal",
+  "requested_rows": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38,
+   39,
+   40,
+   41
+  ],
+  "round_index": 24,
+  "row_set": "v16-development-b",
+  "schema": "highway_merge_v16_benchmark_v01",
+  "settings": {
+   "free_min_m_s2": -2.8,
+   "front_length_m": 4.8,
+   "merge_min_gap_m": 3.0,
+   "merge_time_gap_s": 1.6,
+   "wait_on_time_m_s2": -0.5,
+   "wait_run_up_s": 3.0
+  },
+  "simulator": "SUMO (libsumo); no physics",
+  "sources": {
+   "experiments/v15_pool.py": "50b1168eec920540c0f8fc976400f1fb1fbe32bb1c3879cb0a56fd011ed465aa",
+   "experiments/v15_regrade.py": "515c3b7cccdf8598f18a9449341e7bf57dd12a4052d3e67ee42dfe3a86f0932d",
+   "experiments/v15_runner.py": "731c6d1a3eb36930043794247c171d1100b17417953146d81253baa6caadf509",
+   "experiments/v16_benchmark.py": "40bfa2b0f9dd80af1a428af64132cfd0c93604eeb067d66597beeaa8347ac510",
+   "experiments/v16_pool.py": "c3eec79d5028e31ba53f77bab631022007ad9ace06db51f2cb6473935d4bc445",
+   "traffic/v15_rule_expert.py": "9018ba3a239d6f2e79255f5a8f2ffacb2ce5c5f24f0b0ff1928f39d755eb6571",
+   "traffic/v16_rule_expert_v5.py": "3fa34d464268bc341fad073ed0bfb3380434a6b4898665b337ee09c4d40a9348",
+   "traffic/v16_rule_expert_v6.py": "12f17198ea2e2cba2881a10937908a77b7b77ae436fe620be9f39b39fbff9a8f",
+   "traffic/v16_rule_expert_v7.py": "ead36b894528c71e00a7bc7cbd0dc776e621665581b54e3dab748f57ebc8ddbf",
+   "traffic/v16_rule_expert_v8.py": "201bd45fffb5bcdc36beef475c09606dc911bc581b1b626ea616c749e9883529",
+   "traffic/v16_rule_expert_v9.py": "7060e5731c399a7dc47c8ac8a984b05b3bf70a65a30ffb660a61dfa372de9b0a"
+  },
+  "step": "dev-b-02",
+  "workers": 16
+ }
+}
