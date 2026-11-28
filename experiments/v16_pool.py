@@ -1,8 +1,8 @@
 """The v15 worker pool (experiments/v15_pool.py, unchanged) with plan v16's two additions: expert v5 as a rule driver
 and v16's held-out rows.
 
-- **'rule:expert-v5'** (traffic/v16_rule_expert_v5.py) drives through the pool exactly as v15's rule drivers do
-  (validate only).
+- **'rule:expert-v5'** (traffic/v16_rule_expert_v5.py) and, added after dev-b-01, **'rule:expert-v6'**
+  (traffic/v16_rule_expert_v6.py) drive through the pool exactly as v15's rule drivers do (validate only).
 - **'v16-held-out'**: the 14 benchmark cases (traffic/v15_benchmark.cases) at 3 seeds never used before
   (HELD_OUT_SEEDS), ordered as v15's rows are (row 14 * k + c is case c at the k-th seed). The user's goal of
   November 28, 2026 ("using test benchmarks, keep going until the vehicle can pass atleast 90%") is checked on them
@@ -28,7 +28,8 @@ if str(ROOT) not in sys.path:
 from experiments import v15_pool as P                    # noqa: E402
 
 V5 = 'rule:expert-v5'
-DRIVERS = (V5,)
+V6 = 'rule:expert-v6'
+DRIVERS = (V5, V6)
 HELD_OUT_ROW_SET = 'v16-held-out'
 # Disjoint from the v15 development seeds (6,952,001-6,952,005), the v15 held-out seeds (6,953,001-6,953,003), the v14
 # diagnosis seeds (6,951,001-6,951,011), the v02 held-out rows (8,500,000-8,500,005) and the training seeds (9,100,000
@@ -65,6 +66,9 @@ def _driver(driver, task=None, key=None):
     if driver == V5:
         from traffic import v16_rule_expert_v5 as v5
         return v5.RuleExpert(lambda: P._W.get('env'))
+    if driver == V6:
+        from traffic import v16_rule_expert_v6 as v6
+        return v6.RuleExpert(lambda: P._W.get('env'))
     return _ORIGINAL['driver'](driver, task, key)
 
 
