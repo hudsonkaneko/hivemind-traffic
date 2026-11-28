@@ -21,7 +21,12 @@ and v16's development and held-out row sets.
   longer held out: expert v5's record there is the held-out run itself.
 - **'v16-held-out-2'**: the same 14 cases at 3 seeds never used before (HELD_OUT_2_SEEDS), ordered the same way: a
   fresh held-out set for a second, disclosed check of a final driver, once (experiments/v16_benchmark.py refuses a
-  second run).
+  second run). It ran once (expert v9, 37 of 42).
+- **'v16-development-d'** (added after held-out-2, with the user's approval of a development raise, "Yes, raise it", November 28, 2026):
+  the 42 spent 'v16-held-out-2' rows (HELD_OUT_2_SEEDS), a fourth development set. Expert v9's record there is the
+  held-out-2 run itself.
+- **'v16-held-out-3'**: the same 14 cases at 3 seeds never used before (HELD_OUT_3_SEEDS), ordered the same way: a
+  fresh held-out set for a third, disclosed check of the best kept driver, once.
 
 Importing this module patches the pool module in this process (`install`). Workers start through this module's
 `_worker_main`, so a spawned worker imports this module, and so the patch, before it takes a task. Nothing in
@@ -59,6 +64,12 @@ DEV_C_SEEDS = HELD_OUT_SEEDS                 # the spent held-out rows, re-used 
 HELD_OUT_2_ROW_SET = 'v16-held-out-2'
 # Disjoint from every seed above; chosen on November 28, 2026 after the held-out check, before any run on them.
 HELD_OUT_2_SEEDS = (6956001, 6956002, 6956003)
+DEV_D_ROW_SET = 'v16-development-d'
+DEV_D_SEEDS = HELD_OUT_2_SEEDS               # the spent second held-out rows, re-used for development (disclosed)
+HELD_OUT_3_ROW_SET = 'v16-held-out-3'
+# Disjoint from every seed above (no tracked file or ledger entry holds them); chosen on November 28, 2026 after
+# held-out-2, before any run on them.
+HELD_OUT_3_SEEDS = (6957001, 6957002, 6957003)
 
 _ORIGINAL = dict(row_set=P._row_set, driver=P._driver, worker_main=P._worker_main)
 
@@ -87,6 +98,18 @@ def held_out_2_rows(cfg):
     return v15_benchmark._at(v15_benchmark.cases(cfg), HELD_OUT_2_SEEDS)
 
 
+def dev_d_rows(cfg):
+    """The 42 rows of the fourth development set: the spent second held-out rows (the same seeds)."""
+    from traffic import v15_benchmark
+    return v15_benchmark._at(v15_benchmark.cases(cfg), DEV_D_SEEDS)
+
+
+def held_out_3_rows(cfg):
+    """The 42 rows of the third held-out set: v15's 14 cases with only the seed changed."""
+    from traffic import v15_benchmark
+    return v15_benchmark._at(v15_benchmark.cases(cfg), HELD_OUT_3_SEEDS)
+
+
 def _row_set(cfg, name):
     if name == HELD_OUT_ROW_SET:
         return held_out_rows(cfg)
@@ -96,6 +119,10 @@ def _row_set(cfg, name):
         return dev_c_rows(cfg)
     if name == HELD_OUT_2_ROW_SET:
         return held_out_2_rows(cfg)
+    if name == DEV_D_ROW_SET:
+        return dev_d_rows(cfg)
+    if name == HELD_OUT_3_ROW_SET:
+        return held_out_3_rows(cfg)
     return _ORIGINAL['row_set'](cfg, name)
 
 
@@ -134,7 +161,8 @@ def install():
     if getattr(P, '_v16_installed', False):
         return
     P.RULE_DRIVERS = tuple(P.RULE_DRIVERS) + DRIVERS
-    P.ROW_SETS = tuple(P.ROW_SETS) + (HELD_OUT_ROW_SET, DEV_B_ROW_SET, DEV_C_ROW_SET, HELD_OUT_2_ROW_SET)
+    P.ROW_SETS = tuple(P.ROW_SETS) + (HELD_OUT_ROW_SET, DEV_B_ROW_SET, DEV_C_ROW_SET, HELD_OUT_2_ROW_SET,
+                                       DEV_D_ROW_SET, HELD_OUT_3_ROW_SET)
     P._row_set, P._driver, P._worker_main = _row_set, _driver, _worker_main
     P._v16_installed = True
 

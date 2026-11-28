@@ -54,3 +54,17 @@ def test_the_pool_and_runner_know_v11():
     assert V.V11 in P.RULE_DRIVERS and type(P._driver(V.V11)) is v11.RuleExpert
     assert 'traffic/v16_rule_expert_v11.py' in B.SOURCES
     assert B._settings(V.V11) == dict(B._settings(V.V10), merge_bound_margin_m_s=1.0)
+
+
+def test_the_fourth_development_set_the_third_held_out_set_and_the_raised_cap():
+    from experiments import v15_pool as P
+    from experiments import v16_pool as V
+    from experiments import v16_benchmark as B
+    assert V.DEV_D_SEEDS == V.HELD_OUT_2_SEEDS and {V.DEV_D_ROW_SET, V.HELD_OUT_3_ROW_SET} <= set(P.ROW_SETS)
+    earlier = {*range(6952001, 6952006), *range(6953001, 6953004), *V.HELD_OUT_SEEDS, *V.DEV_B_SEEDS,
+               *V.HELD_OUT_2_SEEDS}
+    assert len(set(V.HELD_OUT_3_SEEDS)) == 3 and not set(V.HELD_OUT_3_SEEDS) & earlier
+    assert B.PHASES[B.DEV_D] == 'v16-2' and B.PHASES[B.HELD_3] == 'v16-5' and B.HELD_3 in B.HELD_SETS
+    assert B.ALLOWANCE[B.DEV] == dict(decisions=2_000_000, seconds=1_100.) and B.ALLOWANCE[B.DEV_D] is B.ALLOWANCE[B.DEV]
+    assert B.ALLOWANCE[B.HELD_3]['decisions'] + 82_754 == B.ALLOWANCE[B.HELD_2]['decisions']    # held-out-2's charge
+    assert B.ALLOWANCE[B.HELD_3]['seconds'] <= B.ALLOWANCE[B.HELD_2]['seconds'] - 51.844
