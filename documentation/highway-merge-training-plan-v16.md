@@ -3,8 +3,9 @@
 Written by the main Claude session on November 28, 2026, on branch
 `2026-11-17-claude-policy-candidate` after commit `a2aaed4`.
 
-**Status: proposed.** Nothing in this plan has been built, run or charged, and nothing is
-authorized beyond writing it. Each phase below needs your go-ahead.
+**Status: Phase 0 done** (November 28, 2026; offline, uncharged): see
+[Phase 0 results](#phase-0-results). Phases 1–5 are proposed. Nothing in them has been built, run or
+charged, and each needs your go-ahead.
 
 **User request (November 28, 2026):** "Yes, plan v16", in answer to "Move the remaining work into a
 v16 plan?". In the same message: "lookat how we previosuly fixed the merge speed. would that method
@@ -117,7 +118,8 @@ speed, and slides into a gap at traffic speed.
   - **Why it's a candidate:** it has a lane where the car waits beside the traffic before the lane
     ends. That's where the scripted approach qualified the car in v11, at 1 seed.
   - **Today:** no v15 driver passes the case at any held-out seed.
-  - **The plan:** Phase 0a tests the approach offline first.
+  - **The plan:** Phase 0a tests the approach offline first. (Result: it doesn't help, but a steady
+    approach well below the platoon does. See [Phase 0 results](#phase-0-results).)
 
 ## Goals
 
@@ -174,6 +176,75 @@ From saved records and code only.
 
 **Output:** a section in this plan with the results and the sizes of the phases below.
 
+### Phase 0 results
+
+**Asked:** "Yes, run Phase 0" (November 28, 2026).
+
+**What this is:** offline readings of expert v3's saved SUMO records (v15 Phase 2 run 3), the
+networks and the 3D model. Nothing was simulated or charged, and every result is post hoc. The
+full report, with its caveats, is
+[documentation/evidence/v16-phase0/report.md](evidence/v16-phase0/report.md).
+
+- **0a, I-110: v3 drives alongside the platoon, and the v11 approach would too.**
+  - **Why v3 fails:** lane 1 carries a platoon of 3–5 cars. v3 runs beside it 3–7 m/s slower,
+    finds no gap that passes its test, and stops or crawls at the lane end. It merges at 2–4 m/s
+    (row 14: 10.3 m/s).
+  - **The v11 scripted approach (0.8 m/s under the lane-1 car):** stops at the lane end on every
+    row.
+  - **What works in an open-loop replay: wait well below the platoon.** At a steady 10 m/s the
+    lead car merges on all 5 rows at 12.9–14.6 m/s by 27.7–31.1 s, with no M1, M2 or M4 flag.
+    v3 merges at 26.5–43.2 s.
+  - **The pessimistic case** (SUMO's ramp car behind ours keeps its recorded change) is 30.6–40.2 s.
+  - **Row 28's follower:** it would brake 2.99 m/s², just under the gate's 3.0.
+- **0b, gap-opening: it helps on row 22 only.**
+  - **Row 22:** our car agent_5 eases off by 3.1 m/s at 1.0 m/s². The ramp car then crosses 8.5 s
+    sooner, at 16.7 m/s, without stopping. agent_5 and the two cars behind it lose 1.5–2.9 s each,
+    and none brakes harder than 1.0 m/s².
+  - **Row 37:** the 49.8 m ramp forces a stop whatever the stream does.
+  - **Rows 8 and 9:** their streams already have passing gaps by 7.5–11.7 s. The time is lost in
+    the ramp queue: v3's own wait on row 8, a blocked leader on row 9.
+- **0c, movement checks as gates: v3 doesn't meet them where the road allows it.**
+  - **Who fails:** 27 of its 46 merging cars fail M1, M2 or M4. That is all the blocked and I-110
+    cars, 11 of the 12 stream cars, 4 of the 15 lane-change merges, and none of the 7 clear ones.
+  - **As gates:** v3 would pass 48 of 70, against 62 now. With exemptions where the road forces the
+    movement, it would pass 49 of 70. The exemptions:
+    - M2 is forced only on the five short-ramp rows, by 7.0–9.9 s;
+    - M4 is not counted behind a close leader.
+- **0d, an acceleration lane: it fits, but the 3D model needs real edits.**
+  - **Where:** one ramp per LA network.
+  - **The length:** round 18's 250 m lane (244 m compiled) fits both ramps in SUMO and on the 3D
+    road, and so would plan v12's 266 m.
+  - **The 3D model:** the right barrier is 4.23 m from the right lane's centre and the deck ends at
+    4.83 m. A 3.66 m lane needs 5.49 m. So the deck, barrier, paint, bridge edges and lane graph
+    change, and the model's generator is not in the repository.
+  - **It would invalidate:**
+    - 30 of the 70 development rows;
+    - 18 of the 42 held-out rows for each of 3 drivers;
+    - 12 physics drives;
+    - three v15 evidence sets.
+
+**The sizes of the later phases, after Phase 0:**
+
+| Phase | Work | Cost |
+|---|---|---|
+| 1, option A | Nothing | 0 s |
+| 1, option B | Re-run the baselines on the new roads, plus the 3D-model edits above | About 238 s (the earlier estimate, not re-sized); the model work is unsized |
+| 2, expert v5 | Three rule changes, each replayed offline first with the Phase 0 tools: the I-110 steady approach, gap-opening where it opens a gap (row 22's kind), and the ramp queue on rows 8 and 9 (v3 waiting past gaps that pass its own test). Then a SUMO check on the 70 rows | About 105 s per driver, about 210 s for two |
+| 3, imitation | Only if v5's maneuver choices differ from v3's | Up to 1,690 s, sized after Phase 2 |
+| 4, physics | The torque-limit rule, then matched rows | 400 s, then about 46 s per drive |
+| 5, held-out | New rows, run once | About 110 s |
+
+**What it means for the decisions:**
+- **v16-2:** option A, the current roads, is enough for Phase 2's three changes. Option B is the
+  only fix for the five short ramps, where the stop is forced. It is a separate call: it needs the
+  3D-model edits and re-runs 30 development rows.
+- **v16-3:** gap-opening as a rule first. Phase 0 found one row where it clearly pays off. It might
+  also help on the I-110 rows where our own cars are in the platoon; that is untested.
+- **v16-4:** keep M1–M4 as reported checks and make them expert v5's targets. As gates today, v3
+  would drop to 48 or 49 of 70.
+- **v16-5:** no raise is needed before Phase 3. Phases 1, 2, 4 and 5 come to about 720 s with
+  option A and about 958 s with B, against 1,414.8 s left.
+
 ### Phase 1: the road (depends on decision v16-2)
 
 - **Option A, keep the model's roads:** nothing changes. On the short yield ramps, the wait is set by
@@ -228,12 +299,14 @@ From saved records and code only.
   | A held-out check | about 110 s |
   | Phase 3, if needed | up to 1,690 s |
 
-- **So a raise is likely needed** if Phase 3 runs. That's your decision (v16-5), sized after
-  Phase 0. Phase 0 is uncharged.
+- **So a raise is likely needed** if Phase 3 runs. That's your decision (v16-5). After Phase 0
+  (uncharged), Phases 1, 2, 4 and 5 come to about 720 s with option A or 958 s with
+  option B, inside what is left. See [Phase 0 results](#phase-0-results).
 
 ## Decisions for you
 
-- **v16-1, Phase 0:** run the four offline checks, uncharged (recommended).
+- **v16-1, Phase 0:** done ("Yes, run Phase 0", November 28). Results are in
+  [Phase 0 results](#phase-0-results).
 - **v16-2, the road:**
   - **Option A:** keep the model's roads.
   - **Option B:** add an acceleration lane to the LA ramps in both SUMO and the 3D model.

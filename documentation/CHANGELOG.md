@@ -4,6 +4,31 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-28 - Plan v16 Phase 0: offline checks (nothing simulated or charged)
+
+- **Asked:** "Yes, run Phase 0" (decision v16-1).
+- **Added:**
+  - three offline scripts: `experiments/v16_phase0_i110.py`, `experiments/v16_phase0_gaps.py` and
+    `experiments/v16_phase0_movement.py`;
+  - their evidence and a report in `documentation/evidence/v16-phase0/`;
+  - a "Phase 0 results" section in plan v16.
+  - All read expert v3's saved SUMO records (v15 Phase 2 run 3), and all results are post hoc.
+- **Found:**
+  - **I-110:** expert v3 drives alongside lane 1's platoon and stops at the lane end. v11's scripted
+    approach would too. A steady approach well below the platoon merges every lead car at 12.9–14.6
+    m/s with no movement flags (open-loop replay).
+  - **Gap-opening:** it helps on row 22: one of our cars easing off by 3.1 m/s lets the ramp car
+    cross 8.5 s sooner without stopping. Rows 8 and 9 lose their time in the ramp queue. Row 37's
+    short ramp forces a stop.
+  - **Movement checks as gates:** expert v3 would pass 48 of 70, or 49 with the proposed
+    exemptions.
+  - **Acceleration lane:** round 18's 250 m lane fits both LA ramps. The 3D model's right barrier would
+    have to move about 1.3 m and its deck widen about 0.7 m, and 30 development rows would be
+    invalidated.
+- **Unchanged:** every driver, configuration, recorded result and earlier evidence file, and the
+  road and 3D models.
+- **Charged:** nothing.
+
 ## 2026-11-28 - Plan v16 proposed (nothing built or run)
 
 - **Asked:** "Yes, plan v16", and "lookat how we previosuly fixed the merge speed. would that method

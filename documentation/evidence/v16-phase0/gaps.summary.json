@@ -1,0 +1,395 @@
+{
+ "label": "offline reading of saved SUMO records (expert v3, v15 Phase 2 run 3) and of the stream the v15 stream-gap tool reconstructed from them; open loop except an IDM follower model; nothing simulated in SUMO; post hoc",
+ "schema": "highway_merge_v16_phase0_gaps_v01",
+ "summary": [
+  {
+   "agent": "agent_0",
+   "first_open_gentle_t": 7.61,
+   "first_open_t": 7.61,
+   "parity_behind_max_m": 0.08,
+   "plans": [],
+   "recorded_cross_t": 24.0,
+   "row": 8
+  },
+  {
+   "agent": "agent_2",
+   "first_open_gentle_t": 11.71,
+   "first_open_t": 11.71,
+   "parity_behind_max_m": 0.09,
+   "plans": [],
+   "recorded_cross_t": 27.2,
+   "row": 8
+  },
+  {
+   "agent": "agent_6",
+   "first_open_gentle_t": 7.54,
+   "first_open_t": 7.54,
+   "parity_behind_max_m": 0.03,
+   "plans": [],
+   "recorded_cross_t": 19.9,
+   "row": 8
+  },
+  {
+   "agent": "agent_0",
+   "first_open_gentle_t": 7.61,
+   "first_open_t": 7.61,
+   "parity_behind_max_m": 0.04,
+   "plans": [],
+   "recorded_cross_t": 28.3,
+   "row": 9
+  },
+  {
+   "agent": "agent_2",
+   "first_open_gentle_t": 9.73,
+   "first_open_t": 9.73,
+   "parity_behind_max_m": 0.03,
+   "plans": [],
+   "recorded_cross_t": 31.3,
+   "row": 9
+  },
+  {
+   "agent": "agent_0",
+   "first_open_gentle_t": 16.65,
+   "first_open_t": 16.65,
+   "parity_behind_max_m": 0.09,
+   "plans": [
+    {
+     "best_case_4.5": {
+      "T": 8.22,
+      "approach_min_speed": 7.195,
+      "behind": [
+       {
+        "baseline_hardest": -0.05,
+        "below_5_s": 0.0,
+        "driver": "ours",
+        "hardest_brake": -0.48,
+        "id": "agent_1",
+        "lag_s": 2.46,
+        "m1": false,
+        "m4_swings": 0
+       },
+       {
+        "baseline_hardest": -0.03,
+        "below_5_s": 0.0,
+        "driver": "SUMO",
+        "hardest_brake": -0.19,
+        "id": "main_2",
+        "lag_s": 1.46,
+        "m1": false,
+        "m4_swings": 0
+       }
+      ],
+      "dv": 2.8,
+      "line_speed": 17.376,
+      "rear": {
+       "baseline": {
+        "below_5_s": 0.0,
+        "hardest_brake": 0.0,
+        "m1": false,
+        "m1_run": 0,
+        "m4_swings": 0,
+        "min_speed": 23.95
+       },
+       "below_5_s": 0.0,
+       "driver": "ours",
+       "hardest_brake": -1.0,
+       "lag_m": 67.8,
+       "lag_s": 2.83,
+       "m1": false,
+       "m1_run": 0,
+       "m4_swings": 0,
+       "min_speed": 20.55
+      },
+      "sooner_than_v3_s": 8.5
+     },
+     "gap_T": 8.22,
+     "gentle_1.9": {
+      "T": 8.22,
+      "approach_min_speed": 8.321,
+      "behind": [
+       {
+        "baseline_hardest": -0.05,
+        "below_5_s": 0.0,
+        "driver": "ours",
+        "hardest_brake": -0.53,
+        "id": "agent_1",
+        "lag_s": 2.49,
+        "m1": false,
+        "m4_swings": 0
+       },
+       {
+        "baseline_hardest": -0.03,
+        "below_5_s": 0.0,
+        "driver": "SUMO",
+        "hardest_brake": -0.2,
+        "id": "main_2",
+        "lag_s": 1.5,
+        "m1": false,
+        "m4_swings": 0
+       }
+      ],
+      "dv": 3.1,
+      "line_speed": 16.657,
+      "rear": {
+       "baseline": {
+        "below_5_s": 0.0,
+        "hardest_brake": 0.0,
+        "m1": false,
+        "m1_run": 0,
+        "m4_swings": 0,
+        "min_speed": 23.95
+       },
+       "below_5_s": 0.0,
+       "driver": "ours",
+       "hardest_brake": -1.0,
+       "lag_m": 68.4,
+       "lag_s": 2.86,
+       "m1": false,
+       "m1_run": 0,
+       "m4_swings": 0,
+       "min_speed": 20.46
+      },
+      "sooner_than_v3_s": 8.5
+     },
+     "rear": "agent_5"
+    },
+    {
+     "best_case_4.5": {
+      "T": 10.63,
+      "approach_min_speed": 3.235,
+      "behind": [
+       {
+        "baseline_hardest": -0.0,
+        "below_5_s": 0.0,
+        "driver": "SUMO",
+        "hardest_brake": -0.24,
+        "id": "main_2",
+        "lag_s": 1.97,
+        "m1": false,
+        "m4_swings": 0
+       }
+      ],
+      "dv": 3.0,
+      "line_speed": 15.712,
+      "rear": {
+       "baseline": {
+        "below_5_s": 0.0,
+        "hardest_brake": 0.0,
+        "m1": false,
+        "m1_run": 0,
+        "m4_swings": 0,
+        "min_speed": 24.89
+       },
+       "below_5_s": 0.0,
+       "driver": "ours",
+       "hardest_brake": -1.0,
+       "lag_m": 76.3,
+       "lag_s": 3.07,
+       "m1": false,
+       "m1_run": 0,
+       "m4_swings": 0,
+       "min_speed": 21.27
+      },
+      "sooner_than_v3_s": 6.1
+     },
+     "gap_T": 10.63,
+     "gentle_1.9": {
+      "T": 10.63,
+      "approach_min_speed": 4.788,
+      "behind": [
+       {
+        "baseline_hardest": -0.0,
+        "below_5_s": 0.0,
+        "driver": "SUMO",
+        "hardest_brake": -0.28,
+        "id": "main_2",
+        "lag_s": 2.19,
+        "m1": false,
+        "m4_swings": 0
+       }
+      ],
+      "dv": 3.5,
+      "line_speed": 13.949,
+      "rear": {
+       "baseline": {
+        "below_5_s": 0.0,
+        "hardest_brake": 0.0,
+        "m1": false,
+        "m1_run": 0,
+        "m4_swings": 0,
+        "min_speed": 24.89
+       },
+       "below_5_s": 0.0,
+       "driver": "ours",
+       "hardest_brake": -1.0,
+       "lag_m": 81.4,
+       "lag_s": 3.27,
+       "m1": false,
+       "m1_run": 0,
+       "m4_swings": 0,
+       "min_speed": 20.7
+      },
+      "sooner_than_v3_s": 6.1
+     },
+     "rear": "agent_1"
+    }
+   ],
+   "recorded_cross_t": 16.7,
+   "row": 22
+  },
+  {
+   "agent": "agent_0",
+   "first_open_gentle_t": 17.0,
+   "first_open_t": 17.0,
+   "parity_behind_max_m": 0.13,
+   "plans": [
+    {
+     "best_case_4.5": null,
+     "gap_T": 3.28,
+     "gentle_1.9": null,
+     "rear": "agent_5"
+    },
+    {
+     "best_case_4.5": {
+      "T": 12.23,
+      "approach_min_speed": 0.0,
+      "behind": [
+       {
+        "baseline_hardest": -0.03,
+        "below_5_s": 0.0,
+        "driver": "ours",
+        "hardest_brake": -0.68,
+        "id": "agent_7",
+        "lag_s": 4.19,
+        "m1": false,
+        "m4_swings": 0
+       }
+      ],
+      "dv": 3.9,
+      "line_speed": 9.531,
+      "rear": {
+       "baseline": {
+        "below_5_s": 0.0,
+        "hardest_brake": 0.0,
+        "m1": false,
+        "m1_run": 0,
+        "m4_swings": 0,
+        "min_speed": 24.31
+       },
+       "below_5_s": 0.0,
+       "driver": "ours",
+       "hardest_brake": -1.0,
+       "lag_m": 110.4,
+       "lag_s": 4.54,
+       "m1": false,
+       "m1_run": 0,
+       "m4_swings": 0,
+       "min_speed": 18.8
+      },
+      "sooner_than_v3_s": 5.3
+     },
+     "gap_T": 12.23,
+     "gentle_1.9": {
+      "T": 12.23,
+      "approach_min_speed": 0.0,
+      "behind": [
+       {
+        "baseline_hardest": -0.03,
+        "below_5_s": 0.0,
+        "driver": "ours",
+        "hardest_brake": -0.85,
+        "id": "agent_7",
+        "lag_s": 6.83,
+        "m1": false,
+        "m4_swings": 0
+       }
+      ],
+      "dv": 5.3,
+      "line_speed": 3.3,
+      "rear": {
+       "baseline": {
+        "below_5_s": 0.0,
+        "hardest_brake": 0.0,
+        "m1": false,
+        "m1_run": 0,
+        "m4_swings": 0,
+        "min_speed": 24.31
+       },
+       "below_5_s": 0.0,
+       "driver": "ours",
+       "hardest_brake": -1.0,
+       "lag_m": 175.7,
+       "lag_s": 7.23,
+       "m1": false,
+       "m1_run": 0,
+       "m4_swings": 0,
+       "min_speed": 14.5
+      },
+      "sooner_than_v3_s": 5.3
+     },
+     "rear": "agent_4"
+    },
+    {
+     "best_case_4.5": {
+      "T": 14.72,
+      "approach_min_speed": 0.0,
+      "behind": [],
+      "dv": 3.7,
+      "line_speed": 9.531,
+      "rear": {
+       "baseline": {
+        "below_5_s": 0.0,
+        "hardest_brake": 0.0,
+        "m1": false,
+        "m1_run": 0,
+        "m4_swings": 0,
+        "min_speed": 24.68
+       },
+       "below_5_s": 0.0,
+       "driver": "ours",
+       "hardest_brake": -1.0,
+       "lag_m": 115.8,
+       "lag_s": 4.69,
+       "m1": false,
+       "m1_run": 0,
+       "m4_swings": 0,
+       "min_speed": 19.21
+      },
+      "sooner_than_v3_s": 2.8
+     },
+     "gap_T": 14.72,
+     "gentle_1.9": {
+      "T": 14.72,
+      "approach_min_speed": 0.0,
+      "behind": [],
+      "dv": 5.0,
+      "line_speed": 3.3,
+      "rear": {
+       "baseline": {
+        "below_5_s": 0.0,
+        "hardest_brake": 0.0,
+        "m1": false,
+        "m1_run": 0,
+        "m4_swings": 0,
+        "min_speed": 24.68
+       },
+       "below_5_s": 0.0,
+       "driver": "ours",
+       "hardest_brake": -1.01,
+       "lag_m": 184.8,
+       "lag_s": 7.49,
+       "m1": false,
+       "m1_run": 0,
+       "m4_swings": 0,
+       "min_speed": 14.94
+      },
+      "sooner_than_v3_s": 2.8
+     },
+     "rear": "agent_7"
+    }
+   ],
+   "recorded_cross_t": 17.5,
+   "row": 37
+  }
+ ]
+}
