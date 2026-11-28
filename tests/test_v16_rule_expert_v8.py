@@ -201,6 +201,5 @@ def test_the_runner_phases_and_the_second_held_out_check():
         B.resolve('t', B.V.V5, B.HELD)                       # the first held-out check has run
     config = B.resolve('t', B.V.V9, B.DEV_C, [9, 11])
     assert config['phase'] == 'v16-2' and [r['seed'] for r in config['rows']] == [B.V.DEV_C_SEEDS[0]] * 2
-    held = B.resolve('t', B.V.V9, B.HELD_2)
-    assert held['phase'] == 'v16-4' and held['requested_rows'] == list(range(42))
-    assert 'second attempt' in held['held_out'] and not held['charge']['raise_needed']
+    with pytest.raises(ValueError, match='run once'):
+        B.resolve('t', B.V.V9, B.HELD_2)                 # the second held-out check has run (held-out-2)
