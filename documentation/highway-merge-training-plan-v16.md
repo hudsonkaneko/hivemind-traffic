@@ -291,8 +291,13 @@ full report, with its caveats, is
 - **Asked:** `/goal` "using test benchmarks, keep going until the vehicle can pass atleast 90%".
 - **Recorded meaning:** a rule driver tuned on development rows in SUMO (re-baselined gates, no new safety event kind)
   passes at least 38 of 42 rows of a fresh held-out set, run once.
-- **Result: not met.** Expert v9 passes **37 of 42 (88.1%)** of the second held-out set, with no safety events. It
-  passes 141 of 154 development rows (91.6%), 178 of all 196 rows it ran.
+- **Result: met on the third held-out check.** Expert v11 passes **38 of 42 (90.5%)** of `v16-held-out-3`, with one
+  stop event, on a row that fails.
+- **Caveats:**
+  - It is the third check (v5 32, v9 37), each on fresh rows run once, and the margin is one row (95% interval
+    78–96%, Wilson).
+  - v11 was written before held-out-2 ran, so over the 84 rows it was never tuned on it passes **75 (89.3%)**.
+  - On passing yield-ramp rows the car still crawls below 1 m/s for up to 10.5 s (see Movement).
 
 | Step | Driver | Rows | Passed | Note |
 |---|---|---|---|---|
@@ -301,21 +306,24 @@ full report, with its caveats, is
 | dev-02, dev-03 | v6, v7 | dev 70 | 64, 63 | rejected |
 | dev-04, dev-b-02, dev-c-01 | v9 | 154 | 64 + 41 + 36 = **141** | kept: v7's gap selection, v8's run-up toward the planned arrival |
 | dev-05, dev-b-03, dev-c-02 | v10 | 154 | 65 + 40 + 36 = 141 | rejected: the smaller bound margin cost a 13.8 m/s^3 jerk on dev-b row 0 |
-| held-out-2 | v9 | 42 | **37** | second held-out check, disclosed; 38 needed |
+| held-out-2 | v9 | 42 | 37 | second held-out check, failed; its rows became development-d |
+| dev-06, dev-b-04, dev-c-03, dev-d-01 | v11 | 196 | 65 + 41 + 36 + 37 = **179** | kept (v9: 178): v10 without the smaller bound margin |
+| held-out-3 | v11 | 42 | **38** | third held-out check, disclosed; the goal's bar |
 
-- **Expert v11** (v10 without its smaller bound margin) passes both rows it was checked on (uncharged) but could not
-  be judged: phase `v16-2` has 82,401 decisions left, and one 42-row step uses about 85,000.
-- **held-out-2's five failures:**
-  - **I-110 rows 0 and 14:** the car matches its band throughout. One or two neighbour samples at -4.5 m/s^2 fail
-    the row; the braking car is a background car the trace doesn't record (cause unverified).
-  - **Row 8:** the planner-mismatch case (the car waits for a car the gate's planner doesn't see).
-  - **Row 10:** a commit flip. The car committed, went back to waiting and committed again, slowing to 0.6 m/s 63 m
-    before the yield line.
-  - **Row 13:** passing.
-- **Movement:** of 27 merging cars, 2 drop below 1 m/s before merging. Row 10 fails; row 39 passes the gate but
-  crawls at 0.18 m/s for 3.6 s.
-- **Next (the user's decision):** raise phase `v16-2`'s decision cap (about +800,000) to judge v11 and a commit-flip
-  fix on 196 development rows, then run a third fresh held-out set once; or stop at 37 of 42.
+- **The raise:** after held-out-2 the user approved raising phase `v16-2`'s decision cap from 1,200,000 to 2,000,000
+  ("Yes, raise it"). Its time cap and the study total were not raised. held-out-3 ran in phase `v16-5`, on what
+  phase `v16-4` had left.
+- **Tried and dropped (uncharged):** a v12 draft that judged "go now" from the car's measured acceleration. It made
+  held-out-2 row 10 worse (0.217 against 0.584).
+- **held-out-3's four failures:**
+  - **Row 8:** the planner mismatch (the car waits for a car the gate's planner doesn't see).
+  - **Row 10:** the commit flip. The car commits, goes back to waiting and commits again, down to 0.48 m/s.
+  - **Row 28 (I-110):** in band throughout, but it stops for 1.6 s on the approach (1 s allowed).
+  - **Row 39 (Adams focused):** 0.839 of samples in band.
+- **Movement** (speed traces, no video): of 24 merging cars, 6 drop below 1 m/s before merging. Four of them pass the
+  gate: rows 24 and 25 crawl below 1 m/s for 10.5 s and 8.2 s at the short LA yield ramps, and row 11 for 4.5 s.
+  The gate counts only speeds below 0.1 m/s as stopped. These waits are the road's (no acceleration lane, plan v16
+  option A).
 - Evidence: `documentation/evidence/v16-benchmark/`; the full log is in `TRAINING_COORDINATION.md`.
 
 ## Budget

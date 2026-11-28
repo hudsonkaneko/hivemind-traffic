@@ -4,6 +4,29 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-28 - Plan v16 benchmark goal met on the third held-out check: expert v11, 38 of 42
+
+- **Asked:** "Yes, raise it" (raise phase `v16-2`'s decision cap to judge v11, then run a third held-out check), under
+  the `/goal` "using test benchmarks, keep going until the vehicle can pass atleast 90%".
+- **Added:**
+  - `v16-development-d` (held-out-2's spent rows) and `v16-held-out-3` (seeds 6957001–6957003, run once, phase
+    `v16-5`) in `experiments/v16_pool.py` and `experiments/v16_benchmark.py`;
+  - phase `v16-2`'s decision cap at 2,000,000 (was 1,200,000);
+  - a test, the slim configs and the evidence for dev-06, dev-b-04, dev-c-03, dev-d-01 and held-out-3.
+- **Found:**
+  - **Development:** v11 passes 179 of 196 development rows (v9: 178) and is kept.
+  - **Held-out:** v11 passes **38 of 42 (90.5%)** of held-out-3, the goal's bar. The one stop event is on a row that
+    fails.
+  - **Caveats:**
+    - It is the third held-out check, and the margin is one row.
+    - Over the 84 rows v11 was never tuned on, it passes 75 (89.3%).
+    - On passing LA yield-ramp rows the car still crawls below 1 m/s for up to 10.5 s.
+  - A v12 draft (go now from the measured acceleration) was dropped after two uncharged checks.
+- **Unchanged:** experts v3–v11 as committed, the gates, the study total, v15's held-out rows, and the road and 3D
+  models.
+- **Charged:** 239.8 s for v11's four development steps and 55.0 s for held-out-3. Phase `v16-2` has 491,601
+  decisions and 260.5 s left, and the study 413.8 s.
+
 ## 2026-11-28 - Plan v16 benchmark goal: experts v5-v11, two held-out checks, 37 of 42 (goal not met)
 
 - **Asked:** `/goal` "using test benchmarks, keep going until the vehicle can pass atleast 90%".
