@@ -1,0 +1,315 @@
+"""Plan v16 benchmark runs: a rule driver on the 70 development rows (the iterations), or once on v16's 42 held-out rows.
+
+The user's goal of November 28, 2026 (a /goal in the main Claude session): "using test benchmarks, keep going until the
+vehicle can pass atleast 90%". Read as: iterate on the development rows until the driver passes at least 63 of 70 under
+the re-baselined gates (experiments/v15_regrade.py, rules every_merge, restart_at_stop_line, eligible_samples_only) with
+no new safety event, then check it once on v16's held-out rows (experiments/v16_pool.HELD_OUT_SEEDS, never run before),
+where 90% is 38 of 42. v15's held-out rows are never re-run.
+
+Every run is SUMO only (libsumo), IDM background, evaluation only, charged on the shared ledger in clock time (plan v15
+decision 5), at most 16 workers at below-normal priority, under the shared lock. Ledger phases: 'v16-2' for the
+development runs, 'v16-3' for the held-out run; their own decision allowances and time caps are below (ALLOWANCE), inside
+the study's remaining time; no raise. Each run is one batch: the driver on every row asked for, plus a parity task
+(expert v3 on development row PARITY_ROW must reproduce Phase 2 run 3's report and trace hashes, or the run stops: the
+pool or environment changed), plus the pool's canary. Results stay in outputs/; the report's summary goes to
+documentation/evidence/v16-benchmark/<step>/.
+
+usage (from the checkout root, with .venv-traffic's Python):
+  python experiments/v16_benchmark.py resolve STEP --driver rule:expert-v5 [--row-set v15-development] [--rows 0,9]
+  python experiments/v16_benchmark.py run STEP        check the committed configuration, take the lock, run, report
+  python experiments/v16_benchmark.py report STEP     rebuild the step's report from its outputs
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from experiments import v15_runner as R           # noqa: E402
+from experiments import v16_pool as V             # noqa: E402
+
+SCHEMA = 'highway_merge_v16_benchmark_v01'
+CONFIG_DIR = ROOT / 'configs/evaluation/slim'
+OUT_ROOT = ROOT / 'outputs/highway-merge-v16/benchmark'
+EVIDENCE = ROOT / 'documentation/evidence/v16-benchmark'
+DEV, HELD = 'v15-development', V.HELD_OUT_ROW_SET
+PHASES = {DEV: 'v16-2', HELD: 'v16-3'}
+# The phases' own caps, inside the 1,414.8 s the study had left on November 28 (no raise): the development runs, and
+# about 250 s kept for the one held-out check.
+ALLOWANCE = {DEV: dict(decisions=1_200_000, seconds=1_100.), HELD: dict(decisions=200_000, seconds=250.)}
+BASELINE = 'outputs/highway-merge-v15/phase-2/run-03'      # expert v3 on the 70 development rows (re-baselined 62)
+EXPERT_V3 = 'rule:expert-v3'
+PARITY_ROW = 52                                            # experiments/v15_phase3.PARITY_ROW
+WORKERS, PRIORITY, ROUND_INDEX, BACKGROUND = 16, 'below_normal', 24, 'idm'
+START_S, SETTLE_S, PER_WORKER_RATE = 15., 10., 140.        # experiments/v15_expert_v4_recheck's clock estimate
+GOAL = dict(development='at least 63 of 70 re-baselined, no new safety event kind',
+            held_out='at least 38 of 42 re-baselined (90%), run once')
+AUTHORIZATION = ('The user\'s goal of November 28, 2026 (/goal, main Claude session): "using test benchmarks, keep going '
+                 'until the vehicle can pass atleast 90%", with the standing autonomy grant of November 17 for '
+                 'designing and running rounds. Defaults taken, not decided by the user: plan v16 option A (current '
+                 'roads), rule-first, movement checks reported. No raise; v15 held-out rows never re-run.')
+SOURCES = ('traffic/v15_rule_expert.py', 'traffic/v16_rule_expert_v5.py', 'experiments/v15_pool.py',
+           'experiments/v16_pool.py', 'experiments/v15_regrade.py', 'experiments/v15_runner.py',
+           'experiments/v16_benchmark.py')
+
+
+def config_path(step):
+    return CONFIG_DIR / f'v16-benchmark-{step}.json'
+
+
+def out_dir(step):
+    return OUT_ROOT / step
+
+
+def _read_jsonl(path):
+    return [json.loads(line) for line in Path(path).read_text(encoding='utf-8').splitlines() if line.strip()]
+
+
+def _baseline_records():
+    """Expert v3's first-attempt development records from Phase 2 run 3, by row."""
+    found = {}
+    for record in _read_jsonl(ROOT / BASELINE / 'results.jsonl'):
+        f = record['fields']
+        if record['attempt'] == 'first' and f['driver'] == EXPERT_V3 and f['row_set'] == DEV:
+            found.setdefault(f['row'], record)
+    if sorted(found) != list(range(70)):
+        raise ValueError(f'{BASELINE} does not hold an expert v3 record for every development row')
+    return found
+
+
+def _settings(driver):
+    if driver == V.V5:
+        from traffic import v16_rule_expert_v5 as v5
+        return {k: v5.SETTINGS[k] for k in v5.NEW_SETTINGS + v5.CHANGED_SETTINGS}
+    if driver == EXPERT_V3:
+        return {}
+    raise ValueError(f'Unknown v16 benchmark driver {driver!r}')
+
+
+def resolve(step, driver, row_set=DEV, rows=None):
+    """The step's resolved configuration and expected charge (no simulation)."""
+    from experiments import v15_ledger as L
+    from traffic import highway_flow_contract as F
+    from traffic import highway_flow_rl_v14_contract as contract
+    from traffic import v15_benchmark
+    if row_set not in PHASES:
+        raise ValueError(f'Unknown row set {row_set!r}; expected one of {sorted(PHASES)}')
+    cfg = contract.build_config(ROUND_INDEX)
+    built = v15_benchmark.development_rows(cfg) if row_set == DEV else V.held_out_rows(cfg)
+    dev = v15_benchmark.development_rows(cfg)
+    chosen = list(range(len(built))) if rows is None else sorted({int(r) for r in rows})
+    if not chosen or chosen[0] < 0 or chosen[-1] >= len(built):
+        raise ValueError(f'Rows must lie in 0..{len(built) - 1}')
+    if row_set == HELD and chosen != list(range(len(built))):
+        raise ValueError('The held-out check runs every held-out row, once')
+    baseline = _baseline_records()
+    by_case = {}
+    for r, record in baseline.items():
+        by_case.setdefault(r % v15_benchmark.CASES, []).append(record['decisions'])
+    per_row = {r: (baseline[r]['decisions'] if row_set == DEV else
+                   round(sum(by_case[r % v15_benchmark.CASES]) / len(by_case[r % v15_benchmark.CASES])))
+               for r in chosen}
+    tasks = [dict(row_set=row_set, row=r, driver=driver) for r in chosen]
+    tasks.append(dict(row_set=DEV, row=PARITY_ROW, driver=EXPERT_V3, parity='Phase 2 run 3'))
+    decisions = [per_row[t['row']] if t.get('parity') is None else baseline[PARITY_ROW]['decisions'] for t in tasks]
+    horizons = [(built if t['row_set'] == row_set else dev)[t['row']]['horizon_steps'] for t in tasks]
+    canary = min(range(len(tasks)), key=lambda i: (horizons[i], i))          # experiments/v15_pool's rule
+    expected = sum(decisions) + decisions[canary]
+    run3 = json.loads((ROOT / BASELINE / 'charge.json').read_text())
+    rate = run3['decisions'] / run3['clock_seconds']
+    clock = START_S + max(expected / rate, max(decisions) / PER_WORKER_RATE) + SETTLE_S
+    ledger = json.loads((L.study_directory() / 'cost-ledger.json').read_text())
+    totals = L.totals(ledger)
+    total_wall = cfg['budget']['total_wall_seconds']
+    phase = PHASES[row_set]
+    used = totals['v15'].get(phase, dict(segments=0, decisions=0, seconds=0.))
+    if row_set == HELD and used['segments']:
+        raise ValueError('The v16 held-out rows have been run: they run once')
+    study_left = total_wall - totals['total']
+    seconds_left = min(study_left, ALLOWANCE[row_set]['seconds'] - used['seconds'])
+    charge = dict(expected_decisions=expected, projected_decisions=round(R.projected(expected)),
+                  expected_episodes=len(tasks) + 1, expected_clock_seconds=round(clock, 1),
+                  reserve_seconds=round(max(0., min(clock * 1.6 + 30., seconds_left)), 3), guard_margin=R.MARGIN,
+                  decisions_left=ALLOWANCE[row_set]['decisions'] - used['decisions'],
+                  seconds_left=round(seconds_left, 3), phase_used=dict(segments=used['segments'],
+                                                                       decisions=used['decisions'],
+                                                                       seconds=round(used['seconds'], 3)),
+                  study_seconds_left=round(study_left, 3), total_wall_seconds=total_wall, raise_needed=False,
+                  estimate_source=dict(per_row=f'expert v3\'s decisions in {BASELINE}' + (
+                      '' if row_set == DEV else ' (held-out rows: the mean of the same case\'s development rows)'),
+                      rate_decisions_per_clock_second=round(rate, 1), canary=dict(task=canary, row=tasks[canary]['row'])))
+    return dict(schema=SCHEMA, step=step, phase=phase, row_set=row_set, driver=driver, settings=_settings(driver),
+                requested_rows=chosen,
+                round_index=ROUND_INDEX, backend='libsumo', workers=WORKERS, priority=PRIORITY,
+                backgrounds=[BACKGROUND], mode='validate', allowance=ALLOWANCE[row_set], goal=GOAL,
+                sources={p: F.file_digest(ROOT / p) for p in SOURCES},
+                rows=[dict(row=r, case=built[r]['case']['id'], seed=built[r]['seed']) for r in chosen],
+                batches=[dict(tasks=tasks, expected_decisions=expected)],
+                parity=dict(driver=EXPERT_V3, row=PARITY_ROW, report_sha=baseline[PARITY_ROW]['report_sha'],
+                            trace_sha=baseline[PARITY_ROW]['trace_sha'], source=BASELINE),
+                charge=charge, authorization=AUTHORIZATION, simulator='SUMO (libsumo); no physics',
+                held_out=('v15 held-out rows: never built, never run' if row_set == DEV else
+                          f'v16 held-out rows (seeds {list(V.HELD_OUT_SEEDS)}): run once'))
+
+
+class ParityMismatch(RuntimeError):
+    """Expert v3 on the parity row differs from Phase 2 run 3: the pool or the environment changed."""
+
+
+def run(step):
+    from experiments import v15_pool as P
+    form = R.read_slim(config_path(step))
+    s = form['settings']
+    resolved = json.loads(json.dumps(resolve(step, s['driver'], s['row_set'], s['requested_rows'])))
+    sha = R.pin(config_path(step), resolved)
+    R.check_limits(resolved)
+    R.check_fit(resolved['charge'])
+    out = out_dir(step)
+    if (out / 'results.jsonl').exists():
+        raise ValueError(f'{out} already holds results: a step runs once (results are keyed without the code)')
+    R.write_resolved(out, resolved)
+    log = R.Log(out / 'benchmark-log.jsonl')
+    batch = resolved['batches'][0]
+    if P.set_priority(PRIORITY) != PRIORITY:
+        raise RuntimeError(f'The learner does not run at {PRIORITY} priority')
+    with R.session(resolved, sha, out, phase=resolved['phase'],
+                   decision_allowance=resolved['allowance']['decisions']) as session:
+        session.segment['v16_step'] = step
+        with P.WorkerPool(WORKERS, out, backend='libsumo', round_index=ROUND_INDEX, priority=PRIORITY) as pool:
+            session.segment['worker_priorities'] = sorted(set(pool.worker_priorities.values()))
+            pool.charged_by = f'cost-ledger phase {resolved["phase"]} step {step}'
+            result, pool_tasks = R.dispatch(session, pool, batch['tasks'], index=0, run=f'v16-{step}',
+                                            background=BACKGROUND, projected=R.projected(batch['expected_decisions']))
+            log(dict(step=step, clock_seconds=result.clock_seconds, decisions=result.charged_decisions,
+                     simulated_tasks=result.simulated_tasks, canary=result.canary))
+            R.check_canary(result, 0)
+            parity = next(r for r, t in zip(result.records, batch['tasks']) if t.get('parity'))
+            want = resolved['parity']
+            if (parity['report_sha'], parity['trace_sha']) != (want['report_sha'], want['trace_sha']):
+                raise ParityMismatch(f'Expert v3 on row {PARITY_ROW} differs from {BASELINE}')
+    R.write_charge(out, session)
+    return report(step)
+
+
+# --------------------------------------------------------------------------- the report
+
+def grade_records(out, driver, row_set):
+    """{row: dict(rebaselined, recorded, failures, events, cars)} for a run's first records of `driver` on `row_set`."""
+    from experiments import v15_regrade as G
+    found = {}
+    for record in _read_jsonl(Path(out) / 'results.jsonl'):
+        f = record['fields']
+        if record['attempt'] == 'first' and f['driver'] == driver and f['row_set'] == row_set:
+            found.setdefault(f['row'], record)
+    graded = {}
+    for row, record in sorted(found.items()):
+        d = Path(out) / 'episodes' / record['key'][:16] / 'first'
+        report = json.loads((d / 'report.json').read_text(encoding='utf-8'))
+        steps = G.episode_steps(d, report)
+        quality = G.episode_quality(steps, report, G.RULES)
+        verdict = G.verdict(report, quality)
+        cars = {}
+        for agent, q in quality.items():
+            if q['qualified']:
+                continue
+            window = [steps[agent][i]['sample'] for i in G.window(steps[agent])]
+            braking = [s['neighbor_acceleration'] for s in window if s['neighbor_acceleration'] is not None]
+            cars[agent] = dict(speed_match=round(q['speed_match_fraction'], 3), counted=q['counted_samples'],
+                               samples=q['samples'], stop_s=round(q['stop_seconds'], 1),
+                               approach_stop_s=round(q['full_approach_stop_seconds'], 1),
+                               neighbor_min=None if not braking else round(min(braking), 2),
+                               neighbor_below_3=sum(1 for b in braking if b < -3.))
+        graded[row] = dict(case=record['fields']['case'], seed=record['fields']['seed'],
+                           rebaselined=bool(verdict['passed']), rebaselined_failures=verdict['failures'],
+                           recorded=bool(record['passed']), recorded_failures=record['failures'],
+                           events={k: v for k, v in record['events'].items() if v}, decisions=record['decisions'],
+                           cars=cars)
+    return graded
+
+
+def report(step):
+    resolved = json.loads((out_dir(step) / 'resolved-config.json').read_text(encoding='utf-8'))
+    rows = grade_records(out_dir(step), resolved['driver'], resolved['row_set'])
+    chosen = [r['row'] for r in resolved['rows']]
+    if sorted(rows) != chosen:
+        raise ValueError(f'Step {step} has records for {sorted(rows)}, not {chosen}')
+    result = dict(schema=SCHEMA, step=step, driver=resolved['driver'], row_set=resolved['row_set'], rows=len(rows),
+                  rebaselined=sum(r['rebaselined'] for r in rows.values()),
+                  recorded=sum(r['recorded'] for r in rows.values()),
+                  events={k: sum(r['events'].get(k, 0) for r in rows.values())
+                          for k in sorted({k for r in rows.values() for k in r['events']})},
+                  failing={str(k): dict(case=v['case'], failures=v['rebaselined_failures'], cars=v['cars'],
+                                        events=v['events']) for k, v in rows.items() if not v['rebaselined']},
+                  goal=resolved['goal'])
+    if resolved['row_set'] == DEV:
+        base = grade_records(ROOT / BASELINE, EXPERT_V3, DEV)
+        result['baseline'] = dict(driver=EXPERT_V3, source=BASELINE,
+                                  rebaselined=sum(base[r]['rebaselined'] for r in chosen),
+                                  recorded=sum(base[r]['recorded'] for r in chosen),
+                                  events={k: sum(base[r]['events'].get(k, 0) for r in chosen)
+                                          for k in sorted({k for r in chosen for k in base[r]['events']})},
+                                  gained=[r for r in chosen if rows[r]['rebaselined'] and not base[r]['rebaselined']],
+                                  lost=[r for r in chosen if base[r]['rebaselined'] and not rows[r]['rebaselined']],
+                                  gained_recorded=[r for r in chosen if rows[r]['recorded'] and not base[r]['recorded']],
+                                  lost_recorded=[r for r in chosen if base[r]['recorded'] and not rows[r]['recorded']])
+    charge_path = out_dir(step) / 'charge.json'
+    if charge_path.exists():
+        charge = json.loads(charge_path.read_text())
+        result['charge'] = {k: charge.get(k) for k in ('status', 'charged_seconds', 'decisions', 'evaluation_episodes',
+                                                        'workers')}
+    R.write_report(out_dir(step), result, _markdown)
+    R.write_results(EVIDENCE / step, 'rows', {str(k): v for k, v in rows.items()},
+                    summary={k: result[k] for k in ('step', 'driver', 'row_set', 'rows', 'rebaselined', 'recorded',
+                                                    'events')})
+    (EVIDENCE / step / 'report.md').write_text(_markdown(result), encoding='utf-8')
+    return result
+
+
+def _markdown(result):
+    lines = [f'# v16 benchmark step {result["step"]}: {result["driver"]} on {result["row_set"]}', '',
+             f'- Re-baselined: **{result["rebaselined"]} of {result["rows"]}**; recorded gates: {result["recorded"]}.',
+             f'- Events: {result["events"] or "none"}.']
+    base = result.get('baseline')
+    if base:
+        lines += [f'- Expert v3 on the same rows ({base["source"]}): {base["rebaselined"]} re-baselined, '
+                  f'{base["recorded"]} recorded; events {base["events"] or "none"}.',
+                  f'- Gained {base["gained"] or "none"}, lost {base["lost"] or "none"} (re-baselined); recorded gates '
+                  f'gained {base["gained_recorded"] or "none"}, lost {base["lost_recorded"] or "none"}.']
+    if result.get('charge'):
+        lines.append(f'- Charge: {result["charge"]}.')
+    lines += ['', '| Row | Case | Failures | Failing cars |', '|---|---|---|---|']
+    for row, item in result['failing'].items():
+        cars = '; '.join(f'{a} match {c["speed_match"]}, neighbour {c["neighbor_min"]} (x{c["neighbor_below_3"]})'
+                         for a, c in item['cars'].items()) or '-'
+        lines.append(f'| {row} | {item["case"]} | {", ".join(item["failures"])} | {cars} |')
+    return '\n'.join(lines) + '\n'
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('command', choices=('resolve', 'run', 'report'))
+    parser.add_argument('step')
+    parser.add_argument('--driver', default=V.V5)
+    parser.add_argument('--row-set', default=DEV)
+    parser.add_argument('--rows', default='all')
+    args = parser.parse_args(argv)
+    if args.command == 'resolve':
+        rows = None if args.rows == 'all' else [int(r) for r in args.rows.split(',')]
+        resolved = resolve(args.step, args.driver, args.row_set, rows)
+        R.check_limits(resolved)
+        form = R.write_slim(config_path(args.step), resolved)
+        print(json.dumps(dict(config=config_path(args.step).relative_to(ROOT).as_posix(),
+                              resolved_sha256=form['resolved_sha256'], charge=resolved['charge']), indent=1))
+    elif args.command == 'run':
+        print(json.dumps({k: v for k, v in run(args.step).items() if k != 'failing'}, indent=1))
+    else:
+        print(json.dumps({k: v for k, v in report(args.step).items() if k != 'failing'}, indent=1))
+
+
+if __name__ == '__main__':
+    main()
