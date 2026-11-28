@@ -16,6 +16,7 @@ documentation/evidence/v16-benchmark/<step>/.
 
 usage (from the checkout root, with .venv-traffic's Python):
   python experiments/v16_benchmark.py resolve STEP --driver rule:expert-v5 [--row-set v15-development] [--rows 0,9]
+      (--row-set v16-development-b: the second development set, 42 rows; v16-held-out: the one held-out check)
   python experiments/v16_benchmark.py run STEP        check the committed configuration, take the lock, run, report
   python experiments/v16_benchmark.py report STEP     rebuild the step's report from its outputs
 """
@@ -38,10 +39,12 @@ CONFIG_DIR = ROOT / 'configs/evaluation/slim'
 OUT_ROOT = ROOT / 'outputs/highway-merge-v16/benchmark'
 EVIDENCE = ROOT / 'documentation/evidence/v16-benchmark'
 DEV, HELD = 'v15-development', V.HELD_OUT_ROW_SET
-PHASES = {DEV: 'v16-2', HELD: 'v16-3'}
-# The phases' own caps, inside the 1,414.8 s the study had left on November 28 (no raise): the development runs, and
-# about 250 s kept for the one held-out check.
+DEV_B = V.DEV_B_ROW_SET                                    # the second development set (added after dev-01)
+PHASES = {DEV: 'v16-2', DEV_B: 'v16-2', HELD: 'v16-3'}
+# The phases' own caps, inside the 1,414.8 s the study had left on November 28 (no raise): the development runs (both
+# development sets share phase v16-2 and its cap), and about 250 s kept for the one held-out check.
 ALLOWANCE = {DEV: dict(decisions=1_200_000, seconds=1_100.), HELD: dict(decisions=200_000, seconds=250.)}
+ALLOWANCE[DEV_B] = ALLOWANCE[DEV]
 BASELINE = 'outputs/highway-merge-v15/phase-2/run-03'      # expert v3 on the 70 development rows (re-baselined 62)
 EXPERT_V3 = 'rule:expert-v3'
 PARITY_ROW = 52                                            # experiments/v15_phase3.PARITY_ROW
@@ -100,7 +103,8 @@ def resolve(step, driver, row_set=DEV, rows=None):
     if row_set not in PHASES:
         raise ValueError(f'Unknown row set {row_set!r}; expected one of {sorted(PHASES)}')
     cfg = contract.build_config(ROUND_INDEX)
-    built = v15_benchmark.development_rows(cfg) if row_set == DEV else V.held_out_rows(cfg)
+    built = (v15_benchmark.development_rows(cfg) if row_set == DEV else
+             V.dev_b_rows(cfg) if row_set == DEV_B else V.held_out_rows(cfg))
     dev = v15_benchmark.development_rows(cfg)
     chosen = list(range(len(built))) if rows is None else sorted({int(r) for r in rows})
     if not chosen or chosen[0] < 0 or chosen[-1] >= len(built):
@@ -141,7 +145,7 @@ def resolve(step, driver, row_set=DEV, rows=None):
                                                                        seconds=round(used['seconds'], 3)),
                   study_seconds_left=round(study_left, 3), total_wall_seconds=total_wall, raise_needed=False,
                   estimate_source=dict(per_row=f'expert v3\'s decisions in {BASELINE}' + (
-                      '' if row_set == DEV else ' (held-out rows: the mean of the same case\'s development rows)'),
+                      '' if row_set == DEV else ' (rows outside it: the mean of the same case\'s development rows)'),
                       rate_decisions_per_clock_second=round(rate, 1), canary=dict(task=canary, row=tasks[canary]['row'])))
     return dict(schema=SCHEMA, step=step, phase=phase, row_set=row_set, driver=driver, settings=_settings(driver),
                 requested_rows=chosen,
@@ -153,7 +157,7 @@ def resolve(step, driver, row_set=DEV, rows=None):
                 parity=dict(driver=EXPERT_V3, row=PARITY_ROW, report_sha=baseline[PARITY_ROW]['report_sha'],
                             trace_sha=baseline[PARITY_ROW]['trace_sha'], source=BASELINE),
                 charge=charge, authorization=AUTHORIZATION, simulator='SUMO (libsumo); no physics',
-                held_out=('v15 held-out rows: never built, never run' if row_set == DEV else
+                held_out=('v15 held-out rows: never built, never run' if row_set != HELD else
                           f'v16 held-out rows (seeds {list(V.HELD_OUT_SEEDS)}): run once'))
 
 

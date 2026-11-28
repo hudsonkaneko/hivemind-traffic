@@ -27,6 +27,8 @@ def _restore_the_pool_module():
     no other test sees the patch, whatever the order."""
     from experiments import v15_pool as P
     saved = {name: getattr(P, name) for name in _PATCHED if hasattr(P, name)}
+    from experiments import v16_pool as V
+    V.install()                      # patched for these tests even when another module's tests restored it first
     yield
     for name in _PATCHED:
         if name in saved:
@@ -206,6 +208,26 @@ def test_the_v16_held_out_rows_are_v15s_cases_at_the_new_seeds():
             assert {k2: v for k2, v in row.items() if k2 != 'seed'} == {k2: v for k2, v in dev[c].items() if k2 != 'seed'}
 
 
+def test_the_second_development_set_is_new_seeds_of_the_same_cases():
+    from experiments import v15_pool as P
+    from experiments import v16_pool as V
+    from traffic import highway_flow_rl_v14_contract as contract
+    from traffic import v15_benchmark as B
+    used = (set(B.DEVELOPMENT_SEEDS) | set(B.HELD_OUT_SEEDS) | set(B.V02_HELD_OUT) | set(B.V14_DIAGNOSIS)
+            | set(V.HELD_OUT_SEEDS))
+    assert len(V.DEV_B_SEEDS) == 3 and not set(V.DEV_B_SEEDS) & used
+    assert all(s < B.TRAINING_SEEDS_FROM for s in V.DEV_B_SEEDS)
+    cfg = contract.build_config(24)
+    rows, dev = V.dev_b_rows(cfg), B.development_rows(cfg)
+    assert len(rows) == 42 and P._row_set(cfg, V.DEV_B_ROW_SET) == rows
+    for k, seed in enumerate(V.DEV_B_SEEDS):
+        for c in range(B.CASES):
+            row = rows[B.CASES * k + c]
+            assert row['seed'] == seed
+            assert {k2: v for k2, v in row.items() if k2 != 'seed'} == {k2: v for k2, v in dev[c].items() if k2 != 'seed'}
+    assert V.DEV_B_ROW_SET in P.ROW_SETS and P.Task(V.DEV_B_ROW_SET, 41, V.V5).row == 41
+
+
 def test_the_pool_builds_v5():
     from experiments import v15_pool as P
     from experiments import v16_pool as V
@@ -237,3 +259,14 @@ def test_the_runner_resolves_a_development_step_with_parity_and_canary():
     charge = config['charge']
     assert charge['expected_episodes'] == len(tasks) + 1 and not charge['raise_needed']
     assert charge['reserve_seconds'] <= charge['seconds_left'] <= charge['study_seconds_left']
+
+
+def test_the_second_development_set_shares_the_development_phase():
+    from experiments import v16_benchmark as B
+    if not (ROOT / B.BASELINE / 'results.jsonl').exists():
+        pytest.skip('Phase 2 run 3 outputs are not in this checkout')
+    config = B.resolve('t', B.V.V5, B.DEV_B)
+    assert config['phase'] == 'v16-2' and config['allowance'] == B.ALLOWANCE[B.DEV]
+    assert config['requested_rows'] == list(range(42)) and len(config['batches'][0]['tasks']) == 43
+    assert [r['seed'] for r in config['rows']][::14] == list(B.V.DEV_B_SEEDS)
+    assert config['held_out'].startswith('v15 held-out rows: never built')
