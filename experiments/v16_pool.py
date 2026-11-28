@@ -5,7 +5,8 @@ and v16's development and held-out row sets.
   after dev-b-01, rejected after dev-02), **'rule:expert-v7'** (traffic/v16_rule_expert_v7.py, added after dev-02,
   rejected after dev-03), **'rule:expert-v8'** (traffic/v16_rule_expert_v8.py) and **'rule:expert-v9'**
   (traffic/v16_rule_expert_v9.py: v7's gap selection with v8's decide; both added after the held-out check) and
-  **'rule:expert-v10'** (traffic/v16_rule_expert_v10.py: v9 with a shorter merge time gap, added after dev-c-01)
+  **'rule:expert-v10'** (traffic/v16_rule_expert_v10.py: v9 with a shorter merge time gap, added after dev-c-01) and
+  **'rule:expert-v11'** (traffic/v16_rule_expert_v11.py: v10 without its smaller bound margin, added after dev-c-02)
   drive through the pool exactly as v15's rule drivers do (validate only).
 - **'v16-held-out'**: the 14 benchmark cases (traffic/v15_benchmark.cases) at 3 seeds never used before
   (HELD_OUT_SEEDS), ordered as v15's rows are (row 14 * k + c is case c at the k-th seed). The user's goal of
@@ -43,7 +44,8 @@ V7 = 'rule:expert-v7'
 V8 = 'rule:expert-v8'
 V9 = 'rule:expert-v9'
 V10 = 'rule:expert-v10'
-DRIVERS = (V5, V6, V7, V8, V9, V10)
+V11 = 'rule:expert-v11'
+DRIVERS = (V5, V6, V7, V8, V9, V10, V11)
 HELD_OUT_ROW_SET = 'v16-held-out'
 # Disjoint from the v15 development seeds (6,952,001-6,952,005), the v15 held-out seeds (6,953,001-6,953,003), the v14
 # diagnosis seeds (6,951,001-6,951,011), the v02 held-out rows (8,500,000-8,500,005) and the training seeds (9,100,000
@@ -116,6 +118,9 @@ def _driver(driver, task=None, key=None):
     if driver == V10:
         from traffic import v16_rule_expert_v10 as v10
         return v10.RuleExpert(lambda: P._W.get('env'))
+    if driver == V11:
+        from traffic import v16_rule_expert_v11 as v11
+        return v11.RuleExpert(lambda: P._W.get('env'))
     return _ORIGINAL['driver'](driver, task, key)
 
 
