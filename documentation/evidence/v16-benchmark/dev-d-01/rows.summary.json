@@ -1,0 +1,16 @@
+{
+ "content_sha256": "4986b28216ddd81891e9d7c004eb86366211b2e51b6d44c3e6b89c5574c20d1f",
+ "entries": 42,
+ "gzip_sha256": "b796893d1d48c1807ad7667b6a291b59b70b05704ff65c2fdb93719e983dd169",
+ "results": "rows.json.gz",
+ "schema": "highway_merge_v15_results_summary_v01",
+ "summary": {
+  "driver": "rule:expert-v11",
+  "events": {},
+  "rebaselined": 37,
+  "recorded": 35,
+  "row_set": "v16-development-d",
+  "rows": 42,
+  "step": "dev-d-01"
+ }
+}
