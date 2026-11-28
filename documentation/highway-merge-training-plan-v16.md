@@ -286,6 +286,38 @@ full report, with its caveats, is
 - **What:** new held-out rows, built for v16 and run once, for the final drivers and round 16.
 - **Cost:** v15's held-out check took 110.8 s for three drivers on 42 rows, plus building the rows.
 
+## Benchmark results: the 90% goal (November 28)
+
+- **Asked:** `/goal` "using test benchmarks, keep going until the vehicle can pass atleast 90%".
+- **Recorded meaning:** a rule driver tuned on development rows in SUMO (re-baselined gates, no new safety event kind)
+  passes at least 38 of 42 rows of a fresh held-out set, run once.
+- **Result: not met.** Expert v9 passes **37 of 42 (88.1%)** of the second held-out set, with no safety events. It
+  passes 141 of 154 development rows (91.6%), 178 of all 196 rows it ran.
+
+| Step | Driver | Rows | Passed | Note |
+|---|---|---|---|---|
+| dev-01, dev-b-01 | v5 | dev 70, dev-b 42 | 64, 39 | v5: v3 with merge following and free-road changes |
+| held-out | v5 | 42 | 32 | first held-out check, failed; its rows became development-c |
+| dev-02, dev-03 | v6, v7 | dev 70 | 64, 63 | rejected |
+| dev-04, dev-b-02, dev-c-01 | v9 | 154 | 64 + 41 + 36 = **141** | kept: v7's gap selection, v8's run-up toward the planned arrival |
+| dev-05, dev-b-03, dev-c-02 | v10 | 154 | 65 + 40 + 36 = 141 | rejected: the smaller bound margin cost a 13.8 m/s^3 jerk on dev-b row 0 |
+| held-out-2 | v9 | 42 | **37** | second held-out check, disclosed; 38 needed |
+
+- **Expert v11** (v10 without its smaller bound margin) passes both rows it was checked on (uncharged) but could not
+  be judged: phase `v16-2` has 82,401 decisions left, and one 42-row step uses about 85,000.
+- **held-out-2's five failures:**
+  - **I-110 rows 0 and 14:** the car matches its band throughout. One or two neighbour samples at -4.5 m/s^2 fail
+    the row; the braking car is a background car the trace doesn't record (cause unverified).
+  - **Row 8:** the planner-mismatch case (the car waits for a car the gate's planner doesn't see).
+  - **Row 10:** a commit flip. The car committed, went back to waiting and committed again, slowing to 0.6 m/s 63 m
+    before the yield line.
+  - **Row 13:** passing.
+- **Movement:** of 27 merging cars, 2 drop below 1 m/s before merging. Row 10 fails; row 39 passes the gate but
+  crawls at 0.18 m/s for 3.6 s.
+- **Next (the user's decision):** raise phase `v16-2`'s decision cap (about +800,000) to judge v11 and a commit-flip
+  fix on 196 development rows, then run a third fresh held-out set once; or stop at 37 of 42.
+- Evidence: `documentation/evidence/v16-benchmark/`; the full log is in `TRAINING_COORDINATION.md`.
+
 ## Budget
 
 - **Left:** 1,414.8 s of study time.

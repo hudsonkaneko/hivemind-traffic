@@ -4,6 +4,30 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-28 - Plan v16 benchmark goal: experts v5-v11, two held-out checks, 37 of 42 (goal not met)
+
+- **Asked:** `/goal` "using test benchmarks, keep going until the vehicle can pass atleast 90%".
+- **Added:**
+  - rule experts v5-v11 (`traffic/v16_rule_expert_v5.py` to `_v11.py`), each a new driver id that changes
+    none of the earlier ones;
+  - `experiments/v16_pool.py` and `experiments/v16_benchmark.py`: the drivers, the row sets (development,
+    development-b, development-c, held-out, held-out-2) and the runner, which refuses a second held-out run;
+  - tests `tests/test_v16_*.py`;
+  - slim configs `configs/evaluation/slim/v16-benchmark-*.json` and evidence in
+    `documentation/evidence/v16-benchmark/`;
+  - a results section in plan v16.
+- **Found:**
+  - **First held-out check:** v5 passes 32 of 42 (failed). Its rows became development-c.
+  - **Development:** the best kept driver, v9, passes 141 of 154 development rows. v10 ties at 141 and is rejected.
+  - **Second held-out check:** v9 passes **37 of 42 (88.1%)**, with no safety events; 38 were needed.
+  - **Failures:** two I-110 rows fail only on a background car's -4.5 m/s^2 sample, one is the planner mismatch,
+    one is a commit flip that slows the car to 0.6 m/s, and one is passing.
+  - v11 is unjudged: the phase's decision cap is spent.
+- **Unchanged:** experts v3 and v4, every earlier result, the gates, v15's held-out rows (never re-run), the road and
+  3D models.
+- **Charged:** v16 development and held-out steps, in the cost ledger. The last step, held-out-2, took 51.8 s.
+  Phase `v16-2` has 82,401 decisions left and the study 708.6 s. No raise.
+
 ## 2026-11-28 - Plan v16 Phase 0: offline checks (nothing simulated or charged)
 
 - **Asked:** "Yes, run Phase 0" (decision v16-1).
