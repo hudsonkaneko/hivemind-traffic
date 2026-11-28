@@ -57,6 +57,7 @@ AUTHORIZATION = ('The user\'s goal of November 28, 2026 (/goal, main Claude sess
                  'designing and running rounds. Defaults taken, not decided by the user: plan v16 option A (current '
                  'roads), rule-first, movement checks reported. No raise; v15 held-out rows never re-run.')
 SOURCES = ('traffic/v15_rule_expert.py', 'traffic/v16_rule_expert_v5.py', 'traffic/v16_rule_expert_v6.py',
+           'traffic/v16_rule_expert_v7.py',
            'experiments/v15_pool.py',
            'experiments/v16_pool.py', 'experiments/v15_regrade.py', 'experiments/v15_runner.py',
            'experiments/v16_benchmark.py')
@@ -94,6 +95,10 @@ def _settings(driver):
         from traffic import v16_rule_expert_v5 as v5
         from traffic import v16_rule_expert_v6 as v6
         return {k: v6.SETTINGS[k] for k in v5.NEW_SETTINGS + v5.CHANGED_SETTINGS + v6.NEW_SETTINGS}
+    if driver == V.V7:
+        from traffic import v16_rule_expert_v5 as v5
+        from traffic import v16_rule_expert_v7 as v7
+        return {k: v7.SETTINGS[k] for k in v5.NEW_SETTINGS + v5.CHANGED_SETTINGS + v7.NEW_SETTINGS}
     if driver == EXPERT_V3:
         return {}
     raise ValueError(f'Unknown v16 benchmark driver {driver!r}')
