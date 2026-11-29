@@ -1,0 +1,85 @@
+
+======== 1. v11 on rows it was never tuned on
+{'rows': 714, 'passed': 646, 'pct': 90.5, 'wilson': (88.1, 92.4), 'by_step': {'dev-d-01': [37, 42], 'held-out-3': [38, 42], 'held-out-4': [186, 210], 'study-01': [385, 420]}}
+   34/51   66.7%  (53.0, 78.0)  Pasadena merge 8/16  {'rolling_merge_quality': 17}
+   35/51   68.6%  (55.0, 79.7)  I-110 merge  {'rolling_merge_quality': 16, 'per_car_route_comfort_or_control': 1, 'raw_request_jerk': 1}
+   37/51   72.5%  (59.1, 82.9)  Pasadena merge focused  {'rolling_merge_quality': 14, 'per_car_route_comfort_or_control': 1}
+   40/51   78.4%  (65.4, 87.5)  Adams passing 4/16  {'passing': 11}
+   48/51   94.1%  (84.1, 98.0)  cruise (v05)  {'per_car_route_comfort_or_control': 3, 'raw_request_jerk': 2}
+   49/51   96.1%  (86.8, 98.9)  passing (v05)  {'per_car_route_comfort_or_control': 2, 'raw_request_jerk': 2}
+   49/51   96.1%  (86.8, 98.9)  ramp 120 m, 2 lanes  {'rolling_merge_quality': 2, 'per_car_route_comfort_or_control': 2, 'raw_request_jerk': 1}
+   50/51   98.0%  (89.7, 99.7)  ramp 180 m, 2 lanes  {'rolling_merge_quality': 1}
+   50/51   98.0%  (89.7, 99.7)  ramp 180 m, 4 lanes  {'rolling_merge_quality': 1}
+   50/51   98.0%  (89.7, 99.7)  Adams merge focused  {'rolling_merge_quality': 1}
+   51/51  100.0%  (93.0, 100.0)  Adams merge 8/16  {}
+   51/51  100.0%  (93.0, 100.0)  I-110 following  {}
+   51/51  100.0%  (93.0, 100.0)  cruise 60 mph  {}
+   51/51  100.0%  (93.0, 100.0)  Pasadena following 8/16  {}
+  worst four cases hold 58 of 68 failures; fixing half of them gives 94.5 %
+
+======== 1b. every driver on the same development rows (v15-development, 70 rows)
+  v5: 64/70 {'I-110 merge': '3/5', 'Pasadena merge 8/16': '3/5', 'Pasadena merge focused': '3/5'}
+  v6: 64/70 {'I-110 merge': '3/5', 'Pasadena merge 8/16': '3/5', 'Pasadena merge focused': '3/5'}
+  v7: 63/70 {'Adams merge 8/16': '4/5', 'I-110 merge': '3/5', 'Pasadena merge 8/16': '3/5', 'Pasadena merge focused': '3/5'}
+  v9: 64/70 {'I-110 merge': '3/5', 'Pasadena merge 8/16': '3/5', 'Pasadena merge focused': '3/5'}
+  v10: 65/70 {'I-110 merge': '4/5', 'Pasadena merge 8/16': '3/5', 'Pasadena merge focused': '3/5'}
+  v11: 65/70 {'I-110 merge': '4/5', 'Pasadena merge 8/16': '3/5', 'Pasadena merge focused': '3/5'}
+
+======== 2. graded merging cars (v11, never-tuned rows): why they fail
+  I-110 merge: {'cars': 65, 'failing': 17, 'neighbor_brake': 10, 'stop': 1, 'approach_stop': 1, 'band_too_slow_after_merge': 4, 'band_too_slow_before_merge': 3, 'jerk': 1}
+  ramp 120 m, 2 lanes: {'cars': 51, 'failing': 2, 'stop': 2, 'approach_stop': 2, 'jerk': 2, 'override': 1, 'band_too_fast_before_merge': 1}
+  ramp 180 m, 2 lanes: {'cars': 51, 'failing': 1, 'neighbor_brake': 1}
+  ramp 180 m, 4 lanes: {'cars': 51, 'failing': 1, 'neighbor_brake': 1}
+  Pasadena merge 8/16: {'cars': 65, 'failing': 18, 'band_too_slow_before_merge': 18}
+  Adams merge 8/16: {'cars': 65}
+  Pasadena merge focused: {'cars': 51, 'failing': 14, 'band_too_slow_before_merge': 13, 'band_too_slow_after_merge': 1}
+  Adams merge focused: {'cars': 51, 'failing': 1, 'band_too_slow_before_merge': 1}
+
+======== 3. which pre-merge features separate failing merging cars (v11, never-tuned rows)
+  AUC 0.283  speed_at_entry               failing median     9.35  passing    12.15  (n 450)
+  AUC 0.322  pre_entry_mean_speed         failing median     6.39  passing    11.91  (n 450)
+  AUC 0.342  exp_request_min              failing median    -2.80  passing    -2.77  (n 450)
+  AUC 0.356  window_start_speed           failing median     4.15  passing     9.43  (n 450)
+  AUC 0.624  exp_hold_s                   failing median     7.90  passing     0.00  (n 450)
+  AUC 0.622  controlled_count             failing median     8.00  passing     1.00  (n 450)
+  AUC 0.621  exp_hold_longest_s           failing median     7.90  passing     0.00  (n 450)
+  AUC 0.382  pre_entry_min_speed          failing median     2.97  passing     6.28  (n 450)
+  AUC 0.615  exp_run_up_s                 failing median     0.00  passing     0.00  (n 450)
+  AUC 0.609  exp_waited_for_n             failing median     4.00  passing     0.00  (n 450)
+  AUC 0.395  exp_entry_m_s_at_commit      failing median    11.95  passing    13.11  (n 297)
+  AUC 0.578  exp_first_commit_t           failing median     3.70  passing     0.10  (n 297)
+  AUC 0.428  exp_hold_speed_min           failing median     0.96  passing     1.11  (n 205)
+  AUC 0.430  exp_hold_speed_mean          failing median     1.54  passing     2.18  (n 205)
+  5-fold logistic AUC: road only 0.744 | features 0.768 | both 0.827
+  tree:   4/ 21 fail  speed_at_entry <= 10 and entry_time_s <= 22.7 and speed_at_entry <= 7.95
+  tree:  20/ 31 fail  speed_at_entry <= 10 and entry_time_s <= 22.7 and speed_at_entry > 7.95 (or blank)
+  tree:   6/ 64 fail  speed_at_entry <= 10 and entry_time_s > 22.7 (or blank) and window_start_speed <= 10.8
+  tree:   4/  8 fail  speed_at_entry <= 10 and entry_time_s > 22.7 (or blank) and window_start_speed > 10.8 (or blank)
+  tree:   7/ 14 fail  speed_at_entry > 10 (or blank) and exp_stop_need_max <= 0.723 and start_speed <= 7.99
+  tree:   5/ 57 fail  speed_at_entry > 10 (or blank) and exp_stop_need_max <= 0.723 and start_speed > 7.99 (or blank)
+  tree:   6/247 fail  speed_at_entry > 10 (or blank) and exp_stop_need_max > 0.723 (or blank) and exp_hold_s <= 14.2
+  tree:   2/  8 fail  speed_at_entry > 10 (or blank) and exp_stop_need_max > 0.723 (or blank) and exp_hold_s > 14.2 (or blank)
+
+======== 4. decision level: where the band misses happen (v11, never-tuned rows)
+  Adams merge focused failing: miss rate by second from merge completion {-8: 1.0, -7: 1.0, -6: 0.6, -5: 0.0, -4: 0.0, -3: 0.0, -2: 0.0, -1: 0.0, 0: 0.0, 1: 0.0, 2: 0.0, 3: 0.0, 4: 0.0, 5: 0.0, 6: 0.0, 7: 0.0}
+  I-110 merge failing: miss rate by second from merge completion {-8: 0.11, -7: 0.12, -6: 0.1, -5: 0.06, -4: 0.09, -3: 0.04, -2: 0.1, -1: 0.19, 0: 0.17, 1: 0.21, 2: 0.2, 3: 0.17, 4: 0.18, 5: 0.18, 6: 0.13, 7: 0.06, 8: 0.06}
+  Pasadena merge 8/16 failing: miss rate by second from merge completion {-8: 0.94, -7: 0.9, -6: 0.92, -5: 0.47, -4: 0.12, -3: 0.04, -2: 0.0, -1: 0.0, 0: 0.0, 1: 0.0, 2: 0.0, 3: 0.0, 4: 0.0, 5: 0.0, 6: 0.0, 7: 0.0, 8: 0.0}
+  Pasadena merge focused failing: miss rate by second from merge completion {-8: 0.99, -7: 0.99, -6: 0.91, -5: 0.38, -4: 0.14, -3: 0.07, -2: 0.06, -1: 0.01, 0: 0.07, 1: 0.07, 2: 0.07, 3: 0.07, 4: 0.07, 5: 0.07, 6: 0.07, 7: 0.07, 8: 0.07}
+  ramp 120 m, 2 lanes failing: miss rate by second from merge completion {-8: 0.56, -7: 0.4, -6: 0.0, -5: 0.23, -4: 0.5, -3: 0.1, -2: 0.0, -1: 0.0, 0: 0.0, 1: 0.0, 2: 0.0, 3: 0.0, 4: 0.0, 5: 0.0, 6: 0.0, 7: 0.0}
+  ramp 180 m, 2 lanes failing: miss rate by second from merge completion {-5: 0.0, -4: 0.0, -3: 0.0, -2: 0.0, -1: 0.0, 0: 0.0, 1: 0.0, 2: 0.0, 3: 0.0, 4: 0.0, 5: 0.0, 6: 0.0, 7: 0.0}
+  ramp 180 m, 4 lanes failing: miss rate by second from merge completion {-8: 0.0, -7: 0.0, -6: 0.0, -5: 0.0, -4: 0.0, -3: 0.0, -2: 0.0, -1: 0.0, 0: 0.0, 1: 0.0, 2: 0.0, 3: 0.0, 4: 0.0, 5: 0.0, 6: 0.0, 7: 0.0}
+
+======== 5. yield-line waits (Pasadena merges): what decides pass or fail
+{'cars': 116, 'failing': 32, 'failing_with_waiting_misses': 30, 'failing_that_pass_without_waiting_misses': 27, 'share_of_failing_misses_while_waiting': 0.74, 'waited_in_window': 63, 'waited_in_window_failing': 30, 'no_wait_in_window_failing': 2, 'no_wait_in_window': 53, 'band_above_waiting_car_by_2': {'above': [30, 33], 'not_above': [0, 30]}, 'band_above_waiting_car_by_4': {'above': [25, 25], 'not_above': [5, 38]}, 'band_above_waiting_car_by_6': {'above': [23, 23], 'not_above': [7, 40]}, 'lead_auc': 0.792, 'band_over_speed_auc': 1.0}
+
+======== 6. I-110 merge: neighbour braking and slow entries
+{'cars': 65, 'failing': 17, 'neighbor_brake': 10, 'neighbor_brake_time_rel_merge': [-7.3, -7.2, -6.1, -3.8, -1.5, -0.1, -0.1, 2.9, 4.0, 4.5], 'neighbor_brake_values': [-4.5, -4.5, -4.5, -4.5, -4.5, -4.5, -4.46, -3.58, -3.08, -3.01], 'neighbor_brake_rows_with_cut_in': 2, 'entry_speed_failing_median': 10.93, 'entry_speed_passing_median': 8.0, 'band_slow': 7, 'band_slow_after_merge': 4, 'brake_vs_own_lane_change': [{'car': ('dev-d-01', '0', 'agent_6'), 'neighbor_min': -4.5, 'after_own_lane_change_s': [-4.7], 'near_own_lane_change': False}, {'car': ('dev-d-01', '14', 'agent_0'), 'neighbor_min': -4.5, 'after_own_lane_change_s': [4.3], 'near_own_lane_change': False}, {'car': ('held-out-4', '98', 'agent_0'), 'neighbor_min': -4.5, 'after_own_lane_change_s': [1.3], 'near_own_lane_change': True}, {'car': ('held-out-4', '112', 'agent_0'), 'neighbor_min': -4.46, 'after_own_lane_change_s': [1.3], 'near_own_lane_change': True}, {'car': ('study-01', '70', 'agent_0'), 'neighbor_min': -3.58, 'after_own_lane_change_s': [5.9], 'near_own_lane_change': False}, {'car': ('study-01', '84', 'agent_0'), 'neighbor_min': -4.5, 'after_own_lane_change_s': [-5.8], 'near_own_lane_change': False}, {'car': ('study-01', '266', 'agent_0'), 'neighbor_min': -4.5, 'after_own_lane_change_s': [-2.4], 'near_own_lane_change': False}, {'car': ('study-01', '294', 'agent_4'), 'neighbor_min': -4.5, 'after_own_lane_change_s': [-5.9], 'near_own_lane_change': False}, {'car': ('study-01', '392', 'agent_0'), 'neighbor_min': -3.01, 'after_own_lane_change_s': [5.4], 'near_own_lane_change': False}, {'car': ('study-01', '406', 'agent_0'), 'neighbor_min': -3.08, 'after_own_lane_change_s': [-0.1], 'near_own_lane_change': True}], 'near_own_lane_change': 3}
+
+======== 7. passing gate and per-car route checks
+{'rows': 102, 'zero_passes': 11, 'by_case': {'passing (v05)': [0, 51], 'Adams passing 4/16': [11, 51]}, 'zero_pass_lane_changes': {'1': 5, '0': 6}, 'passing_lane_changes': {'0': 65, '1': 22, '2': 4}}
+{'cruise (v05) | avoidable_braking': 2, 'ramp 120 m, 2 lanes | peak_jerk': 2, 'cruise (v05) | peak_jerk': 2, 'passing (v05) | peak_jerk': 2, 'Pasadena merge focused | headway': 1, 'I-110 merge | peak_jerk': 1}
+raw request jerk rows [('held-out-4', '169', 'cruise (v05)', '2'), ('study-01', '142', 'passing (v05)', '2'), ('study-01', '211', 'cruise (v05)', '2'), ('study-01', '228', 'ramp 120 m, 2 lanes', '3'), ('study-01', '266', 'I-110 merge', '3'), ('study-01', '324', 'passing (v05)', '2')]
+
+======== 8. rows each target would recover (an upper bound: assumes the fix changes nothing else)
+{'pasadena_waits': 26, 'unattributed_neighbour_brakes': 6, 'both': 32, 'held_out_4_pasadena_waits': 11, 'pasadena_waits_pct': 94.1, 'both_pct': 95.0}
+

@@ -1,0 +1,1089 @@
+{
+ "v11_fresh": {
+  "rows": 714,
+  "passed": 646,
+  "pct": 90.5,
+  "wilson": [
+   88.1,
+   92.4
+  ],
+  "by_step": {
+   "dev-d-01": [
+    37,
+    42
+   ],
+   "held-out-3": [
+    38,
+    42
+   ],
+   "held-out-4": [
+    186,
+    210
+   ],
+   "study-01": [
+    385,
+    420
+   ]
+  }
+ },
+ "cases": [
+  {
+   "case": "Pasadena merge 8/16",
+   "passed": 34,
+   "rows": 51,
+   "pct": 66.7,
+   "wilson": [
+    53.0,
+    78.0
+   ],
+   "failed": 17,
+   "kinds": {
+    "rolling_merge_quality": 17
+   }
+  },
+  {
+   "case": "I-110 merge",
+   "passed": 35,
+   "rows": 51,
+   "pct": 68.6,
+   "wilson": [
+    55.0,
+    79.7
+   ],
+   "failed": 16,
+   "kinds": {
+    "rolling_merge_quality": 16,
+    "per_car_route_comfort_or_control": 1,
+    "raw_request_jerk": 1
+   }
+  },
+  {
+   "case": "Pasadena merge focused",
+   "passed": 37,
+   "rows": 51,
+   "pct": 72.5,
+   "wilson": [
+    59.1,
+    82.9
+   ],
+   "failed": 14,
+   "kinds": {
+    "rolling_merge_quality": 14,
+    "per_car_route_comfort_or_control": 1
+   }
+  },
+  {
+   "case": "Adams passing 4/16",
+   "passed": 40,
+   "rows": 51,
+   "pct": 78.4,
+   "wilson": [
+    65.4,
+    87.5
+   ],
+   "failed": 11,
+   "kinds": {
+    "passing": 11
+   }
+  },
+  {
+   "case": "cruise (v05)",
+   "passed": 48,
+   "rows": 51,
+   "pct": 94.1,
+   "wilson": [
+    84.1,
+    98.0
+   ],
+   "failed": 3,
+   "kinds": {
+    "per_car_route_comfort_or_control": 3,
+    "raw_request_jerk": 2
+   }
+  },
+  {
+   "case": "passing (v05)",
+   "passed": 49,
+   "rows": 51,
+   "pct": 96.1,
+   "wilson": [
+    86.8,
+    98.9
+   ],
+   "failed": 2,
+   "kinds": {
+    "per_car_route_comfort_or_control": 2,
+    "raw_request_jerk": 2
+   }
+  },
+  {
+   "case": "ramp 120 m, 2 lanes",
+   "passed": 49,
+   "rows": 51,
+   "pct": 96.1,
+   "wilson": [
+    86.8,
+    98.9
+   ],
+   "failed": 2,
+   "kinds": {
+    "rolling_merge_quality": 2,
+    "per_car_route_comfort_or_control": 2,
+    "raw_request_jerk": 1
+   }
+  },
+  {
+   "case": "ramp 180 m, 2 lanes",
+   "passed": 50,
+   "rows": 51,
+   "pct": 98.0,
+   "wilson": [
+    89.7,
+    99.7
+   ],
+   "failed": 1,
+   "kinds": {
+    "rolling_merge_quality": 1
+   }
+  },
+  {
+   "case": "ramp 180 m, 4 lanes",
+   "passed": 50,
+   "rows": 51,
+   "pct": 98.0,
+   "wilson": [
+    89.7,
+    99.7
+   ],
+   "failed": 1,
+   "kinds": {
+    "rolling_merge_quality": 1
+   }
+  },
+  {
+   "case": "Adams merge focused",
+   "passed": 50,
+   "rows": 51,
+   "pct": 98.0,
+   "wilson": [
+    89.7,
+    99.7
+   ],
+   "failed": 1,
+   "kinds": {
+    "rolling_merge_quality": 1
+   }
+  },
+  {
+   "case": "Adams merge 8/16",
+   "passed": 51,
+   "rows": 51,
+   "pct": 100.0,
+   "wilson": [
+    93.0,
+    100.0
+   ],
+   "failed": 0,
+   "kinds": {}
+  },
+  {
+   "case": "I-110 following",
+   "passed": 51,
+   "rows": 51,
+   "pct": 100.0,
+   "wilson": [
+    93.0,
+    100.0
+   ],
+   "failed": 0,
+   "kinds": {}
+  },
+  {
+   "case": "cruise 60 mph",
+   "passed": 51,
+   "rows": 51,
+   "pct": 100.0,
+   "wilson": [
+    93.0,
+    100.0
+   ],
+   "failed": 0,
+   "kinds": {}
+  },
+  {
+   "case": "Pasadena following 8/16",
+   "passed": 51,
+   "rows": 51,
+   "pct": 100.0,
+   "wilson": [
+    93.0,
+    100.0
+   ],
+   "failed": 0,
+   "kinds": {}
+  }
+ ],
+ "worst4": {
+  "cases": [
+   "Pasadena merge 8/16",
+   "I-110 merge",
+   "Pasadena merge focused",
+   "Adams passing 4/16"
+  ],
+  "failed": 58,
+  "of": 68,
+  "pct_if_half_fixed": 94.5
+ },
+ "dev_curve": {
+  "5": {
+   "Adams merge 8/16": "5/5",
+   "Adams merge focused": "5/5",
+   "Adams passing 4/16": "5/5",
+   "I-110 following": "5/5",
+   "I-110 merge": "3/5",
+   "Pasadena following 8/16": "5/5",
+   "Pasadena merge 8/16": "3/5",
+   "Pasadena merge focused": "3/5",
+   "cruise (v05)": "5/5",
+   "cruise 60 mph": "5/5",
+   "passing (v05)": "5/5",
+   "ramp 120 m, 2 lanes": "5/5",
+   "ramp 180 m, 2 lanes": "5/5",
+   "ramp 180 m, 4 lanes": "5/5"
+  },
+  "6": {
+   "Adams merge 8/16": "5/5",
+   "Adams merge focused": "5/5",
+   "Adams passing 4/16": "5/5",
+   "I-110 following": "5/5",
+   "I-110 merge": "3/5",
+   "Pasadena following 8/16": "5/5",
+   "Pasadena merge 8/16": "3/5",
+   "Pasadena merge focused": "3/5",
+   "cruise (v05)": "5/5",
+   "cruise 60 mph": "5/5",
+   "passing (v05)": "5/5",
+   "ramp 120 m, 2 lanes": "5/5",
+   "ramp 180 m, 2 lanes": "5/5",
+   "ramp 180 m, 4 lanes": "5/5"
+  },
+  "7": {
+   "Adams merge 8/16": "4/5",
+   "Adams merge focused": "5/5",
+   "Adams passing 4/16": "5/5",
+   "I-110 following": "5/5",
+   "I-110 merge": "3/5",
+   "Pasadena following 8/16": "5/5",
+   "Pasadena merge 8/16": "3/5",
+   "Pasadena merge focused": "3/5",
+   "cruise (v05)": "5/5",
+   "cruise 60 mph": "5/5",
+   "passing (v05)": "5/5",
+   "ramp 120 m, 2 lanes": "5/5",
+   "ramp 180 m, 2 lanes": "5/5",
+   "ramp 180 m, 4 lanes": "5/5"
+  },
+  "9": {
+   "Adams merge 8/16": "5/5",
+   "Adams merge focused": "5/5",
+   "Adams passing 4/16": "5/5",
+   "I-110 following": "5/5",
+   "I-110 merge": "3/5",
+   "Pasadena following 8/16": "5/5",
+   "Pasadena merge 8/16": "3/5",
+   "Pasadena merge focused": "3/5",
+   "cruise (v05)": "5/5",
+   "cruise 60 mph": "5/5",
+   "passing (v05)": "5/5",
+   "ramp 120 m, 2 lanes": "5/5",
+   "ramp 180 m, 2 lanes": "5/5",
+   "ramp 180 m, 4 lanes": "5/5"
+  },
+  "10": {
+   "Adams merge 8/16": "5/5",
+   "Adams merge focused": "5/5",
+   "Adams passing 4/16": "5/5",
+   "I-110 following": "5/5",
+   "I-110 merge": "4/5",
+   "Pasadena following 8/16": "5/5",
+   "Pasadena merge 8/16": "3/5",
+   "Pasadena merge focused": "3/5",
+   "cruise (v05)": "5/5",
+   "cruise 60 mph": "5/5",
+   "passing (v05)": "5/5",
+   "ramp 120 m, 2 lanes": "5/5",
+   "ramp 180 m, 2 lanes": "5/5",
+   "ramp 180 m, 4 lanes": "5/5"
+  },
+  "11": {
+   "Adams merge 8/16": "5/5",
+   "Adams merge focused": "5/5",
+   "Adams passing 4/16": "5/5",
+   "I-110 following": "5/5",
+   "I-110 merge": "4/5",
+   "Pasadena following 8/16": "5/5",
+   "Pasadena merge 8/16": "3/5",
+   "Pasadena merge focused": "3/5",
+   "cruise (v05)": "5/5",
+   "cruise 60 mph": "5/5",
+   "passing (v05)": "5/5",
+   "ramp 120 m, 2 lanes": "5/5",
+   "ramp 180 m, 2 lanes": "5/5",
+   "ramp 180 m, 4 lanes": "5/5"
+  }
+ },
+ "merge_taxonomy": {
+  "I-110 merge": {
+   "cars": 65,
+   "failing": 17,
+   "neighbor_brake": 10,
+   "stop": 1,
+   "approach_stop": 1,
+   "band_too_slow_after_merge": 4,
+   "band_too_slow_before_merge": 3,
+   "jerk": 1
+  },
+  "ramp 120 m, 2 lanes": {
+   "cars": 51,
+   "failing": 2,
+   "stop": 2,
+   "approach_stop": 2,
+   "jerk": 2,
+   "override": 1,
+   "band_too_fast_before_merge": 1
+  },
+  "ramp 180 m, 2 lanes": {
+   "cars": 51,
+   "failing": 1,
+   "neighbor_brake": 1
+  },
+  "ramp 180 m, 4 lanes": {
+   "cars": 51,
+   "failing": 1,
+   "neighbor_brake": 1
+  },
+  "Pasadena merge 8/16": {
+   "cars": 65,
+   "failing": 18,
+   "band_too_slow_before_merge": 18
+  },
+  "Adams merge 8/16": {
+   "cars": 65
+  },
+  "Pasadena merge focused": {
+   "cars": 51,
+   "failing": 14,
+   "band_too_slow_before_merge": 13,
+   "band_too_slow_after_merge": 1
+  },
+  "Adams merge focused": {
+   "cars": 51,
+   "failing": 1,
+   "band_too_slow_before_merge": 1
+  }
+ },
+ "feature_auc": [
+  {
+   "feature": "speed_at_entry",
+   "auc": 0.283,
+   "strength": 0.433,
+   "cars": 450,
+   "failing_median": 9.35,
+   "passing_median": 12.15
+  },
+  {
+   "feature": "pre_entry_mean_speed",
+   "auc": 0.322,
+   "strength": 0.355,
+   "cars": 450,
+   "failing_median": 6.39,
+   "passing_median": 11.91
+  },
+  {
+   "feature": "exp_request_min",
+   "auc": 0.342,
+   "strength": 0.315,
+   "cars": 450,
+   "failing_median": -2.8,
+   "passing_median": -2.77
+  },
+  {
+   "feature": "window_start_speed",
+   "auc": 0.356,
+   "strength": 0.288,
+   "cars": 450,
+   "failing_median": 4.15,
+   "passing_median": 9.43
+  },
+  {
+   "feature": "exp_hold_s",
+   "auc": 0.624,
+   "strength": 0.248,
+   "cars": 450,
+   "failing_median": 7.9,
+   "passing_median": 0.0
+  },
+  {
+   "feature": "controlled_count",
+   "auc": 0.622,
+   "strength": 0.244,
+   "cars": 450,
+   "failing_median": 8.0,
+   "passing_median": 1.0
+  },
+  {
+   "feature": "exp_hold_longest_s",
+   "auc": 0.621,
+   "strength": 0.242,
+   "cars": 450,
+   "failing_median": 7.9,
+   "passing_median": 0.0
+  },
+  {
+   "feature": "pre_entry_min_speed",
+   "auc": 0.382,
+   "strength": 0.236,
+   "cars": 450,
+   "failing_median": 2.97,
+   "passing_median": 6.28
+  },
+  {
+   "feature": "exp_run_up_s",
+   "auc": 0.615,
+   "strength": 0.229,
+   "cars": 450,
+   "failing_median": 0.0,
+   "passing_median": 0.0
+  },
+  {
+   "feature": "exp_waited_for_n",
+   "auc": 0.609,
+   "strength": 0.218,
+   "cars": 450,
+   "failing_median": 4.0,
+   "passing_median": 0.0
+  },
+  {
+   "feature": "exp_entry_m_s_at_commit",
+   "auc": 0.395,
+   "strength": 0.209,
+   "cars": 297,
+   "failing_median": 11.95,
+   "passing_median": 13.11
+  },
+  {
+   "feature": "exp_first_commit_t",
+   "auc": 0.578,
+   "strength": 0.155,
+   "cars": 297,
+   "failing_median": 3.7,
+   "passing_median": 0.1
+  },
+  {
+   "feature": "exp_hold_speed_min",
+   "auc": 0.428,
+   "strength": 0.144,
+   "cars": 205,
+   "failing_median": 0.96,
+   "passing_median": 1.11
+  },
+  {
+   "feature": "exp_hold_speed_mean",
+   "auc": 0.43,
+   "strength": 0.141,
+   "cars": 205,
+   "failing_median": 1.54,
+   "passing_median": 2.18
+  },
+  {
+   "feature": "exp_dilemma_s",
+   "auc": 0.57,
+   "strength": 0.14,
+   "cars": 450,
+   "failing_median": 0.0,
+   "passing_median": 0.0
+  },
+  {
+   "feature": "exp_commit_flips",
+   "auc": 0.565,
+   "strength": 0.131,
+   "cars": 450,
+   "failing_median": 1.0,
+   "passing_median": 0.0
+  },
+  {
+   "feature": "pre_entry_below_1_s",
+   "auc": 0.564,
+   "strength": 0.128,
+   "cars": 450,
+   "failing_median": 0.0,
+   "passing_median": 0.0
+  },
+  {
+   "feature": "pre_entry_below_1_longest_s",
+   "auc": 0.564,
+   "strength": 0.128,
+   "cars": 450,
+   "failing_median": 0.0,
+   "passing_median": 0.0
+  },
+  {
+   "feature": "exp_first_arrive_s",
+   "auc": 0.561,
+   "strength": 0.122,
+   "cars": 297,
+   "failing_median": 10.71,
+   "passing_median": 9.11
+  },
+  {
+   "feature": "exp_hold_crawl_s",
+   "auc": 0.558,
+   "strength": 0.117,
+   "cars": 450,
+   "failing_median": 0.0,
+   "passing_median": 0.0
+  },
+  {
+   "feature": "start_allowed_speed",
+   "auc": 0.554,
+   "strength": 0.109,
+   "cars": 450,
+   "failing_median": 20.1,
+   "passing_median": 20.1
+  },
+  {
+   "feature": "exp_lane_end_stop_n",
+   "auc": 0.457,
+   "strength": 0.085,
+   "cars": 450,
+   "failing_median": 0.0,
+   "passing_median": 0.0
+  },
+  {
+   "feature": "exp_safety_n",
+   "auc": 0.458,
+   "strength": 0.085,
+   "cars": 450,
+   "failing_median": 0.0,
+   "passing_median": 0.0
+  },
+  {
+   "feature": "exp_projected_gap_min",
+   "auc": 0.461,
+   "strength": 0.077,
+   "cars": 319,
+   "failing_median": -4.23,
+   "passing_median": -4.17
+  },
+  {
+   "feature": "exp_stop_need_max",
+   "auc": 0.534,
+   "strength": 0.068,
+   "cars": 297,
+   "failing_median": 2.62,
+   "passing_median": 1.08
+  },
+  {
+   "feature": "start_speed",
+   "auc": 0.531,
+   "strength": 0.062,
+   "cars": 450,
+   "failing_median": 10.16,
+   "passing_median": 9.67
+  },
+  {
+   "feature": "exp_uncommits",
+   "auc": 0.48,
+   "strength": 0.039,
+   "cars": 450,
+   "failing_median": 0.0,
+   "passing_median": 0.0
+  },
+  {
+   "feature": "exp_go_s_at_commit",
+   "auc": 0.51,
+   "strength": 0.02,
+   "cars": 297,
+   "failing_median": 2.96,
+   "passing_median": 3.17
+  },
+  {
+   "feature": "exp_first_go_s",
+   "auc": 0.491,
+   "strength": 0.018,
+   "cars": 297,
+   "failing_median": 3.46,
+   "passing_median": 3.22
+  },
+  {
+   "feature": "exp_arrive_s_at_commit",
+   "auc": 0.502,
+   "strength": 0.004,
+   "cars": 297,
+   "failing_median": 2.96,
+   "passing_median": 3.17
+  },
+  {
+   "feature": "entry_time_s",
+   "auc": 0.499,
+   "strength": 0.001,
+   "cars": 450,
+   "failing_median": 21.35,
+   "passing_median": 22.1
+  }
+ ],
+ "model": {
+  "cars": 450,
+  "failing": 54,
+  "cv_auc_features": 0.768,
+  "cv_auc_road_only": 0.744,
+  "cv_auc_both": 0.827
+ },
+ "tree": [
+  {
+   "rule": "speed_at_entry <= 10 and entry_time_s <= 22.7 and speed_at_entry <= 7.95",
+   "cars": 21,
+   "failing": 4
+  },
+  {
+   "rule": "speed_at_entry <= 10 and entry_time_s <= 22.7 and speed_at_entry > 7.95 (or blank)",
+   "cars": 31,
+   "failing": 20
+  },
+  {
+   "rule": "speed_at_entry <= 10 and entry_time_s > 22.7 (or blank) and window_start_speed <= 10.8",
+   "cars": 64,
+   "failing": 6
+  },
+  {
+   "rule": "speed_at_entry <= 10 and entry_time_s > 22.7 (or blank) and window_start_speed > 10.8 (or blank)",
+   "cars": 8,
+   "failing": 4
+  },
+  {
+   "rule": "speed_at_entry > 10 (or blank) and exp_stop_need_max <= 0.723 and start_speed <= 7.99",
+   "cars": 14,
+   "failing": 7
+  },
+  {
+   "rule": "speed_at_entry > 10 (or blank) and exp_stop_need_max <= 0.723 and start_speed > 7.99 (or blank)",
+   "cars": 57,
+   "failing": 5
+  },
+  {
+   "rule": "speed_at_entry > 10 (or blank) and exp_stop_need_max > 0.723 (or blank) and exp_hold_s <= 14.2",
+   "cars": 247,
+   "failing": 6
+  },
+  {
+   "rule": "speed_at_entry > 10 (or blank) and exp_stop_need_max > 0.723 (or blank) and exp_hold_s > 14.2 (or blank)",
+   "cars": 8,
+   "failing": 2
+  }
+ ],
+ "miss_profile": {
+  "Adams merge focused failing": {
+   "-8": 1.0,
+   "-7": 1.0,
+   "-6": 0.6,
+   "-5": 0.0,
+   "-4": 0.0,
+   "-3": 0.0,
+   "-2": 0.0,
+   "-1": 0.0,
+   "0": 0.0,
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0,
+   "5": 0.0,
+   "6": 0.0,
+   "7": 0.0
+  },
+  "I-110 merge failing": {
+   "-8": 0.11,
+   "-7": 0.12,
+   "-6": 0.1,
+   "-5": 0.06,
+   "-4": 0.09,
+   "-3": 0.04,
+   "-2": 0.1,
+   "-1": 0.19,
+   "0": 0.17,
+   "1": 0.21,
+   "2": 0.2,
+   "3": 0.17,
+   "4": 0.18,
+   "5": 0.18,
+   "6": 0.13,
+   "7": 0.06,
+   "8": 0.06
+  },
+  "Pasadena merge 8/16 failing": {
+   "-8": 0.94,
+   "-7": 0.9,
+   "-6": 0.92,
+   "-5": 0.47,
+   "-4": 0.12,
+   "-3": 0.04,
+   "-2": 0.0,
+   "-1": 0.0,
+   "0": 0.0,
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0,
+   "5": 0.0,
+   "6": 0.0,
+   "7": 0.0,
+   "8": 0.0
+  },
+  "Pasadena merge focused failing": {
+   "-8": 0.99,
+   "-7": 0.99,
+   "-6": 0.91,
+   "-5": 0.38,
+   "-4": 0.14,
+   "-3": 0.07,
+   "-2": 0.06,
+   "-1": 0.01,
+   "0": 0.07,
+   "1": 0.07,
+   "2": 0.07,
+   "3": 0.07,
+   "4": 0.07,
+   "5": 0.07,
+   "6": 0.07,
+   "7": 0.07,
+   "8": 0.07
+  },
+  "ramp 120 m, 2 lanes failing": {
+   "-8": 0.56,
+   "-7": 0.4,
+   "-6": 0.0,
+   "-5": 0.23,
+   "-4": 0.5,
+   "-3": 0.1,
+   "-2": 0.0,
+   "-1": 0.0,
+   "0": 0.0,
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0,
+   "5": 0.0,
+   "6": 0.0,
+   "7": 0.0
+  },
+  "ramp 180 m, 2 lanes failing": {
+   "-5": 0.0,
+   "-4": 0.0,
+   "-3": 0.0,
+   "-2": 0.0,
+   "-1": 0.0,
+   "0": 0.0,
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0,
+   "5": 0.0,
+   "6": 0.0,
+   "7": 0.0
+  },
+  "ramp 180 m, 4 lanes failing": {
+   "-8": 0.0,
+   "-7": 0.0,
+   "-6": 0.0,
+   "-5": 0.0,
+   "-4": 0.0,
+   "-3": 0.0,
+   "-2": 0.0,
+   "-1": 0.0,
+   "0": 0.0,
+   "1": 0.0,
+   "2": 0.0,
+   "3": 0.0,
+   "4": 0.0,
+   "5": 0.0,
+   "6": 0.0,
+   "7": 0.0
+  }
+ },
+ "pasadena": {
+  "cars": 116,
+  "failing": 32,
+  "failing_with_waiting_misses": 30,
+  "failing_that_pass_without_waiting_misses": 27,
+  "share_of_failing_misses_while_waiting": 0.74,
+  "waited_in_window": 63,
+  "waited_in_window_failing": 30,
+  "no_wait_in_window_failing": 2,
+  "no_wait_in_window": 53,
+  "band_above_waiting_car_by_2": {
+   "above": [
+    30,
+    33
+   ],
+   "not_above": [
+    0,
+    30
+   ]
+  },
+  "band_above_waiting_car_by_4": {
+   "above": [
+    25,
+    25
+   ],
+   "not_above": [
+    5,
+    38
+   ]
+  },
+  "band_above_waiting_car_by_6": {
+   "above": [
+    23,
+    23
+   ],
+   "not_above": [
+    7,
+    40
+   ]
+  },
+  "lead_auc": 0.792,
+  "band_over_speed_auc": 1.0
+ },
+ "i110": {
+  "cars": 65,
+  "failing": 17,
+  "neighbor_brake": 10,
+  "neighbor_brake_time_rel_merge": [
+   -7.3,
+   -7.2,
+   -6.1,
+   -3.8,
+   -1.5,
+   -0.1,
+   -0.1,
+   2.9,
+   4.0,
+   4.5
+  ],
+  "neighbor_brake_values": [
+   -4.5,
+   -4.5,
+   -4.5,
+   -4.5,
+   -4.5,
+   -4.5,
+   -4.46,
+   -3.58,
+   -3.08,
+   -3.01
+  ],
+  "neighbor_brake_rows_with_cut_in": 2,
+  "entry_speed_failing_median": 10.93,
+  "entry_speed_passing_median": 8.0,
+  "band_slow": 7,
+  "band_slow_after_merge": 4,
+  "brake_vs_own_lane_change": [
+   {
+    "car": [
+     "dev-d-01",
+     "0",
+     "agent_6"
+    ],
+    "neighbor_min": -4.5,
+    "after_own_lane_change_s": [
+     -4.7
+    ],
+    "near_own_lane_change": false
+   },
+   {
+    "car": [
+     "dev-d-01",
+     "14",
+     "agent_0"
+    ],
+    "neighbor_min": -4.5,
+    "after_own_lane_change_s": [
+     4.3
+    ],
+    "near_own_lane_change": false
+   },
+   {
+    "car": [
+     "held-out-4",
+     "98",
+     "agent_0"
+    ],
+    "neighbor_min": -4.5,
+    "after_own_lane_change_s": [
+     1.3
+    ],
+    "near_own_lane_change": true
+   },
+   {
+    "car": [
+     "held-out-4",
+     "112",
+     "agent_0"
+    ],
+    "neighbor_min": -4.46,
+    "after_own_lane_change_s": [
+     1.3
+    ],
+    "near_own_lane_change": true
+   },
+   {
+    "car": [
+     "study-01",
+     "70",
+     "agent_0"
+    ],
+    "neighbor_min": -3.58,
+    "after_own_lane_change_s": [
+     5.9
+    ],
+    "near_own_lane_change": false
+   },
+   {
+    "car": [
+     "study-01",
+     "84",
+     "agent_0"
+    ],
+    "neighbor_min": -4.5,
+    "after_own_lane_change_s": [
+     -5.8
+    ],
+    "near_own_lane_change": false
+   },
+   {
+    "car": [
+     "study-01",
+     "266",
+     "agent_0"
+    ],
+    "neighbor_min": -4.5,
+    "after_own_lane_change_s": [
+     -2.4
+    ],
+    "near_own_lane_change": false
+   },
+   {
+    "car": [
+     "study-01",
+     "294",
+     "agent_4"
+    ],
+    "neighbor_min": -4.5,
+    "after_own_lane_change_s": [
+     -5.9
+    ],
+    "near_own_lane_change": false
+   },
+   {
+    "car": [
+     "study-01",
+     "392",
+     "agent_0"
+    ],
+    "neighbor_min": -3.01,
+    "after_own_lane_change_s": [
+     5.4
+    ],
+    "near_own_lane_change": false
+   },
+   {
+    "car": [
+     "study-01",
+     "406",
+     "agent_0"
+    ],
+    "neighbor_min": -3.08,
+    "after_own_lane_change_s": [
+     -0.1
+    ],
+    "near_own_lane_change": true
+   }
+  ],
+  "near_own_lane_change": 3
+ },
+ "passing": {
+  "rows": 102,
+  "zero_passes": 11,
+  "by_case": {
+   "passing (v05)": [
+    0,
+    51
+   ],
+   "Adams passing 4/16": [
+    11,
+    51
+   ]
+  },
+  "zero_pass_lane_changes": {
+   "1": 5,
+   "0": 6
+  },
+  "passing_lane_changes": {
+   "0": 65,
+   "1": 22,
+   "2": 4
+  }
+ },
+ "route_checks": {
+  "cruise (v05) | avoidable_braking": 2,
+  "ramp 120 m, 2 lanes | peak_jerk": 2,
+  "cruise (v05) | peak_jerk": 2,
+  "passing (v05) | peak_jerk": 2,
+  "Pasadena merge focused | headway": 1,
+  "I-110 merge | peak_jerk": 1
+ },
+ "raw_jerk_rows": [
+  [
+   "held-out-4",
+   "169",
+   "cruise (v05)",
+   "2"
+  ],
+  [
+   "study-01",
+   "142",
+   "passing (v05)",
+   "2"
+  ],
+  [
+   "study-01",
+   "211",
+   "cruise (v05)",
+   "2"
+  ],
+  [
+   "study-01",
+   "228",
+   "ramp 120 m, 2 lanes",
+   "3"
+  ],
+  [
+   "study-01",
+   "266",
+   "I-110 merge",
+   "3"
+  ],
+  [
+   "study-01",
+   "324",
+   "passing (v05)",
+   "2"
+  ]
+ ],
+ "what_if": {
+  "pasadena_waits": 26,
+  "unattributed_neighbour_brakes": 6,
+  "both": 32,
+  "held_out_4_pasadena_waits": 11,
+  "pasadena_waits_pct": 94.1,
+  "both_pct": 95.0
+ }
+}
