@@ -33,6 +33,12 @@ authority for historical measurements and failures.
     - In 6 of the 11 failing rows, no car could reach it even at the cap.
     - In 2 more, the environment's gap check refused every left change.
     - `experiments/v16_trace_checks.py` holds both trace checks.
+  - A proposed gate rule, re-graded exactly offline (`experiments/v16_whatif_queued_rear.py`; not used by any gate):
+    don't grade waiting decisions (car at most 3 m/s) at a yield entry whose gap-plan rear is queued behind us.
+    - 26 cars go from fail to pass and none the other way, for every driver v5–v11.
+    - v11's never-tuned rows: 646 → 661 of 714 (92.6%).
+    - The decision is the user's.
+  - I-110 neighbour brakes: every one comes from a native car, none from a controlled car.
   - I-110 slow merges: 5 of the 7 band failures brake for the old lane's slow leader during the lane change (no
     passing car does). The environment's hard following bound uses that car in the change's second half.
 - **Unchanged:** expert v11, the gates, v15's held-out rows, and the road and 3D models.

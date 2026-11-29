@@ -140,6 +140,19 @@ Expert v11 on the 714 rows it was never tuned on: 68 failures.
     also changes what the policies observe.
   - Either is a change to the gate or the environment, so it is **your decision**. The goal's rule would then need
     a fresh held-out check, run once.
+- **The proposed rule, re-graded exactly** (`experiments/v16_whatif_queued_rear.py`). This is the real re-grade code
+  with one extra rule, over all 19 recorded steps; nothing is simulated:
+  - **Rule:** at a yield entry, while the car is at most 3 m/s, a decision is not graded when the gap plan's rear is a
+    car queued behind us on our own approach. That is a ramp-flow car, or a controlled car approaching the same yield
+    line from the same lane. The rule uses only what the environment records, not the driver's own state.
+  - **Result:** 26 cars go from fail to pass (25 Pasadena, 1 Adams merge) and none the other way, for every driver
+    from v5 to v11.
+    - v11 on its 714 never-tuned rows: 646 → **661 (92.6%)**.
+    - Held-out-4: 186 → 193 of 210.
+  - **Without the 3 m/s condition,** 2 passing cars would fail. They drive through the entry inside the band with a
+    car following them, and losing those samples drops their match below 0.9.
+  - **Still your decision:** this is a gate change. The goal would then need a fresh held-out set, run once with the
+    rule in place. Re-grading held-out-4 after studying it doesn't count.
 - **Worth:** if those waiting misses were gone, 27 of the 32 cars would pass, which flips 26 rows: **672 of 714
   (94.1%)**. On held-out-4 alone that is 186 → 197 of 210. This is an upper bound: it assumes the fix changes
   nothing else.

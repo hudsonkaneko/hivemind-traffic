@@ -395,6 +395,11 @@ full report, with its caveats, is
     - A gate that ignores those samples would flip 18–20 rows (93.0–93.3%; held-out-4 193–195 of 210). No passing
       car would change.
     - This is a gate change, for the user to decide, and the goal would then need a fresh held-out check.
+    - **Proposed rule, re-graded exactly offline** (`experiments/v16_whatif_queued_rear.py`, all 19 steps): at a
+      yield entry, while the car is at most 3 m/s, don't grade a decision whose gap-plan rear is queued behind us on
+      our own approach.
+      - 26 cars go from fail to pass and none the other way, for every driver v5–v11.
+      - v11's never-tuned rows: 646 → 661 of 714 (92.6%). Held-out-4: 186 → 193 of 210.
   - **I-110:** 10 of the 17 failing cars fail on neighbour braking. Only 3 of those brakes come near the car's own
     lane change.
   - **Adams passing:** 11 rows complete no pass.
