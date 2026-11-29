@@ -366,6 +366,33 @@ full report, with its caveats, is
   short of the goal. The weak spots are the Pasadena merges and the I-110 merge.
 - Evidence: `documentation/evidence/v16-benchmark/`; the full log is in `TRAINING_COORDINATION.md`.
 
+### Study data and the failure analysis (420 study rows)
+
+- **Asked:** "raise budget to get more data to study. then parse through all the data, organize it as if you are
+  prepping for machine learning analysis. then analyze the data for anything or any metrics that can be used to infer
+  places we can specifically improve at."
+- **Budget:** the study cap rose by 800 s (`STUDY_RAISE_S`). The study set charged 348.6 s; **682.9 s are left**.
+- **Study set:** `v16-study`, 14 cases at 30 new seeds, 420 rows, phase `v16-7`. It was declared study data before
+  it ran, so it is not a held-out check.
+  - Expert v11 (unchanged) passes **385 (91.7%)**.
+  - One free-road stop (row 228, ramp 120 m), a kind no earlier v16 run had; the row fails.
+- **Over all 714 rows v11 was never tuned on:** **646 (90.5%, 95% interval 88.1–92.4%)**. The goal as recorded is
+  still not met: held-out-4 was the check (186 of 210).
+- **Dataset:** four tables, outside Git (`outputs/highway-merge-v16/dataset/`), built by
+  `experiments/v16_dataset.py` from all 19 benchmark steps.
+  - The tables: 1,512 episodes, 6,372 controlled cars, 965 merging cars, 520,630 decisions.
+  - Every verdict was rebuilt and matches its step's report.
+  - The dictionary, provenance and analysis output are in `documentation/evidence/v16-dataset/`.
+- **Findings:** see [v16-study-failure-analysis.md](v16-study-failure-analysis.md). In short:
+  - Four cases hold 58 of the 68 failures: Pasadena merge 8/16, I-110 merge, Pasadena merge focused and Adams
+    passing.
+  - **Pasadena:** the car waits at the yield line inside the graded window while the band's lower edge sits more than
+    2 m/s above it: 30 of 33 such cars fail, against 0 of 30 otherwise. Removing those misses would flip up to 26
+    rows (94.1%).
+  - **I-110:** 10 of the 17 failing cars fail on neighbour braking. Only 3 of those brakes come near the car's own
+    lane change.
+  - **Adams passing:** 11 rows complete no pass; the cause is open.
+
 ## Budget
 
 - **Left:** 1,414.8 s of study time.

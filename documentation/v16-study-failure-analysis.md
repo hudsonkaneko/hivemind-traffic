@@ -1,0 +1,185 @@
+# Plan v16 study: the dataset, and where expert v11 fails
+
+- **Asked** (November 28, 2026, after held-out-4): "raise budget to get more data to study. then parse through all
+  the data, organize it as if you are prepping for machine learning analysis. then analyze the data for anything or
+  any metrics that can be used to infer places we can specifically improve at."
+- **Budget:** the v16 study cap rose by 800 s, to round 24's total plus 800 s. The study run charged 348.6 s, which
+  leaves 682.9 s.
+- **Nothing else changed:** expert v11, the gates, the road and the 3D model.
+- **What this note is:** an analysis of recorded SUMO runs (kinematic; no physics). The fixes it suggests are
+  hypotheses to test, not results.
+
+## The study run
+
+- **Set:** `v16-study` is the same 14 cases at 30 new seeds (6959001–6959030), 420 rows, in phase `v16-7`. It was
+  declared study data before it ran, so it is not a held-out check.
+- **Result:** expert v11 (unchanged) passes **385 of 420 (91.7%)**.
+- **Events:**
+  - 6 cut-ins, 4 stops and 1 override episode.
+  - **1 free-road stop** (row 228, the 2-lane 120 m ramp; the row fails). No driver had this event kind in any
+    earlier v16 benchmark run.
+  - No collisions or emergencies in any of the 1,512 episodes.
+- **The goal:** as recorded (at least 90% of a fresh held-out set, run once), it is still **not met**: held-out-4 was
+  that check, with 186 of 210.
+- **All rows v11 was never tuned on:** 714 rows (development-d 37/42, held-out-3 38/42, held-out-4 186/210, study
+  385/420). v11 passes **646 (90.5%, 95% interval 88.1–92.4%)**. So v11's true rate is close to 90%, and the 42-row
+  and 210-row checks were too small to settle which side of 90% it is on.
+
+## The dataset
+
+The tables live outside Git, in `outputs/highway-merge-v16/dataset/`. Each has a label column.
+
+| Table | Rows | One row per | Label |
+|---|---|---|---|
+| `episodes.csv` | 1,512 | benchmark step × row | `rebaselined_pass` |
+| `route_cars.csv` | 6,372 | controlled car in an episode | `route_passed` |
+| `merge_cars.csv` | 965 | graded merging car | `qualified` |
+| `decisions.csv.gz` | 520,630 | graded merging car × 0.1 s decision | `speed_match_rebaselined` |
+
+- **Sources:** all 19 v16 benchmark steps: drivers v5–v11 on the development, development-b/c/d, held-out 1–4 and
+  study row sets.
+  - A `split` column (development, held_out, study) keeps tuned-on rows apart from fresh ones.
+- **Checked:** every re-baselined verdict was rebuilt with `experiments/v15_regrade.py` and matches its step's report
+  (0 mismatches).
+- **Columns:**
+  - Case features: road, scenario, lanes, ramp length, controlled cars.
+  - The gates' inputs: band misses and their direction and timing, neighbour braking, stops, jerk, overrides,
+    headway and TTC.
+  - Movement: speeds before entry, crawl time.
+  - The expert's own state from `expert.jsonl`: hold and run-up time, hold speed, commits, planned go and arrival
+    times, cars waited for.
+- **Committed alongside** (`documentation/evidence/v16-dataset/`):
+  - `dictionary.json`: every column, described;
+  - `build.json`: each source's `results.jsonl` sha256, the counts and the parity check;
+  - `analysis.json`: every number below.
+- **Rebuild** (67 s with 12 workers at below-normal priority; nothing is simulated):
+
+  ```powershell
+  python experiments/v16_dataset.py 12
+  ```
+
+  then:
+
+  ```powershell
+  python experiments/v16_dataset_analysis.py
+  ```
+
+## Where the failures are
+
+Expert v11 on the 714 rows it was never tuned on: 68 failures.
+
+| Case | Passed | Rate | Failures |
+|---|---|---|---|
+| Pasadena merge, 8 of 16 cars | 34/51 | 66.7% | 17 merge quality |
+| I-110 merge | 35/51 | 68.6% | 16 merge quality, 1 route + jerk |
+| Pasadena merge, focused | 37/51 | 72.5% | 14 merge quality, 1 route |
+| Adams passing, 4 of 16 cars | 40/51 | 78.4% | 11 passing gate |
+| cruise (v05) | 48/51 | 94.1% | route checks (2 avoidable braking, jerk) |
+| passing (v05) | 49/51 | 96.1% | jerk |
+| ramp 120 m, 2 lanes | 49/51 | 96.1% | stops, jerk |
+| 3 cases | 50/51 each | 98.0% | 1 each |
+| 4 cases | 51/51 each | 100% | none |
+
+- **Four cases hold 58 of the 68 failures.**
+- **No iteration has moved the Pasadena merges:** on the 70 shared development rows, every driver from v5 to v11
+  passes 3 of 5 on both of them.
+
+## Finding 1: the Pasadena yield-line waits (31 failing rows; up to 26 recoverable)
+
+- **All 32 failing Pasadena cars are too slow,** never too fast.
+  - 30 of them miss while the expert is waiting at the yield line (its hold or run-up phase), inside the graded
+    window (the 8 s before the merge completes).
+  - 74% of their missed samples are waiting samples.
+- **Miss rate by second before merge completion** (failing cars):
+
+  | Seconds before | 8 | 7 | 6 | 5 | 4 | 3 and later |
+  |---|---|---|---|---|---|---|
+  | 8 of 16 | 94% | 90% | 92% | 47% | 12% | 0–4% |
+  | focused | 99% | 99% | 91% | 38% | 14% | under 8% |
+
+- **The deciding measure** is how far the band's lower edge sits above the waiting car. Of the 63 cars that wait
+  inside the window:
+  - more than 2 m/s above: **30 of 33 fail**;
+  - otherwise: **0 of 30 fail**;
+  - more than 4 m/s above: 25 of 25 fail.
+  - Its AUC is 1.0. The time from the wait's end to the merge separates less well (AUC 0.79), and some long waits
+    pass.
+- **How it happens** (held-out-4 row 38, the worked example):
+  - The car crawls at 0.95 m/s, about 4 m short of the stop line, waiting for mainline cars.
+  - Meanwhile the environment's road target is about 15 m/s, and the gate's reference rises toward it at 1.5 m/s².
+    Over the window's first 3 s, the band's lower edge goes from 10.2 to 14.2 m/s.
+  - The reference restarts from the car's speed only when the road target dips below it and comes back up. On the
+    waits that pass, that dip happens (road target 4–8 m/s).
+  - So the failing cars wait while the environment's road target already expects them to be moving. In row 38 the
+    expert commits 3 s into the window, crosses the line at about 2 m/s, and is back in the band about 4.5 s before
+    completion.
+- **Worth:** if those waiting misses were gone, 27 of the 32 cars would pass, which flips 26 rows: **672 of 714
+  (94.1%)**. On held-out-4 alone that is 186 → 197 of 210. This is an upper bound: it assumes the fix changes
+  nothing else.
+- **What it suggests** (untested):
+  1. **A timed rolling start.** When the road target is high, hold further back and run up so the car crosses the
+     line at its planned time with speed, instead of crawling to 4 m short of the line.
+     - Expert v8 tried a slower hold with a 3 s run-up at 1.2 m/s² and dropped it, because the later arrival added a
+       mainline car to wait for.
+     - A version that keeps the planned crossing time has not been tried.
+  2. **Take the environment's gap** when v11's own rear check (the car behind brakes at most 2 m/s²) allows it.
+  3. **Restart the gate's reference while the car holds at the line.** This changes the gate, so it moves the
+     goalposts; it is not proposed without your decision.
+  - Plan v16's option B (an acceleration lane) is meant to shorten or remove these waits (unverified). It needs edits
+    to the 3D model, which you have kept off-limits.
+
+## Finding 2: the I-110 merge (16 failing rows)
+
+- **17 failing cars:** 10 on neighbour braking (7 of them at about −4.5 m/s², the gate allows −3), and 7 too slow.
+- **Neighbour braking:**
+  - The brakes are spread from 7.3 s before to 4.5 s after the merge completes.
+  - Only 3 of the 10 fall between 0.5 s before and 2 s after the car's own lane change, and 2 of the 10 rows have a
+    cut-in event.
+  - The gate records any neighbour's braking, and its own record says this is not causal attribution. So up to 7 of
+    these brakes may come from background traffic.
+  - Not counting those 7 would flip 6 rows (an upper bound).
+  - **Data gap:** which neighbour brakes is not recorded per sample. Telling our braking from background braking
+    needs that id.
+- **Too slow:**
+  - The car brakes at about −2 m/s² into its gap at the lane change, down to 5.7–7.5 m/s, while the band's lower
+    edge is about 10–12 m/s.
+  - It then accelerates at about 1.7 m/s² and stays more than 2 m/s below the band for 5–6 s.
+  - **Targets:** match the gap's speed before the lane change (or choose a gap that doesn't need braking below the
+    band), or accelerate harder once in.
+
+## Finding 3: Adams passing (11 failing rows)
+
+- **11 of 51 rows complete no pass.** 5 of them had one lane change and 6 had none.
+- Yet across both passing cases, 65 of the 91 rows that passed had no lane change.
+- I did not find how the environment counts a pass in the code I read, so the cause is open (unverified). The first
+  question is whether a slower car is within reach in the failing rows.
+
+## Finding 4: comfort spikes and the short ramp (about 10 rows)
+
+- **Jerk:** 6 rows fail on a raw requested jerk above 5 m/s³ (cruise 2, v05 passing 2, ramp 120 m 1, I-110 1). The
+  route check's peak jerk fails on the same kinds of rows.
+- **Cruise:** 2 rows fail on avoidable braking.
+- **Ramp 120 m:** on 2 rows the merging car stops for more than 1 s (where on the ramp is not checked). Study row
+  228, with the new free-road stop, is one of the failing ramp rows.
+
+## What a model adds
+
+- **Logistic regression** (failing merging cars, 5-fold cross-validated AUC):
+  - the road alone: 0.744;
+  - pre-merge features: 0.768;
+  - both: 0.827.
+- **Strongest single features** (failing vs passing medians):
+  - speed at entry: 9.4 vs 12.2 m/s;
+  - mean speed before entry: 6.4 vs 11.9 m/s;
+  - speed at the window start: 4.2 vs 9.4 m/s;
+  - hold time: 7.9 s vs 0.
+- **Tree:** its riskiest leaf is an entry at 7.95–10 m/s before 22.7 s (20 of 31 fail).
+- Both say that slow entries after a wait fail. Finding 1's band measure says why.
+
+## Ranked targets
+
+1. **Pasadena yield waits:** up to 26 rows (to 94.1%).
+2. **I-110 neighbour braking:** attribution, or a larger rear gap at the lane change; up to 6 rows. Plus 7 slow
+   cars.
+3. **Adams passing:** 11 rows; the cause is open.
+4. **Jerk spikes and the short ramp's stops:** about 10 rows.

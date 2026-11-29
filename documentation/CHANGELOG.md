@@ -4,6 +4,28 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-28 - Plan v16 study data, an ML-ready dataset and the failure analysis
+
+- **Asked:** "raise budget to get more data to study. then parse through all the data, organize it as if you are
+  prepping for machine learning analysis. then analyze the data for anything or any metrics that can be used to infer
+  places we can specifically improve at."
+- **Added:**
+  - the study cap raise (+800 s);
+  - row set `v16-study` (30 new seeds, 420 rows, phase `v16-7`; not held out);
+  - `experiments/v16_dataset.py` (four labelled tables from all 19 benchmark steps, a data dictionary and a parity
+    check) and `experiments/v16_dataset_analysis.py` (rates, AUCs, a logistic model, a tree, miss timing and
+    what-ifs), with tests;
+  - the evidence and `documentation/v16-study-failure-analysis.md`.
+- **Found:**
+  - Expert v11 passes 385 of 420 study rows (91.7%), and 646 of the 714 rows it was never tuned on (90.5%). The goal
+    as recorded (held-out-4, 186 of 210) is not met.
+  - One free-road stop (study row 228), a new event kind for v16 runs.
+  - Pasadena yield-line waits: 30 of 33 cars fail when the band's lower edge sits more than 2 m/s above the waiting
+    car, and 0 of 30 otherwise; up to 26 rows are recoverable.
+  - I-110: only 3 of 10 neighbour brakes come near the car's own lane change.
+- **Unchanged:** expert v11, the gates, v15's held-out rows, and the road and 3D models.
+- **Charged:** 348.6 s; 682.9 s left.
+
 ## 2026-11-28 - Plan v16 larger held-out check: expert v11, 186 of 210 (goal not met)
 
 - **Asked:** "Run 210 fresh rows (Recommended)": settle the 90% goal with a larger fresh held-out set rather than count
