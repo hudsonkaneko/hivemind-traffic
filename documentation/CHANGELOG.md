@@ -4,6 +4,21 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-29 - Plan v16: a 3D view of five held-out-7 runs (video only)
+
+- **Asked:** "make a 3d viz of 5 simultaneuous runs."
+- **Added (outside Git):** `outputs/highway-merge-v16/video-02/grid/five-runs-3d.mp4`. Five 3D kinematic replays on
+  the LA model, not physics, play on one clock with the followed cars' speeds below. They are held-out-7 rows 8, 9,
+  10, 11 and 13 (expert v12, seed 6962001), re-run for the video only. Each reproduced its benchmark trace exactly.
+  Rows 8 to 11 were rendered in two parts that overlap by 1 s (the renderer takes at most 300 frames). Repo scripts
+  are unchanged.
+- **Movement:** every ramp car crawls below 10 mph for 10–16 s, with an empty ramp ahead in rows 8–10. They merge
+  at 20–27 mph into 41–51 mph traffic and reach 52–60 mph 8–13 s later. Rows 9 and 11 pass with this crawl. In row
+  13 the followed car changes lanes at once and passes the 22 mph slow car at 13.2 s.
+- **Charged:** nothing. The five re-runs took 35.3 s, plus a first attempt of about 11 s (row 8's episode) that
+  failed on a relative output path. They reproduce episodes the benchmark already charged, as row 37's video did.
+  391.8 s of study time are left.
+
 ## 2026-11-28 - Plan v16 held-out-7: expert v12 and a seventh fresh check (goal met, at the bar)
 
 - **Asked (decision v16-8):** option 1 (a passing fix, then one fresh set; about 300 s more), option 2 (stop) or

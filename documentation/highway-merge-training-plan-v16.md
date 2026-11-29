@@ -660,6 +660,22 @@ full report, with its caveats, is
     189 under the gates each ran with (v11 three times, then v12), so the true rate looks close to 90% rather than
     clearly above it.
 - Evidence: `documentation/evidence/v16-benchmark/held-out-7/` and `documentation/evidence/v16-benchmark/study-02/`.
+- **Video of five runs** (November 29; kinematic SUMO replays on the LA model, not physics; outside Git):
+  - **Asked:** "make a 3d viz of 5 simultaneuous runs."
+  - **Rows:** 8, 9, 10, 11 and 13: seed 6962001, the set's first, on five of the six LA-model cases, with the dense
+    following case left out. That rule picks rows without looking at results: 9, 11 and 13 pass, and 8 and 10 fail.
+  - **How:** each row was re-run for the video only, with every car's pose recorded. Each reproduced its benchmark
+    trace exactly, so the results above stand. The five were rendered one at a time on the LA model and are played
+    together on one clock, with the followed cars' speeds below
+    (`outputs/highway-merge-v16/video-02/grid/five-runs-3d.mp4`). The renderer takes at most 300 frames, so rows 8
+    to 11 were rendered in two parts that overlap by 1 s; the cameras agree within 0.09 m where the parts join.
+  - **Movement** (speed traces and frames):
+    - Every ramp car drops below 10 mph for 10–16 s before it merges. In rows 8, 9 and 10 nothing is ahead of it on
+      the ramp: v12 holds it at 3–9 mph. In row 11 it queues behind a SUMO ramp car stopped at the yield line.
+    - They merge at 20–27 mph, 20.9–27.8 s in. The nearest traffic within 80 m is doing 41–51 mph (row 9 has none
+      that close). They reach 52–60 mph 8–13 s later. Rows 9 and 11 pass with this crawl.
+    - In row 13 the followed car moves left at once (v12's early change) and speeds up from 45 to 60 mph. It passes
+      the 22 mph slow car at 13.2 s, after two other v12 cars pass it at 9.9 and 11.5 s.
 
 ## Budget
 
