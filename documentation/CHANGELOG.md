@@ -16,9 +16,9 @@ authority for historical measurements and failures.
     the earlier gates alone it passes 181: the rule gains 3 rows and loses none.
   - Over all 924 never-tuned rows: 827 (89.5%) under the earlier gates, 845 (91.5%) with the rule. The rule was found
     on the first 714 of them.
-  - Adams passing fails 8 of 15. Under the study's optimistic reachability bound, 2 are out of reach and 4 are
-    reachable only 0.2–1.5 s before the slow leader leaves. In the other 2, the environment's lane-change check
-    refuses the left change while a car follows the leader.
+  - Adams passing fails 8 of 15. Checked exactly, 3 are out of reach for any car and 3 are reachable only 0.1–1.2 s
+    before the slow leader leaves. In the other 2, the environment's lane-change check refuses the left change while
+    a car follows the leader.
   - 5 rows fail only because a neighbouring car brakes harder than −3 m/s²; 5 Pasadena cars that never wait still miss
     the band.
   - No new event kind: 2 cut-ins.
@@ -29,6 +29,9 @@ authority for historical measurements and failures.
     189 and one passing row fails.
   - Evidence: `documentation/evidence/v16-dataset/whatif_queued_rear_speed.json`. A further change is the user's
     decision (plan v16, v16-7).
+  - `experiments/v16_adams_reach.py` checks exactly whether any car could pass the Adams slow leader. It corrects a
+    0.3 s offset in the study's quick bound. Out of reach: held-out-5 rows 13, 69 and 153, and 6 of the 11 earlier
+    fresh failures; no passing row on any step. Evidence: `documentation/evidence/v16-dataset/adams_reach.json`.
 - **Charged:** 191.8 s and 406,221 decisions; 491.1 s of study time are left.
 
 ## 2026-11-28 - Plan v16 study data, an ML-ready dataset and the failure analysis

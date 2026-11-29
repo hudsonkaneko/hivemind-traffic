@@ -220,6 +220,8 @@ Expert v11 on the 714 rows it was never tuned on: 68 failures.
   26.8 m/s cap from t=0 and the leader at 10 m/s:
   - in **6 of the 11** failing rows, no controlled car can get 10 m past the leader before it leaves;
   - all 40 passing rows are reachable by this bound.
+  - **Correction (after held-out-5):** this bound took each car's first record, at 0.2 s, as its start at 0 s, which
+    flattered the cars by about 0.3 s. The exact check (`experiments/v16_adams_reach.py`) gives the same 6 of 11 here.
 - **The other 5 rows:**
   - **Study rows 167 and 335:** one car follows the leader for about 16 s. The environment's own lane-change check
     refuses a left change the whole time: left-lane traffic is closing from behind, and the gap it needs grows as the

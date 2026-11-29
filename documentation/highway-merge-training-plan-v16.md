@@ -439,10 +439,11 @@ full report, with its caveats, is
   - 2-lane ramp, 120 m: **13** (14)
   - 4-lane ramp, 180 m: **14** (15)
   - the other eight cases: 15
-- **Adams passing, 8 rows** (the passing gate). Checked with the study's reachability bound, which puts each car at
-  the 26.8 m/s cap from t=0 (optimistic):
-  - **Rows 13 and 153:** no car can get 10 m past the slow leader before it leaves the road.
-  - **Rows 27, 69, 125 and 195:** possible under the bound only 0.2–1.5 s before the leader leaves. No car ever gets
+- **Adams passing, 8 rows** (the passing gate). Checked exactly (`experiments/v16_adams_reach.py`): the leader follows
+  its own path at its held 10 m/s, and each car's map y falls at most at the 26.8 m/s cap from its first record
+  (optimistic for the car):
+  - **Rows 13, 69 and 153:** no car can get 10 m past the slow leader before it leaves the road.
+  - **Rows 27, 125 and 195:** possible under the bound only 0.1–1.2 s before the leader leaves. No car ever gets
     behind the leader.
   - **Rows 181 and 97:** a car follows the leader for 16 s and 11.5 s while the environment's lane-change check
     refuses the left change.
@@ -450,6 +451,9 @@ full report, with its caveats, is
     - In row 97 it allows one at 14.0 s. The car is in the left lane by 15.6 s but isn't 10 m past when the leader
       leaves, about 19.4 s.
   - So none of the 8 is clearly within the driver's reach.
+  - **A correction:** the study's quick bound (`experiments/v16_trace_checks.py`) took each car's first record, at
+    0.2 s, as its start at 0 s, which flattered the cars by about 0.3 s. Its count on the earlier fresh rows is
+    unchanged (6 of 11 out of reach), but here it had put row 69 within reach.
   - **Where the leader starts** varies by seed:
     - Here 9 of 15 rows put it within 20 m of the start of the last edge (sb4), and 7 of those fail.
     - On the 51 earlier fresh rows, 19 did and 8 of those failed; 3 of the other 32 failed.
@@ -527,10 +531,11 @@ full report, with its caveats, is
   - **Option 1 (recommended):** two more grading fixes, then one fresh 210-row set (held-out-6, about 190 s of the
     491.1 s left), run once:
     - the queued-rear rule up to 5 m/s instead of 3 (no passing row on any recorded step would fail);
-    - Adams passing: don't fail a row where no car could get past the slow leader even at the speed cap from t=0
-      (held-out-5 rows 13 and 153; 6 of the 11 earlier fresh failures).
-    - Applied after the fact to held-out-5, the two would give 189. That's post hoc, so it doesn't count; only
-      held-out-6 would.
+    - Adams passing: don't fail a row where no car could get past the slow leader even at the speed cap
+      (`experiments/v16_adams_reach.py`: held-out-5 rows 13, 69 and 153; 6 of the 11 earlier fresh failures; no
+      passing row on any step).
+    - Applied after the fact, the two would give held-out-5 190 and the 924 never-tuned rows 861 (93.2%). That's post
+      hoc, so it doesn't count; only held-out-6 would.
   - **Option 2:** keep today's gates and stop. v11 stands at 186 and 184 of 210 on the two large fresh sets.
 
 **Separate from v16, each needing your approval:**
