@@ -1,0 +1,623 @@
+# Hive-mind MAPPO plan v01: cars that tell each other what they are about to do
+
+Written by Claude (the "hivemind mappo solver" session, forked from the main Claude session) on November 29, 2026,
+on the new branch `2026-11-29-claude-hivemind-mappo`, cut from `2026-11-17-claude-policy-candidate` at `d458faa`.
+
+**Status: proposed.** This is reading and planning only. Nothing here has been built, simulated, trained or
+charged, and each phase needs your go-ahead.
+
+**User request (November 29, 2026):**
+
+> this new branch is going to be focusing on how can we use mappo to further improve metrics. think fully
+> autonomous vehicles and what that woul dallow. so like they can all communicate if they are accelerating,
+> breaking, changing lane, then others can adapt to support others. the following distance should be extremely
+> close since they can all basically sense if the other cars are breaking but shouldn't be close if they are
+> close to a "human" driver. i think we should make some scenarios that are basically triggered as actions when
+> a vehicle calls for it. for example: vehicle wants to merge, it creates a list of the 5 closest cars if they
+> are within a certain vicinity. then it tells all of them what it wants to do then the other 5 cars are able to
+> communicate to allow for making space between vehicles or slowing down/speeding up.
+>
+> make a plan that basically encapsulates how we woul dbe able to achieve this kind of function. also make like a
+> list of the scenarios that we should be looking at. also look to see on the internet if there are more optimal
+> ways to do this.
+
+In this plan, "our cars" are the cars the policy drives, and "human drivers" are SUMO's own background cars.
+
+## The short version
+
+- **Most of the plumbing exists.** Our cars already broadcast their speed, braking and lane intent to each other
+  every 0.1 s. The drivers that score 90% never read those messages.
+- **Three things to build:**
+  1. a "call": a car asks nearby cars of ours for room, they answer with offers, one gap is agreed, and it opens;
+  2. a following gap that depends on who is ahead: short behind one of ours that is talking, 1.5 s behind a
+     human driver or a silent car;
+  3. MAPPO for the choices inside a call, held close to a rule driver.
+- **Close following is a safety decision, not a training problem.** Three limits hold every car 1.5 s back
+  today. Real cars have run 0.6 s with messages, so that is the proposed start. It needs your yes on the limit
+  and on the gate.
+- **The research says not to train everything with MAPPO.** In the closest published study, plain MAPPO crashed
+  in a third of its hard merges, and the versions that work wrap the learning inside rules. That is the design
+  this project already has: rules first, then imitation, then MAPPO.
+- **Expect small gains on today's pass rate and larger ones elsewhere.** Half the benchmark cases have one car
+  of ours, so nothing can change there. The gains should show in time to merge, speed at the merge and cars per
+  hour, and at higher shares of our cars.
+- **26 scenarios** in four groups: calls, close following, radio faults and whole-road effects.
+- **Nothing has been built or run.** Phases 0 and 1 need no simulation budget. Four decisions wait for your
+  yes.
+
+## What already exists
+
+Checked in the code and documents on November 29. Most of the plumbing for this plan is already there.
+
+| Piece | What it does today | Where |
+|---|---|---|
+| Message channel | Every 0.1 s each of our cars broadcasts its position, speed, acceleration, the acceleration it last asked for, its lane-change intent and whether it still has to merge. Range 150 m, one step (0.1 s) of delay, optional random loss. A car reads the six nearest senders, and a message expires after 0.5 s | `environments/highway_merge_v15_env.py` |
+| Who reads the messages | Only the learned policy: they are 48 of its 121 inputs. Rule drivers v3 to v12 never read them. Each car decides alone, from the simulator's state | `traffic/v15_level2.py`, `traffic/v16_rule_expert_v*.py` |
+| Two-level driver | Level 1, rules, drives every 0.1 s: following, gap tests, lane-change safety. Level 2 picks the maneuver: which gap, lane intent, a speed offset | `traffic/v15_rule_expert.py`, `traffic/v15_level2.py` |
+| Learned Level 2 | A copy of rule expert v3, made by imitation. No reinforcement learning has been trained on it | Plans v15 and v16 |
+| Mixed traffic | A benchmark row already sets how many cars are ours (1, 4 or 8, of 8 or 16), whether messages are on, and how many are lost. The other cars are SUMO's IDM drivers | `traffic/highway_flow_schedule.py`, `traffic/highway_v05_demand.py` |
+| Benchmark | 14 cases. Rule expert v12 passes 189 of 210 fresh rows (90.0%) | Plan v16 |
+| Earlier MAPPO, straight road | v03 added messages and a braking-wave test and was never trained. v04 added lane changes and a 0.8 s "cooperative" gap; its v04r2 policy passed its SUMO checks | `sumo-mappo-v3.md`, `sumo-mappo-v4.md`, `sumo-mappo-v4-stability.md` |
+| MAPPO for the merge track | Proposed and sized in plan v15 (Stage 4, step B). Never run | Plan v15 |
+| "Open a gap for our merging car" | In plans v15 and v16. Checked offline on four development rows: it helped on one. Never built | Plan v16, Phase 0b |
+| What messages are worth | Never measured. The matched no-message configurations for v03 and v04 exist but were never trained | `sumo-mappo-v3.md`, `sumo-mappo-v4.md` |
+
+Two things in that table shape the whole plan:
+
+- **The cars can already talk, but nobody listens.** The drivers that score 90% don't use a single message. The
+  first gain is a rule driver that does.
+- **Opening gaps paid off on one row of four.** On development row 22, our stream car eased off by 3.1 m/s at
+  1.0 m/s², and the ramp car crossed 8.5 s sooner at 16.7 m/s without stopping. The three cars behind lost
+  1.5 to 2.9 s each. On the other three rows the time was lost elsewhere: a ramp too short to avoid a stop, or a
+  queue on the ramp. So expect cooperation to move today's pass rate a little, and to matter more for things
+  today's gates don't count: time to merge, speed at the merge, stops, and how many cars a lane carries.
+
+## Why our cars can't follow closely today
+
+Three separate limits hold each of our cars at least 1.5 s behind the car ahead, whoever is driving it.
+
+| Limit | What it enforces | Where |
+|---|---|---|
+| The environment's guard | Speed is capped at the leader's speed + 0.5 × (gap − 2.5 m − 1.5 s × own speed). In steady following that is 2.5 m + 1.5 s: 42.7 m at 60 mph | `acceleration_constraints`, `environments/highway_stage1_env.py` |
+| The rule driver's spacing | 1.8 s + 4 m normally, 1.2 s + 3 m while merging | `traffic/v15_rule_expert.py` and experts v10 to v12 |
+| The gate | A car fails if its headway drops under 1.5 s or its time to collision under 3 s | `traffic/highway_v05_metrics.py` |
+
+MAPPO v04 shows what happens if only the target changes. It asked for 0.8 s behind a car with fresh messages.
+Its safety formula assumed the car ahead could brake at 9 m/s² while ours brakes at 4.5 m/s². At 60 mph that
+alone needs about 50 m. In v04r2's held-out test the closest any car came was 1.6 s, and the average gap behind
+a talking car was 2.0 s for the scripted driver and 3.1 s for the learned one.
+
+So close following is not something MAPPO can learn its way into: the limits forbid it. What could justify
+relaxing them is a fact about braking that messages make usable, and only between two of our cars:
+
+- Our cars can't brake harder than 4.5 m/s²: the environment clips every command to that. A human driver's car
+  can brake at up to 9 m/s² in an emergency (SUMO's setting).
+- So one of our cars behind another of ours can't be out-braked. It only needs to start braking soon enough,
+  and with messages "soon enough" is the message delay, not the time it takes to see the gap shrink.
+
+| Rule | Gap at 60 mph | Headway |
+|---|---|---|
+| Today's guard, behind any car: 2.5 m + 1.5 s | 42.7 m | 1.6 s |
+| v04's formula: the car ahead can brake at 9 m/s², ours at 4.5 m/s², 0.3 s delay | about 50 m | 1.9 s |
+| Proposed, behind one of ours with fresh messages: both limited to 4.5 m/s², 0.3 s delay | about 10.5 m | 0.4 s |
+| The same with 0.1 s delay (one message step, nothing lost) | about 5.2 m | 0.2 s |
+
+The last three rows are arithmetic (2.5 m standstill gap + speed × delay, plus the difference in braking
+distance), not simulation results. The scenarios in group B below are how we'd test them. Changing the guard
+and the gate is your decision ([H-1 to H-3](#decisions-for-you)).
+
+## What the research says
+
+Three research agents read the published work on November 29. Every result below is from simulation unless it
+says otherwise, and none of it has been reproduced here. "Abstract only" marks a paper that was not read in
+full. Numbered sources are at [the end](#sources).
+
+### Is training everything with MAPPO the best way?
+
+**No. The best-supported design is a hybrid: rules or a model drive the car and keep it safe, and learning makes
+the choices.** That is the design this project already has.
+
+- **Plain MAPPO crashes in hard merges.** In the closest published study to ours (on-ramp merging in mixed
+  traffic), plain MAPPO collided in 0.34 of hard-traffic test episodes. The authors' method reached 0 only with
+  a safety supervisor that checks each planned move a few steps ahead, and 0.16 without it [1]. A 2024 version
+  of MAPPO with intent sharing and a safety check reports 0.01 to 0.02, against 0.03 for plain MAPPO in its own
+  tests [2]. The two plain-MAPPO rates differ tenfold, so these numbers depend heavily on the setup.
+- **A model-based controller is safer than a learned one, and slower.** On a SUMO ramp merge, model-predictive
+  control had no crashes. Reinforcement learning crashed in 0.2 to 0.8% of runs in traffic like its training
+  traffic and in up to 85% in traffic unlike it, but it merged faster (25.0 s against 29.8 s). Learning with
+  the model controller as a fallback had none in familiar traffic and at most 0.2% in unfamiliar traffic [3].
+  The sources disagree here too: in the on-ramp study, the model-predictive baseline collided in 0.40 of hard
+  episodes, which its authors put down to a poor traffic model [1].
+- **When every car is automated, optimization wins outright.** With all cars connected and one coordinator,
+  optimal control removes the stop at the ramp: 48 to 53% less fuel and 7 to 14% less travel time than ramp
+  cars that stop and wait (30 cars) [4]. It needed a 1,200 m control zone at 29 m/s; 400 m failed.
+- **The merge order matters only in heavy traffic.** First come, first served gave a mean delay of 0.60 s
+  against 0.57 s for the best order in light traffic, and 4.2 s against 1.9 s in heavy traffic [5].
+- **Those methods assume every car is connected.** The standard survey says so, and lists the smallest useful
+  share of automated cars as an open question [6]. For mixed traffic the sources disagree: one study finds
+  travel time clearly improves only from about a 50% share at high volume [7].
+- **Learning does help where it is used for choices.** Learned controllers raised a bottleneck's outflow by
+  about 20% with 5% automated cars and 33% with 40%, beating a hand-tuned controller. But a policy trained at
+  a 10% share did markedly worse at 40%, so training has to cover the shares it will be tested at [8].
+- **Cooperation needs a group.** In one study a single helpful automated car failed to let a merging human
+  driver in on 74% of tries; a cooperating group failed on 12% [9].
+- **The optimization papers choose the helpers by cost, not by distance.** The lane-changing car picks its best
+  cooperating pair in the target lane. They report up to 16% more throughput and 90% shorter maneuvers than
+  beside human drivers who don't cooperate (abstracts only) [10].
+- **Nobody has published the comparison this plan needs.** The agents found no study that tests MAPPO against
+  an optimizing coordinator on one benchmark, and none of "ask the 5 nearest" across shares of automated cars.
+
+### Should the messages be fixed fields or learned?
+
+**Fixed fields first.** A learned message "language" can be tried later as a comparison.
+
+- **The one driving study that compared them** found learned messages no better than a hand-designed V2V
+  message, and often degenerate [11]. A 2025 toy study got 99.9% success with engineered intent messages
+  against 30.8% with a learned one [12].
+- **Sharing intent is what pays.** In a 2026 lane-merging study, cars arrived 10% of the time with no
+  communication, 66% with a learned-message method and 93% with shared predicted intent. Its no-communication
+  baseline is very weak [13]. At intersections, removing intent exchange cut completion from 97.5% to 90.8% and
+  raised collisions from 0.10% to 1.22% [14].
+- **Safety can cost speed.** MAPPO with intent sharing and a safety module cut collisions from 0.03 to 0.01
+  while average speed fell from 23.6 to 21.6 m/s [2].
+- **A policy that leans on messages breaks without them.** One trained with V2X and tested without it fell from
+  94% to 44% collision-free [15]. Dropping 20 to 30% of messages at random during training, and delaying them,
+  is the published remedy [16] [17]. So the learned policy here trains with loss and delay, and is always
+  tested with messages off as well.
+- **Most learned-message methods were never tested with delay or loss,** according to the standard survey [18].
+
+### Has anyone published your "call the nearest cars" idea?
+
+- **Close to it, as a learning method.** In ATOC (2018) a learned trigger makes one agent an initiator. It picks
+  up to a set number of nearby agents, and the group holds for a fixed time (15 steps) [19]. A later method,
+  I2C, lets an agent ask only the agents that affect it most, which cut messages by about a third [20].
+- **Group size.** The on-ramp study found the 5 nearest best with one through lane and 8 with several [1].
+- **Not as you described it.** The agents found no test of "the 5 nearest" against other ways of choosing the
+  group, and no merging study that switches intent sharing on and off alone. This plan's comparisons would be
+  new.
+
+### What the MAPPO paper itself advises
+
+- Normalise the value targets, share one network between like agents, make at most 10 passes over each batch
+  without splitting it into mini-batches, and clip below 0.2 [21].
+- Give the critic each agent's own features plus a compact summary of the scene. Stacking every agent's
+  observation together was "ineffective, particularly in maps with many agents" [21].
+- Our existing critic does stack them (2,928 fields for up to 24 cars). So Phase 3 compares it with a smaller
+  critic built from the call's group. The sources disagree on this point: a MetaDrive study found critics built
+  from neighbours unstable in dense traffic [22].
+
+### How close have real cars followed each other?
+
+**About 0.6 s, with messages. Shorter gaps exist only in models.**
+
+- **On real cars.** PATH's test cars offered gaps of 0.6 to 1.1 s with cooperative cruise control, against 1.1 to
+  2.2 s for the same cars' ordinary adaptive cruise control. Not every test driver accepted 0.6 s [23]. A
+  six-car test at Eindhoven ran 0.7 s. With its measured 150 ms message delay, 0.67 s was the shortest gap that
+  didn't amplify braking down the line, and 0.5 s would have needed under about 80 ms [24]. Three trucks ran
+  0.6 s, which is 18 m at 65 mph [25].
+- **Without messages the same cars need far more.** PATH reports that a line using radar alone turned a 0.1 g
+  brake at the front into 0.3 g by the fourth car [26]. In the Eindhoven model the shortest stable gap was
+  0.25 s with messages, 1.23 s when a lost message is replaced by a radar estimate, and 3.16 s with radar
+  alone [27].
+- **What limits the gap:** message delay, braking that grows down the line, unequal brakes (the weakest brakes
+  go in front) and what passengers accept [26].
+- **Behind a car that doesn't talk, the published designs fall back to the ordinary gap.** PATH's does, on a
+  cut-in too, and so does SUMO's built-in CACC model [26] [28]. This plan's gap table is the same rule.
+- **Lines are kept short.** PATH and Delft recommend lines of 10 to 15 cars with 1.0 to 1.5 s between lines, so
+  ramp traffic can still get in [29].
+- **Capacity.** With every car cooperating, a lane carried 3,080 cars an hour in one PATH and Delft study and
+  almost 4,000 in an earlier PATH summary; the sources disagree [29] [26]. Cooperation had a cost in the first:
+  at a 20% share and heavy ramp traffic, letting ramp cars in raised delay by up to 8% [29].
+- **Radio figures.** The US and 3GPP requirements are 10 messages a second, at most 100 ms of delay, a range of
+  300 m or more and under 10% lost [30] [31]. Our channel (10 a second, 0.1 s, 150 m, optional loss) is
+  inside them.
+- **Human drivers near short gaps.** No source gave a rule for the gap a human driver should be left. Two
+  studies report that human drivers shorten their own gaps behind or beside automated cars (one read, one seen
+  only as a search result) [32]. SUMO's drivers won't do that.
+
+### What do the standards call this?
+
+- **SAE J3216 sorts cooperation into four classes** [33]: A, status-sharing (where I am and what I see); B,
+  intent-sharing (what I plan to do); C, agreement-seeking (let's agree a joint plan); D, prescriptive (do as
+  directed). Today's status messages are class A with a little of B. Your call is class C. The standard keeps
+  C and D for cars that drive themselves, which is your "fully autonomous" premise.
+- **Ordinary safety messages carry no intent.** The US basic safety message and Europe's CAM carry position,
+  speed, acceleration and size, and nothing about plans [34].
+- **There are two published patterns for a call:**
+  - **Named cars and explicit answers** (SAE J3186, FHWA's CARMA). The requester names the cars it needs, each
+    answers agree or disagree, and cancel and completion messages follow. In J3186 one refusal ends the
+    session [35] [36].
+  - **Broadcast and implicit answers** (ETSI). Every car broadcasts the path it plans. A car that wants
+    something else adds the path it would like, and the others accept by changing their own plan. Nobody is
+    named, and a conflict that persists means slow down [37].
+- **This plan uses the first pattern,** the one you described, with one addition: helpers send offers before
+  anything is agreed, so the asker can choose the cheapest gap instead of the nearest one.
+
+### So, is there a more optimal way?
+
+- **For following closely: yes, and it isn't learning.** Cooperative cruise control is a known control law, and
+  it is tested on real cars. The plan uses it as a Level 1 rule.
+- **For opening a gap: yes, the ghost car,** also a known rule. With every car ours and heavy traffic, choosing
+  the merge order by optimization beats first come, first served. With human drivers mixed in, nothing
+  published is clearly best.
+- **For the choices in between** (when to call, which gap, who yields, what to do when calls collide), learning
+  is the published approach, and MAPPO is a reasonable choice for it, inside rules that keep it safe.
+
+## The design
+
+It keeps plan v15's shape: rules drive, a learned layer chooses, and safety tests sit outside the learned part.
+Three things are new.
+
+### 1. Three kinds of message
+
+- **Status, every 0.1 s (exists).** Position, speed, acceleration, last request, lane intent, still has to
+  merge. **Added:** the acceleration the car plans for the next 1 to 2 s, so a follower can brake with it
+  instead of after it, and its braking limit.
+- **Notices, sent once when something happens (new).** "Braking hard now", "changing lane now", "stopped car or
+  hazard ahead at this point". Nobody replies.
+- **Calls (new).** The ask, offer, confirm and done messages of the next section.
+
+Human drivers send nothing. A car with no fresh message is treated as a human driver, which also covers a
+failed radio.
+
+### 2. The call: your "scenario triggered as an action"
+
+A call is a short conversation with fixed steps. At 0.1 s per step and one step of delay, steps 1 to 4 take
+about 0.4 s.
+
+1. **Ask.** The car that needs room says what it wants (merge, lane change, pass, exit), which lane, where and
+   when it wants to enter, and how urgent it is (seconds until its lane ends).
+2. **Group.** Up to 5 of our cars with fresh messages, within radio range (150 m today).
+3. **Offer.** Each helper answers with what it can do and what that costs: "I can open 20 m in front of me by
+   3 s from now, and lose 1.5 s", "I can clear ahead of you", or "I can't: a human driver is right behind me".
+4. **Confirm.** The asker picks the offer that costs the group least (time lost plus braking) and names the
+   two cars around that gap. They acknowledge.
+5. **Do.** The car behind the gap follows a "ghost" of the asker: it treats the asker as if it were already
+   ahead of it in the lane, at the asker's distance from the merge point, and follows it by its normal rule.
+   The gap opens gradually and is the right size when the asker arrives. The car ahead holds or speeds up a
+   little. The asker matches the gap's speed and enters when its own safety test passes.
+6. **End.** Done (the asker is in and steady), cancelled (it gave up or took another gap), or timed out
+   (10 s to start with). Everyone goes back to normal driving.
+
+```text
+asker                      helpers (up to 5 of our cars)
+  |--- ask ------------------>|   "merge into lane 1 near this point, in 4 s; my lane ends in 9 s"
+  |<-- offers ----------------|   "I can open 20 m by 3 s, it costs me 1.5 s" / "I can't"
+  |--- confirm -------------->|   "the gap between car 3 and car 5"
+  |        ... do ...         |   car 5 follows the asker's ghost, car 3 holds, the asker matches speed
+  |--- done ----------------->|   everyone returns to normal driving
+```
+
+The ghost in step 5 is the published "virtual vehicle" method, the one merging scheme the standard survey lists
+as tested on real cars [6].
+
+Rules that keep a call safe:
+
+- **A call can open a gap, but it can never push a car into one.** The asker's usual gap and lane-change tests
+  still decide when it moves.
+- **Helping is gentle.** A helper brakes at most 1.0 m/s² for a call to begin with (the level plan v16's
+  offline check used). With a human driver behind it, it eases off more slowly still, so that driver only has
+  to lift off, not brake.
+- **One job at a time.** A car helps one call at a time. The more urgent call wins, and a tie goes to the lower
+  car id. A car that just called waits before calling again.
+- **Lost messages end the call.** If a helper's messages stop for longer than 0.5 s, the call is cancelled and
+  everyone drives as they do today.
+
+**When a car calls** (the rule version): as soon as it knows it will need a gap and none passes its own test
+yet. On a ramp or an ending lane that is a set time before the merge point. For a pass or another lane change it
+is when the lane-change check has refused it for a second or two. Calling early matters, because the helpers
+need a few seconds to open a gap gently.
+
+**Who is in the group.** You suggested the 5 closest cars within a set distance. That matches the closest
+published study: its policy sees each car's 5 nearest vehicles within 150 m [1], which is also our radio range.
+The optimization papers choose differently: the car picks the pair in the target lane that is cheapest to open,
+whatever the distance [10]. So the default here is up to 5 of our cars within 150 m, ranked by how much they
+matter to the maneuver:
+
+1. the cars on each side of the gaps the asker could reach;
+2. the car behind each of those, which feels the slowdown next;
+3. the asker's own leader and follower.
+
+A car 20 m away in a far lane doesn't matter. A car 120 m back in the target lane and closing fast does. Phase 2
+runs both rules, yours and this one, with groups of 3, 5 and 8.
+
+### 3. The following gap depends on who is ahead and who is behind
+
+| Car ahead | Gap our car keeps |
+|---|---|
+| One of ours, messages fresher than 0.2 s | Short. Start at 0.6 s, the shortest gap the sources report on real cars [23]. Try 0.4 s and 0.3 s only after the hard-braking tests pass at the step before |
+| One of ours, messages stale or lost | Back to 1.5 s, opened gently unless the gap is already unsafe without messages |
+| A human driver | 1.5 s, as today |
+
+| Car behind | What changes |
+|---|---|
+| One of ours | Nothing |
+| A human driver, close | Our car keeps extra room ahead of itself so it never has to brake hard in front of them |
+
+- **This is a Level 1 rule, not a learned choice.** The policy can't pick a gap shorter than the rule allows.
+- **The follower uses the leader's planned acceleration,** not only the gap it sees. That is what lets a line
+  of cars brake together. A car listens to every car of ours ahead of it in its lane and in range, not just the
+  nearest, so the delay doesn't add up down the line.
+- **Lines stay short.** At most 8 cars to begin with, and a normal gap before the next line. That follows the
+  published advice (10 to 15) and leaves slots for merging cars [29].
+- **The 2.5 m standstill gap stays.**
+- **Gaps under 0.6 s are a simulation question for now.** In SUMO a car's acceleration changes within one
+  0.1 s step. Real cars, and the PhysX car, respond more slowly, and that lag is part of what set 0.67 s as the
+  limit in the Eindhoven test [24].
+
+### 4. Who decides what: rules first, then MAPPO
+
+- **Level 1 (rules, every 0.1 s):** following with the gap table above, the gap and lane-change safety tests,
+  comfort limits. Unchanged in kind.
+- **The call manager (rules):** the six steps, the group, the timeouts and the priority rule.
+- **Level 2 (rules first, then learned):** the choices inside a call.
+  - The asker: when to call, and which offer to confirm.
+  - A helper: yield, go first, move over, or decline.
+  - Everyone: a speed offset and a lane intent, as today.
+
+**How MAPPO is used,** following plan v15's Stage 4 and the project's `train-hivemind-marl` workflow:
+
+1. **Write the choices as rules** (a cooperative rule driver, "expert v13"). It is the baseline every learned
+   policy must beat, and the teacher. Its choices are the simple published ones: the cheapest gap among the
+   offers, the ghost to open it, and first come, first served when calls collide.
+2. **Imitate it** (behaviour cloning, then DAgger), as plan v15's Phase 3 did for expert v3.
+3. **Train with MAPPO, anchored to the imitation policy.** One shared network drives every car of ours. A
+   central critic sees the whole scene during training only. A term that fades slowly keeps the policy close
+   to the rules, so it can't drift into the braking loops of rounds 20 to 24.
+4. **Reward a few logged events, shared by the cars in a call:** the asker got in at speed; nobody had to brake
+   hard (worse if it was a human driver); no cut-in; time the helpers lost; comfort. Closeness is not rewarded,
+   since the gap rule sets it.
+5. **Inputs:** today's 121 fields, plus the call's fields (the car's role, where and when the asker wants in,
+   urgency) and who is ahead and behind (ours and talking, or not).
+6. **Train the comparisons too,** on the same rows and seeds: no messages, status messages only, and status
+   plus calls. Without them we can't say what the messages are worth.
+7. **Train across the shares of our cars it will be tested at** (25 to 100%), with lane changes on. A published
+   policy trained at one share did markedly worse at another [8].
+8. **Train with messages lost and delayed** (10 to 30% lost, 0 to 300 ms late), and always test with messages
+   off as well [15] [16].
+9. **Start from the MAPPO paper's settings** [21]: normalised value targets, at most 10 passes over each batch
+   with no mini-batches, and a clip below 0.2. MAPPO v01 to v04 here used 4 passes, mini-batches of 256 and a
+   clip of 0.2. Compare today's stacked critic with a smaller one built from the call's group.
+
+### 5. Safety stays outside the learned part
+
+- Every request still passes Level 1's tests and the environment's guard, and every override is counted with
+  its cause.
+- A policy that needs many overrides hasn't learned to drive safely, whatever its score.
+- Messages do one thing to the limits: they allow the short gap behind a car of ours, under the rule above. They
+  never override a safety test, and a stale or missing message always falls back to today's behaviour.
+
+## Scenarios
+
+Each is a small, repeatable test. "Call" scenarios start when a car asks for something. P1 is the first batch
+to build, P2 the second, P3 later.
+
+### A. Calls: a car asks for room
+
+| # | Scenario | What the helpers should do | Priority |
+|---|---|---|---|
+| A1 | Ramp merge into a stream of our cars | The car behind the chosen gap eases off early, so the ramp car enters at the stream's speed without stopping | P1 |
+| A2 | Ramp merge with human drivers in the stream (25, 50 and 75% ours) | Offer only gaps with one of ours behind them. Never open a gap by making a human driver brake | P1 |
+| A3 | Several ramp cars in a row | One car per gap, in order of urgency (a zipper). Plan v16 found two development rows that lose their time in the ramp queue | P2 |
+| A4 | Passing a slow car, with one of ours alongside in the left lane | The left-lane car eases off or pulls ahead to let the passer out | P1 |
+| A5 | A lane change that must happen before the lane ends (the I-110 auxiliary lane, an exit) | Urgent call: helpers act sooner and a little harder, still within comfort | P2 |
+| A6 | A lane closes ahead | Cars in the closing lane call early, and the next lane opens every other gap | P3 |
+| A7 | A weave: one car entering and one leaving over the same stretch | The two swap through one gap | P3 |
+| A8 | Nobody can help (human drivers in the way, no room) | Everyone declines quickly. The asker drives as it does today, and doesn't stop somewhere worse | P2 |
+| A9 | Two calls at once for the same gap or the same helper | The priority rule settles it, and nobody waits forever | P2 |
+| A10 | A human driver merges from the ramp into a stream of our cars | No call arrives, since human drivers send nothing. The car of ours that sees the ramp car tells the others, and they open a gap anyway | P2 |
+
+### B. Close following
+
+| # | Scenario | What should happen | Priority |
+|---|---|---|---|
+| B1 | A line of our cars cruising at 60 mph at 0.6, 0.4 and 0.3 s | Gaps hold steady, with no surging | P1 |
+| B2 | The front car brakes as hard as it can: one of ours at 4.5 m/s², and a human driver ahead of the line at 9 m/s² | No contact anywhere down the line, at each gap setting, with delayed and lost messages | P1 |
+| B3 | A braking wave (v03's test: −2 m/s² for 4 s) | The wave shrinks down the line instead of growing | P2 |
+| B4 | A human driver cuts into the line | The car behind them opens to 1.5 s. The line closes up again when they leave | P1 |
+| B5 | A human driver follows our last car closely | Our cars brake earlier and more gently, so the human driver never has to brake hard | P2 |
+| B6 | One of ours joins the line from a ramp or the next lane, or leaves for an exit | A call opens the slot before, and the line closes after | P2 |
+| B7 | The line catches slower human traffic | The first car keeps 1.5 s behind the human driver, and the cars behind it stay steady | P3 |
+| B8 | A car with weaker brakes in the line | Gaps follow each car's stated braking limit | P3 |
+
+### C. Radio faults
+
+| # | Scenario | What should happen | Priority |
+|---|---|---|---|
+| C1 | Delay of 0 to 300 ms and 10% or 30% loss, in every A and B scenario | Results degrade gently. No contact | P1 |
+| C2 | One car goes silent in the middle of a call or a line | Within 0.5 s it is treated as a human driver: the gap reopens and the call is cancelled cleanly | P1 |
+| C3 | No messages at all for a few seconds | Everyone drives as today. Nothing is worse than the no-message baseline | P1 |
+| C4 | A message disagrees with what the car sees | The car trusts what it sees | P3 |
+
+### D. Whole-road effects
+
+| # | Scenario | What we learn | Priority |
+|---|---|---|---|
+| D1 | The same seeds with 0, 25, 50, 75 and 100% of the cars ours | The share at which talking starts to pay | P2 |
+| D2 | Heavy traffic at the merge | Cars per hour through the merge, the ramp queue, and delay | P2 |
+| D3 | A stopped car or a hard brake ahead, sent as a notice | Cars behind slow or change lane early | P3 |
+| D4 | Who pays | Time lost by helpers, askers and human drivers | P3 |
+
+### How today's 14 benchmark cases fit
+
+Counted from held-out-7's saved reports (15 rows per case):
+
+| Cases | Our cars | What cooperation can do there |
+|---|---|---|
+| Pasadena merge, Adams merge and I-110 merge | 8 of 16 | Calls (A2, A5) |
+| Adams passing | 4 of 16 | Calls (A4) |
+| I-110 following and Pasadena dense following | 8 of 16 | Short gaps (group B) |
+| 60 mph cruise on the v02 road | 8 of 8 | Short gaps (B1). The only case where every car is ours |
+| The three ramp-evaluation merges, the v05 road's cruise and passing cases, and the two "focused" LA merges | 1 of 8 or 1 of 16 | Nothing: there is nobody to call. They stay as controls |
+
+- **Every case keeps its rows, seeds and gates** as a regression check. A cooperative driver must not lose rows
+  that expert v12 passes.
+- **Half the benchmark can't change.** 7 of the 14 cases have a single car of ours.
+- **Of held-out-7's 21 failed rows, 18 are in the cases with several of our cars:** I-110 merge 6, Pasadena
+  merge 5, Adams passing 5 and Adams merge 2. The other 3 are in single-car cases.
+- **A first look at those 18** (saved records only, nothing run):
+  - On the three passing rows where a left-lane car blocked our car (69, 153 and 181), that car was a human
+    driver each time, starting 4 m, 14 m and 28 m behind ours at the same speed. A call can't move a human
+    driver, so calls would not have changed those three rows.
+  - On the other two passing rows (111 and 167), expert v12 judged that none of our cars in the slow leader's
+    lane could reach it in time. Whether a call could have changed that is not checked.
+  - The 13 failed merge rows are not checked yet either. That is Phase 0.
+- **New rows are needed** for the scenarios above, with higher shares of our cars. They get their own seeds
+  and are never mixed into today's 14 cases.
+
+## How we'd measure it
+
+- **Today's gates, unchanged, on today's rows.** The pass rate is the first number, graded as held-out-7 was.
+- **New numbers that cooperation should move.** They are reported beside the gates, not used as gates to begin
+  with:
+  - time to merge, speed at the merge against the stream, and stops on the ramp;
+  - the hardest braking a call causes, and the time each helper loses;
+  - cars per hour through the merge, and average gap between our cars;
+  - calls made, accepted, declined, cancelled and timed out, and messages sent and lost.
+- **Matched comparisons.** The same rows and seeds for: SUMO's own drivers, expert v12, the cooperative rule
+  driver with calls only, the same with short gaps, and the learned policy. Each is run with ideal messages,
+  delayed and lossy messages, and none. In group B, SUMO's built-in CACC cars are one more baseline [28].
+- **Fresh rows for any claim.** A final number comes from a new held-out set, run once, as in plan v16.
+- **Movement is checked, not only gates.** Speed traces and frames for the key moments before any result or
+  video is reported, and every video is labelled physics or kinematic replay.
+
+## Phases
+
+| Phase | Work | Simulation | Rough cost | Needs |
+|---|---|---|---|---|
+| 0. Count the room | From saved records (the 420-row study set, the development rows and held-out-7's failed rows): for each failed or slow merge and pass, was one of our cars close enough to help, and what would helping have cost? | None | 0 s | Your go-ahead |
+| 1. Build the pieces | Calls on the existing channel, the group rule, the gap table behind a switch (off reproduces today's results exactly), the P1 scenarios, the new measurements. Tests for each | Uncharged one-row code checks | 0 s charged | Your go-ahead. The short-gap switch stays off outside tests until H-1 to H-3 are answered |
+| 2. Cooperative rule driver | "Expert v13": v12 plus calls and the gap table. Matched runs against v12 on the development rows and the P1 and P2 scenarios | SUMO | About 900 to 1,300 s | A budget |
+| 3. Learning | Imitate the rule driver, then anchored MAPPO at 3 training seeds, with the no-message and status-only comparisons | SUMO | About 4,000 to 6,500 s | A budget, and your agreement on the resolved configuration first |
+| 4. Fresh check and video | The best rule driver and the best learned policy against v12 on one new held-out set, run once. One 3D video | SUMO, then Isaac Sim for the video | About 600 s | A budget |
+
+- **Where the estimates come from:** a 70-row development run took 68 to 98 s per driver, and a 210-row set
+  177 to 192 s. Plan v15's imitation phase took 1,690 s, and its anchored-MAPPO estimate was 2,400 s at the
+  minimum size and 4,500 s at the recommended one (never measured). Each phase is re-sized from an uncharged
+  cost check before it asks for a budget.
+- **What is left today:** 391.8 s of study time, of 65,800 s. Phases 2 to 4 need a raise. I'd give this track
+  its own allowance in the ledger, so it can't spend plan v16's remainder.
+- **Exit checks:**
+  - Phase 2: the rule driver beats v12 on the new numbers without losing any row v12 passes and with no new
+    kind of safety event.
+  - Phase 3: the learned policy beats the rule driver across the 3 seeds, with no safety event worse. If it
+    doesn't, the rule driver is the result, as expert v3 was in plan v15.
+
+## Decisions for you
+
+- **H-1, the following limit between two of our cars.** Today's guard keeps 1.5 s behind every car.
+  Recommended: behind one of ours with messages fresher than 0.2 s, replace it with the braking arithmetic
+  above (both cars limited to 4.5 m/s², plus the message delay). Without this, nothing in group B can run.
+- **H-2, how close.** Recommended: 0.6 s first, the shortest gap reported on real cars. Then 0.4 s and 0.3 s in
+  simulation, each only after the hard-braking tests (B2) pass at the step before with delayed and lost
+  messages.
+- **H-3, the gate.** Today a car fails under 1.5 s of headway or 3 s to collision, whoever is ahead.
+  Recommended: keep that behind human drivers and silent cars. Behind one of ours that is talking, require the
+  gap never to fall under the minimum the braking arithmetic gives for the measured delay, and no contact in
+  B2. Today's rows keep today's gate as well, so old and new results stay comparable.
+- **H-4, who is in a call.** The 5 nearest within a distance, as you described, or the cars that matter to the
+  maneuver, capped at 5. Recommended: the cars that matter, with your rule run beside it in Phase 2.
+- **H-5, the human drivers.** SUMO's IDM drivers react every 0.1 s and never make mistakes. Recommended: keep
+  them for the main comparison, since every earlier result used them, and add a second set of rows with slower,
+  less exact human drivers.
+- **H-6, the order.** Rules, then imitation, then MAPPO (recommended), or MAPPO straight onto the controls.
+  The published comparisons favour the first.
+- **H-7, the budget.** Phases 0 and 1 cost nothing. Phase 2 needs about 900 to 1,300 s.
+
+Taken as recommended unless you say otherwise, under "just do what you think" (November 28): H-4, H-5 and H-6,
+which are design choices. Waiting for your yes: H-1, H-2 and H-3 (a safety limit and a gate) and H-7 (a
+budget).
+
+## Risks and open questions
+
+- **Small gains on today's score.** The offline check found one row in four. Phase 0 counts this properly
+  before anything is built.
+- **The shares of our cars are low.** At 1, 4 or 8 of 16 there is often nobody to call. D1 measures how the
+  benefit grows with the share.
+- **Short gaps trade safety margin for capacity.** The arithmetic holds only while messages arrive on time and
+  both cars brake as stated. C1 to C3 test what happens when they don't.
+- **SUMO's human drivers are too good.** They react in 0.1 s. Results near human drivers will look better than
+  they would on a road (H-5). Real drivers have also been reported to shorten their own gaps near automated
+  cars [32], which SUMO's drivers won't do.
+- **Helping costs the helpers.** One published model lost up to 8% in delay when cooperating cars gave way to
+  ramp traffic at a low share [29]. The time each helper loses is measured from the start.
+- **The rule drivers read the simulator's state directly.** A real car would have only its sensors and the
+  messages. This plan doesn't change that; it is noted so the results aren't over-read.
+- **Not physics.** All of this is SUMO, where cars respond within one step. Whether a PhysX car can hold a
+  0.6 s gap on the 3D road is a separate question, and plan v15's physics runs passed no row.
+- **MAPPO may not beat the rules.** In plan v15 the learned policy ended as an exact copy of the rule expert.
+  The comparisons in Phase 3 are built so that outcome is still a clear answer.
+
+## Sources
+
+Read by the research agents on November 29, 2026, in full unless marked. The numbers quoted from them above are
+the papers' own and were not re-checked here.
+
+1. Chen et al., multi-agent reinforcement learning for highway on-ramp merging in mixed traffic.
+   <https://ar5iv.arxiv.org/html/2105.05701>
+2. MAPPO with prior intent sharing (MAPPO-PIS), 2024. <https://arxiv.org/html/2408.06656v2>
+3. Lubars et al., reinforcement learning against model-predictive control on a SUMO ramp merge.
+   <https://ar5iv.labs.arxiv.org/html/2011.08484>
+4. Rios-Torres and Malikopoulos, optimal control of automated cars merging at an on-ramp.
+   <https://www.osti.gov/pages/servlets/purl/1311220>
+5. Xu et al., merge order: first come, first served against an optimized order.
+   <https://ar5iv.labs.arxiv.org/html/1804.01250>
+6. Rios-Torres and Malikopoulos, survey of coordination at intersections and on-ramp merges, 2017.
+   <https://www.osti.gov/servlets/purl/1328275>
+7. Valencia et al., coordinated merging at partial shares of automated cars (VISSIM), 2022.
+   <https://ar5iv.labs.arxiv.org/html/2202.09876>
+8. Vinitsky et al., learned control of a traffic bottleneck in mixed traffic, 2020.
+   <https://ar5iv.labs.arxiv.org/html/2011.00120>
+9. Toghi et al., automated cars cooperating to let a human driver merge.
+   <https://ar5iv.arxiv.org/html/2107.00200>
+10. Optimal choice of the cooperating pair for a lane change (abstracts only).
+    <https://arxiv.org/abs/2211.08636>, <https://arxiv.org/abs/2303.16948>
+11. Resnick et al., learned against hand-designed V2V messages in a driving task, 2018.
+    <https://ar5iv.arxiv.org/html/1804.07178>
+12. Engineered against learned intent messages in a two-agent grid world, 2025.
+    <https://arxiv.org/html/2508.02912v4>
+13. IntNet, shared predicted intent for lane merging (preprint, 2026). <https://arxiv.org/html/2610.34466v1>
+14. SIGN-MAPPO, intent exchange at SUMO intersections (preprint, 2026). <https://arxiv.org/html/2610.15577v1>
+15. A V2X-trained driving policy tested without V2X. <https://ar5iv.labs.arxiv.org/html/2210.02300>
+16. Message dropout in multi-agent training. <https://ar5iv.labs.arxiv.org/html/1902.06527>
+17. Smith et al., training with message delay and a control-barrier-function filter.
+    <https://arxiv.org/html/2506.00982>
+18. Zhu, Dastani and Wang, survey of multi-agent reinforcement learning with communication.
+    <https://arxiv.org/html/2203.08975v2>
+19. ATOC, learned attentional communication with initiator groups. <https://ar5iv.labs.arxiv.org/html/1805.07733>
+20. I2C, learning whom to ask. <https://ar5iv.labs.arxiv.org/html/2006.06455>
+21. Yu et al., "The Surprising Effectiveness of PPO in Cooperative Multi-Agent Games" (MAPPO).
+    <https://ar5iv.labs.arxiv.org/html/2103.01955>
+22. CoPO, cooperative driving in MetaDrive. <https://ar5iv.labs.arxiv.org/html/2110.13827>
+23. PATH two-car CACC prototype, final report (Caltrans task 0818).
+    <https://dot.ca.gov/-/media/dot-media/programs/research-innovation-system-information/documents/f0017245-final-report-task-0818.pdf>
+24. Ploeg et al., "Design and Experimental Evaluation of Cooperative Adaptive Cruise Control", 2011.
+    <https://pure.tue.nl/ws/files/73899058/Ploeg_2011_Design_and_Experimental_Evaluation_of_Cooperative_Adaptive_Cruise_Control.pdf>
+25. PATH and Volvo, three-truck CACC, final report.
+    <https://dot.ca.gov/-/media/dot-media/programs/research-innovation-system-information/documents/final-reports/ca18-2623-finalreport-a11y.pdf>
+26. PATH summary of CACC definitions and operating concepts.
+    <https://escholarship.org/content/qt3w6920wz/qt3w6920wz.pdf?t=p7p4or>
+27. Ploeg et al., graceful degradation of CACC under message loss, 2015.
+    <https://pure.tue.nl/ws/files/3876363/2858578749497.pdf>
+28. SUMO's CACC car-following model: documentation and source.
+    <https://sumo.dlr.de/docs/Car-Following-Models/CACC.html>,
+    <https://raw.githubusercontent.com/eclipse-sumo/sumo/main/src/microsim/cfmodels/MSCFModel_CACC.cpp>
+29. PATH and Delft, CACC in mixed freeway traffic (simulation), final report.
+    <https://dot.ca.gov/-/media/dot-media/programs/research-innovation-system-information/documents/final-reports/ca18-2911-finalreport-a11y.pdf>
+30. NHTSA, proposed V2V communications rule, 2017.
+    <https://www.govinfo.gov/content/pkg/FR-2017-01-12/html/2016-31059.htm>
+31. 3GPP TS 22.185, requirements for V2X services.
+    <https://www.etsi.org/deliver/etsi_ts/122100_122199/122185/14.03.00_60/ts_122185v140300p.pdf>
+32. Human drivers near automated cars: Jiao et al., 2024 (read), and Gouy et al., 2014 (search result only).
+    <https://repository.tudelft.nl/record/uuid:52a04eb4-3e56-4aef-b779-10c0b2f41d93>,
+    <https://swov.nl/en/publicatie/driving-next-automated-vehicle-platoons-how-do-short-time-headways-influence-non-platoon>
+33. FHWA report with SAE J3216's cooperation classes (the standard itself is paywalled).
+    <https://www.fhwa.dot.gov/publications/research/operations/22067/22067.pdf>
+34. What ordinary safety messages carry: ETSI EN 302 637-2 (CAM) and a USDOT report on the basic safety message.
+    <https://www.etsi.org/deliver/etsi_en/302600_302699/30263702/01.04.01_60/en_30263702v010401p.pdf>,
+    <https://rosap.ntl.bts.gov/view/dot/3351/dot_3351_DS1.pdf>
+35. SAE J3186, maneuver sharing and coordinating service, from a secondary description.
+    <https://www.arxiv.org/pdf/2211.02579>
+36. FHWA CARMA cooperation messages. <https://rosap.ntl.bts.gov/view/dot/58179/dot_58179_DS1.pdf>
+37. ETSI TR 103 578, maneuver coordination service, 2024.
+    <https://www.etsi.org/deliver/etsi_tr/103500_103599/103578/02.01.01_60/tr_103578v020101p.pdf>

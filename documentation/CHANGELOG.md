@@ -4,6 +4,37 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-29 - Hive-mind MAPPO plan v01: cars that cooperate over messages (proposed; planning only)
+
+- **Asked:** a plan for using MAPPO with fully autonomous cars that tell each other when they accelerate, brake or
+  change lane, follow each other very closely but not near a "human" driver, and call their 5 closest cars for room
+  when they want to merge. Also a list of scenarios, and a check of published methods.
+- **Added:** [the plan](hivemind-mappo-plan-v01.md), on the new branch `2026-11-29-claude-hivemind-mappo` (worktree
+  `outputs/worktrees/claude-mappo-2026-11-29`, cut from `2026-11-17-claude-policy-candidate` at `d458faa`). Nothing
+  was built, simulated, trained or charged.
+- **Found in the code and saved records:**
+  - the merge environment already sends status messages between our cars, and no rule driver reads them;
+  - the environment's guard, the driver's spacing and the gate each hold 1.5 s or more behind any car, so close
+    following needs a decision about those limits, not training (MAPPO v04 asked for 0.8 s and its cars never came
+    closer than 1.6 s);
+  - 7 of the 14 benchmark cases have one car of ours, and 18 of held-out-7's 21 failed rows are in the other cases;
+  - on the three failed passing rows with a blocking left-lane car, that car was a human driver each time.
+- **Proposed:**
+  - a "call" between our cars on the existing channel: ask, offers, confirm, do, done;
+  - a following gap set by who is ahead: short behind one of ours with fresh messages (0.6 s to start), 1.5 s
+    otherwise;
+  - rules first, then imitation, then MAPPO anchored to the rules, on Level 2 only;
+  - 26 scenarios in four groups (calls, close following, radio faults, whole-road effects), five phases and seven
+    decisions.
+- **Research (three agents; 37 sources listed in the plan):**
+  - the published comparisons favour rules plus learning over training everything with MAPPO;
+  - real cars have followed at about 0.6 s with messages, and shorter gaps exist only in models;
+  - hand-designed messages did as well as or better than learned ones where the two were compared;
+  - the call matches SAE J3216's "agreement-seeking" class, and its named-car pattern follows SAE J3186 and FHWA's
+    CARMA.
+- **Waiting for the user:** the following limit between two of our cars, how close to start, the gate for short
+  gaps, and a budget. Phases 0 and 1 need no simulation budget.
+
 ## 2026-11-28 - Plan v16 held-out-7: expert v12 and a seventh fresh check (goal met, at the bar)
 
 - **Asked (decision v16-8):** option 1 (a passing fix, then one fresh set; about 300 s more), option 2 (stop) or
