@@ -23,6 +23,11 @@ the user's answer ("Run 210 fresh rows (Recommended)", November 28, 2026), a fou
 experiments/v16_pool.HELD_OUT_4_SEEDS: 15 new seeds, 210 rows) checks the same driver once, in its own phase
 'v16-6', whose cap comes from the study's remaining time (the study total is not raised). 90% is 189 of 210.
 
+The fourth check ran once (step held-out-4, expert v11): 186 of 210, the goal not met. With the user's request
+("raise budget to get more data to study", November 28, 2026), the v16 study cap rose by STUDY_RAISE_S over round 24's
+total, and a 420-row study set ('v16-study', experiments/v16_pool.STUDY_SEEDS, 30 new seeds; not held out) gives
+data for finding where the drivers fail, in its own phase 'v16-7'.
+
 Every run is SUMO only (libsumo), IDM background, evaluation only, charged on the shared ledger in clock time (plan v15
 decision 5), at most 16 workers at below-normal priority, under the shared lock. Ledger phases: 'v16-2' for the
 development runs (all three development sets), 'v16-3' for the held-out run, 'v16-4' for the second held-out run;
@@ -36,7 +41,8 @@ usage (from the checkout root, with .venv-traffic's Python):
   python experiments/v16_benchmark.py resolve STEP --driver rule:expert-v5 [--row-set v15-development] [--rows 0,9]
       (--row-set v16-development-b or v16-development-c: the second and third development sets, 42 rows each;
        v16-development-d: the fourth, 42 rows; v16-held-out: the first held-out check, run; v16-held-out-2: the
-       second, run; v16-held-out-3: the third, run; v16-held-out-4: the fourth, 210 rows, once)
+       second, run; v16-held-out-3: the third, run; v16-held-out-4: the fourth, 210 rows, run; v16-study: 420
+       rows of study data, not held out)
   python experiments/v16_benchmark.py run STEP        check the committed configuration, take the lock, run, report
   python experiments/v16_benchmark.py report STEP     rebuild the step's report from its outputs
 """
@@ -66,8 +72,9 @@ DEV_D = V.DEV_D_ROW_SET                                    # the fourth: the spe
 HELD_3 = V.HELD_OUT_3_ROW_SET                              # the third held-out set (after held-out-2)
 HELD_4 = V.HELD_OUT_4_ROW_SET                              # the fourth, 210 rows (after held-out-3)
 HELD_SETS = (HELD, HELD_2, HELD_3, HELD_4)
+STUDY = V.STUDY_ROW_SET                                    # 420 rows of study data (after held-out-4)
 PHASES = {DEV: 'v16-2', DEV_B: 'v16-2', DEV_C: 'v16-2', DEV_D: 'v16-2', HELD: 'v16-3', HELD_2: 'v16-4',
-          HELD_3: 'v16-5', HELD_4: 'v16-6'}
+          HELD_3: 'v16-5', HELD_4: 'v16-6', STUDY: 'v16-7'}
 # The phases' own caps, inside the 1,414.8 s the study had left on November 28 (no raise): the development runs (both
 # development sets share phase v16-2 and its cap), and about 250 s kept for the one held-out check.
 # Phase v16-2's decision cap: 1,200,000 until held-out-2, then 2,000,000 with the user's approval ("Yes, raise it", November 28, 2026);
@@ -82,6 +89,11 @@ ALLOWANCE[HELD_3] = dict(decisions=117_246, seconds=143.)
 # Phase v16-6 (the user's answer, "Run 210 fresh rows (Recommended)", November 28, 2026): from the study's remaining 413.8 s, which is
 # not raised. About 423,000 decisions and 351 s are expected at the runner's estimate (held-out-3 took 55 s for 42).
 ALLOWANCE[HELD_4] = dict(decisions=460_000, seconds=400.)
+# The user's request after held-out-4 ("raise budget to get more data to study", November 28, 2026): the study cap rises by
+# 800 s over round 24's total (231.5 s were left, so 1,031.5 s), for v16 runs only (the shared contract is unchanged).
+# Phase v16-7, the study set: about 819,000 decisions and 656 s at the runner's estimate (held-out-4: 182 s for 210).
+STUDY_RAISE_S = 800.
+ALLOWANCE[STUDY] = dict(decisions=900_000, seconds=700.)
 BASELINE = 'outputs/highway-merge-v15/phase-2/run-03'      # expert v3 on the 70 development rows (re-baselined 62)
 EXPERT_V3 = 'rule:expert-v3'
 PARITY_ROW = 52                                            # experiments/v15_phase3.PARITY_ROW
@@ -100,7 +112,8 @@ AUTHORIZATION = ('The user\'s goal of November 28, 2026 (/goal, main Claude sess
                  'designing and running rounds. Defaults taken, not decided by the user: plan v16 option A (current '
                  'roads), rule-first, movement checks reported. v15 held-out rows never re-run. After held-out-2 the user approved '
                  'raising phase v16-2\'s decision cap ("Yes, raise it", November 28, 2026); the study total is unchanged. '
-                 'After held-out-3 the user chose a 210-row fresh held-out check ("Run 210 fresh rows (Recommended)", November 28, 2026).')
+                 'After held-out-3 the user chose a 210-row fresh held-out check ("Run 210 fresh rows (Recommended)", November 28, 2026). '
+                 'After held-out-4 the user asked to raise the budget for study data ("raise budget to get more data to study", November 28, 2026).')
 SOURCES = ('traffic/v15_rule_expert.py', 'traffic/v16_rule_expert_v5.py', 'traffic/v16_rule_expert_v6.py',
            'traffic/v16_rule_expert_v7.py', 'traffic/v16_rule_expert_v8.py', 'traffic/v16_rule_expert_v9.py',
            'traffic/v16_rule_expert_v10.py', 'traffic/v16_rule_expert_v11.py',
@@ -178,7 +191,7 @@ def resolve(step, driver, row_set=DEV, rows=None):
     built = (v15_benchmark.development_rows(cfg) if row_set == DEV else
              V.dev_b_rows(cfg) if row_set == DEV_B else V.dev_c_rows(cfg) if row_set == DEV_C else
              V.dev_d_rows(cfg) if row_set == DEV_D else V.held_out_3_rows(cfg) if row_set == HELD_3 else
-             V.held_out_4_rows(cfg) if row_set == HELD_4 else
+             V.held_out_4_rows(cfg) if row_set == HELD_4 else V.study_rows(cfg) if row_set == STUDY else
              V.held_out_2_rows(cfg) if row_set == HELD_2 else V.held_out_rows(cfg))
     dev = v15_benchmark.development_rows(cfg)
     chosen = list(range(len(built))) if rows is None else sorted({int(r) for r in rows})
@@ -204,7 +217,7 @@ def resolve(step, driver, row_set=DEV, rows=None):
     clock = START_S + max(expected / rate, max(decisions) / PER_WORKER_RATE) + SETTLE_S
     ledger = json.loads((L.study_directory() / 'cost-ledger.json').read_text())
     totals = L.totals(ledger)
-    total_wall = cfg['budget']['total_wall_seconds']
+    total_wall = cfg['budget']['total_wall_seconds'] + STUDY_RAISE_S       # the user's raise after held-out-4
     phase = PHASES[row_set]
     used = totals['v15'].get(phase, dict(segments=0, decisions=0, seconds=0.))
     if row_set in HELD_SETS and used['segments']:

@@ -89,3 +89,19 @@ def test_the_fourth_held_out_set_runs_210_rows_once_in_its_own_phase():
                for k, s in enumerate(V.HELD_OUT_4_SEEDS) for c in range(cases))
     with pytest.raises(ValueError, match='every held-out row'):
         B.resolve('t', V.V11, B.HELD_4, rows=[0])
+
+
+def test_the_study_set_and_the_raise():
+    from experiments import v15_pool as P
+    from experiments import v16_pool as V
+    from experiments import v16_benchmark as B
+    from traffic import highway_flow_rl_v14_contract as contract
+    from traffic import v15_benchmark
+    earlier = {*range(6952001, 6952006), *range(6953001, 6953004), *V.HELD_OUT_SEEDS, *V.DEV_B_SEEDS,
+               *V.HELD_OUT_2_SEEDS, *V.HELD_OUT_3_SEEDS, *V.HELD_OUT_4_SEEDS}
+    assert len(set(V.STUDY_SEEDS)) == 30 and not set(V.STUDY_SEEDS) & earlier
+    assert V.STUDY_ROW_SET in P.ROW_SETS and B.STUDY not in B.HELD_SETS and B.PHASES[B.STUDY] == 'v16-7'
+    assert B.STUDY_RAISE_S == 800. and B.ALLOWANCE[B.STUDY] == dict(decisions=900_000, seconds=700.)
+    assert 'raise budget to get more data to study' in B.AUTHORIZATION
+    rows = V.study_rows(contract.build_config(B.ROUND_INDEX))
+    assert len(rows) == 420 and rows[v15_benchmark.CASES * 29]['seed'] == V.STUDY_SEEDS[-1]
