@@ -1,0 +1,47 @@
+{
+ "content_sha256": "9f862f87bcfdb63af56c7498bae0cc16d7d454b13fd27d19c814403ab54918e7",
+ "entries": 210,
+ "gzip_sha256": "ea04ee78817acd3a500966c290a443a19471cbd75696c47728fd3bcd3121795a",
+ "results": "rows.json.gz",
+ "schema": "highway_merge_v15_results_summary_v01",
+ "summary": {
+  "approved_rule_alone": {
+   "gained": [
+    92,
+    97,
+    122,
+    209
+   ],
+   "lost": [],
+   "rebaselined": 185
+  },
+  "driver": "rule:expert-v12",
+  "events": {
+   "cut_ins": 5
+  },
+  "passing_waived": [
+   97,
+   209
+  ],
+  "rebaselined": 189,
+  "recorded": 164,
+  "row_set": "v16-held-out-7",
+  "rows": 210,
+  "step": "held-out-7",
+  "v15_rules_alone": {
+   "gained": [
+    38,
+    92,
+    94,
+    97,
+    122,
+    134,
+    204,
+    206,
+    209
+   ],
+   "lost": [],
+   "rebaselined": 180
+  }
+ }
+}
