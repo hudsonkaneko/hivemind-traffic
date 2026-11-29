@@ -1,6 +1,6 @@
 {
  "built": "2026-11-28",
- "seconds": 67.0,
+ "seconds": 75.1,
  "sources": [
   {
    "step": "dev-01",
@@ -396,6 +396,9 @@
    "distance",
    "jerk",
    "override",
+   "env_gap_slot",
+   "env_gap_rear",
+   "env_gap_target",
    "neighbor_acc",
    "stopped",
    "exp_source",

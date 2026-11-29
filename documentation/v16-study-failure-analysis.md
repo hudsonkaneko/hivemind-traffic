@@ -113,6 +113,33 @@ Expert v11 on the 714 rows it was never tuned on: 68 failures.
   - So the failing cars wait while the environment's road target already expects them to be moving. In row 38 the
     expert commits 3 s into the window, crosses the line at about 2 m/s, and is back in the band about 4.5 s before
     completion.
+- **Why the road target stays high** (checked in the code and the recorded traces):
+  - At a yield entry, the environment's `merge_context` (`traffic/highway_flow_context.py`) projects every nearby
+    car onto the lane past the stop line and takes the nearest one behind us as the gap's rear. That includes the car
+    queued behind us on our own ramp.
+  - In row 38 that rear is ramp car `ramp_1`, 4.2 m behind at about 1 m/s, for most of the wait. The environment's
+    gap plan then sees an open gap behind mainline car `main_3` and asks for 15.1 m/s.
+  - The mainline car that closes that gap, `main_0` (23 m/s, alongside about 3.3 s after `main_3`), is not seen until
+    it is alongside. So v11 is waiting for a real mainline car that the grade's plan cannot see.
+  - Across the fresh Pasadena rows, in the graded window while the expert waits:
+
+    | Gap plan (slot / rear) | Failing cars | Passing cars |
+    |---|---|---|
+    | between / ramp car | 524 samples (56%) | 0 |
+    | behind a mainline car / none | 312 (34%) | 925 (99.7%) |
+    | between / controlled car | 93 (10%) | 3 |
+
+  - In the traces, those ramp rears sit 4–15 m behind at 1–2 m/s. The controlled-car rears were all on our own ramp
+    lane.
+- **What-if: a gate that ignores cars queued behind us** (offline, nothing simulated). Suppose the gate did not
+  count waiting samples while the plan's rear is a car queued behind us on our own ramp:
+  - ramp cars only: 19 failing cars pass and no passing car changes; 18 rows flip, so **664 of 714 (93.0%)**;
+    held-out-4 would be 193 of 210.
+  - ramp and controlled cars: 21 cars, 20 rows, **666 of 714 (93.3%)**; held-out-4 would be 195 of 210.
+  - The direct fix would be in `merge_context`: take the rear from the mainline stream, not from our own ramp. That
+    also changes what the policies observe.
+  - Either is a change to the gate or the environment, so it is **your decision**. The goal's rule would then need
+    a fresh held-out check, run once.
 - **Worth:** if those waiting misses were gone, 27 of the 32 cars would pass, which flips 26 rows: **672 of 714
   (94.1%)**. On held-out-4 alone that is 186 → 197 of 210. This is an upper bound: it assumes the fix changes
   nothing else.
@@ -124,7 +151,8 @@ Expert v11 on the 714 rows it was never tuned on: 68 failures.
      - A version that keeps the planned crossing time has not been tried.
   2. **Take the environment's gap** when v11's own rear check (the car behind brakes at most 2 m/s²) allows it.
   3. **Restart the gate's reference while the car holds at the line.** This changes the gate, so it moves the
-     goalposts; it is not proposed without your decision.
+     goalposts; it is not proposed without your decision. The cause above points to a narrower gate fix: the queued
+     car behind us should not count as the gap's rear.
   - Plan v16's option B (an acceleration lane) is meant to shorten or remove these waits (unverified). It needs edits
     to the 3D model, which you have kept off-limits.
 
@@ -178,7 +206,9 @@ Expert v11 on the 714 rows it was never tuned on: 68 failures.
 
 ## Ranked targets
 
-1. **Pasadena yield waits:** up to 26 rows (to 94.1%).
+1. **Pasadena yield waits:** up to 26 rows (to 94.1%). Most come from the gate's plan taking the car queued behind
+   us as the gap's rear (18–20 rows; a gate or environment change, your decision). A driver change can't stop that
+   plan from asking a waiting car to move.
 2. **I-110 neighbour braking:** attribution, or a larger rear gap at the lane change; up to 6 rows. Plus 7 slow
    cars.
 3. **Adams passing:** 11 rows; the cause is open.

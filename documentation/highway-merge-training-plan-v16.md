@@ -389,6 +389,12 @@ full report, with its caveats, is
   - **Pasadena:** the car waits at the yield line inside the graded window while the band's lower edge sits more than
     2 m/s above it: 30 of 33 such cars fail, against 0 of 30 otherwise. Removing those misses would flip up to 26
     rows (94.1%).
+  - **Cause:** the environment's `merge_context` takes the nearest car behind us as the gap's rear, so it often
+    picks the car queued behind us on our own ramp. The gap plan then sees an open gap and asks for 15.1 m/s while
+    v11 waits for a real mainline car.
+    - A gate that ignores those samples would flip 18–20 rows (93.0–93.3%; held-out-4 193–195 of 210). No passing
+      car would change.
+    - This is a gate change, for the user to decide, and the goal would then need a fresh held-out check.
   - **I-110:** 10 of the 17 failing cars fail on neighbour braking. Only 3 of those brakes come near the car's own
     lane change.
   - **Adams passing:** 11 rows complete no pass; the cause is open.

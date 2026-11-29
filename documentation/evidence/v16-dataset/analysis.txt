@@ -83,3 +83,8 @@ raw request jerk rows [('held-out-4', '169', 'cruise (v05)', '2'), ('study-01', 
 ======== 8. rows each target would recover (an upper bound: assumes the fix changes nothing else)
 {'pasadena_waits': 26, 'unattributed_neighbour_brakes': 6, 'both': 32, 'held_out_4_pasadena_waits': 11, 'pasadena_waits_pct': 94.1, 'both_pct': 95.0}
 
+======== 9. yield waits: the environment's gap plan (which sets the gate's road target) while the car waits
+{'failing': {'between/ramp': 524, 'behind_rear/none': 312, 'between/agent': 93}, 'passing': {'behind_rear/none': 925, 'between/agent': 3}}
+('ramp',) {'cars_changed': 19, 'passing_cars_now_failing': 0, 'rows': 18, 'held_out_4': 7, 'pct': 93.0}
+('ramp', 'agent') {'cars_changed': 21, 'passing_cars_now_failing': 0, 'rows': 20, 'held_out_4': 9, 'pct': 93.3}
+

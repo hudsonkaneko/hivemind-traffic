@@ -23,6 +23,11 @@ authority for historical measurements and failures.
   - Pasadena yield-line waits: 30 of 33 cars fail when the band's lower edge sits more than 2 m/s above the waiting
     car, and 0 of 30 otherwise; up to 26 rows are recoverable.
   - I-110: only 3 of 10 neighbour brakes come near the car's own lane change.
+  - The Pasadena cause: the environment's `merge_context` takes the car queued behind us on our own ramp as the
+    gap's rear. The gate's plan then asks a waiting car for 15.1 m/s.
+    - A gate that ignores those samples would flip 18–20 rows (93.0–93.3%; offline what-if).
+    - The decision is the user's.
+    - The dataset now has the plan's slot, rear kind and target per decision.
 - **Unchanged:** expert v11, the gates, v15's held-out rows, and the road and 3D models.
 - **Charged:** 348.6 s; 682.9 s left.
 
