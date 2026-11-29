@@ -471,8 +471,23 @@ full report, with its caveats, is
   - The goal is still not met. The rule fixed fewer rows here (3) than on held-out-4's rows, where it was found (7).
   - Half of the 26 failures (13) are the Adams passing rows (8) or rows where a neighbouring car brakes harder than the
     gate allows while ours stays in band (5; whether ours caused the braking isn't checked here).
-  - The other half are speed-band misses (Pasadena 9, I-110 3) and one I-110 car with no stable merge. The 5 Pasadena
-    cars that drive below the band without waiting are the open question.
+  - The other half are speed-band misses (Pasadena 9, I-110 3) and one I-110 car with no stable merge.
+- **The 5 Pasadena cars that miss without waiting** show the same plan mismatch the rule targets:
+  - 33–36 of each car's 41–46 misses come while the gap plan's rear is a car queued behind it (a ramp-flow car, or in
+    row 64 our own car on the same approach) and the road target is 18.8–20.1 m/s.
+  - The car is rolling at 4.1–5.5 m/s then, above the rule's 3 m/s limit.
+- **A wider rule, sized offline** (uncharged; `experiments/v16_whatif_queued_rear.py`, evidence
+  `documentation/evidence/v16-dataset/whatif_queued_rear_speed.json`). Every limit below was chosen after held-out-5
+  ran, so none of these numbers counts as a goal check:
+
+  | Speed limit | held-out-5 | held-out-4 | 924 never-tuned rows | Passing rows that would fail |
+  |---|---|---|---|---|
+  | 3 m/s (approved) | 184 | 193 | 845 | 0 |
+  | 4 m/s | 185 | 193 | 846 | 0 |
+  | 5 m/s | 187 | 195 | 852 | 0 |
+  | 6 m/s, 8 m/s or none | 189 | 194 | 854 | 1 (held-out-4 row 24: 0.907 → 0.899) |
+
+  - 5 m/s is the highest limit at which no passing row on any of the 20 recorded steps would fail.
 - Evidence: `documentation/evidence/v16-benchmark/held-out-5/`.
 
 ## Budget
@@ -507,6 +522,16 @@ full report, with its caveats, is
   that expert v3 can meet them where the road allows.
 - **v16-5, budget:** a raise for Phases 1–5, sized after Phase 0.
 - **v16-6, the car's physics settings:** keep them provisional (as now), or measure them.
+- **v16-7, after held-out-5 (the 90% goal):** v11's driving hasn't changed since held-out-3. Most of what's left is
+  what the gates count, and a driver change has about 1% of room.
+  - **Option 1 (recommended):** two more grading fixes, then one fresh 210-row set (held-out-6, about 190 s of the
+    491.1 s left), run once:
+    - the queued-rear rule up to 5 m/s instead of 3 (no passing row on any recorded step would fail);
+    - Adams passing: don't fail a row where no car could get past the slow leader even at the speed cap from t=0
+      (held-out-5 rows 13 and 153; 6 of the 11 earlier fresh failures).
+    - Applied after the fact to held-out-5, the two would give 189. That's post hoc, so it doesn't count; only
+      held-out-6 would.
+  - **Option 2:** keep today's gates and stop. v11 stands at 186 and 184 of 210 on the two large fresh sets.
 
 **Separate from v16, each needing your approval:**
 - merging the v15 branch to main;

@@ -22,6 +22,13 @@ authority for historical measurements and failures.
   - 5 rows fail only because a neighbouring car brakes harder than −3 m/s²; 5 Pasadena cars that never wait still miss
     the band.
   - No new event kind: 2 cut-ins.
+- **Sized offline afterwards (post hoc, uncharged):** most misses of the 5 Pasadena cars come while the plan's rear
+  is queued behind them and they roll at 4.1–5.5 m/s, above the rule's 3 m/s limit.
+  - `experiments/v16_whatif_queued_rear.py` now also re-grades steps recorded after the study dataset.
+  - With a 5 m/s limit, held-out-5 would give 187 and no passing row on any recorded step would fail; from 6 m/s,
+    189 and one passing row fails.
+  - Evidence: `documentation/evidence/v16-dataset/whatif_queued_rear_speed.json`. A further change is the user's
+    decision (plan v16, v16-7).
 - **Charged:** 191.8 s and 406,221 decisions; 491.1 s of study time are left.
 
 ## 2026-11-28 - Plan v16 study data, an ML-ready dataset and the failure analysis
