@@ -4,6 +4,31 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-28 - Plan v16 held-out-6: decision v16-7 option 1 and a sixth fresh check (not met, one row short)
+
+- **Asked:** "Should I go with option 1 (widen both fixes, then run held-out-6 once) or option 2 (keep the gates and
+  stop)?" Answer: "Option 1: widen, run". It was the reply button's label, and it arrived at the end of the goal's
+  automatic reminder.
+- **Added:**
+  - In `experiments/v16_regrade.py`: the queued-rear rule up to 5 m/s, and `unreachable_pass_waived`. The waiver drops
+    only the passing gate's failure on an Adams passing row no car could pass even at the speed cap
+    (`experiments/v16_adams_reach.episode_reach`, split out of `rows()` with identical output).
+  - Row set `v16-held-out-6` (seeds 6961001–6961015, 210 rows, phase `v16-9`, run once), its slim config and tests.
+    Every earlier step keeps its gates.
+- **Found:**
+  - Expert v11 (unchanged) passes **188 of 210 (89.5%)**; 189 were needed, so the goal is not met. It passes 187 with
+    the approved rule alone and 181 under the earlier gates. The wider limit gained no row; the waiver gained row 209.
+  - Over all 1,134 never-tuned rows: 1,008 (88.9%) under the earlier gates, 1,032 (91.0%) with the approved rule.
+    Under option 1 it is 1,049 (92.5%), but 861 of those come from re-grading rows after the fact.
+  - The 22 failures:
+    - 6 Adams passing rows. In 2 a pass was possible only 0.15–0.5 s before the leader leaves, in 1 the lane-change
+      check never allows the left change, in 2 a short window isn't taken, and in 1 no car closes on the leader.
+    - 7 rows where a neighbouring car brakes harder than −3 m/s².
+    - 9 speed-band rows. Most Pasadena misses come while the gap plan's slot is behind the rear car.
+  - No new event kind: 6 cut-ins, and an override and a stop on row 42.
+- **Charged:** 182.9 s and 412,001 decisions; 308.3 s of study time are left. The next step is the user's (plan v16,
+  decision v16-8).
+
 ## 2026-11-28 - Plan v16 held-out-5: the queued-rear gate rule and a fifth fresh check (not met)
 
 - **Asked:** whether to adopt the queued-rear gate rule and run one fresh held-out set: "Yes, fix the gate".

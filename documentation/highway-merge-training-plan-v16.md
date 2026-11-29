@@ -301,16 +301,24 @@ full report, with its caveats, is
     gate"). On the 210 rows of `v16-held-out-5`, graded with the rule, v11 passes **184 (87.6%)**, 5 short (95%
     interval 82.5–91.4%). Under the earlier gates alone it passes 181. See
     [The fifth check](#the-fifth-check-held-out-5-with-the-queued-rear-rule-210-rows).
-- **Best estimate:** over all 924 rows v11 was never tuned on (development-d, held-out-3, held-out-4, the study set
-  and held-out-5) it passes:
-  - **827 (89.5%, 87.4–91.3%)** under the earlier gates;
-  - **845 (91.5%, 89.5–93.1%)** with the queued-rear rule. The rule was found on the first 714 of these rows, so
-    its gain there (646 → 661) is in-sample. On held-out-5, the one set it had not seen, it gained 3 rows.
+  - The user then chose decision v16-7's option 1 ("Option 1: widen, run"): two more grading fixes and a sixth fresh
+    check. On the 210 rows of `v16-held-out-6`, v11 passes **188 (89.5%)**, 1 short (95% interval 84.6–93.0%). With
+    the approved rule alone it passes 187, and under the earlier gates alone 181. See
+    [The sixth check](#the-sixth-check-held-out-6-with-decision-v16-7-option-1-210-rows).
+- **Best estimate:** over all 1,134 rows v11 was never tuned on (development-d, held-out-3, held-out-4, the study set,
+  held-out-5 and held-out-6) it passes:
+  - **1,008 (88.9%, 86.9–90.6%)** under the earlier gates;
+  - **1,032 (91.0%, 89.2–92.5%)** with the queued-rear rule. The rule was found on the first 714 of these rows, so
+    its gain there (646 → 661) is in-sample. On held-out-5 and held-out-6, which it had not seen, it gained 3 and 6
+    rows.
+  - **1,049 (92.5%, 90.8–93.9%)** under option 1. Its two fixes were sized on the first 924 rows, so 861 of these
+    are post hoc; held-out-6 is the only set graded with them before it ran (188, 89.5%).
 - **Caveats:**
-  - Five held-out checks have run (v5 32 of 42, v9 37 of 42, v11 38 of 42, 186 of 210 and 184 of 210), each on fresh
-    rows, run once.
+  - Six held-out checks have run (v5 32 of 42, v9 37 of 42, v11 38 of 42, 186 of 210, 184 of 210 and 188 of 210),
+    each on fresh rows, run once.
   - held-out-4 has one event of a kind v11 had not had before: an override episode, on row 130, which fails.
     held-out-5 has no new kind: 2 cut-ins (row 14 fails, row 114 passes), which v11 had on development rows.
+    held-out-6 has no new kind: 6 cut-ins, and an override episode and a stop on row 42, which fails.
   - On passing yield-ramp rows the car still crawls below 1 m/s for up to about 10 s (see Movement).
 
 | Step | Driver | Rows | Passed | Note |
@@ -325,6 +333,7 @@ full report, with its caveats, is
 | held-out-3 | v11 | 42 | **38** | third held-out check, disclosed; at the bar by one row |
 | held-out-4 | v11 | 210 | **186** | fourth check, 210 fresh rows (the user's choice); 189 needed, not met |
 | held-out-5 | v11 | 210 | **184** | fifth check, graded with the queued-rear rule (181 without it); 189 needed, not met |
+| held-out-6 | v11 | 210 | **188** | sixth check, graded with option 1 (187 with the approved rule alone, 181 under v15's rules); 189 needed, not met |
 
 - **The raise:** after held-out-2 the user approved raising phase `v16-2`'s decision cap from 1,200,000 to 2,000,000
   ("Yes, raise it"). Its time cap and the study total were not raised. held-out-3 ran in phase `v16-5`, on what
@@ -494,9 +503,63 @@ full report, with its caveats, is
   - 5 m/s is the highest limit at which no passing row on any of the 20 recorded steps would fail.
 - Evidence: `documentation/evidence/v16-benchmark/held-out-5/`.
 
+### The sixth check: held-out-6, with decision v16-7 option 1 (210 rows)
+
+- **Asked:** "Should I go with option 1 (widen both fixes, then run held-out-6 once) or option 2 (keep the gates and
+  stop)?" Answer: "Option 1: widen, run". It was the reply button's label, and like "Yes, fix the gate" it arrived at
+  the end of the goal's automatic reminder.
+- **Rules** (`experiments/v16_regrade.py`, used only for held-out-6):
+  - the queued-rear rule applies while the car is at most 5 m/s, not 3 m/s;
+  - `unreachable_pass_waived`: on an Adams passing row, the passing gate's failure is dropped when no car could have
+    got 10 m past the slow leader before it leaves the road, even at the speed cap from its first record
+    (`experiments/v16_adams_reach.episode_reach`). Every other gate still applies.
+  - Every earlier step keeps its gates. Held-out-5 still grades 184 at 3 m/s with no waiver.
+- **Set:** `v16-held-out-6`, the same 14 cases at 15 seeds never used before (6961001–6961015), 210 rows, run once in
+  phase `v16-9`. Its allowance (460,000 decisions, 400 s) came from the study's remaining time; nothing was raised.
+- **Result:** expert v11 (unchanged) passes **188 of 210 (89.5%, 95% interval 84.6–93.0%)**; 189 were needed, so the
+  goal is not met, by one row.
+  - With the approved rule alone (3 m/s, no waiver) it passes 187, and under the earlier gates alone 181.
+  - Option 1 gains rows 8, 10, 22, 24, 38, 66 and 209 over the earlier gates and loses none. Over the approved rule
+    it gains only row 209, through the waiver: the wider speed limit gained no row here.
+  - Charged 182.9 s and 412,001 decisions; the canary matched. **308.3 s of study time are left.**
+- **By case** (passed of 15; held-out-5 in brackets, as graded then):
+  - Pasadena northbound merge, 8 of 16 cars: **9** (10)
+  - Adams southbound passing, 4 of 16 cars: **9** (7)
+  - I-110 merge: **11** (9)
+  - Pasadena northbound focused merge: **13** (11)
+  - 2-lane ramp, 120 m: **14** (13)
+  - 4-lane ramp, 180 m: **14** (14)
+  - 2-lane ramp, 180 m: **14** (15)
+  - Adams southbound merge, 8 of 16 cars: **14** (15)
+  - the other six cases: 15 (15)
+- **Adams passing, 6 rows** (the passing gate). None is out of reach under the exact check; row 209 was, and its
+  waiver is the one row option 1 added.
+  - **Rows 13 and 55:** under the optimistic bound, a pass was possible only 0.5 s and 0.15 s before the leader leaves.
+  - **Row 111:** a car follows the leader for 17 s, and the environment's lane-change check never permits the left
+    change.
+  - **Rows 139 and 153:** the left change is permitted for only 1.6 s of 9 s and 2.1 s of 20 s behind the leader. The
+    car doesn't take it.
+  - **Row 195:** no car gets behind the leader (a pass was possible under the bound up to 5.8 s before it leaves).
+- **A neighbouring car brakes harder than −3 m/s² while ours stays in band, 4 rows:** 50 (Pasadena), 51 (Adams
+  merge), and 91 and 118 (ramps). Whether ours caused the braking isn't checked here.
+- **The speed band, 9 rows:** Pasadena 7 (rows 92, 106, 134, 136, 162, 176 and 178), I-110 row 154 and ramp row 4.
+  - In 6 of the 7 Pasadena rows most misses come while the gap plan's slot is behind the rear car. The queued-rear
+    rule covers only a slot between two cars.
+  - In row 136 (0.54 in band) most misses come while the plan's rear is a queued ramp car but our car moves above
+    5 m/s (8.0 m/s at its slowest).
+- **Both the band and a neighbour's braking, 3 rows:** I-110 rows 42, 98 and 112.
+- **Events:** 6 cut-ins (rows 14, 38, 64, 65, 126 and 135), and an override episode and a stop on row 42, which fails.
+  v11 had all three kinds before (overrides on held-out-4 and the study set), so there is no new kind.
+- **What it means:**
+  - The goal is still not met, by one row. On this fresh set the two fixes gained 1 row (the waiver), and the
+    approved rule gained 6.
+  - The misses left are spread out: 6 Adams passing rows (at most 3 within the driver's reach), 7 with a
+    neighbour braking hard, and 9 in the band.
+- Evidence: `documentation/evidence/v16-benchmark/held-out-6/`.
+
 ## Budget
 
-- **Left:** 491.1 s of study time after held-out-5 (1,414.8 s when this plan was written).
+- **Left:** 308.3 s of study time after held-out-6 (1,414.8 s when this plan was written).
 - **Rough total for Phases 1–5:**
 
   | Item | Cost |
@@ -526,9 +589,11 @@ full report, with its caveats, is
   that expert v3 can meet them where the road allows.
 - **v16-5, budget:** a raise for Phases 1–5, sized after Phase 0.
 - **v16-6, the car's physics settings:** keep them provisional (as now), or measure them.
-- **v16-7, after held-out-5 (the 90% goal):** v11's driving hasn't changed since held-out-3. Most of what's left is
-  what the gates count, and a driver change has about 1% of room.
-  - **Option 1 (recommended):** two more grading fixes, then one fresh 210-row set (held-out-6, about 190 s of the
+- **v16-7, after held-out-5 (the 90% goal):** answered "Option 1: widen, run" (November 28). Held-out-6 gave 188 of
+  210, one short; see [The sixth check](#the-sixth-check-held-out-6-with-decision-v16-7-option-1-210-rows). As asked:
+  v11's driving hasn't changed since held-out-3. Most of what's left is what the gates count, and a driver change has
+  about 1% of room.
+  - **Option 1 (recommended, chosen):** two more grading fixes, then one fresh 210-row set (held-out-6, about 190 s of the
     491.1 s left), run once:
     - the queued-rear rule up to 5 m/s instead of 3 (no passing row on any recorded step would fail);
     - Adams passing: don't fail a row where no car could get past the slow leader even at the speed cap
@@ -537,6 +602,19 @@ full report, with its caveats, is
     - Applied after the fact, the two would give held-out-5 190 and the 924 never-tuned rows 861 (93.2%). That's post
       hoc, so it doesn't count; only held-out-6 would.
   - **Option 2:** keep today's gates and stop. v11 stands at 186 and 184 of 210 on the two large fresh sets.
+- **v16-8, after held-out-6 (the 90% goal, one row short):** v11 stands at 186, 184 and 188 of 210 on the three large
+  fresh sets. 308.3 s of study time are left. The runner reserves 340.5 s for a 210-row set, from expert v3's old
+  rate, though the three 210-row runs charged 182–192 s. So another fresh set needs a raise, or that reserve sized from the measured
+  runs. Either is your call.
+  - **Option 1 (recommended): a passing fix, then one fresh set.** The clearest driver-side misses are the Adams
+    passing rows where a car follows the slow leader but doesn't take a short left-change window (held-out-6 rows 139
+    and 153), or never closes on it (row 195). Tune that on the study set's 30 Adams passing rows, check the other
+    cases on development rows, then run one fresh 210-row set once. Expect about 1–3 rows per 210; about 300 s more
+    study time.
+  - **Option 2: stop here.** The goal as recorded is not met. v11 passes 1,032 of the 1,134 never-tuned rows (91.0%)
+    with the approved rule.
+  - **Option 3: one more fresh set with v11 unchanged.** At v11's fresh rate (about 89–90%), it passes about half
+    the time: another draw, not an improvement.
 
 **Separate from v16, each needing your approval:**
 - merging the v15 branch to main;
