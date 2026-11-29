@@ -68,3 +68,24 @@ def test_the_fourth_development_set_the_third_held_out_set_and_the_raised_cap():
     assert B.ALLOWANCE[B.DEV] == dict(decisions=2_000_000, seconds=1_100.) and B.ALLOWANCE[B.DEV_D] is B.ALLOWANCE[B.DEV]
     assert B.ALLOWANCE[B.HELD_3]['decisions'] + 82_754 == B.ALLOWANCE[B.HELD_2]['decisions']    # held-out-2's charge
     assert B.ALLOWANCE[B.HELD_3]['seconds'] <= B.ALLOWANCE[B.HELD_2]['seconds'] - 51.844
+
+
+def test_the_fourth_held_out_set_runs_210_rows_once_in_its_own_phase():
+    from experiments import v15_pool as P
+    from experiments import v16_pool as V
+    from experiments import v16_benchmark as B
+    from traffic import highway_flow_rl_v14_contract as contract
+    from traffic import v15_benchmark
+    earlier = {*range(6952001, 6952006), *range(6953001, 6953004), *V.HELD_OUT_SEEDS, *V.DEV_B_SEEDS,
+               *V.HELD_OUT_2_SEEDS, *V.HELD_OUT_3_SEEDS}
+    assert len(set(V.HELD_OUT_4_SEEDS)) == 15 and not set(V.HELD_OUT_4_SEEDS) & earlier
+    assert V.HELD_OUT_4_ROW_SET in P.ROW_SETS and B.HELD_4 in B.HELD_SETS and B.PHASES[B.HELD_4] == 'v16-6'
+    assert B.ALLOWANCE[B.HELD_4] == dict(decisions=460_000, seconds=400.)    # inside the study's 413.8 s left
+    assert '189 of 210' in B.GOAL['held_out_4'] and 'Run 210 fresh rows' in B.AUTHORIZATION
+    rows = V.held_out_4_rows(contract.build_config(B.ROUND_INDEX))
+    cases = v15_benchmark.CASES
+    assert len(rows) == 210 == cases * 15
+    assert all(rows[cases * k + c]['seed'] == s and rows[cases * k + c]['case']['id'] == rows[c]['case']['id']
+               for k, s in enumerate(V.HELD_OUT_4_SEEDS) for c in range(cases))
+    with pytest.raises(ValueError, match='every held-out row'):
+        B.resolve('t', V.V11, B.HELD_4, rows=[0])
