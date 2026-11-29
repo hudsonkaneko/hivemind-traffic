@@ -79,7 +79,7 @@ def test_the_sixth_held_out_set_runs_210_rows_once_with_option_1():
     assert V.HELD_OUT_6_ROW_SET in P.ROW_SETS and B.HELD_6 in B.HELD_SETS and B.PHASES[B.HELD_6] == 'v16-9'
     assert B.ALLOWANCE[B.HELD_6] == dict(decisions=460_000, seconds=400.)
     assert '189 of 210' in B.GOAL['held_out_6'] and ANSWER in B.AUTHORIZATION and 'v16-7' in B.AUTHORIZATION
-    assert B.ADDED_RULE_SETS == (B.HELD_5, B.HELD_6) and B.WIDE_RULE_SETS == (B.HELD_6,)
+    assert B.ADDED_RULE_SETS[:2] == (B.HELD_5, B.HELD_6) and B.WIDE_RULE_SETS[0] == B.HELD_6
     assert 'experiments/v16_adams_reach.py' in B.SOURCES
     assert B._grading(B.HELD_6) == dict(rules=[*G.RULES, G16.RULE, G16.PASS_RULE], wait_m_s=5.)
     assert B._grading(B.HELD_5) == dict(rules=[*G.RULES, G16.RULE], wait_m_s=3.)            # held-out-5 unchanged

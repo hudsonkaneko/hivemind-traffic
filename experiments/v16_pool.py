@@ -7,7 +7,8 @@ and v16's development and held-out row sets.
   (traffic/v16_rule_expert_v9.py: v7's gap selection with v8's decide; both added after the held-out check) and
   **'rule:expert-v10'** (traffic/v16_rule_expert_v10.py: v9 with a shorter merge time gap, added after dev-c-01) and
   **'rule:expert-v11'** (traffic/v16_rule_expert_v11.py: v10 without its smaller bound margin, added after dev-c-02)
-  drive through the pool exactly as v15's rule drivers do (validate only).
+  and **'rule:expert-v12'** (traffic/v16_rule_expert_v12.py: v11 with an earlier passing lane change on passing
+  tasks, added after held-out-6) drive through the pool exactly as v15's rule drivers do (validate only).
 - **'v16-held-out'**: the 14 benchmark cases (traffic/v15_benchmark.cases) at 3 seeds never used before
   (HELD_OUT_SEEDS), ordered as v15's rows are (row 14 * k + c is case c at the k-th seed). The user's goal of
   November 28, 2026 ("using test benchmarks, keep going until the vehicle can pass atleast 90%") is checked on them
@@ -41,7 +42,12 @@ and v16's development and held-out row sets.
   the same 14 cases at 15 seeds never used before (HELD_OUT_6_SEEDS), ordered the same way: 210 rows, a sixth,
   disclosed held-out check, run once, graded with decision v16-7 option 1 (experiments/v16_regrade.py: the
   queued-rear rule at up to 5 m/s and the Adams unreachable-pass waiver) beside v15's rules alone and the approved
-  rule alone.
+  rule alone. It ran once (expert v11: 188 of 210 under option 1, 187 with the approved rule alone, 181 under
+  v15's rules alone).
+- **'v16-held-out-7'** (added after held-out-6, with the user's answer to plan v16's decision v16-8, "just do
+  what you think", November 28, 2026, on which Claude chose option 1): the same 14 cases at 15 seeds never used
+  before (HELD_OUT_7_SEEDS), ordered the same way: 210 rows, a seventh, disclosed held-out check, run once, graded as
+  held-out-6 is (decision v16-7 option 1) beside v15's rules alone and the approved rule alone.
 
 Importing this module patches the pool module in this process (`install`). Workers start through this module's
 `_worker_main`, so a spawned worker imports this module, and so the patch, before it takes a task. Nothing in
@@ -65,7 +71,8 @@ V8 = 'rule:expert-v8'
 V9 = 'rule:expert-v9'
 V10 = 'rule:expert-v10'
 V11 = 'rule:expert-v11'
-DRIVERS = (V5, V6, V7, V8, V9, V10, V11)
+V12 = 'rule:expert-v12'
+DRIVERS = (V5, V6, V7, V8, V9, V10, V11, V12)
 HELD_OUT_ROW_SET = 'v16-held-out'
 # Disjoint from the v15 development seeds (6,952,001-6,952,005), the v15 held-out seeds (6,953,001-6,953,003), the v14
 # diagnosis seeds (6,951,001-6,951,011), the v02 held-out rows (8,500,000-8,500,005) and the training seeds (9,100,000
@@ -101,6 +108,10 @@ HELD_OUT_6_ROW_SET = 'v16-held-out-6'
 # Disjoint from every seed above (no tracked file on this branch, main or the Codex branches, and no ledger entry,
 # holds them); chosen on November 28, 2026 after held-out-5, before any run on them.
 HELD_OUT_6_SEEDS = tuple(range(6961001, 6961016))
+HELD_OUT_7_ROW_SET = 'v16-held-out-7'
+# Disjoint from every seed above (no tracked file on this branch, main or the Codex branches, and no ledger entry,
+# holds them); chosen on November 28, 2026 after held-out-6, before any run on them.
+HELD_OUT_7_SEEDS = tuple(range(6962001, 6962016))
 
 _ORIGINAL = dict(row_set=P._row_set, driver=P._driver, worker_main=P._worker_main)
 
@@ -165,6 +176,12 @@ def held_out_6_rows(cfg):
     return v15_benchmark._at(v15_benchmark.cases(cfg), HELD_OUT_6_SEEDS)
 
 
+def held_out_7_rows(cfg):
+    """The 210 rows of the seventh held-out set: v15's 14 cases at 15 new seeds."""
+    from traffic import v15_benchmark
+    return v15_benchmark._at(v15_benchmark.cases(cfg), HELD_OUT_7_SEEDS)
+
+
 def _row_set(cfg, name):
     if name == HELD_OUT_ROW_SET:
         return held_out_rows(cfg)
@@ -186,6 +203,8 @@ def _row_set(cfg, name):
         return held_out_5_rows(cfg)
     if name == HELD_OUT_6_ROW_SET:
         return held_out_6_rows(cfg)
+    if name == HELD_OUT_7_ROW_SET:
+        return held_out_7_rows(cfg)
     return _ORIGINAL['row_set'](cfg, name)
 
 
@@ -211,6 +230,9 @@ def _driver(driver, task=None, key=None):
     if driver == V11:
         from traffic import v16_rule_expert_v11 as v11
         return v11.RuleExpert(lambda: P._W.get('env'))
+    if driver == V12:
+        from traffic import v16_rule_expert_v12 as v12
+        return v12.RuleExpert(lambda: P._W.get('env'))
     return _ORIGINAL['driver'](driver, task, key)
 
 
@@ -226,7 +248,8 @@ def install():
     P.RULE_DRIVERS = tuple(P.RULE_DRIVERS) + DRIVERS
     P.ROW_SETS = tuple(P.ROW_SETS) + (HELD_OUT_ROW_SET, DEV_B_ROW_SET, DEV_C_ROW_SET, HELD_OUT_2_ROW_SET,
                                        DEV_D_ROW_SET, HELD_OUT_3_ROW_SET, HELD_OUT_4_ROW_SET,
-                                       STUDY_ROW_SET, HELD_OUT_5_ROW_SET, HELD_OUT_6_ROW_SET)
+                                       STUDY_ROW_SET, HELD_OUT_5_ROW_SET, HELD_OUT_6_ROW_SET,
+                                       HELD_OUT_7_ROW_SET)
     P._row_set, P._driver, P._worker_main = _row_set, _driver, _worker_main
     P._v16_installed = True
 

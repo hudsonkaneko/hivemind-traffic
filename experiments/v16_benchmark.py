@@ -45,6 +45,15 @@ new seeds, 210 rows) checks expert v11 once, in its own phase 'v16-9', graded wi
 alone and the approved rule alone (3 m/s, no waiver) beside it. Its cap comes from the study's remaining time (not
 raised). 90% is 189 of 210.
 
+The sixth check ran once (step held-out-6, expert v11): 188 of 210 under option 1 (187 with the approved rule alone,
+181 under v15's rules alone), the goal not met by one row. With the user's answer to plan v16's decision v16-8
+("just do what you think", November 28, 2026), Claude chose option 1: expert v12
+(traffic/v16_rule_expert_v12.py, an earlier passing lane change on the Adams passing rows), checked on the study
+set's Adams passing rows, then a seventh held-out set ('v16-held-out-7', experiments/v16_pool.HELD_OUT_7_SEEDS: 15
+new seeds, 210 rows) run once in its own phase 'v16-10', graded as held-out-6 is; the report gives v15's rules alone
+and the approved rule alone beside it. The study cap rises by 300 s more (STUDY_RAISE_S: 1,100 s over round 24's
+total), the cost quoted with option 1; held-out-7's cap comes from the study's remaining time. 90% is 189 of 210.
+
 Every run is SUMO only (libsumo), IDM background, evaluation only, charged on the shared ledger in clock time (plan v15
 decision 5), at most 16 workers at below-normal priority, under the shared lock. Ledger phases: 'v16-2' for the
 development runs (all three development sets), 'v16-3' for the held-out run, 'v16-4' for the second held-out run;
@@ -60,7 +69,8 @@ usage (from the checkout root, with .venv-traffic's Python):
        v16-development-d: the fourth, 42 rows; v16-held-out: the first held-out check, run; v16-held-out-2: the
        second, run; v16-held-out-3: the third, run; v16-held-out-4: the fourth, 210 rows, run; v16-study: 420
        rows of study data, not held out; v16-held-out-5: the fifth, 210 rows, once, with the added gate rule;
-       v16-held-out-6: the sixth, 210 rows, once, with decision v16-7 option 1's grading)
+       v16-held-out-6: the sixth, 210 rows, once, with decision v16-7 option 1's grading; v16-held-out-7: the
+       seventh, 210 rows, once, graded as held-out-6)
   python experiments/v16_benchmark.py run STEP        check the committed configuration, take the lock, run, report
   python experiments/v16_benchmark.py report STEP     rebuild the step's report from its outputs
 """
@@ -91,12 +101,13 @@ HELD_3 = V.HELD_OUT_3_ROW_SET                              # the third held-out 
 HELD_4 = V.HELD_OUT_4_ROW_SET                              # the fourth, 210 rows (after held-out-3)
 HELD_5 = V.HELD_OUT_5_ROW_SET                              # the fifth, 210 rows (after the study)
 HELD_6 = V.HELD_OUT_6_ROW_SET                              # the sixth, 210 rows (after held-out-5)
-HELD_SETS = (HELD, HELD_2, HELD_3, HELD_4, HELD_5, HELD_6)
-ADDED_RULE_SETS = (HELD_5, HELD_6)   # graded with experiments/v16_regrade's added rule (earlier sets keep v15's)
-WIDE_RULE_SETS = (HELD_6,)           # ...at its wider speed limit, with the Adams waiver (decision v16-7 option 1)
+HELD_7 = V.HELD_OUT_7_ROW_SET                              # the seventh, 210 rows (after held-out-6)
+HELD_SETS = (HELD, HELD_2, HELD_3, HELD_4, HELD_5, HELD_6, HELD_7)
+ADDED_RULE_SETS = (HELD_5, HELD_6, HELD_7)   # graded with experiments/v16_regrade's added rule (earlier: v15's)
+WIDE_RULE_SETS = (HELD_6, HELD_7)    # ...at its wider speed limit, with the Adams waiver (decision v16-7 option 1)
 STUDY = V.STUDY_ROW_SET                                    # 420 rows of study data (after held-out-4)
 PHASES = {DEV: 'v16-2', DEV_B: 'v16-2', DEV_C: 'v16-2', DEV_D: 'v16-2', HELD: 'v16-3', HELD_2: 'v16-4',
-          HELD_3: 'v16-5', HELD_4: 'v16-6', STUDY: 'v16-7', HELD_5: 'v16-8', HELD_6: 'v16-9'}
+          HELD_3: 'v16-5', HELD_4: 'v16-6', STUDY: 'v16-7', HELD_5: 'v16-8', HELD_6: 'v16-9', HELD_7: 'v16-10'}
 # The phases' own caps, inside the 1,414.8 s the study had left on November 28 (no raise): the development runs (both
 # development sets share phase v16-2 and its cap), and about 250 s kept for the one held-out check.
 # Phase v16-2's decision cap: 1,200,000 until held-out-2, then 2,000,000 with the user's approval ("Yes, raise it", November 28, 2026);
@@ -114,7 +125,9 @@ ALLOWANCE[HELD_4] = dict(decisions=460_000, seconds=400.)
 # The user's request after held-out-4 ("raise budget to get more data to study", November 28, 2026): the study cap rises by
 # 800 s over round 24's total (231.5 s were left, so 1,031.5 s), for v16 runs only (the shared contract is unchanged).
 # Phase v16-7, the study set: about 819,000 decisions and 656 s at the runner's estimate (held-out-4: 182 s for 210).
-STUDY_RAISE_S = 800.
+# After held-out-6 (plan v16's decision v16-8, the user's answer "just do what you think", November 28, 2026; Claude
+# chose option 1): 300 s more, the cost quoted with option 1 (308.3 s were left, so 608.3 s).
+STUDY_RAISE_S = 800. + 300.
 ALLOWANCE[STUDY] = dict(decisions=900_000, seconds=700.)
 # Phase v16-8 (the user's approval, "Yes, fix the gate", November 28, 2026): held-out-4's cap, from the study's remaining
 # time, which is not raised (held-out-4 charged 182 s for 210 rows).
@@ -122,6 +135,10 @@ ALLOWANCE[HELD_5] = dict(decisions=460_000, seconds=400.)
 # Phase v16-9 (the user's answer to decision v16-7, "Option 1: widen, run", November 28, 2026): held-out-5's cap, from the
 # study's remaining time, which is not raised (held-out-5 charged 191.8 s and 406,221 decisions for 210 rows).
 ALLOWANCE[HELD_6] = dict(decisions=460_000, seconds=400.)
+# Phase v16-10 (decision v16-8, the user's "just do what you think", November 28, 2026; Claude chose option 1):
+# held-out-6's cap, from the study's remaining time after the 300 s raise (held-out-6 charged 182.9 s and 412,001
+# decisions for 210 rows).
+ALLOWANCE[HELD_7] = dict(decisions=460_000, seconds=400.)
 BASELINE = 'outputs/highway-merge-v15/phase-2/run-03'      # expert v3 on the 70 development rows (re-baselined 62)
 EXPERT_V3 = 'rule:expert-v3'
 PARITY_ROW = 52                                            # experiments/v15_phase3.PARITY_ROW
@@ -141,7 +158,10 @@ GOAL = dict(development='at least 63 of 70 re-baselined, no new safety event kin
             held_out_6='at least 189 of 210 (90%) under the re-baselined gates plus plan v16\'s queued-rear rule at up '
                        'to 5 m/s and the Adams unreachable-pass waiver (decision v16-7 option 1, '
                        'experiments/v16_regrade.py), run once; a sixth disclosed check after held-out-5 failed (184 of '
-                       '210), reported beside v15\'s rules alone, the approved rule alone and all five earlier checks')
+                       '210), reported beside v15\'s rules alone, the approved rule alone and all five earlier checks',
+            held_out_7='at least 189 of 210 (90%) graded as held-out-6 (decision v16-7 option 1), run once; a '
+                       'seventh disclosed check after held-out-6 failed by one row (188 of 210), reported beside '
+                       'v15\'s rules alone, the approved rule alone and all six earlier checks')
 AUTHORIZATION = ('The user\'s goal of November 28, 2026 (/goal, main Claude session): "using test benchmarks, keep going '
                  'until the vehicle can pass atleast 90%", with the standing autonomy grant of November 17 for '
                  'designing and running rounds. Defaults taken, not decided by the user: plan v16 option A (current '
@@ -151,10 +171,13 @@ AUTHORIZATION = ('The user\'s goal of November 28, 2026 (/goal, main Claude sess
                  'After held-out-4 the user asked to raise the budget for study data ("raise budget to get more data to study", November 28, 2026). '
                  'After the study the user approved plan v16\'s queued-rear gate rule and one fresh held-out set ("Yes, fix the gate", November 28, 2026). '
                  'After held-out-5 the user chose decision v16-7 option 1: the queued-rear rule to 5 m/s, the Adams '
-                 'unreachable-pass waiver and one fresh held-out set ("Option 1: widen, run", November 28, 2026).')
+                 'unreachable-pass waiver and one fresh held-out set ("Option 1: widen, run", November 28, 2026). '
+                 'After held-out-6 the user answered decision v16-8 with "just do what you think" (November 28, '
+                 '2026), and Claude chose option 1: an Adams passing fix (expert v12), 300 s more study time and '
+                 'one fresh held-out set.')
 SOURCES = ('traffic/v15_rule_expert.py', 'traffic/v16_rule_expert_v5.py', 'traffic/v16_rule_expert_v6.py',
            'traffic/v16_rule_expert_v7.py', 'traffic/v16_rule_expert_v8.py', 'traffic/v16_rule_expert_v9.py',
-           'traffic/v16_rule_expert_v10.py', 'traffic/v16_rule_expert_v11.py',
+           'traffic/v16_rule_expert_v10.py', 'traffic/v16_rule_expert_v11.py', 'traffic/v16_rule_expert_v12.py',
            'experiments/v15_pool.py',
            'experiments/v16_pool.py', 'experiments/v15_regrade.py', 'experiments/v16_regrade.py',
            'experiments/v16_adams_reach.py',
@@ -214,6 +237,10 @@ def _settings(driver):
         from traffic import v16_rule_expert_v5 as v5
         from traffic import v16_rule_expert_v11 as v11
         return {k: v11.SETTINGS[k] for k in v5.NEW_SETTINGS + v5.CHANGED_SETTINGS + v11.NEW_SETTINGS}
+    if driver == V.V12:
+        from traffic import v16_rule_expert_v5 as v5
+        from traffic import v16_rule_expert_v12 as v12
+        return {k: v12.SETTINGS[k] for k in v5.NEW_SETTINGS + v5.CHANGED_SETTINGS + v12.NEW_SETTINGS}
     if driver == EXPERT_V3:
         return {}
     raise ValueError(f'Unknown v16 benchmark driver {driver!r}')
@@ -243,6 +270,7 @@ def resolve(step, driver, row_set=DEV, rows=None):
              V.dev_d_rows(cfg) if row_set == DEV_D else V.held_out_3_rows(cfg) if row_set == HELD_3 else
              V.held_out_4_rows(cfg) if row_set == HELD_4 else V.study_rows(cfg) if row_set == STUDY else
              V.held_out_5_rows(cfg) if row_set == HELD_5 else V.held_out_6_rows(cfg) if row_set == HELD_6 else
+             V.held_out_7_rows(cfg) if row_set == HELD_7 else
              V.held_out_2_rows(cfg) if row_set == HELD_2 else V.held_out_rows(cfg))
     dev = v15_benchmark.development_rows(cfg)
     chosen = list(range(len(built))) if rows is None else sorted({int(r) for r in rows})
@@ -268,7 +296,7 @@ def resolve(step, driver, row_set=DEV, rows=None):
     clock = START_S + max(expected / rate, max(decisions) / PER_WORKER_RATE) + SETTLE_S
     ledger = json.loads((L.study_directory() / 'cost-ledger.json').read_text())
     totals = L.totals(ledger)
-    total_wall = cfg['budget']['total_wall_seconds'] + STUDY_RAISE_S       # the user's raise after held-out-4
+    total_wall = cfg['budget']['total_wall_seconds'] + STUDY_RAISE_S       # the raises after held-out-4 and -6
     phase = PHASES[row_set]
     used = totals['v15'].get(phase, dict(segments=0, decisions=0, seconds=0.))
     if row_set in HELD_SETS and used['segments']:
@@ -299,6 +327,10 @@ def resolve(step, driver, row_set=DEV, rows=None):
                 grading=_grading(row_set),
                 held_out=('v15 held-out rows: never built, never run' if row_set not in HELD_SETS else
                           f'v16 held-out rows (seeds {list(V.HELD_OUT_SEEDS)}): run once' if row_set == HELD else
+                          f'v16 seventh held-out rows (seeds {V.HELD_OUT_7_SEEDS[0]}-{V.HELD_OUT_7_SEEDS[-1]}, 210 '
+                          'rows): run once, graded as held-out-6 (decision v16-7 option 1) beside v15\'s rules alone '
+                          'and the approved rule alone, after held-out-6 failed by one row (188 of 210)'
+                          if row_set == HELD_7 else
                           f'v16 sixth held-out rows (seeds {V.HELD_OUT_6_SEEDS[0]}-{V.HELD_OUT_6_SEEDS[-1]}, 210 rows): '
                           'run once, graded with decision v16-7 option 1 (the queued-rear rule at up to 5 m/s, the '
                           'Adams unreachable-pass waiver) beside v15\'s rules alone and the approved rule alone, after '
