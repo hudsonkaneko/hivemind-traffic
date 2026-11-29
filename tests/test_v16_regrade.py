@@ -60,9 +60,10 @@ def test_the_fifth_held_out_set_runs_210_rows_once_with_the_added_rule():
     assert V.HELD_OUT_5_ROW_SET in P.ROW_SETS and B.HELD_5 in B.HELD_SETS and B.PHASES[B.HELD_5] == 'v16-8'
     assert B.ALLOWANCE[B.HELD_5] == dict(decisions=460_000, seconds=400.)
     assert '189 of 210' in B.GOAL['held_out_5'] and 'Yes, fix the gate' in B.AUTHORIZATION
-    assert B.ADDED_RULE_SETS == (B.HELD_5,) and 'experiments/v16_regrade.py' in B.SOURCES
-    assert B._grading(B.HELD_5)['rules'] == [*G.RULES, G16.RULE]
-    assert all(B._grading(s)['rules'] == list(G.RULES) for s in B.PHASES if s != B.HELD_5)
+    assert B.HELD_5 in B.ADDED_RULE_SETS and B.HELD_5 not in B.WIDE_RULE_SETS
+    assert 'experiments/v16_regrade.py' in B.SOURCES
+    assert B._grading(B.HELD_5) == dict(rules=[*G.RULES, G16.RULE], wait_m_s=G16.WAIT_M_S)
+    assert all(B._grading(s)['rules'] == list(G.RULES) for s in B.PHASES if s not in B.ADDED_RULE_SETS)
     rows = V.held_out_5_rows(contract.build_config(B.ROUND_INDEX))
     cases = v15_benchmark.CASES
     assert len(rows) == 210 == cases * 15

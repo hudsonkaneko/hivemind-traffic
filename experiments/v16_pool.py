@@ -35,7 +35,13 @@ and v16's development and held-out row sets.
   held out: it can be run and studied as often as development needs.
 - **'v16-held-out-5'** (added after the study, with the user's approval "Yes, fix the gate", November 28, 2026): the same 14 cases at
   15 seeds never used before (HELD_OUT_5_SEEDS), ordered the same way: 210 rows, a fifth, disclosed held-out check,
-  run once, graded with plan v16's added gate rule (experiments/v16_regrade.py) beside v15's rules alone.
+  run once, graded with plan v16's added gate rule (experiments/v16_regrade.py) beside v15's rules alone. It ran
+  once (expert v11, 184 of 210; 181 under v15's rules alone).
+- **'v16-held-out-6'** (added after held-out-5, with the user's answer to plan v16's decision v16-7, "Option 1: widen, run", November 28, 2026):
+  the same 14 cases at 15 seeds never used before (HELD_OUT_6_SEEDS), ordered the same way: 210 rows, a sixth,
+  disclosed held-out check, run once, graded with decision v16-7 option 1 (experiments/v16_regrade.py: the
+  queued-rear rule at up to 5 m/s and the Adams unreachable-pass waiver) beside v15's rules alone and the approved
+  rule alone.
 
 Importing this module patches the pool module in this process (`install`). Workers start through this module's
 `_worker_main`, so a spawned worker imports this module, and so the patch, before it takes a task. Nothing in
@@ -91,6 +97,10 @@ HELD_OUT_5_ROW_SET = 'v16-held-out-5'
 # Disjoint from every seed above (no tracked file on this branch, main or the Codex branches, and no ledger entry,
 # holds them); chosen on November 28, 2026 after the study, before any run on them.
 HELD_OUT_5_SEEDS = tuple(range(6960001, 6960016))
+HELD_OUT_6_ROW_SET = 'v16-held-out-6'
+# Disjoint from every seed above (no tracked file on this branch, main or the Codex branches, and no ledger entry,
+# holds them); chosen on November 28, 2026 after held-out-5, before any run on them.
+HELD_OUT_6_SEEDS = tuple(range(6961001, 6961016))
 
 _ORIGINAL = dict(row_set=P._row_set, driver=P._driver, worker_main=P._worker_main)
 
@@ -149,6 +159,12 @@ def held_out_5_rows(cfg):
     return v15_benchmark._at(v15_benchmark.cases(cfg), HELD_OUT_5_SEEDS)
 
 
+def held_out_6_rows(cfg):
+    """The 210 rows of the sixth held-out set: v15's 14 cases at 15 new seeds."""
+    from traffic import v15_benchmark
+    return v15_benchmark._at(v15_benchmark.cases(cfg), HELD_OUT_6_SEEDS)
+
+
 def _row_set(cfg, name):
     if name == HELD_OUT_ROW_SET:
         return held_out_rows(cfg)
@@ -168,6 +184,8 @@ def _row_set(cfg, name):
         return study_rows(cfg)
     if name == HELD_OUT_5_ROW_SET:
         return held_out_5_rows(cfg)
+    if name == HELD_OUT_6_ROW_SET:
+        return held_out_6_rows(cfg)
     return _ORIGINAL['row_set'](cfg, name)
 
 
@@ -208,7 +226,7 @@ def install():
     P.RULE_DRIVERS = tuple(P.RULE_DRIVERS) + DRIVERS
     P.ROW_SETS = tuple(P.ROW_SETS) + (HELD_OUT_ROW_SET, DEV_B_ROW_SET, DEV_C_ROW_SET, HELD_OUT_2_ROW_SET,
                                        DEV_D_ROW_SET, HELD_OUT_3_ROW_SET, HELD_OUT_4_ROW_SET,
-                                       STUDY_ROW_SET, HELD_OUT_5_ROW_SET)
+                                       STUDY_ROW_SET, HELD_OUT_5_ROW_SET, HELD_OUT_6_ROW_SET)
     P._row_set, P._driver, P._worker_main = _row_set, _driver, _worker_main
     P._v16_installed = True
 

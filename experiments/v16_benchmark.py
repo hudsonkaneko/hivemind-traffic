@@ -36,6 +36,15 @@ in its own phase 'v16-8', graded with v15's rules plus one rule (experiments/v16
 the report gives v15's rules alone beside it. Its cap comes from the study's remaining time (not raised). 90% is 189
 of 210.
 
+The fifth check ran once (step held-out-5, expert v11): 184 of 210 with the rule (181 under v15's rules alone), the
+goal not met. With the user's answer to plan v16's decision v16-7 ("Option 1: widen, run", November 28, 2026), option 1: the
+rule's speed limit rises from 3 to 5 m/s, and the passing gate is waived on an Adams passing row where no car could
+have passed the slow leader even at the speed cap (experiments/v16_regrade.py, 'unreachable_pass_waived';
+experiments/v16_adams_reach.py). A sixth held-out set ('v16-held-out-6', experiments/v16_pool.HELD_OUT_6_SEEDS: 15
+new seeds, 210 rows) checks expert v11 once, in its own phase 'v16-9', graded with both; the report gives v15's rules
+alone and the approved rule alone (3 m/s, no waiver) beside it. Its cap comes from the study's remaining time (not
+raised). 90% is 189 of 210.
+
 Every run is SUMO only (libsumo), IDM background, evaluation only, charged on the shared ledger in clock time (plan v15
 decision 5), at most 16 workers at below-normal priority, under the shared lock. Ledger phases: 'v16-2' for the
 development runs (all three development sets), 'v16-3' for the held-out run, 'v16-4' for the second held-out run;
@@ -50,7 +59,8 @@ usage (from the checkout root, with .venv-traffic's Python):
       (--row-set v16-development-b or v16-development-c: the second and third development sets, 42 rows each;
        v16-development-d: the fourth, 42 rows; v16-held-out: the first held-out check, run; v16-held-out-2: the
        second, run; v16-held-out-3: the third, run; v16-held-out-4: the fourth, 210 rows, run; v16-study: 420
-       rows of study data, not held out; v16-held-out-5: the fifth, 210 rows, once, with the added gate rule)
+       rows of study data, not held out; v16-held-out-5: the fifth, 210 rows, once, with the added gate rule;
+       v16-held-out-6: the sixth, 210 rows, once, with decision v16-7 option 1's grading)
   python experiments/v16_benchmark.py run STEP        check the committed configuration, take the lock, run, report
   python experiments/v16_benchmark.py report STEP     rebuild the step's report from its outputs
 """
@@ -80,11 +90,13 @@ DEV_D = V.DEV_D_ROW_SET                                    # the fourth: the spe
 HELD_3 = V.HELD_OUT_3_ROW_SET                              # the third held-out set (after held-out-2)
 HELD_4 = V.HELD_OUT_4_ROW_SET                              # the fourth, 210 rows (after held-out-3)
 HELD_5 = V.HELD_OUT_5_ROW_SET                              # the fifth, 210 rows (after the study)
-HELD_SETS = (HELD, HELD_2, HELD_3, HELD_4, HELD_5)
-ADDED_RULE_SETS = (HELD_5,)          # graded with experiments/v16_regrade's added rule (earlier sets keep v15's)
+HELD_6 = V.HELD_OUT_6_ROW_SET                              # the sixth, 210 rows (after held-out-5)
+HELD_SETS = (HELD, HELD_2, HELD_3, HELD_4, HELD_5, HELD_6)
+ADDED_RULE_SETS = (HELD_5, HELD_6)   # graded with experiments/v16_regrade's added rule (earlier sets keep v15's)
+WIDE_RULE_SETS = (HELD_6,)           # ...at its wider speed limit, with the Adams waiver (decision v16-7 option 1)
 STUDY = V.STUDY_ROW_SET                                    # 420 rows of study data (after held-out-4)
 PHASES = {DEV: 'v16-2', DEV_B: 'v16-2', DEV_C: 'v16-2', DEV_D: 'v16-2', HELD: 'v16-3', HELD_2: 'v16-4',
-          HELD_3: 'v16-5', HELD_4: 'v16-6', STUDY: 'v16-7', HELD_5: 'v16-8'}
+          HELD_3: 'v16-5', HELD_4: 'v16-6', STUDY: 'v16-7', HELD_5: 'v16-8', HELD_6: 'v16-9'}
 # The phases' own caps, inside the 1,414.8 s the study had left on November 28 (no raise): the development runs (both
 # development sets share phase v16-2 and its cap), and about 250 s kept for the one held-out check.
 # Phase v16-2's decision cap: 1,200,000 until held-out-2, then 2,000,000 with the user's approval ("Yes, raise it", November 28, 2026);
@@ -107,6 +119,9 @@ ALLOWANCE[STUDY] = dict(decisions=900_000, seconds=700.)
 # Phase v16-8 (the user's approval, "Yes, fix the gate", November 28, 2026): held-out-4's cap, from the study's remaining
 # time, which is not raised (held-out-4 charged 182 s for 210 rows).
 ALLOWANCE[HELD_5] = dict(decisions=460_000, seconds=400.)
+# Phase v16-9 (the user's answer to decision v16-7, "Option 1: widen, run", November 28, 2026): held-out-5's cap, from the
+# study's remaining time, which is not raised (held-out-5 charged 191.8 s and 406,221 decisions for 210 rows).
+ALLOWANCE[HELD_6] = dict(decisions=460_000, seconds=400.)
 BASELINE = 'outputs/highway-merge-v15/phase-2/run-03'      # expert v3 on the 70 development rows (re-baselined 62)
 EXPERT_V3 = 'rule:expert-v3'
 PARITY_ROW = 52                                            # experiments/v15_phase3.PARITY_ROW
@@ -122,7 +137,11 @@ GOAL = dict(development='at least 63 of 70 re-baselined, no new safety event kin
                        'held-out-3 passed by one row (38 of 42), reported beside all three earlier checks',
             held_out_5='at least 189 of 210 (90%) under the re-baselined gates plus plan v16\'s queued-rear rule '
                        '(experiments/v16_regrade.py), run once; a fifth disclosed check after held-out-4 failed '
-                       '(186 of 210), reported beside v15\'s rules alone and all four earlier checks')
+                       '(186 of 210), reported beside v15\'s rules alone and all four earlier checks',
+            held_out_6='at least 189 of 210 (90%) under the re-baselined gates plus plan v16\'s queued-rear rule at up '
+                       'to 5 m/s and the Adams unreachable-pass waiver (decision v16-7 option 1, '
+                       'experiments/v16_regrade.py), run once; a sixth disclosed check after held-out-5 failed (184 of '
+                       '210), reported beside v15\'s rules alone, the approved rule alone and all five earlier checks')
 AUTHORIZATION = ('The user\'s goal of November 28, 2026 (/goal, main Claude session): "using test benchmarks, keep going '
                  'until the vehicle can pass atleast 90%", with the standing autonomy grant of November 17 for '
                  'designing and running rounds. Defaults taken, not decided by the user: plan v16 option A (current '
@@ -130,12 +149,15 @@ AUTHORIZATION = ('The user\'s goal of November 28, 2026 (/goal, main Claude sess
                  'raising phase v16-2\'s decision cap ("Yes, raise it", November 28, 2026); the study total is unchanged. '
                  'After held-out-3 the user chose a 210-row fresh held-out check ("Run 210 fresh rows (Recommended)", November 28, 2026). '
                  'After held-out-4 the user asked to raise the budget for study data ("raise budget to get more data to study", November 28, 2026). '
-                 'After the study the user approved plan v16\'s queued-rear gate rule and one fresh held-out set ("Yes, fix the gate", November 28, 2026).')
+                 'After the study the user approved plan v16\'s queued-rear gate rule and one fresh held-out set ("Yes, fix the gate", November 28, 2026). '
+                 'After held-out-5 the user chose decision v16-7 option 1: the queued-rear rule to 5 m/s, the Adams '
+                 'unreachable-pass waiver and one fresh held-out set ("Option 1: widen, run", November 28, 2026).')
 SOURCES = ('traffic/v15_rule_expert.py', 'traffic/v16_rule_expert_v5.py', 'traffic/v16_rule_expert_v6.py',
            'traffic/v16_rule_expert_v7.py', 'traffic/v16_rule_expert_v8.py', 'traffic/v16_rule_expert_v9.py',
            'traffic/v16_rule_expert_v10.py', 'traffic/v16_rule_expert_v11.py',
            'experiments/v15_pool.py',
            'experiments/v16_pool.py', 'experiments/v15_regrade.py', 'experiments/v16_regrade.py',
+           'experiments/v16_adams_reach.py',
            'experiments/v15_runner.py',
            'experiments/v16_benchmark.py')
 
@@ -198,11 +220,13 @@ def _settings(driver):
 
 
 def _grading(row_set):
-    """The gate rules a row set is graded with: v15's re-baselined rules, plus plan v16's rule on ADDED_RULE_SETS."""
+    """The gate rules a row set is graded with: v15's re-baselined rules, plus plan v16's rule on ADDED_RULE_SETS, at
+    its wider speed limit and with the Adams waiver on WIDE_RULE_SETS (decision v16-7 option 1)."""
     from experiments import v15_regrade as G
     from experiments import v16_regrade as G16
-    added = row_set in ADDED_RULE_SETS
-    return dict(rules=list(G.RULES) + ([G16.RULE] if added else []), wait_m_s=G16.WAIT_M_S if added else None)
+    added, wide = row_set in ADDED_RULE_SETS, row_set in WIDE_RULE_SETS
+    return dict(rules=list(G.RULES) + ([G16.RULE] if added else []) + ([G16.PASS_RULE] if wide else []),
+                wait_m_s=(G16.WIDE_WAIT_M_S if wide else G16.WAIT_M_S) if added else None)
 
 
 def resolve(step, driver, row_set=DEV, rows=None):
@@ -218,7 +242,7 @@ def resolve(step, driver, row_set=DEV, rows=None):
              V.dev_b_rows(cfg) if row_set == DEV_B else V.dev_c_rows(cfg) if row_set == DEV_C else
              V.dev_d_rows(cfg) if row_set == DEV_D else V.held_out_3_rows(cfg) if row_set == HELD_3 else
              V.held_out_4_rows(cfg) if row_set == HELD_4 else V.study_rows(cfg) if row_set == STUDY else
-             V.held_out_5_rows(cfg) if row_set == HELD_5 else
+             V.held_out_5_rows(cfg) if row_set == HELD_5 else V.held_out_6_rows(cfg) if row_set == HELD_6 else
              V.held_out_2_rows(cfg) if row_set == HELD_2 else V.held_out_rows(cfg))
     dev = v15_benchmark.development_rows(cfg)
     chosen = list(range(len(built))) if rows is None else sorted({int(r) for r in rows})
@@ -275,6 +299,10 @@ def resolve(step, driver, row_set=DEV, rows=None):
                 grading=_grading(row_set),
                 held_out=('v15 held-out rows: never built, never run' if row_set not in HELD_SETS else
                           f'v16 held-out rows (seeds {list(V.HELD_OUT_SEEDS)}): run once' if row_set == HELD else
+                          f'v16 sixth held-out rows (seeds {V.HELD_OUT_6_SEEDS[0]}-{V.HELD_OUT_6_SEEDS[-1]}, 210 rows): '
+                          'run once, graded with decision v16-7 option 1 (the queued-rear rule at up to 5 m/s, the '
+                          'Adams unreachable-pass waiver) beside v15\'s rules alone and the approved rule alone, after '
+                          'held-out-5 failed (184 of 210)' if row_set == HELD_6 else
                           f'v16 fifth held-out rows (seeds {V.HELD_OUT_5_SEEDS[0]}-{V.HELD_OUT_5_SEEDS[-1]}, 210 rows): '
                           'run once, graded with plan v16\'s queued-rear rule beside v15\'s rules alone, after '
                           'held-out-4 failed (186 of 210)' if row_set == HELD_5 else
@@ -328,13 +356,16 @@ def run(step):
 
 # --------------------------------------------------------------------------- the report
 
-def grade_records(out, driver, row_set, added_rule=None):
+def grade_records(out, driver, row_set, added_rule=None, wide=None):
     """{row: dict(rebaselined, recorded, failures, events, cars)} for a run's first records of `driver` on `row_set`.
     Row sets in ADDED_RULE_SETS are graded with experiments/v16_regrade's added rule; added_rule=False grades them
-    with v15's rules alone."""
+    with v15's rules alone. Row sets in WIDE_RULE_SETS take the rule at its wider speed limit plus the Adams waiver
+    (decision v16-7 option 1; a waived row records waived=['passing']); wide=False grades them with the approved
+    rule alone (3 m/s, no waiver)."""
     from experiments import v15_regrade as G
     from experiments import v16_regrade as G16
     added_rule = row_set in ADDED_RULE_SETS if added_rule is None else added_rule
+    wide = bool(added_rule) and (row_set in WIDE_RULE_SETS if wide is None else wide)
     found = {}
     for record in _read_jsonl(Path(out) / 'results.jsonl'):
         f = record['fields']
@@ -344,9 +375,12 @@ def grade_records(out, driver, row_set, added_rule=None):
     for row, record in sorted(found.items()):
         d = Path(out) / 'episodes' / record['key'][:16] / 'first'
         report = json.loads((d / 'report.json').read_text(encoding='utf-8'))
-        steps = (G16 if added_rule else G).episode_steps(d, report)
+        steps = (G16.episode_steps(d, report, G16.WIDE_WAIT_M_S if wide else None) if added_rule else
+                 G.episode_steps(d, report))
         quality = G.episode_quality(steps, report, G.RULES)
         verdict = G.verdict(report, quality)
+        if wide:
+            verdict, _ = G16.waive_unreachable_pass(verdict, record['fields']['case'], d, report)
         cars = {}
         for agent, q in quality.items():
             if q['qualified']:
@@ -363,6 +397,8 @@ def grade_records(out, driver, row_set, added_rule=None):
                            recorded=bool(record['passed']), recorded_failures=record['failures'],
                            events={k: v for k, v in record['events'].items() if v}, decisions=record['decisions'],
                            cars=cars)
+        if verdict.get('waived'):
+            graded[row]['waived'] = verdict['waived']
     return graded
 
 
@@ -386,6 +422,13 @@ def report(step):
             rebaselined=sum(r['rebaselined'] for r in alone.values()),
             gained=[r for r in chosen if rows[r]['rebaselined'] and not alone[r]['rebaselined']],
             lost=[r for r in chosen if alone[r]['rebaselined'] and not rows[r]['rebaselined']])
+    if resolved['row_set'] in WIDE_RULE_SETS:
+        approved = grade_records(out_dir(step), resolved['driver'], resolved['row_set'], wide=False)
+        result['approved_rule_alone'] = dict(
+            rebaselined=sum(r['rebaselined'] for r in approved.values()),
+            gained=[r for r in chosen if rows[r]['rebaselined'] and not approved[r]['rebaselined']],
+            lost=[r for r in chosen if approved[r]['rebaselined'] and not rows[r]['rebaselined']])
+        result['passing_waived'] = [r for r in chosen if rows[r].get('waived')]
     if resolved['row_set'] == DEV:
         base = grade_records(ROOT / BASELINE, EXPERT_V3, DEV)
         result['baseline'] = dict(driver=EXPERT_V3, source=BASELINE,
@@ -405,7 +448,8 @@ def report(step):
     R.write_report(out_dir(step), result, _markdown)
     R.write_results(EVIDENCE / step, 'rows', {str(k): v for k, v in rows.items()},
                     summary={k: result[k] for k in ('step', 'driver', 'row_set', 'rows', 'rebaselined', 'recorded',
-                                                    'events', 'v15_rules_alone') if k in result})
+                                                    'events', 'v15_rules_alone', 'approved_rule_alone',
+                                                    'passing_waived') if k in result})
     (EVIDENCE / step / 'report.md').write_text(_markdown(result), encoding='utf-8')
     return result
 
@@ -414,8 +458,16 @@ def _markdown(result):
     lines = [f'# v16 benchmark step {result["step"]}: {result["driver"]} on {result["row_set"]}', '',
              f'- Re-baselined: **{result["rebaselined"]} of {result["rows"]}**; recorded gates: {result["recorded"]}.',
              f'- Events: {result["events"] or "none"}.']
-    alone = result.get('v15_rules_alone')
-    if alone:
+    alone, approved = result.get('v15_rules_alone'), result.get('approved_rule_alone')
+    if alone and approved:
+        lines.append(f'- Graded with decision v16-7 option 1: v15\'s rules plus plan v16\'s queued-rear rule at up to '
+                     f'5 m/s and the Adams unreachable-pass waiver (experiments/v16_regrade.py). v15\'s rules alone: '
+                     f'{alone["rebaselined"]} of {result["rows"]} (option 1 gains {alone["gained"] or "none"}, loses '
+                     f'{alone["lost"] or "none"}); the approved rule alone (3 m/s, no waiver): '
+                     f'{approved["rebaselined"]} of {result["rows"]} (option 1 gains {approved["gained"] or "none"}, '
+                     f'loses {approved["lost"] or "none"}); passing waived on '
+                     f'{result.get("passing_waived") or "no row"}.')
+    elif alone:
         lines.append(f'- Graded with v15\'s rules plus plan v16\'s queued-rear rule (experiments/v16_regrade.py). '
                      f'v15\'s rules alone: {alone["rebaselined"]} of {result["rows"]}; the rule gains '
                      f'{alone["gained"] or "none"} and loses {alone["lost"] or "none"}.')
