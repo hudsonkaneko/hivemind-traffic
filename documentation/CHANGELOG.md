@@ -41,6 +41,10 @@ authority for historical measurements and failures.
   - I-110 neighbour brakes: every one comes from a native car, none from a controlled car.
   - I-110 slow merges: 5 of the 7 band failures brake for the old lane's slow leader during the lane change (no
     passing car does). The environment's hard following bound uses that car in the change's second half.
+    - The environment's lane mask holds each of the 7 changes shut until it begins, so none could start sooner.
+  - Rows failing on jerk alone (4): in 2, a native car moves into our lane about 19 m ahead and the environment clamps
+    the car to −4.5 m/s² for one decision. In the other 2, the ceiling behind a braking leader falls faster than v11's
+    0.3 m/s² per decision.
 - **Unchanged:** expert v11, the gates, v15's held-out rows, and the road and 3D models.
 - **Charged:** 348.6 s; 682.9 s left.
 

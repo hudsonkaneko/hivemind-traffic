@@ -197,8 +197,14 @@ Expert v11 on the 714 rows it was never tuned on: 68 failures.
       can accelerate at about 1.7 m/s².
   - **How common:** of the 7 fresh I-110 cars that fail the band, 5 brake harder than −1 m/s² during the lane change
     for the old lane's leader. No passing car does (0 of 48).
-  - **Targets:** start the change with more room to the old lane's leader, or a gap that needs less braking. Both are
-    untested, and the bound itself is the environment's.
+  - **When the change could start** (the traces' left-change gap checks, 10 s before each change):
+    - For 6 of the 7, the environment's check kept the left change shut on all but at most one decision. The target
+      lane's front car was too close on 51–96% of them; the rear car blocked the rest.
+    - The 7th (held-out-4 row 56, agent_2) passed the gap check throughout, but another part of the environment's
+      lane mask stayed shut.
+    - Each change began within one decision of the mask first allowing it.
+  - **So** the change can't start sooner. More room to the old lane's leader would mean hanging back, which is what
+    makes these cars slow. This group is set by the environment's gap check and bound.
 
 ## Finding 3: Adams passing (11 failing rows)
 
@@ -229,6 +235,16 @@ Expert v11 on the 714 rows it was never tuned on: 68 failures.
 
 - **Jerk:** 6 rows fail on a raw requested jerk above 5 m/s³ (cruise 2, v05 passing 2, ramp 120 m 1, I-110 1). The
   route check's peak jerk fails on the same kinds of rows.
+- **The 4 rows that fail on jerk alone** (cruise and passing; traces and expert records):
+  - **Held-out-4 row 169 and study row 142:** a native car in the left lane, about 19 m ahead at the same 12 m/s,
+    starts moving into our lane. The environment's following bound needs 1.5 v + 2.5 m (20.5 m) and clamps the car
+    to −4.5 m/s² for one decision (45 m/s³, requested and realized). Before that the car had no leader in its own
+    lane.
+  - **Study rows 211 and 324:** behind a braking leader, the environment's ceiling falls 2–3 m/s² in one decision
+    (211, its following bound: −1.49 to −4.40 m/s²; 324: −0.85 to −3.05). v11's request may change only 0.3 m/s²
+    per decision, so it then follows the ceiling (27.8 and 9.9 m/s³). Row 211 also fails on avoidable braking.
+  - So 2 come from native cars moving into our lane. A driver could try braking sooner behind a braking leader for
+    the other 2 (untested).
 - **Cruise:** 2 rows fail on avoidable braking.
 - **Ramp 120 m:** on 2 rows the merging car stops for more than 1 s (where on the ramp is not checked). Study row
   228, with the new free-road stop, is one of the failing ramp rows.
@@ -253,6 +269,8 @@ Expert v11 on the 714 rows it was never tuned on: 68 failures.
    us as the gap's rear (18–20 rows; a gate or environment change, your decision). A driver change can't stop that
    plan from asking a waiting car to move.
 2. **I-110 neighbour braking:** attribution, or a larger rear gap at the lane change; up to 6 rows. Plus 7 slow
-   cars: 5 brake for the old lane's slow leader, which the environment's hard bound enforces during the change.
+   cars: 5 brake for the old lane's slow leader, which the environment's hard bound enforces during the change. The
+   environment's lane mask holds every one of the 7 changes shut until it begins.
 3. **Adams passing:** 11 rows. 6 are out of reach for any driver; at most about 3 could be recovered by driving.
-4. **Jerk spikes and the short ramp's stops:** about 10 rows.
+4. **Jerk spikes and the short ramp's stops:** about 10 rows. Of the 4 that fail on jerk alone, 2 are native cars
+   moving into our lane; braking sooner behind a braking leader might recover the other 2.
