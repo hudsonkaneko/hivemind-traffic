@@ -87,6 +87,24 @@ def earliest_pass(points, position, speed, cars, cap=CAP, dt=DT):
     return leave, None, None
 
 
+def episode_reach(directory, report):
+    """The check for one recorded Adams passing episode: its 'first' directory and its report."""
+    ep = sorted(Path(directory).glob('episode-*'))[0]
+    lead = [p for p in report['population_assignment'] if p['slot'] == 'slow_leader'][0]
+    seq, points = leader_path(ep / 'network.net.xml', lead['lane_id'])
+    cars = {}
+    with gzip.open(ep / 'actions.jsonl.gz', 'rt', encoding='utf-8') as h:
+        for x in h:
+            line = json.loads(x)
+            for agent, a in line['agents'].items():
+                if agent not in cars:
+                    cars[agent] = (float(line['time']), a['v04_reward_audit']['pre_action']['ego_state']['y'])
+    leave, when, car = earliest_pass(points, float(lead['position']), float(lead['speed']), cars)
+    return dict(leader_lane=lead['lane_id'], leader_position_m=round(lead['position'], 1), leader_path=seq,
+                leader_leaves_s=round(leave, 2), earliest_pass_at_cap_s=when, by=car, reachable=when is not None,
+                slack_s=None if when is None else round(leave - when, 2))
+
+
 def rows(step):
     """Every Adams passing row of `step` (the step's own driver and row set, first attempt): its verdict, failures and
     the check's result."""
@@ -102,22 +120,8 @@ def rows(step):
             continue
         d = BENCH / step / 'episodes' / rec['key'][:16] / 'first'
         report = json.loads((d / 'report.json').read_text(encoding='utf-8'))
-        ep = sorted(d.glob('episode-*'))[0]
-        lead = [p for p in report['population_assignment'] if p['slot'] == 'slow_leader'][0]
-        seq, points = leader_path(ep / 'network.net.xml', lead['lane_id'])
-        cars = {}
-        with gzip.open(ep / 'actions.jsonl.gz', 'rt', encoding='utf-8') as h:
-            for x in h:
-                line_ = json.loads(x)
-                for agent, a in line_['agents'].items():
-                    if agent not in cars:
-                        cars[agent] = (float(line_['time']), a['v04_reward_audit']['pre_action']['ego_state']['y'])
-        leave, when, car = earliest_pass(points, float(lead['position']), float(lead['speed']), cars)
         e = evidence[str(f['row'])]
-        out[f['row']] = dict(passed=e['rebaselined'], failures=e['rebaselined_failures'], leader_lane=lead['lane_id'],
-                             leader_position_m=round(lead['position'], 1), leader_path=seq, leader_leaves_s=round(leave, 2),
-                             earliest_pass_at_cap_s=when, by=car, reachable=when is not None,
-                             slack_s=None if when is None else round(leave - when, 2))
+        out[f['row']] = dict(passed=e['rebaselined'], failures=e['rebaselined_failures'], **episode_reach(d, report))
     return out
 
 
