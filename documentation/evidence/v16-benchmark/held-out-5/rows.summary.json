@@ -1,0 +1,27 @@
+{
+ "content_sha256": "9c6a91b7faa5070c5203868ee05a68e05a00c58bc9cd582997da3ae601fa6e56",
+ "entries": 210,
+ "gzip_sha256": "f2c78a045386d02cc00713ba84f187dbdfad9187df5431f3ea80d1e7f83047b5",
+ "results": "rows.json.gz",
+ "schema": "highway_merge_v15_results_summary_v01",
+ "summary": {
+  "driver": "rule:expert-v11",
+  "events": {
+   "cut_ins": 2
+  },
+  "rebaselined": 184,
+  "recorded": 166,
+  "row_set": "v16-held-out-5",
+  "rows": 210,
+  "step": "held-out-5",
+  "v15_rules_alone": {
+   "gained": [
+    36,
+    134,
+    204
+   ],
+   "lost": [],
+   "rebaselined": 181
+  }
+ }
+}

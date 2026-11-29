@@ -4,6 +4,26 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-28 - Plan v16 held-out-5: the queued-rear gate rule and a fifth fresh check (not met)
+
+- **Asked:** whether to adopt the queued-rear gate rule and run one fresh held-out set: "Yes, fix the gate".
+- **Added:**
+  - `experiments/v16_regrade.py`: v15's re-baselined rules plus `queued_rear_ineligible`. `experiments/v15_regrade.py`
+    is unchanged, and every earlier step keeps its gates.
+  - Row set `v16-held-out-5` (seeds 6960001–6960015, 210 rows, phase `v16-8`, run once), its slim config and tests.
+- **Found:**
+  - Expert v11 (unchanged) passes **184 of 210 (87.6%)** with the rule; 189 were needed, so the goal is not met. Under
+    the earlier gates alone it passes 181: the rule gains 3 rows and loses none.
+  - Over all 924 never-tuned rows: 827 (89.5%) under the earlier gates, 845 (91.5%) with the rule. The rule was found
+    on the first 714 of them.
+  - Adams passing fails 8 of 15. Under the study's optimistic reachability bound, 2 are out of reach and 4 are
+    reachable only 0.2–1.5 s before the slow leader leaves. In the other 2, the environment's lane-change check
+    refuses the left change while a car follows the leader.
+  - 5 rows fail only because a neighbouring car brakes harder than −3 m/s²; 5 Pasadena cars that never wait still miss
+    the band.
+  - No new event kind: 2 cut-ins.
+- **Charged:** 191.8 s and 406,221 decisions; 491.1 s of study time are left.
+
 ## 2026-11-28 - Plan v16 study data, an ML-ready dataset and the failure analysis
 
 - **Asked:** "raise budget to get more data to study. then parse through all the data, organize it as if you are
