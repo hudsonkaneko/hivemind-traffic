@@ -148,7 +148,8 @@ def work(item):
                                                   requested=entry.get('requested_acceleration'),
                                                   causes=';'.join(sorted(entry.get('override_causes') or [])),
                                                   lane=ego.get('lane_id'), allowed=ego.get('allowed_speed'),
-                                                  distance=ego.get('distance'), pre_t=pre.get('time_s'))
+                                                  distance=ego.get('distance'), pre_t=pre.get('time_s'),
+                                                  gap=(pre.get('gap_plan') or {}))
     merge_rows, decision_rows = [], []
     for agent, q in quality.items():
         car = steps[agent]
@@ -289,6 +290,9 @@ def work(item):
                 status=s['status'] or '', completed=int(s['completed']), applied_acc=num(x.get('applied')),
                 requested_acc=num(x.get('requested')), override_causes=x.get('causes', ''), lane=x.get('lane') or '',
                 distance=num(x.get('distance')), jerk=num(smp.get('jerk')), override=num(smp.get('override')),
+                env_gap_slot=(x.get('gap') or {}).get('slot') or '',
+                env_gap_rear=((x.get('gap') or {}).get('rear_id') or 'none').split('_')[0] if x.get('gap') else '',
+                env_gap_target=num((x.get('gap') or {}).get('target_m_s')),
                 neighbor_acc=num(smp.get('neighbor_acceleration')), stopped=num(smp.get('stopped')),
                 exp_source=e.get('source') or '', exp_reason=e.get('reason') or '', exp_request=num(e.get('request')),
                 exp_wait_phase=w.get('phase') or '', exp_hold_m_s=num(w.get('hold_m_s')),
@@ -464,6 +468,9 @@ DECISIONS = {
     'override_causes': 'override causes', 'lane': 'lane id', 'distance': 'ego_state distance',
     'jerk': 'jerk sample (m/s3)', 'override': 'override sample', 'neighbor_acc': 'neighbour acceleration (m/s2)',
     'stopped': 'stopped sample', 'exp_source': 'expert target source', 'exp_reason': 'expert lane-change reason',
+    'env_gap_slot': "the environment's gap plan slot (between, behind_rear, ...), which sets the gate's road target",
+    'env_gap_rear': "kind of the plan's rear car: main (mainline), ramp (a ramp car), agent (controlled), none",
+    'env_gap_target': "the gap plan's target speed (m/s)",
     'exp_request': 'expert requested acceleration', 'exp_wait_phase': 'hold / run_up / blank',
     'exp_hold_m_s': 'planned hold speed', 'exp_committed': 'junction committed', 'exp_dilemma': 'dilemma flag',
     'exp_go_s': 'planned go time', 'exp_arrive_s': 'planned arrival time', 'exp_stop_need': 'stop need (m/s2)',

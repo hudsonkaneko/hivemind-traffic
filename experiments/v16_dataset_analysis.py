@@ -425,5 +425,44 @@ for kk in ('pasadena_waits', 'both'):
     OUT['what_if'][kk + '_pct'] = round(100 * (k + OUT['what_if'][kk]) / n, 1)
 print(OUT['what_if'])
 
+# ------------------------------------------------------------------ 9. the environment's gap plan during waits
+section("9. yield waits: the environment's gap plan (which sets the gate's road target) while the car waits")
+ramp_roads = ('la_pasadena_nb', 'la_adams_sb')
+plan_kinds = {'0': Counter(), '1': Counter()}
+graded = defaultdict(list)                     # car -> [(match, waiting, plan rear kind)] over counted window samples
+for r in rd(D / 'decisions.csv.gz'):
+    key = (r['step'], r['row'], r['agent'])
+    if r['step'] not in fresh_steps or key not in qual or qual[key]['road'] not in ramp_roads:
+        continue
+    if r['in_window'] == '1' and r['eligible'] == '1' and r['speed_match_rebaselined'] != '':
+        graded[key].append((r['speed_match_rebaselined'] == '1', bool(r['exp_wait_phase']), r['env_gap_rear']))
+        if r['exp_wait_phase'] and qual[key]['road'] == 'la_pasadena_nb':
+            plan_kinds[qual[key]['qualified']][f"{r['env_gap_slot']}/{r['env_gap_rear']}"] += 1
+OUT['env_gap_plan_while_waiting'] = {('failing' if q == '0' else 'passing'): dict(c.most_common()) for q, c in plan_kinds.items()}
+print(OUT['env_gap_plan_while_waiting'])
+# what-if: the gate does not count waiting samples whose plan takes a car queued behind us on our own ramp as the
+# gap's rear. 'ramp' rears are ramp-flow cars 4-15 m behind at 1-2 m/s; 'agent' rears during these waits were all on our
+# own ramp lane (checked in the traces, not in this table), so the second variant drops both.
+def what_if(kinds):
+  flipped_cars, changed = set(), []
+  for key, rows9 in graded.items():
+    m = qual[key]
+    kept = [ok for ok, waiting, rear in rows9 if not (waiting and rear in kinds)]
+    new_ok = (bool(kept) and sum(kept) / len(kept) >= .9 and len(kept) * 2 >= int(m['samples'])
+              and not any(m[x] == '1' for x in other_kinds + ('fail_neighbor_brake',)))
+    if new_ok != (m['qualified'] == '1'):
+        changed.append(dict(car=key, before=float(m['speed_match']), after=round(sum(kept) / max(1, len(kept)), 3),
+                            dropped=len(rows9) - len(kept), now_passes=new_ok))
+    if new_ok and m['qualified'] == '0':
+        flipped_cars.add(key)
+  res = dict(cars_changed=len(changed), passing_cars_now_failing=sum(1 for c in changed if not c['now_passes']),
+             rows=flips(lambda m: (m['step'], m['row'], m['agent']) in flipped_cars),
+             held_out_4=flips(lambda m: (m['step'], m['row'], m['agent']) in flipped_cars, {'held-out-4'}), cars=changed)
+  res['pct'] = round(100 * (k + res['rows']) / n, 1)
+  print(kinds, {kk: v for kk, v in res.items() if kk != 'cars'})
+  return res
+OUT['what_if_ramp_rear'] = what_if(('ramp',))
+OUT['what_if_own_ramp_rear'] = what_if(('ramp', 'agent'))
+
 (D / 'analysis.json').write_text(json.dumps(OUT, indent=1, default=str), encoding='utf-8')
 print('\nwrote', D / 'analysis.json')
