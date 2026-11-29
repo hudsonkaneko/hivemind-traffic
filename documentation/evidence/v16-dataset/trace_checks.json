@@ -1,0 +1,795 @@
+{
+ "pasadena_wait_rears": {
+  "note": "waiting samples (speed <= 3 m/s) whose gap plan slot is between with a rear car, all of them, not only the graded window",
+  "rear": {
+   "failing/agent": {
+    "samples": 119,
+    "rear_gap_m_median": 16.1,
+    "rear_gap_m_max": 33.6,
+    "rear_speed_median": 3.43,
+    "rear_speed_max": 6.29
+   },
+   "failing/ramp": {
+    "samples": 1265,
+    "rear_gap_m_median": 4.3,
+    "rear_gap_m_max": 10.0,
+    "rear_speed_median": 1.12,
+    "rear_speed_max": 4.86
+   },
+   "passing/agent": {
+    "samples": 176,
+    "rear_gap_m_median": 13.3,
+    "rear_gap_m_max": 39.1,
+    "rear_speed_median": 3.59,
+    "rear_speed_max": 7.41
+   },
+   "passing/ramp": {
+    "samples": 336,
+    "rear_gap_m_median": 5.9,
+    "rear_gap_m_max": 14.5,
+    "rear_speed_median": 1.95,
+    "rear_speed_max": 6.68
+   }
+  },
+  "controlled_rear_lane": {
+   "passing/agent/our lane": 176,
+   "failing/agent/our lane": 119
+  }
+ },
+ "adams_passing": {
+  "note": "reachability is a bound, not a simulation: the leader at its depart speed, each car at the cap from t=0; a car that cannot pass under it cannot pass at all",
+  "tally": {
+   "no_pass": {
+    "rows": 11,
+    "reachable_at_cap": 5
+   },
+   "passed": {
+    "rows": 40,
+    "reachable_at_cap": 40
+   }
+  },
+  "rows": [
+   {
+    "step": "dev-d-01",
+    "row": 13,
+    "passes": 0,
+    "lane_changes": 1,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 10.0,
+    "leader_leaves_s": 20.4,
+    "control_end_s": 36.4,
+    "best_pass_at_cap_s": 24.9,
+    "reachable_at_cap": false,
+    "cars": {}
+   },
+   {
+    "step": "held-out-4",
+    "row": 27,
+    "passes": 0,
+    "lane_changes": 1,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 10.0,
+    "leader_leaves_s": 20.4,
+    "control_end_s": 25.3,
+    "best_pass_at_cap_s": 11.0,
+    "reachable_at_cap": true,
+    "cars": {
+     "agent_0": {
+      "behind_s": 6.7,
+      "left_permitted_behind_s": 0.0
+     },
+     "agent_1": {
+      "behind_s": 8.5,
+      "left_permitted_behind_s": 1.3
+     }
+    }
+   },
+   {
+    "step": "held-out-4",
+    "row": 111,
+    "passes": 0,
+    "lane_changes": 1,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 10.0,
+    "leader_leaves_s": 20.4,
+    "control_end_s": 32.5,
+    "best_pass_at_cap_s": 24.5,
+    "reachable_at_cap": false,
+    "cars": {}
+   },
+   {
+    "step": "held-out-4",
+    "row": 167,
+    "passes": 0,
+    "lane_changes": 0,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 82.2,
+    "leader_leaves_s": 23.8,
+    "control_end_s": 34.7,
+    "best_pass_at_cap_s": 19.6,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 13,
+    "passes": 0,
+    "lane_changes": 1,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 22.4,
+    "leader_leaves_s": 19.1,
+    "control_end_s": 27.4,
+    "best_pass_at_cap_s": 21.3,
+    "reachable_at_cap": false,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 153,
+    "passes": 0,
+    "lane_changes": 0,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 10.0,
+    "leader_leaves_s": 20.4,
+    "control_end_s": 30.8,
+    "best_pass_at_cap_s": 25.1,
+    "reachable_at_cap": false,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 167,
+    "passes": 0,
+    "lane_changes": 0,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 10.0,
+    "leader_leaves_s": 20.4,
+    "control_end_s": 27.6,
+    "best_pass_at_cap_s": 11.4,
+    "reachable_at_cap": true,
+    "cars": {
+     "agent_0": {
+      "behind_s": 15.6,
+      "left_permitted_behind_s": 0.0
+     }
+    }
+   },
+   {
+    "step": "study-01",
+    "row": 223,
+    "passes": 0,
+    "lane_changes": 0,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 10.0,
+    "leader_leaves_s": 20.4,
+    "control_end_s": 28.9,
+    "best_pass_at_cap_s": 21.7,
+    "reachable_at_cap": false,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 251,
+    "passes": 0,
+    "lane_changes": 0,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 86.3,
+    "leader_leaves_s": 23.4,
+    "control_end_s": 34.5,
+    "best_pass_at_cap_s": 25.4,
+    "reachable_at_cap": false,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 335,
+    "passes": 0,
+    "lane_changes": 1,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 14.6,
+    "leader_leaves_s": 19.9,
+    "control_end_s": 32.0,
+    "best_pass_at_cap_s": 11.1,
+    "reachable_at_cap": true,
+    "cars": {
+     "agent_0": {
+      "behind_s": 15.9,
+      "left_permitted_behind_s": 0.0
+     }
+    }
+   },
+   {
+    "step": "study-01",
+    "row": 419,
+    "passes": 0,
+    "lane_changes": 0,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 10.0,
+    "leader_leaves_s": 20.4,
+    "control_end_s": 32.2,
+    "best_pass_at_cap_s": 18.8,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "dev-d-01",
+    "row": 27,
+    "passes": 2,
+    "lane_changes": 1,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 10.0,
+    "leader_leaves_s": 20.4,
+    "control_end_s": 31.6,
+    "best_pass_at_cap_s": 10.8,
+    "reachable_at_cap": true,
+    "cars": {
+     "agent_2": {
+      "behind_s": 7.9,
+      "left_permitted_behind_s": 1.6
+     }
+    }
+   },
+   {
+    "step": "dev-d-01",
+    "row": 41,
+    "passes": 1,
+    "lane_changes": 2,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 35.7,
+    "leader_leaves_s": 17.8,
+    "control_end_s": 23.5,
+    "best_pass_at_cap_s": 11.1,
+    "reachable_at_cap": true,
+    "cars": {
+     "agent_0": {
+      "behind_s": 8.3,
+      "left_permitted_behind_s": 0.6
+     }
+    }
+   },
+   {
+    "step": "held-out-3",
+    "row": 13,
+    "passes": 1,
+    "lane_changes": 0,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 10.0,
+    "leader_leaves_s": 20.4,
+    "control_end_s": 32.2,
+    "best_pass_at_cap_s": 13.0,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "held-out-3",
+    "row": 27,
+    "passes": 1,
+    "lane_changes": 0,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 94.4,
+    "leader_leaves_s": 22.6,
+    "control_end_s": 33.7,
+    "best_pass_at_cap_s": 18.5,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "held-out-3",
+    "row": 41,
+    "passes": 1,
+    "lane_changes": 0,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 71.8,
+    "leader_leaves_s": 24.9,
+    "control_end_s": 33.3,
+    "best_pass_at_cap_s": 18.6,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "held-out-4",
+    "row": 13,
+    "passes": 1,
+    "lane_changes": 0,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 23.8,
+    "leader_leaves_s": 19.0,
+    "control_end_s": 27.7,
+    "best_pass_at_cap_s": 12.5,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "held-out-4",
+    "row": 41,
+    "passes": 2,
+    "lane_changes": 1,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 86.4,
+    "leader_leaves_s": 23.4,
+    "control_end_s": 27.7,
+    "best_pass_at_cap_s": 10.6,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "held-out-4",
+    "row": 55,
+    "passes": 1,
+    "lane_changes": 0,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 18.9,
+    "leader_leaves_s": 19.5,
+    "control_end_s": 28.8,
+    "best_pass_at_cap_s": 12.8,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "held-out-4",
+    "row": 69,
+    "passes": 1,
+    "lane_changes": 0,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 88.3,
+    "leader_leaves_s": 23.2,
+    "control_end_s": 32.0,
+    "best_pass_at_cap_s": 17.2,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "held-out-4",
+    "row": 83,
+    "passes": 1,
+    "lane_changes": 1,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 87.7,
+    "leader_leaves_s": 23.3,
+    "control_end_s": 36.0,
+    "best_pass_at_cap_s": 10.9,
+    "reachable_at_cap": true,
+    "cars": {
+     "agent_0": {
+      "behind_s": 11.2,
+      "left_permitted_behind_s": 0.0
+     },
+     "agent_2": {
+      "behind_s": 5.3,
+      "left_permitted_behind_s": 1.6
+     }
+    }
+   },
+   {
+    "step": "held-out-4",
+    "row": 97,
+    "passes": 1,
+    "lane_changes": 0,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 74.9,
+    "leader_leaves_s": 24.5,
+    "control_end_s": 32.7,
+    "best_pass_at_cap_s": 10.5,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "held-out-4",
+    "row": 125,
+    "passes": 1,
+    "lane_changes": 0,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 10.0,
+    "leader_leaves_s": 20.4,
+    "control_end_s": 33.7,
+    "best_pass_at_cap_s": 12.0,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "held-out-4",
+    "row": 139,
+    "passes": 1,
+    "lane_changes": 1,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 10.0,
+    "leader_leaves_s": 20.4,
+    "control_end_s": 31.7,
+    "best_pass_at_cap_s": 10.9,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "held-out-4",
+    "row": 153,
+    "passes": 1,
+    "lane_changes": 1,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 21.7,
+    "leader_leaves_s": 19.2,
+    "control_end_s": 32.1,
+    "best_pass_at_cap_s": 11.1,
+    "reachable_at_cap": true,
+    "cars": {
+     "agent_1": {
+      "behind_s": 8.4,
+      "left_permitted_behind_s": 1.6
+     }
+    }
+   },
+   {
+    "step": "held-out-4",
+    "row": 181,
+    "passes": 1,
+    "lane_changes": 1,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 10.0,
+    "leader_leaves_s": 20.4,
+    "control_end_s": 28.8,
+    "best_pass_at_cap_s": 10.9,
+    "reachable_at_cap": true,
+    "cars": {
+     "agent_2": {
+      "behind_s": 9.4,
+      "left_permitted_behind_s": 1.6
+     }
+    }
+   },
+   {
+    "step": "held-out-4",
+    "row": 195,
+    "passes": 2,
+    "lane_changes": 1,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 87.2,
+    "leader_leaves_s": 23.3,
+    "control_end_s": 28.1,
+    "best_pass_at_cap_s": 10.9,
+    "reachable_at_cap": true,
+    "cars": {
+     "agent_1": {
+      "behind_s": 7.5,
+      "left_permitted_behind_s": 1.6
+     }
+    }
+   },
+   {
+    "step": "held-out-4",
+    "row": 209,
+    "passes": 2,
+    "lane_changes": 0,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 10.0,
+    "leader_leaves_s": 20.4,
+    "control_end_s": 31.8,
+    "best_pass_at_cap_s": 12.1,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 27,
+    "passes": 2,
+    "lane_changes": 1,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 10.0,
+    "leader_leaves_s": 20.4,
+    "control_end_s": 29.3,
+    "best_pass_at_cap_s": 11.5,
+    "reachable_at_cap": true,
+    "cars": {
+     "agent_3": {
+      "behind_s": 6.3,
+      "left_permitted_behind_s": 1.6
+     }
+    }
+   },
+   {
+    "step": "study-01",
+    "row": 41,
+    "passes": 1,
+    "lane_changes": 0,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 86.5,
+    "leader_leaves_s": 23.4,
+    "control_end_s": 33.6,
+    "best_pass_at_cap_s": 18.3,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 55,
+    "passes": 1,
+    "lane_changes": 1,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 15.7,
+    "leader_leaves_s": 19.8,
+    "control_end_s": 23.3,
+    "best_pass_at_cap_s": 12.3,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 69,
+    "passes": 1,
+    "lane_changes": 1,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 87.6,
+    "leader_leaves_s": 23.3,
+    "control_end_s": 33.5,
+    "best_pass_at_cap_s": 11.3,
+    "reachable_at_cap": true,
+    "cars": {
+     "agent_3": {
+      "behind_s": 8.4,
+      "left_permitted_behind_s": 1.6
+     }
+    }
+   },
+   {
+    "step": "study-01",
+    "row": 83,
+    "passes": 2,
+    "lane_changes": 2,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 10.0,
+    "leader_leaves_s": 20.4,
+    "control_end_s": 25.1,
+    "best_pass_at_cap_s": 11.5,
+    "reachable_at_cap": true,
+    "cars": {
+     "agent_3": {
+      "behind_s": 7.0,
+      "left_permitted_behind_s": 1.6
+     }
+    }
+   },
+   {
+    "step": "study-01",
+    "row": 97,
+    "passes": 1,
+    "lane_changes": 0,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 82.9,
+    "leader_leaves_s": 23.7,
+    "control_end_s": 32.6,
+    "best_pass_at_cap_s": 10.6,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 111,
+    "passes": 1,
+    "lane_changes": 2,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 82.1,
+    "leader_leaves_s": 23.8,
+    "control_end_s": 32.2,
+    "best_pass_at_cap_s": 17.3,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 125,
+    "passes": 2,
+    "lane_changes": 0,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 73.9,
+    "leader_leaves_s": 24.7,
+    "control_end_s": 33.5,
+    "best_pass_at_cap_s": 16.8,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 139,
+    "passes": 2,
+    "lane_changes": 1,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 56.7,
+    "leader_leaves_s": 26.4,
+    "control_end_s": 34.4,
+    "best_pass_at_cap_s": 9.3,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 181,
+    "passes": 2,
+    "lane_changes": 1,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 55.7,
+    "leader_leaves_s": 26.5,
+    "control_end_s": 31.1,
+    "best_pass_at_cap_s": 9.0,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 195,
+    "passes": 1,
+    "lane_changes": 0,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 88.4,
+    "leader_leaves_s": 23.2,
+    "control_end_s": 34.1,
+    "best_pass_at_cap_s": 19.4,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 209,
+    "passes": 2,
+    "lane_changes": 1,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 89.6,
+    "leader_leaves_s": 23.1,
+    "control_end_s": 33.5,
+    "best_pass_at_cap_s": 10.8,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 237,
+    "passes": 1,
+    "lane_changes": 1,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 78.1,
+    "leader_leaves_s": 24.2,
+    "control_end_s": 35.0,
+    "best_pass_at_cap_s": 19.8,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 265,
+    "passes": 1,
+    "lane_changes": 0,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 34.2,
+    "leader_leaves_s": 17.9,
+    "control_end_s": 28.4,
+    "best_pass_at_cap_s": 10.8,
+    "reachable_at_cap": true,
+    "cars": {
+     "agent_1": {
+      "behind_s": 14.4,
+      "left_permitted_behind_s": 0.0
+     }
+    }
+   },
+   {
+    "step": "study-01",
+    "row": 279,
+    "passes": 2,
+    "lane_changes": 1,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 93.6,
+    "leader_leaves_s": 22.7,
+    "control_end_s": 29.9,
+    "best_pass_at_cap_s": 11.2,
+    "reachable_at_cap": true,
+    "cars": {
+     "agent_1": {
+      "behind_s": 6.5,
+      "left_permitted_behind_s": 1.5
+     }
+    }
+   },
+   {
+    "step": "study-01",
+    "row": 293,
+    "passes": 2,
+    "lane_changes": 0,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 75.1,
+    "leader_leaves_s": 24.5,
+    "control_end_s": 30.0,
+    "best_pass_at_cap_s": 9.4,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 307,
+    "passes": 1,
+    "lane_changes": 0,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 75.2,
+    "leader_leaves_s": 24.5,
+    "control_end_s": 28.8,
+    "best_pass_at_cap_s": 18.5,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 321,
+    "passes": 1,
+    "lane_changes": 0,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 78.6,
+    "leader_leaves_s": 24.2,
+    "control_end_s": 34.5,
+    "best_pass_at_cap_s": 17.2,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 349,
+    "passes": 1,
+    "lane_changes": 2,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 44.5,
+    "leader_leaves_s": 27.6,
+    "control_end_s": 37.0,
+    "best_pass_at_cap_s": 7.7,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 363,
+    "passes": 1,
+    "lane_changes": 1,
+    "leader_lane": "sb4_0",
+    "leader_pos_m": 11.2,
+    "leader_leaves_s": 20.2,
+    "control_end_s": 28.9,
+    "best_pass_at_cap_s": 13.1,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 377,
+    "passes": 3,
+    "lane_changes": 1,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 75.2,
+    "leader_leaves_s": 24.5,
+    "control_end_s": 30.1,
+    "best_pass_at_cap_s": 14.4,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 391,
+    "passes": 2,
+    "lane_changes": 1,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 76.5,
+    "leader_leaves_s": 24.4,
+    "control_end_s": 28.0,
+    "best_pass_at_cap_s": 8.9,
+    "reachable_at_cap": true,
+    "cars": {}
+   },
+   {
+    "step": "study-01",
+    "row": 405,
+    "passes": 2,
+    "lane_changes": 1,
+    "leader_lane": "sb3_0",
+    "leader_pos_m": 84.7,
+    "leader_leaves_s": 23.6,
+    "control_end_s": 27.9,
+    "best_pass_at_cap_s": 9.1,
+    "reachable_at_cap": true,
+    "cars": {}
+   }
+  ]
+ }
+}

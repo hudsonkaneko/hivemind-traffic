@@ -397,7 +397,11 @@ full report, with its caveats, is
     - This is a gate change, for the user to decide, and the goal would then need a fresh held-out check.
   - **I-110:** 10 of the 17 failing cars fail on neighbour braking. Only 3 of those brakes come near the car's own
     lane change.
-  - **Adams passing:** 11 rows complete no pass; the cause is open.
+  - **Adams passing:** 11 rows complete no pass.
+    - A pass counts when a car's map y is 10 m beyond the slow leader's. The leader starts near the end of the route
+      and leaves about 20 s in.
+    - In 6 of the 11 rows, no car could reach it even at the speed cap from t=0.
+    - In 2 more rows, the car following it was refused every left change by the environment's gap check.
 
 ## Budget
 

@@ -28,6 +28,11 @@ authority for historical measurements and failures.
     - A gate that ignores those samples would flip 18–20 rows (93.0–93.3%; offline what-if).
     - The decision is the user's.
     - The dataset now has the plan's slot, rear kind and target per decision.
+  - Adams passing: a pass counts by map y once a car is 10 m beyond the slow leader, which leaves the road about
+    20 s in.
+    - In 6 of the 11 failing rows, no car could reach it even at the cap.
+    - In 2 more, the environment's gap check refused every left change.
+    - `experiments/v16_trace_checks.py` holds both trace checks.
 - **Unchanged:** expert v11, the gates, v15's held-out rows, and the road and 3D models.
 - **Charged:** 348.6 s; 682.9 s left.
 

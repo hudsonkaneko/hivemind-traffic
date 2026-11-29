@@ -179,8 +179,26 @@ Expert v11 on the 714 rows it was never tuned on: 68 failures.
 
 - **11 of 51 rows complete no pass.** 5 of them had one lane change and 6 had none.
 - Yet across both passing cases, 65 of the 91 rows that passed had no lane change.
-- I did not find how the environment counts a pass in the code I read, so the cause is open (unverified). The first
-  question is whether a slower car is within reach in the failing rows.
+- **How a pass counts** (`environments/highway_environment_v05.py`, which the LA environments inherit unchanged):
+  - A controlled car counts a pass once its map y is more than 10 m beyond the slow leader's (the road runs toward
+    −y), while the leader is still on the road.
+  - No lane change is needed: a car in another lane that drives past counts. That is why most passes have none.
+- **The slow leader** starts near the end of the route (edge sb4, or late on sb3) at 10 m/s, and leaves the road
+  about 18–28 s in.
+- **Reachability** (`experiments/v16_trace_checks.py`; a bound, not a simulation). The bound puts each car at the
+  26.8 m/s cap from t=0 and the leader at 10 m/s:
+  - in **6 of the 11** failing rows, no controlled car can get 10 m past the leader before it leaves;
+  - all 40 passing rows are reachable by this bound.
+- **The other 5 rows:**
+  - **Study rows 167 and 335:** one car follows the leader for about 16 s. The environment's own lane-change check
+    refuses a left change the whole time: left-lane traffic is closing from behind, and the gap it needs grows as the
+    car slows (row 167: 47 m needed at 6 s, 82 m at 16 s).
+  - **Held-out-4 row 27:** a car changes lanes and draws level with the leader, but is not 10 m past when the
+    leader leaves.
+  - **Held-out-4 row 167 and study row 419:** no car ever gets behind the leader. They drive at up to the cap but
+    start too far back (the bound is optimistic: they start at 22–23 m/s).
+- **So:** a driver change could recover at most about 3 of the 11, probably fewer. The rest are set by where the
+  scenario puts the leader. Counting a pass only where one was reachable would be a gate change, your decision.
 
 ## Finding 4: comfort spikes and the short ramp (about 10 rows)
 
@@ -211,5 +229,5 @@ Expert v11 on the 714 rows it was never tuned on: 68 failures.
    plan from asking a waiting car to move.
 2. **I-110 neighbour braking:** attribution, or a larger rear gap at the lane change; up to 6 rows. Plus 7 slow
    cars.
-3. **Adams passing:** 11 rows; the cause is open.
+3. **Adams passing:** 11 rows. 6 are out of reach for any driver; at most about 3 could be recovered by driving.
 4. **Jerk spikes and the short ramp's stops:** about 10 rows.
