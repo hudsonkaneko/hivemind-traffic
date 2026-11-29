@@ -172,8 +172,20 @@ Expert v11 on the 714 rows it was never tuned on: 68 failures.
   - The car brakes at about −2 m/s² into its gap at the lane change, down to 5.7–7.5 m/s, while the band's lower
     edge is about 10–12 m/s.
   - It then accelerates at about 1.7 m/s² and stays more than 2 m/s below the band for 5–6 s.
-  - **Targets:** match the gap's speed before the lane change (or choose a gap that doesn't need braking below the
-    band), or accelerate harder once in.
+  - **Why it brakes** (checked in study row 112 and held-out-4 row 182, from the traces and the code):
+    - The braking comes from the expert's following-bound term for the car ahead in the lane it is leaving. That
+      car is a slow controlled car on the auxiliary lane at about 5.6 m/s. The expert's IDM and free terms both ask
+      to accelerate.
+    - In the second half of the 3 s lane change, the environment's own hard bound (`_bounds` in
+      `environments/highway_merge_v15_env.py`, the context's own-lane front) is that same slow car. In row 112 it
+      allowed at most about 11.0 m/s at 31.5 s, falling to about 9.4 m/s at 32.5 s.
+    - So the expert brakes early so that it is not clamped at −4.5 m/s² when the lanes switch. At the end it is 2–5
+      m/s below the band, the gate's road target jumps to 18 m/s, and its reference rises at 1.5 m/s² while the car
+      can accelerate at about 1.7 m/s².
+  - **How common:** of the 7 fresh I-110 cars that fail the band, 5 brake harder than −1 m/s² during the lane change
+    for the old lane's leader. No passing car does (0 of 48).
+  - **Targets:** start the change with more room to the old lane's leader, or a gap that needs less braking. Both are
+    untested, and the bound itself is the environment's.
 
 ## Finding 3: Adams passing (11 failing rows)
 
@@ -228,6 +240,6 @@ Expert v11 on the 714 rows it was never tuned on: 68 failures.
    us as the gap's rear (18–20 rows; a gate or environment change, your decision). A driver change can't stop that
    plan from asking a waiting car to move.
 2. **I-110 neighbour braking:** attribution, or a larger rear gap at the lane change; up to 6 rows. Plus 7 slow
-   cars.
+   cars: 5 brake for the old lane's slow leader, which the environment's hard bound enforces during the change.
 3. **Adams passing:** 11 rows. 6 are out of reach for any driver; at most about 3 could be recovered by driving.
 4. **Jerk spikes and the short ramp's stops:** about 10 rows.
