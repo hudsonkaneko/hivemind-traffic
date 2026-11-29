@@ -4,6 +4,26 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-28 - Plan v16 larger held-out check: expert v11, 186 of 210 (goal not met)
+
+- **Asked:** "Run 210 fresh rows (Recommended)": settle the 90% goal with a larger fresh held-out set rather than count
+  held-out-3's 38 of 42 (a one-row margin).
+- **Added:** row set `v16-held-out-4` (14 cases at 15 new seeds, 6958001–6958015, 210 rows, run once in phase `v16-6`,
+  460,000 decisions and 400 s from the study's remaining time, no raise), a test, the slim config and the evidence.
+- **Found:**
+  - Expert v11 passes **186 of 210 (88.6%, 95% interval 83.6–92.2%)**; 189 were needed, so the goal is not met.
+  - Over all 294 rows v11 was never tuned on, it passes 261 (88.8%).
+  - Weakest cases (passed of 15):
+    - Pasadena 8-of-16 merge: 8
+    - I-110 merge: 9
+    - Pasadena focused merge: 11
+    - Adams passing: 12
+  - One override episode (row 130), a kind v11 had not had before; 3 cut-ins and 1 stop, kinds it already had.
+  - 27 of 141 merging cars drop below 1 m/s before merging.
+- **Also:** a top-down and a 3D video of held-out-3 row 37, kinematic SUMO replays, not physics, outside Git.
+- **Unchanged:** expert v11, the gates, the study total, v15's held-out rows, and the road and 3D models.
+- **Charged:** 182.3 s; the study has 231.5 s left.
+
 ## 2026-11-28 - Plan v16 benchmark goal met on the third held-out check: expert v11, 38 of 42
 
 - **Asked:** "Yes, raise it" (raise phase `v16-2`'s decision cap to judge v11, then run a third held-out check), under
