@@ -4,6 +4,34 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-28 - Plan v16 held-out-7: expert v12 and a seventh fresh check (goal met, at the bar)
+
+- **Asked (decision v16-8):** option 1 (a passing fix, then one fresh set; about 300 s more), option 2 (stop) or
+  option 3 (another fresh set with v11 unchanged). Answer: "just do what you think", at the end of the goal's
+  automatic reminder, with a request to stop the notifications. Claude chose option 1 and the 300 s raise quoted with
+  it.
+- **Added:**
+  - Expert v12 (`traffic/v16_rule_expert_v12.py`): v11 with an early passing lane change (in the slow leader's lane,
+    while a pass is still reachable, as soon as the lane-change check allows it and v3's rear-car test passes at
+    2.5 m/s² instead of 1.5) and merge spacing while any lane change runs on a passing task. Passing tasks only;
+    every other task gets v11's output unchanged.
+  - Row set `v16-held-out-7` (seeds 6962001–6962015, 210 rows, phase `v16-10`, graded as held-out-6, run once), the
+    study raise from 800 s to 1,100 s, slim configs and tests.
+- **Study check (study-02, the study set's 60 passing rows):** 52 of 60 (v11 51). Adams 23 of 30 as v11; v05 road 29
+  of 30 (rows 142 and 324 gained, 198 lost, all on request jerk after the drive ceiling drops). One override episode,
+  no cut-ins. Charged 39.3 s.
+- **Found (held-out-7: 210 fresh rows, run once, graded as held-out-6):**
+  - Expert v12 passes **189 of 210 (90.0%, 95% interval 85.2–93.4%)**, the 189 needed: the goal is met, at the bar.
+    It passes 185 with the approved rule alone and 180 under the earlier gates.
+  - The 21 failures: 5 Adams passing rows (in 3 a close left-lane car blocks the one car that could reach the
+    leader; in 2 no car in the leader's lane could reach it), 11 speed-band rows, and 5 rows where a neighbouring
+    car brakes harder than −3 m/s² while ours stays in band.
+  - No new event kind: 5 cut-ins.
+  - Whether v12's changes decided any row isn't known, since v11 can't be re-run on held-out rows. The bar was met
+    on the seventh fresh check, with no row to spare.
+- **Charged:** 177.1 s and 407,658 decisions; 391.8 s of study time are left. Claude's call under "just do what you
+  think": stop the benchmark here. A confirmation set fits in what is left if the user wants one (plan v16, v16-9).
+
 ## 2026-11-28 - Plan v16 held-out-6: decision v16-7 option 1 and a sixth fresh check (not met, one row short)
 
 - **Asked:** "Should I go with option 1 (widen both fixes, then run held-out-6 once) or option 2 (keep the gates and
