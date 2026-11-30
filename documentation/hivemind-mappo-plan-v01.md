@@ -2,10 +2,12 @@
 
 Written by Claude (the "hivemind mappo solver" session, forked from the main Claude session) on November 29, 2026,
 on the new branch `2026-11-29-claude-hivemind-mappo`, cut from `2026-11-17-claude-policy-candidate` at `d458faa`.
+The main session has since renamed its branch `2026-11-17-policy-candidate`.
 
-**Status: Phase 0 is done. Phase 1's code is built and tested without SUMO; its one-row SUMO checks have not
-run yet.** Nothing has been trained or charged. The gap table (close following) is built but switched off until you
-decide H-1 to H-3. Phases 2 to 4 are proposed and need your go-ahead and a budget.
+**Status: Phase 0 is done. Phase 1 is built and tested, and has run in SUMO as five uncharged code checks on
+three development rows.** Nothing has been trained or charged. Calls at a lane change run in the loop. Calls at a
+yield line are switched off until the asker's approach is timed to the gap. The gap table (close following) is
+switched off until you decide H-1 to H-3. Phases 2 to 4 are proposed and need your go-ahead and a budget.
 
 **User request (November 29, 2026):**
 
@@ -49,7 +51,17 @@ In this plan, "our cars" are the cars the policy drives, and "human drivers" are
 - **Half the benchmark still can't change.** 7 of the 14 cases have one car of ours. Passing has little room: a
   car of ours was in the way on 2 of the 12 failed rows read.
 - **26 scenarios** in four groups: calls, close following, radio faults and whole-road effects.
-- **Nothing has been built.** Phase 1 needs no simulation budget. Four decisions wait for your yes.
+- **Phase 1 is built and has run in SUMO as code checks.** Three development rows, nothing charged, not a
+  benchmark result. With calls off, the new driver makes expert v12's decisions exactly.
+- **The one call that had the right helper worked.** At the I-110 lane end, a ramp car with a mainline car of
+  ours behind its gap changed lanes 30 s sooner and never crawled. The two cars that made room finished 1.1 s
+  and 0.8 s later. The recorded merge gate fails on that run, where v12's passes: the car behind the ramp car
+  brakes hard once, early on the ramp, in both runs, and the sooner merge puts that moment inside the gate's
+  window.
+- **Two kinds of call don't pay yet.** At a yield line the ramp car, driving as v12 does, never took the gap its
+  helper opened, so those calls are switched off. And when the only cars of ours behind the gap are other ramp
+  cars, help moves the wait from one car to another, so a car inside its own merge now declines.
+- **Four decisions wait for your yes:** H-1 to H-3 and a budget for Phase 2 (H-7).
 
 ## What already exists
 
@@ -276,8 +288,10 @@ about 0.4 s.
 2. **Group.** Up to 5 of our cars with fresh messages, within radio range (150 m today).
 3. **Offer.** Each helper answers with what it can do and what that costs: "I can open 20 m in front of me by
    3 s from now, and lose 1.5 s", "I can clear ahead of you", or "I can't: a human driver is right behind me".
-4. **Confirm.** The asker picks the offer that costs the group least (time lost plus braking) and names the
-   two cars around that gap. They acknowledge.
+4. **Confirm.** The asker names the first car that would be behind it, among those that offered to be, and the
+   car ahead if it is ours. They acknowledge. (The first draft took the offer that cost the group least. Phase
+   1's fourth code check showed that a cheaper offer from the second car back is an offer of a gap the asker
+   can't use until the first car has passed. Cost now decides only whether a call is worth making.)
 5. **Do.** The car behind the gap follows a "ghost" of the asker: it treats the asker as if it were already
    ahead of it in the lane, at the asker's distance from the merge point, and follows it by its normal rule.
    The gap opens gradually and is the right size when the asker arrives. The car ahead holds or speeds up a
@@ -365,9 +379,10 @@ when it is in range: 174 of the 181 helpers within 150 m were among the asker's 
 
 **How MAPPO is used,** following plan v15's Stage 4 and the project's `train-hivemind-marl` workflow:
 
-1. **Write the choices as rules** (a cooperative rule driver, "expert v13"). It is the baseline every learned
-   policy must beat, and the teacher. Its choices are the simple published ones: the cheapest gap among the
-   offers, the ghost to open it, and first come, first served when calls collide.
+1. **Write the choices as rules** (a cooperative rule driver: `rule:hivemind-v01`, first called "expert v13"
+   here). It is the baseline every learned policy must beat, and the teacher. Its choices are simple ones: the
+   first gap the asker can use among the offers (the first draft said the cheapest), the ghost to open it, and
+   first come, first served when calls collide.
 2. **Imitate it** (behaviour cloning, then DAgger), as plan v15's Phase 3 did for expert v3.
 3. **Train with MAPPO, anchored to the imitation policy.** One shared network drives every car of ours. A
    central critic sees the whole scene during training only. A term that fades slowly keeps the policy close
@@ -494,8 +509,8 @@ Counted from held-out-7's saved reports (15 rows per case):
 | Phase | Work | Simulation | Rough cost | Needs |
 |---|---|---|---|---|
 | 0. Count the room | From saved records (the 420-row study set, the development rows and held-out-7's failed rows): for each failed or slow merge and pass, was one of our cars close enough to help, and what would helping have cost? | None | 0 s | Done on November 29 |
-| 1. Build the pieces | Calls on the existing channel, reaching 250 m. The group rule. Gap opening timed to the asker's arrival (the "ghost"). The gap table behind a switch (off reproduces today's results exactly). The P1 scenarios. The new measurements, with each helper's cost. Tests for each | Uncharged one-row code checks | 0 s charged | Started on November 29: built and tested without SUMO; the one-row checks are still to run. The short-gap switch stays off outside tests until H-1 to H-3 are answered |
-| 2. Cooperative rule driver | "Expert v13": v12 plus calls and the gap table. Matched runs against v12 on the development rows and the P1 and P2 scenarios | SUMO | About 900 to 1,300 s | A budget |
+| 1. Build the pieces | Calls on the existing channel, reaching 250 m. The group rule. Gap opening timed to the asker's arrival (the "ghost"). The gap table behind a switch (off reproduces today's results exactly). The P1 scenarios. The new measurements, with each helper's cost. Tests for each | Uncharged one-row code checks | 0 s charged | Done on November 29, except B1, B2 and B4: built, tested, and run as five uncharged code checks on three development rows. The short-gap switch stays off outside tests until H-1 to H-3 are answered |
+| 2. Cooperative rule driver | `rule:hivemind-v01` (first called "expert v13" here): v12 plus calls and the gap table. Matched runs against v12 on the development rows and the P1 and P2 scenarios | SUMO | About 900 to 1,300 s | A budget |
 | 3. Learning | Imitate the rule driver, then anchored MAPPO at 3 training seeds, with the no-message and status-only comparisons | SUMO | About 4,000 to 6,500 s | A budget, and your agreement on the resolved configuration first |
 | 4. Fresh check and video | The best rule driver and the best learned policy against v12 on one new held-out set, run once. One 3D video | SUMO, then Isaac Sim for the video | About 600 s | A budget |
 
@@ -618,15 +633,19 @@ model) and `experiments/hivemind_phase0_report.py` (the tables), with `tests/tes
 **Asked:** "Yes, start Phase 1" (November 29, 2026), then "also work with the main branch so you arent stepping
 on each others toes".
 
-**Where it stands:** every piece is written and tested without SUMO. 77 new tests pass, and so do expert v12's
-own. **None of it has run in SUMO yet.** The one-row checks are queued behind the main Claude session's own SUMO
-runs, at its request. Nothing was charged.
+**Where it stands:** every piece is written and tested, and the driver has run in SUMO. 89 new tests pass (84
+for the pieces and 5 for the evidence builder), and so do expert v11's, v12's and v13's own. Five uncharged code
+checks ran on three development rows: 24 episodes and 313.3 s on the clock. They are plumbing checks, not
+benchmark results. Nothing was charged.
 
 **Working with the main Claude session.** "The main branch" is read as that session.
 
 - It was sent what this session is building and which files it touches. Both sessions record their files, names
   and runs in the coordination master.
-- This branch now contains the main session's branch. The change log keeps every entry of both.
+- SUMO runs take turns. You said "Wait for it", so the code checks ran only after the main session had released
+  its run window in the master, and this session posted its own start and done lines there.
+- This branch contains the main session's branch, merged three times (last at `f556ea4`). The change log keeps
+  every entry of both.
 - Everything here is in new files named `hivemind_*`. No existing file is edited.
 - The cooperative driver is `rule:hivemind-v01`, not "expert v13". The main session has since taken
   `rule:expert-v13` for a ramp-approach fix.
@@ -647,19 +666,28 @@ runs, at its request. Nothing was charged.
 | Scenarios | `traffic/hivemind_scenarios.py` | 18 scenarios at 5 seeds, as the row set `hivemind-p1` |
 | Runner | `experiments/hivemind_pool.py`, `experiments/hivemind_check.py` | Registers all of it with the benchmark's worker pool, and runs uncharged one-row checks |
 
-The tests are `tests/test_hivemind_call.py` (30), `tests/test_hivemind_gaps.py` (28),
-`tests/test_hivemind_driver.py` (14) and `tests/test_hivemind_loop.py` (5). The last walks whole calls through the
-driver on a stand-in road, with expert v12's own decision replaced by a script.
+The tests are `tests/test_hivemind_call.py` (32), `tests/test_hivemind_gaps.py` (28),
+`tests/test_hivemind_driver.py` (14) and `tests/test_hivemind_loop.py` (10). The last walks whole calls through
+the driver on a stand-in road, with expert v12's own decision replaced by a script.
 
-**How the driver works (v01):**
+**How the driver works (v01, after the code checks):**
 
-- **A car that has to wait asks.** At a yield line, when its own gap test makes it let cars pass. At a lane
-  change it must make, once that has been refused for 1 s.
-- **The car behind the chosen gap follows the asker's ghost.** That is one extra term in expert v12's Level 1. It
-  never brakes harder than 1.0 m/s² for a call (0.5 with a human driver close behind), and it is never slowed
-  below 5 m/s.
+- **A car that must change lanes asks,** once the change has been refused for 1 s. It names the lane it wants
+  and how far along it is.
+- **Cars of ours with that lane on their route answer.** Each says whether it can be the car behind the asker,
+  what that costs it and the cars behind it, and when it would pass the asker's point.
+- **The asker names the first car that would be behind it.** Cost decides only whether a call is worth making.
+  That limit is not set yet (Phase 2 tunes it), so today no call is refused on cost.
+- **That car makes room.** It matches the asker's speed and keeps the gap the environment's own lane-change
+  check asks for. That is one extra term in expert v12's Level 1. It never brakes harder than 1.0 m/s² for a
+  call (0.5 with a human driver close behind). It is never slowed more than 2 m/s under the speed it agreed to,
+  and never below 5 m/s.
+- **It stops helping** when the asker is in the lane, when the asker is no longer ahead of it, after 0.5 s
+  without a message, or after 15 s.
+- **A car does not help while its own merge is still being graded.**
 - **The asker drives exactly as v12 does.** A call opens a gap. v12's own tests decide when the car goes.
-- **With calls off, every decision is v12's.**
+- **Calls at a yield line are built and switched off** (`stream_calls`). Check 3 below says why.
+- **With calls off, every decision is v12's.** The code checks confirm that on three rows.
 
 **What changed from the plan while building, and why:**
 
@@ -671,9 +699,10 @@ driver on a stand-in road, with expert v12's own decision replaced by a script.
 - **Lost messages needed their own rule.** Falling back to today's 1.5 s guard from a 0.6 s gap means braking as
   hard as the car can. The rule now reopens the gap at no more than 1.0 m/s², unless the gap is unsafe on sensors
   alone (the same arithmetic with a 0.5 s delay).
-- **The asker's approach is not timed yet.** v01 leaves the asker's driving to v12. The main session is building
-  that part as expert v13: a ramp car slows and runs up on one profile timed to its gap. If v13 holds up, the
-  cooperative driver moves onto it in Phase 2 and does not build its own.
+- **The asker's approach is not timed yet.** v01 leaves the asker's driving to v12. The main session has built
+  that part as expert v13: a ramp car slows and runs up on one profile timed to its gap. It is not measured yet
+  (its study check waits its turn). If v13 holds up, the cooperative driver moves onto it in Phase 2 and does
+  not build its own. The main session has agreed to that in principle.
 - **Three scenarios can't run yet.** B1, B2 and B4 need the gap table on (H-1 to H-3), and B2 and B4 need a
   scripted leader and a scripted cut-in. Their arithmetic is tested on the kinematic line.
 - **A correction to this plan.** The benchmark runs `HighwayFlowRLV14Env`. The file first cited for the message
@@ -690,12 +719,81 @@ driver on a stand-in road, with expert v12's own decision replaced by a script.
 - 0.4 s and 0.3 s pass the same checks here, where a car responds within one 0.1 s step. That is why the plan
   tries them in SUMO only after 0.6 s has passed there.
 
-**Still to do in Phase 1:**
+**The SUMO code checks.** Five checks, each on one or two of the 70 development rows (rows 0, 22 and 28). Each
+row ran with three drivers: expert v12, calls off and calls on. They are uncharged plumbing checks. They show
+the code runs and what it did on those rows, and they are not a result about the cooperative driver. The
+records are in [documentation/evidence/hivemind-phase1/report.md](evidence/hivemind-phase1/report.md).
 
-- **The one-row SUMO checks** (uncharged, development rows). Expert v12 and `rule:hivemind-v01-off` must give
-  v12's saved trace in the new environment class, and `rule:hivemind-v01` must complete a row with calls running.
-  Until they pass, the driver is untested in the loop.
+- **With calls off it is expert v12.** On all three rows, in every check, expert v12 and
+  `rule:hivemind-v01-off` gave the trace the benchmark saved for that row, in the new environment class.
+- **Each check found something, and the next one ran the fix:**
+
+| Check | Rows | What the cars did with calls on | What was changed |
+|---|---|---|---|
+| 1 | 0 | The helper closed in on the ramp car instead of making room, and the two slowed each other. Two ramp cars merged 3.2 s and 4.7 s later than under v12 | Beside a lane change the helper matches the asker's speed and keeps the lane-change check's gap. It is not slowed more than 2 m/s under what it agreed to, and it withdraws once the asker is no longer ahead |
+| 2 | 0 | One ramp car merged 9.5 s sooner and another 7.8 s later. The helper was a ramp car inside its own merge, and its speed match fell from 0.752 to 0.466 | A car does not help while its own merge is being graded |
+| 3 | 28, 22 | Row 28: the ramp car merged 30 s sooner, but the helper lost its place on a curve and ended the call. Row 22, a yield line: the ramp car merged 2.7 s later | Cars are placed by the lane map, not by headings. Calls at a yield line are switched off |
+| 4 | 28, 22 | Row 28: the second car back was named, because its offer was cheaper, and the first car back sat in the gap. The ramp car crawled as it does under v12 | The asker names the first car behind the gap |
+| 5 | 28, 0 | The final state, below | Nothing |
+
+**What the final code did** (check 5, at `c30cfa6`):
+
+- **Row 28: the I-110 lane end, one ramp car, a mainline car of ours behind its gap.**
+  - **The call:** the ramp car asked at 4.4 s, after 1 s of refusals. Two cars of ours offered. It named the
+    first one behind the gap, which started easing off at 4.8 s. The call ended "done" at 10.6 s, with the ramp
+    car in the lane.
+  - **The ramp car** changed lanes at 7.5 s, where v12's does at 37.5 s, and its merge was complete 30.0 s
+    sooner. It never went below 9.9 m/s. Under v12 it drops to 2.3 m/s and spends 8.4 s below 5 m/s.
+  - **The helper** braked at no more than 1.0 m/s², fell back 13.6 m and finished 1.1 s later than under v12.
+  - **The car behind the helper,** also ours, braked at up to 0.9 m/s² and finished 0.8 s later. Cars further
+    back are not measured.
+  - **All eight of our cars together** finished 17.2 s sooner.
+  - **Safety events:** one cut-in, the same one as in v12's run. No collision, emergency, stop or override in
+    either run.
+  - **The recorded merge gate fails, where v12's run passes.** The gate fails a merge if any neighbour brakes
+    past 3 m/s² in the samples around it. One background car, directly behind the ramp car on the ramp, brakes
+    at 4.5 m/s² for one decision at 5.2 s, as the ramp car slows. The same brake is in v12's run, at the same
+    moment and of the same size, and it is that run's cut-in too. The ramp car's speed is the same in both runs
+    up to 5.0 s. Under v12 the merge ends at 40.5 s, long after the brake. With the call it ends at 10.5 s, and
+    that one sample of 161 falls inside the gate's window. So this run is not a pass.
+- **Row 0: the same lane end with three ramp cars.** The only cars of ours the askers reached were the other
+  ramp cars. They answered 22 times: 16 times that their own merge was still being graded, and 6 times that
+  they could only be the car in front. All 10 calls were declined, and every decision was v12's.
+- **Row 22: the Pasadena yield ramp.** With yield-line calls off, no call was made and every decision was
+  v12's.
+
+**What the checks say about the design:**
+
+- **A lane-change call with a mainline helper does what the plan hoped,** on one row and one seed.
+- **A sooner merge can fail the gate that a slow one passes.** The hard brake on row 28 is in v12's run too. It
+  comes as the ramp car slows on the ramp, before the call has changed anything the ramp car does. Phase 2
+  tries the fix on the driver's side first: ask before the ramp car slows, so the car behind it does not have
+  to brake. No gate change is proposed.
+- **A yield-line call needs the asker timed to the gap.** On row 22, in check 3, the helper opened its gap for
+  a ramp car arriving at speed. The ramp car braked to its crawl as v12 does and never took the gap. It merged
+  2.7 s later, after 14.7 s below 5 m/s (10.5 s under v12), and the helper and a background car behind it had
+  slowed for nothing. Those calls stay off until the asker's approach is timed, which is expert v13's subject.
+- **The gate can also pass a run that moved worse.** That same row-22 run passed the recorded merge gate, where
+  v12's run fails it (speed match 0.975 against 0.85). Phase 2 reports movement beside every gate count.
+- **Between ramp cars, help is a swap.** In check 2 one ramp car merged 9.5 s sooner and the ramp car that made
+  room 7.8 s later. A car inside its own merge now declines.
+
+**What the checks do not show:**
+
+- They cover three rows, one seed each, all development rows. One call ran to "done".
+- The 90 rows of `hivemind-p1` have not run. Nor have the radio-fault settings (C1 to C3), your 5-nearest rule
+  or the 150 m reach, beyond their unit tests.
+- They say nothing about close following: the gap table is off.
+
+**The code for the evidence:** `experiments/hivemind_phase1_report.py` builds the two evidence files from the
+checks' own outputs, with `tests/test_hivemind_phase1_report.py` (5).
+
+**Still to do:**
+
 - **B1, B2 and B4 as SUMO rows**, after H-1 to H-3.
+- **In Phase 2** (it needs a budget, H-7): the matched runs on the development rows and `hivemind-p1`. The first
+  things to try there are asking before the ramp car slows, yield-line calls on top of a timed approach, and
+  the limit on what a call may cost.
 
 ## Decisions for you
 
@@ -747,6 +845,12 @@ budget).
   0.6 s gap on the 3D road is a separate question, and plan v15's physics runs passed no row.
 - **MAPPO may not beat the rules.** In plan v15 the learned policy ended as an exact copy of the rule expert.
   The comparisons in Phase 3 are built so that outcome is still a clear answer.
+- **Gate counts and movement can disagree** (added after Phase 1's code checks). On the one row where a call
+  worked, the merge came 30 s sooner and the recorded gate failed, on a hard brake that v12's slow merge leaves
+  outside its window. On another row a call made the ramp car later and the gate passed. Both are reported for
+  every comparison.
+- **A call needs a helper that is not merging itself** (also from the code checks). At the lane end with three
+  ramp cars, nobody could help.
 
 ## Sources
 

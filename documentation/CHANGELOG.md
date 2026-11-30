@@ -4,6 +4,44 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-29 - Hive-mind MAPPO plan v01, Phase 1: five SUMO code checks (uncharged; three development rows)
+
+- **Asked:** "Yes, start Phase 1", then "Wait for it" (for the main session's SUMO runs) and "retry".
+- **What ran:** five uncharged code checks on development rows 0, 22 and 28. Each row ran with expert v12, with
+  calls off and with calls on. 24 episodes, 313.3 s on the clock, nothing charged, no held-out row. They are
+  plumbing checks, not benchmark results. The records are in `documentation/evidence/hivemind-phase1/`.
+- **Calls off is expert v12:** on all three rows, in every check, expert v12 and `rule:hivemind-v01-off` gave the
+  trace the benchmark saved, in the new environment class.
+- **Fixed from the checks** (each fix ran in the next check):
+  - beside a lane change the helper matches the asker's speed and keeps the lane-change check's gap, is not slowed
+    more than 2 m/s under what it agreed to, and withdraws once the asker is no longer ahead (it used to close in);
+  - a car does not help while its own merge is being graded (one ramp car had merged 9.5 s sooner and the ramp car
+    that made room 7.8 s later);
+  - cars beside a lane change are placed by the lane map, not by headings, which lost a helper on a curve;
+  - calls at a yield line are switched off: the ramp car, driving as v12 does, never took the gap and merged 2.7 s
+    later;
+  - the asker names the first car behind the gap, not the cheapest offer.
+- **The final code on row 28** (the I-110 lane end, one ramp car, a mainline car of ours behind its gap):
+  - the ramp car changed lanes at 7.5 s where v12's does at 37.5 s, and never went below 9.9 m/s (2.3 m/s under
+    v12);
+  - the helper finished 1.1 s later and the car behind it 0.8 s later;
+  - all eight of our cars together finished 17.2 s sooner;
+  - the safety events are the same as v12's (one cut-in).
+- **Not a pass:** the recorded merge gate fails on that run, where v12's passes. The background car behind the ramp
+  car brakes at 4.5 m/s² for one decision at 5.2 s, in both runs, and the sooner merge puts that sample inside the
+  gate's window. No gate change is proposed. Phase 2 tries asking before the ramp car slows.
+- **Rows 0 and 22 with the final code:** every decision is v12's. On row 0 the only cars of ours the askers reached
+  were other ramp cars, and all 10 calls were declined. On row 22 yield-line calls are off.
+- **Added:** `experiments/hivemind_phase1_report.py`, which builds the evidence files from the checks' outputs, and
+  its 5 tests.
+- **Tested:** 89 tests for Phase 1, and 174 with Phase 0's and expert v11's, v12's and v13's own.
+- **Working with the main session:** the checks ran after it released its SUMO window, with start and done lines in
+  the coordination master. Its branch is merged here at `f556ea4`.
+- **Not run:** the 90 rows of `hivemind-p1`, the radio-fault settings, the 5-nearest rule and the 150 m reach in
+  SUMO, and anything with the gap table on.
+- **Waiting for the user:** unchanged. The following limit between two of our cars, how close to start, the gate
+  for short gaps, and a budget for Phase 2.
+
 ## 2026-11-29 - Plan v16: expert v13, a timed approach at yield entries (built; its study check waits)
 
 - **Asked:** "Driver fix first", after "how can thi sbe fixed".
