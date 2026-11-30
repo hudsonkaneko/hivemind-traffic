@@ -1,0 +1,142 @@
+"""Hive-mind MAPPO plan v01, Phase 1: opening a gap for the moment the asker arrives (the "ghost").
+
+When a car of ours agrees to help a call, it follows a ghost of the asker: it treats the asker as if it were already
+ahead of it in its own lane, as far from the merge point as the asker really is. Following that ghost by its normal
+rule opens the gap gradually, and the gap is the right size when the asker arrives. This is the published
+"virtual vehicle" method (plan, source [6]).
+
+Phase 0 found what this has to fix: plan v16's model made the ramp car wait for a gap and then run up, so it still
+entered slowly. Here the gap is timed to the asker, not the asker to the gap.
+
+Three pure pieces (no SUMO, no environment import):
+- `offer(me, need)`: what a helper answers an ask with. Whether it would be the car behind the asker's gap ('rear')
+  or ahead of it ('front'), how far it must fall back, how hard it must brake to do that by the asker's arrival, and
+  what that costs it in time. It declines when gentle braking cannot open the gap in time.
+- `ghost(my_to_point_m, need)`: the virtual leader, as the gap and speed the helper should follow.
+- `ghost_term(speed, ghost, ...)`: the acceleration that follows it, by the rule driver's own following formula
+  (traffic/v15_rule_expert.idm_interaction), never braking harder than the call allows.
+
+Distances are along each car's own lane to the merge point (`to_point_m`): the start of the lane the asker enters.
+The asker sends its own in every confirm, so the helper needs no map of the asker's road.
+
+The numbers:
+- A helper brakes at most 1.0 m/s^2 for a call (the level plan v16's offline check used), and 0.5 m/s^2 when a
+  human driver is close behind it, so that driver only has to lift off.
+- The gap the helper keeps behind the ghost is the rule driver's merge spacing (1.2 s and 3.0 m, experts v10 and v5),
+  with its IDM numbers (1.8 and 2.0 m/s^2).
+- A helper is never asked to drop below 5 m/s (plan v16's movement check M2).
+"""
+from __future__ import annotations
+
+import math
+
+from traffic.hivemind_call import DECLINE, FRONT, REAR
+
+SCHEMA = 'hivemind_ghost_v01'
+SETTINGS = dict(
+    help_brake_m_s2=1.0,                 # a helper's hardest braking for a call
+    help_brake_human_behind_m_s2=.5,     # the same with a human driver close behind it
+    time_gap_s=1.2, min_gap_m=3.0,       # the gap kept behind the ghost: the rule driver's merge spacing
+    a_max_m_s2=1.8, b_comfort_m_s2=2.0,  # the rule driver's IDM numbers
+    headway_s=1.0,                       # the asker enters at least this long after the car ahead of its gap
+    min_speed_m_s=5.0,                   # a helper is never asked to go slower than this
+    ghost_range_m=250.,                  # a ghost further ahead than this does not bind
+    follower_gap_s=3.0,                  # a car this close behind the helper is slowed with it
+)
+MOVING_M_S = .5
+
+
+def desired_gap(speed, leader_speed, s=SETTINGS):
+    """IDM's desired gap behind a leader: s0 + max(0, v T + v dv / (2 sqrt(a b)))."""
+    closing = speed * (speed - leader_speed) / (2. * math.sqrt(s['a_max_m_s2'] * s['b_comfort_m_s2']))
+    return s['min_gap_m'] + max(0., speed * s['time_gap_s'] + closing)
+
+
+def idm_term(speed, leader_speed, gap, s=SETTINGS):
+    """The rule driver's following term, a_max (1 - (s*/gap)^2) (traffic/v15_rule_expert.idm_interaction)."""
+    return s['a_max_m_s2'] * (1. - (desired_gap(speed, leader_speed, s) / max(gap, .1)) ** 2)
+
+
+def passing_s(to_point_m, speed):
+    """Seconds until a car reaches the merge point at its present speed (None if its lane does not lead there)."""
+    return None if to_point_m is None else to_point_m / max(speed, MOVING_M_S)
+
+
+def offer(me, need, s=SETTINGS):
+    """A helper's answer to an ask.
+
+    `me`: dict(to_point_m, speed, and optionally leader_passes_s (when the car ahead of me reaches the point, None if
+    none in range), leader (its id), human_behind (bool), followers (cars close behind me that slow with me)).
+    `need`: the asker's dict(to_point_m, speed, length, eta_s (when it would reach the point if it did not wait),
+    entry_speed (its speed there)).
+
+    The asker cannot enter before my leader has passed by the headway, so the gap is sized for
+    T = max(eta, leader's passing time + headway). At T, at my present speed, I would be `have` metres short of the
+    point; I must be `want` = the asker's length + my following gap behind it at the speed I will have then. Braking
+    steadily until T by dv in all drops me back dv T / 2, so the least dv solves
+    have + dv T / 2 = length + desired_gap(speed - dv, asker's entry speed). The left side grows with dv and the
+    right side shrinks, so the answer is found by halving. Time lost is the distance fallen back over my speed."""
+    if me.get('to_point_m') is None:
+        return dict(can=DECLINE, reason='not_in_lane')
+    mine = passing_s(me['to_point_m'], me['speed'])
+    eta = max(float(need['eta_s']), 0.)
+    if mine < eta - s['headway_s']:
+        return dict(can=FRONT, passes_s=round(mine, 2), cost_s=0., brake_m_s2=0.)
+    after = me.get('leader_passes_s')
+    T = max(eta, MOVING_M_S if after is None else after + s['headway_s'], .1)
+    limit = s['help_brake_human_behind_m_s2'] if me.get('human_behind') else s['help_brake_m_s2']
+    have = me['to_point_m'] - me['speed'] * T
+
+    def spare(dv):                                    # room to spare behind the asker at T after slowing by dv
+        return have + dv * T / 2. - need['length'] - desired_gap(me['speed'] - dv, need['entry_speed'], s)
+    out = dict(opens_s=round(T, 2), leader=me.get('leader'))
+    by_brake, by_speed = limit * T, max(0., me['speed'] - s['min_speed_m_s'])
+    most = min(by_brake, by_speed)
+    slower = 0.
+    if spare(0.) < 0.:
+        if spare(most) < 0.:                          # even the most it may slow is not enough
+            why = 'too_late' if by_brake <= by_speed else 'too_slow'
+            return dict(out, can=DECLINE, reason=why, short_m=round(-spare(most), 2))
+        low, slower = 0., most
+        for _ in range(40):
+            mid = (low + slower) / 2.
+            low, slower = (low, mid) if spare(mid) >= 0. else (mid, slower)
+    short = slower * T / 2.
+    cost = short / max(me['speed'], 1.)
+    return dict(out, can=REAR, cost_s=round(cost, 3), behind_cost_s=round(cost * me.get('followers', 0), 3),
+                brake_m_s2=round(slower / T, 3), fall_back_m=round(short, 2),
+                speed_then=round(me['speed'] - slower, 2),
+                gap_m=round(desired_gap(me['speed'] - slower, need['entry_speed'], s) + need['length'], 2))
+
+
+def ghost(my_to_point_m, need, s=SETTINGS):
+    """The asker as a leader in my lane: dict(gap_m, speed), where the gap is from my front bumper to its rear one
+    if it stood as far from the merge point as it really is. Negative while it is still level with or behind me.
+    None if my lane does not lead to the point or the ghost is beyond `ghost_range_m`."""
+    if my_to_point_m is None:
+        return None
+    gap = my_to_point_m - need['to_point_m'] - need['length']
+    return None if gap > s['ghost_range_m'] else dict(gap_m=gap, speed=need['speed'])
+
+
+def ghost_term(speed, shadow, s=SETTINGS, human_behind=False):
+    """The acceleration that follows the ghost, by the rule driver's following formula, never below the call's
+    braking limit. None if there is no ghost to follow."""
+    if shadow is None:
+        return None
+    limit = s['help_brake_human_behind_m_s2'] if human_behind else s['help_brake_m_s2']
+    return max(-limit, idm_term(speed, shadow['speed'], shadow['gap_m'], s))
+
+
+def on_track(shadow, speed, s=SETTINGS, slack_m=0.):
+    """Whether the gap behind the ghost is already as wide as the helper's following rule wants (less `slack_m`):
+    the asker's side can use this as "the gap is open"."""
+    return shadow is not None and shadow['gap_m'] + slack_m >= desired_gap(speed, shadow['speed'], s)
+
+
+def lost_time_s(speeds, reference_speed, dt=.1):
+    """Seconds a car has lost over a stretch of decisions against holding `reference_speed`: the distance it fell
+    back, over that speed. The measurement behind "what the call cost the helper"."""
+    if reference_speed <= 0.:
+        return 0.
+    return sum(reference_speed - v for v in speeds) * dt / reference_speed
