@@ -12,9 +12,10 @@ are close to a 'human' driver". The plan's table (documentation/hivemind-mappo-p
 and, whoever is ahead: with a human driver close behind, the normal 1.5 s is kept ahead, so our car never has to
 brake hard in front of them. Lines stay short: after 8 cars the next one keeps the normal gap.
 
-**This is switched off.** Decisions H-1 (the following limit between two of our cars), H-2 (how close) and H-3 (the
-gate) are the user's and are not answered. Nothing here runs in SUMO until they are. The module is the arithmetic and
-a kinematic line of cars to test it on; `enabled` is False by default everywhere it is used.
+**Off by default.** Decisions H-1 (the following limit between two of our cars), H-2 (how close) and H-3 (the gate)
+were taken as recommended on November 30, 2026, under the user's instruction to work through the phases without
+further approval. `enabled` is still False by default everywhere: only a driver id that sets it (experiments/
+hivemind_pool.py, the `-gap` ids) follows by this table, and the environment then uses its bound for that episode.
 
 The pieces (pure: no SUMO, no environment import):
 - `kind(...)`: who is ahead: 'talking' (ours, fresh message), 'silent' (ours, stale) or 'human'.
@@ -53,6 +54,7 @@ SETTINGS = dict(
     fresh_s=.2,               # "talking": the last message is no older than this
     standstill_m=2.5,         # the gap at rest, unchanged
     delay_s=.3,               # H-1: message delay plus the car's own response
+    bound_step_s=.1,          # the environment's bound acts one decision after the state it was computed from
     silent_delay_s=.5,        # the same without messages: the car has only its sensors
     brake_m_s2=4.5,           # the hardest braking of any car of ours (the environment's clip)
     accel_m_s2=2.0,           # and its hardest acceleration
@@ -60,6 +62,17 @@ SETTINGS = dict(
     human_close_s=1.5,        # a human driver this close behind counts as close
     reopen_m_s2=1.0,          # when messages stop, the gap reopens braking at most this, unless it is unsafe
     k_gap=.2, k_speed=2.,     # cacc: pull toward the gap (1/s^2) and toward the leader's speed (1/s)
+    # Phase 2, in the loop: how a line forms. Two cars of ours at the same target speed never close a gap, so the
+    # one ahead drives under its target while the one behind is within `join_range_s` and still further back than
+    # the short gap: by `join_gain_per_s` x the distance still to close, at most `join_slow_m_s`. (Plumbing check
+    # 13 had it switch between `join_slow_m_s` and 0 at a threshold: the pairs surged.) A car leads a formed line
+    # once the car behind is within `join_slack_s` of the short gap.
+    join_range_s=4., join_slack_s=.2, join_slow_m_s=1., join_gain_per_s=.5,
+    # scenario B2: (time s, seconds). The first car of every line brakes as hard as it can for that long, once, from
+    # the first decision at or after that time at which a car of ours has closed up behind it
+    brake_test=None,
+    status_loss=None,         # the share of status messages lost while this driver is attached (the environment's
+                              # own packet loss, which the benchmark's rows leave at 0); None: the row's own
 )
 TALKING, SILENT, HUMAN = 'talking', 'silent', 'human'
 DT = .1
@@ -115,9 +128,14 @@ def following_bound(speed, leader_speed, gap, leader_kind=HUMAN, s=SETTINGS):
     """The environment's following bound, as the acceleration that reaches the bound speed in one 0.1 s step.
 
     With the switch on: `safe_speed` behind a talking leader, and the same with the longer `silent_delay_s` behind
-    one of ours whose messages have stopped. Otherwise today's expression, term for term."""
+    one of ours whose messages have stopped. Otherwise today's expression, term for term.
+
+    Behind a talking leader the bound allows one decision more than `delay_s` (`bound_step_s`). It is applied one
+    decision after the state it was computed from, so against a leader braking at 4.5 m/s^2 the follower ran about
+    0.43 m/s above the bound's speed: in plumbing check 14's braking test that put it up to 2.4 m inside the
+    smallest gap the arithmetic allows at `delay_s`. With the extra decision the follower stays outside it."""
     if s['enabled'] and leader_kind == TALKING:
-        safe = safe_speed(leader_speed, gap, s)
+        safe = safe_speed(leader_speed, gap, s, s['delay_s'] + s['bound_step_s'])
     elif s['enabled'] and leader_kind == SILENT:
         safe = safe_speed(leader_speed, gap, s, s['silent_delay_s'])
     else:
@@ -142,6 +160,36 @@ def reopen(command, speed, acceleration, leader_speed, gap, s=SETTINGS):
     `reopen_m_s2`, unless the gap is unsafe without messages, when the bound for a silent leader takes over."""
     gentle = cacc(command, speed, acceleration, leader_speed, 0., gap, s['normal_gap_s'], s)
     return min(max(gentle, -s['reopen_m_s2']), following_bound(speed, leader_speed, gap, SILENT, s))
+
+
+def easing(follower_gap_m, follower_speed, follower_kind, s=SETTINGS):
+    """How far under its target (m/s) a car drives so that the car of ours behind it can close up: `join_gain_per_s`
+    x the distance that car still has to close to the short gap, at most `join_slow_m_s`, while it is talking and
+    within `join_range_s`; else 0. Proportional, so the two settle without surging."""
+    if not s['enabled'] or follower_kind != TALKING or follower_gap_m is None:
+        return 0.
+    room = follower_gap_m - s['standstill_m']
+    if room / max(1., follower_speed) > s['join_range_s']:
+        return 0.
+    return max(0., min(s['join_slow_m_s'], s['join_gain_per_s'] * (room - s['short_gap_s'] * follower_speed)))
+
+
+def brake_started(t, leads_a_line, started, s=SETTINGS):
+    """Scenario B2: the time this car's hard-braking test started, or None. It starts once an episode, at the first
+    decision at or after the test's time at which the car leads a line (a car of ours has closed up behind it)."""
+    test = s.get('brake_test')
+    if not test:
+        return None
+    if started is not None:
+        return started
+    return t if leads_a_line and t >= test[0] - 1e-9 else None
+
+
+def testing_brake(t, started, s=SETTINGS):
+    """Scenario B2: whether a car whose test started at `started` is still braking as hard as it can at time `t`.
+    Once started the test runs its full length, whatever the car behind does."""
+    test = s.get('brake_test')
+    return bool(test) and started is not None and started - 1e-9 <= t < started + test[1] - 1e-9
 
 
 class Line:

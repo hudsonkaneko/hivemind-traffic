@@ -134,8 +134,9 @@ def test_the_environment_class_is_v14_with_the_switches_off():
     assert issubclass(E.HivemindEnv, HighwayFlowRLV14Env)
     assert E.HivemindEnv.hive_driver is None and E.HivemindEnv.hive_gaps is None
     added = {k for k in vars(E.HivemindEnv) if not k.startswith('__') and k != '_abc_impl'}
-    assert added == {'hive_driver', 'hive_gaps', '_hive_patched', 'reset', 'hivemind_attach', 'report',
-                     '_message_age', '_drive_limited'}
+    assert added == {'hive_driver', 'hive_gaps', '_hive_patched', '_hive_row_loss', 'reset', 'hivemind_attach',
+                     'report', '_message_age', '_drive_limited'}
+    assert E.HivemindEnv._hive_row_loss is None              # no driver has changed the row's packet loss
 
 
 # --------------------------------------------------------------------------- the measurements

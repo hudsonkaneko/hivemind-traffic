@@ -73,9 +73,15 @@ def test_a_follower_at_the_safe_speed_stops_behind_a_leader_braking_as_hard_as_i
 
 def test_the_bound_when_on():
     assert G.following_bound(V60, V60, 18.6, G.TALKING, ON) > 0.              # 0.6 s behind one of ours: no braking
+    # the bound allows one decision more than the arithmetic's 0.3 s, because it acts one decision late: its edge
+    # at 60 mph is 2.5 m + 0.4 s x speed (13.2 m), where the arithmetic's smallest gap is 10.5 m
+    edge = 2.5 + .4 * V60
+    assert G.following_bound(V60, V60, edge, G.TALKING, ON) == pytest.approx(0., abs=1e-6)
+    assert G.following_bound(V60, V60, edge - 1., G.TALKING, ON) < 0. < G.following_bound(V60, V60, edge + 1., G.TALKING, ON)
+    assert G.following_bound(V60, V60, edge, G.TALKING, dict(ON, bound_step_s=0.)) > 0.
     assert G.following_bound(V60, V60, 18.6, G.SILENT, ON) > 0.               # still safe on sensors alone (0.5 s)
     assert G.following_bound(V60, V60, 18.6, G.HUMAN, ON) < -4.5              # today's 1.5 s line behind a human
-    assert G.following_bound(V60, V60, 12., G.SILENT, ON) < 0. < G.following_bound(V60, V60, 12., G.TALKING, ON)
+    assert G.following_bound(V60, V60, 14., G.SILENT, ON) < 0. < G.following_bound(V60, V60, 14., G.TALKING, ON)
 
 
 def brake_hard(t):

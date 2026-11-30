@@ -54,13 +54,30 @@ class HivemindEnv(HighwayFlowRLV14Env):
     hive_gaps = None             # gap-table settings; None or enabled False: V14's own bound
     _hive_patched = False
 
+    _hive_row_loss = None        # the row's own packet loss, while a driver's `status_loss` stands in for it
+
     def reset(self, seed=None, options=None):
-        self.hive_driver = None
+        self.hive_driver, self.hive_gaps = None, None
+        if self._hive_row_loss is not None:
+            self.packet_loss, self._hive_row_loss = self._hive_row_loss[0], None
         return super().reset(seed=seed, options=options)
 
     def hivemind_attach(self, driver):
-        """A cooperative driver announces itself for this episode; `report()` then carries its measurements."""
+        """A cooperative driver announces itself for this episode; `report()` then carries its measurements. A
+        driver that follows by the gap table brings the table's settings with it, and the environment's following
+        bound between two of our cars then uses them (decision H-1, taken as recommended on November 30, 2026).
+        Its `status_loss`, if set, is the share of status messages lost for the rest of the episode (V14's own
+        packet loss, drawn as V14 draws it): the hard-braking test with lost messages."""
         self.hive_driver = driver
+        gaps = (getattr(driver, 'hive', None) or {}).get('gaps')
+        self.hive_gaps = dict(gaps) if gaps and gaps.get('enabled') else None
+        loss = (self.hive_gaps or {}).get('status_loss')
+        if loss is not None:
+            if not 0. <= loss <= 1.:
+                raise ValueError('status_loss is a share between 0 and 1')
+            if self._hive_row_loss is None:
+                self._hive_row_loss = (getattr(self, 'packet_loss', 0.),)
+            self.packet_loss = float(loss)
 
     def report(self):
         result = super().report()

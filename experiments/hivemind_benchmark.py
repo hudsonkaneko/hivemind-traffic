@@ -42,6 +42,11 @@ radio-fault row, v12's run of the same road, share and seed, since v12 does not 
 - the calls: asked, confirmed, done, declined, timed out; what each cost its helper and the car behind it.
 Gate counts and movement are reported side by side, because they disagreed in both directions in Phase 1's code
 checks.
+
+A driver that follows by the gap table is also graded with decision H-3's following gate
+(traffic/hivemind_follow_gate.py): today's headway and time-to-collision limits behind a human driver, the braking
+arithmetic's smallest gap behind a car of ours. Each grading is reported both ways, with today's per-car check and
+with H-3's in its place.
 """
 from __future__ import annotations
 
@@ -436,6 +441,26 @@ def _episode(out, record):
     return Path(out) / 'episodes' / record['key'][:16] / 'first'
 
 
+def following(driver, directory, report, failures):
+    """A gap-table driver's row under decision H-3's following gate, or None for any other driver: each car's
+    following record, the row's summary, and every grading's verdict with H-3's check in place of today's headway
+    and time-to-collision check. `failures`: {grading: that grading's failures with today's check}."""
+    from experiments import hivemind_pool as H
+    from experiments import v15_regrade as G
+    from traffic import hivemind_follow_gate as FG
+    settings = (H.DRIVERS.get(driver) or {}).get('gaps')
+    if not settings or not settings.get('enabled'):
+        return None
+    per_car = G.gates()(report)['per_car']
+    cars = FG.episode(directory, per_car, settings, lossy=bool(settings.get('status_loss')))
+    verdicts = {name: FG.verdict(dict(failures=list(found), per_car=per_car), cars)
+                for name, found in failures.items()}
+    return dict(cars=cars, summary=FG.summary(cars), lossy=bool(settings.get('status_loss')),
+                gates={name: v['passed'] for name, v in verdicts.items()},
+                failures={name: v['failures'] for name, v in verdicts.items()},
+                changed=sorted({car for v in verdicts.values() for car in v['changed']}))
+
+
 def read_step(step):
     """{(driver, row_set, row): what the step recorded for it}: the gates four ways, events, the trace, each car's
     movement and the cooperative driver's own report."""
@@ -452,14 +477,19 @@ def read_step(step):
     for slot, record in records.items():
         g = graded[slot]
         directory = _episode(out, record)
-        hive = json.loads((directory / 'report.json').read_text(encoding='utf-8')).get('hivemind')
+        saved = json.loads((directory / 'report.json').read_text(encoding='utf-8'))
+        hive = saved.get('hivemind')
         first = g['option_1']
+        found = dict({name: g[name]['rebaselined_failures'] for name, _ in GRADINGS},
+                     recorded=first['recorded_failures'])
         rows[slot] = dict(case=first['case'], seed=first['seed'], decisions=record['decisions'],
                           trace_sha=record['trace_sha'], report_sha=record['report_sha'], events=first['events'],
                           gates=dict({name: g[name]['rebaselined'] for name, _ in GRADINGS}, recorded=first['recorded']),
                           failures=dict({name: g[name]['rebaselined_failures'] for name, _ in GRADINGS},
                                         recorded=first['recorded_failures']),
                           failing_cars=first['cars'], waived=first.get('waived'), movement=K.movement(directory),
+                          follow=following(slot[0], directory, saved, found),
+                          close=None if hive is None else hive.get('close_following'),
                           hivemind=None if hive is None else dict(
                               tally=hive['tally'], who_pays=hive['who_pays'], groups=hive['groups'],
                               group_asks=hive.get('group_asks'), messages=hive['channel']['counts'],
@@ -523,6 +553,24 @@ def summarize(rows, name):
         for key in ('merge_completed_s', 'below_5_s', 'last_decision_s'):
             out[key] = round(sum(r['against_v12'][key] for r in with_base), 1)
         out['merging_cars'] = sum(len(r['against_v12']['merging_cars']) for r in with_base)
+    follow = [r['follow'] for r in rows if r.get('follow')]
+    if follow:
+        def low(key):
+            values = [f['summary'][key] for f in follow if f['summary'][key] is not None]
+            return min(values) if values else None
+        short = sum(f['summary']['short_seconds'] for f in follow)
+        close = [r['close'] for r in rows if r.get('close')]
+        out['follow'] = dict(
+            gates={g: sum(f['gates'][g] for f in follow) for g in ('option_1', 'approved_rule', 'v15_rules', 'recorded')},
+            cars=sum(f['summary']['cars'] for f in follow), cars_passed=sum(f['summary']['passed'] for f in follow),
+            lossy=any(f['lossy'] for f in follow), short_seconds=round(short, 1),
+            short_mean_headway_s=None if not short else round(sum(
+                f['summary']['short_mean_headway_s'] * f['summary']['short_seconds'] for f in follow
+                if f['summary']['short_mean_headway_s'] is not None) / short, 3),
+            margin_ours_m=low('margin_ours_m'), margin_silent_m=low('margin_silent_m'),
+            headway_ours_s=low('headway_ours_s'), gap_ours_m=low('gap_ours_m'),
+            headway_human_s=low('headway_human_s'), ttc_human_s=low('ttc_human_s'),
+            decisions={k: sum(c[k] for c in close) for k in ('decisions', 'short', 'silent', 'easing', 'brake_test')})
     hive = [r['hivemind'] for r in rows if r.get('hivemind')]
     if hive:
         out['calls'] = {k: sum(h['tally'][k] for h in hive) for k in hive[0]['tally']}
@@ -620,6 +668,22 @@ def _markdown(result):
                              f'Over those rows: {part["merging_cars"]} merging cars finished their merges '
                              f'{part["merge_completed_s"]:+} s in all, our cars spent {part["below_5_s"]:+} s below '
                              f'5 m/s before merging, and made their last decisions {part["last_decision_s"]:+} s in all.')
+            if 'follow' in part:
+                f = part['follow']
+                d = f['decisions']
+                lines.append(
+                    f'- Close following: {f["short_seconds"]} car-seconds under 1 s behind one of ours (mean headway '
+                    f'{f["short_mean_headway_s"]} s; lowest {f["headway_ours_s"]} s, {f["gap_ours_m"]} m). Lowest margin '
+                    f'over the braking arithmetic\'s smallest gap: {f["margin_ours_m"]} m'
+                    + (' (graded with the longer delay of a silent leader: messages are lost on these rows)'
+                       if f['lossy'] else f' ({f["margin_silent_m"]} m with the longer delay of a silent leader)')
+                    + f'. Behind a human driver: lowest headway {f["headway_human_s"]} s, lowest time to collision '
+                    f'{f["ttc_human_s"]} s. Decisions: {d["short"]} at the short gap, {d["silent"]} reopening behind a '
+                    f'silent leader, {d["easing"]} easing off for the car behind, {d["brake_test"]} in the braking test.')
+                g = f['gates']
+                lines.append(f'- With decision H-3\'s following check in place of today\'s 1.5 s and 3 s: option 1 '
+                             f'{g["option_1"]}, approved rule {g["approved_rule"]}, v15 rules {g["v15_rules"]}, '
+                             f'recorded {g["recorded"]}; {f["cars_passed"]} of {f["cars"]} cars pass the check.')
             if 'calls' in part:
                 c, p = part['calls'], part['who_pays']
                 lines.append(f'- Calls: {c["calls"]} asked, {c["confirmed"]} confirmed, {c["done"]} done, '
