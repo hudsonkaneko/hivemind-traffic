@@ -707,10 +707,59 @@ full report, with its caveats, is
       - **Not recommended:** accepting harder braking from the freeway car (row 8 at 2.6 m/s²; SUMO's cars don't
         react until the ramp car crosses), or changing SUMO's traffic (a benchmark change).
 
+### The driver fix: expert v13 (built; its study check waits on you)
+
+- **Asked:** "how can thi sbe fixed", answered "Driver fix first" (November 29). Held-out-7 is spent, so v13 is
+  built and checked on study rows only.
+- **What v13 changes** (`traffic/v16_rule_expert_v13.py`, `rule:expert-v13`; at a yield entry only, the rest is v12's):
+  - **A timed approach as a way to wait.** When v3's steady hold crosses too slowly for the car behind a gap, v12
+    passes the gap up and waits for a later one. v13 also tries a timed approach: brake at 2.0 m/s² to a turn speed,
+    crawl at 0.5 m/s only if the wait needs it, then run up at 1.5 m/s² to cross the line just as the gap allows. Of
+    these it takes the latest turn, which crosses fastest. The run-up stops at the following bound behind the car
+    ahead of the gap and behind the car ahead on the ramp (less the 1.0 m/s margin), and there's no approach while
+    that ramp car hasn't crossed the line.
+  - **Driving it.** Each phase starts half a jerk-limited ramp early. While the car is on an approach, the approach
+    comes first for its gap, ahead of the steady hold. Once started, a run-up keeps its gap while the car behind would
+    brake at most 3.0 m/s², as v3's commits do, and carries on through the commit.
+  - **Checked offline:** the approach crosses on time (2,684 cases against a 1 ms integration, worst difference 3.5e-9)
+    and never slower than v3's crawl claims under the same cap (2,327 cases). 238 tests pass.
+- **Code checks** (uncharged and outside the ledger, as announced in the master; study rows 302, 303, 400 and 403; one
+  worker at below-normal priority; 36.6, 31.2 and 33.9 s; SUMO only, no physics):
+  - **First check:** on rows 400 and 403 the approach ran up behind SUMO's ramp car, which was waiting at the yield
+    line, and lost its gap (crossing 0.7–0.8 s later than v11). Fixed with the ramp-car cap above.
+  - **Second check:** on row 303 the steady hold took over 1.5 s into an approach. When the gap disappeared at 5.7 s,
+    the car was 6.7 m from the line at 8.4 mph, and it crept below 0.1 m/s at the line, which counts as a stop. v11,
+    10.6 m out when it lost the same gap, crawled at about 0.5 m/s. Fixed: the approach the car is on comes first.
+  - **Third check, with both fixes**, graded as the benchmark grades: agent_0, the first ramp car, is shown; the
+    gradings are v15's rules / the approved rule / option 1.
+
+    | Row | Case | agent_0 crosses (v13 / v11) | Below 10 mph before the line | v13 passes | v11 passes |
+    |---|---|---|---|---|---|
+    | 302 | Pasadena, 8 of 16 | 8.6 s / 9.1 s | 4.1 s / 4.5 s | no / no / no | no / no / no |
+    | 303 | Adams, 8 of 16 | 7.6 s / 15.6 s | 3.2 s / 12.2 s | no / no / yes | yes / yes / yes |
+    | 400 | Pasadena, 8 of 16 | 23.2 s, the same | 9.8 s, the same | yes / yes / yes | yes / yes / yes |
+    | 403 | Adams, focused | 21.9 s, the same | 9.1 s, the same | yes / yes / yes | yes / yes / yes |
+
+    - Rows 400 and 403 reproduce v11's hashes. Row 302 fails the speed band for both drivers; v13's speed match is
+      the higher under each grading (agent_0: 0.71, 0.83 and 0.85 against 0.67, 0.78 and 0.82).
+    - In row 303 agent_4 also crosses sooner (16.5 s, not 20.8 s), and no car stops.
+  - **What row 303 shows about the gate:** v13's agent_0 is graded on its last 2.9 s before the line (4.7–7.6 s),
+    because the graded window starts 8 s before its merge completes (12.7 s). There the car is at 2.5–5.2 m/s, while
+    the follow reference, which kept rising through the wait, is at 9.0–12.8 m/s; all 30 missed samples are there.
+    v11 crossed at 0.7 m/s and completed its merge 7.9 s later, so its window starts 0.1 s before the line and its
+    12.2 s crawl falls outside it. The study set is graded with v15's rules alone, so a study check can count v13's
+    sooner crossings as failures. Changing the gate is your call; no change is proposed here.
+- **The study check, not run:** 60 rows, 14k + c for k = 0–14 and the four LA merge cases c = 8–11, run once and
+  compared with v11's study-01 rows under all three gradings. It needs about 40 s of clock (study-02 charged 39.3 s for
+  60 rows), inside the 391.8 s left. But phase v16-7 has 16,303 of its 900,000 decisions left, and the check expects
+  about 83,000. The runner stops rather than trim a batch, and raising a cap is yours to decide: decision v16-10. The
+  I-110 merge rows (c = 0) aren't in it: their 36 ramp cars spent no time below 10 mph in study-01, so v13 is untested
+  there.
+
 ## Budget
 
 - **Left:** 391.8 s of study time after held-out-7, with the 300 s raise chosen under decision v16-8 (1,414.8 s when
-  this plan was written).
+  this plan was written). Phase v16-7, the study set's, has 16,303 of its 900,000 decisions left (decision v16-10).
 - **Rough total for Phases 1–5:**
 
   | Item | Cost |
@@ -774,6 +823,12 @@ full report, with its caveats, is
   benchmark here. A confirmation set isn't needed for the goal as recorded, and at the rate the two sets graded with
   option 1 show (377 of 420, 89.8%) it would reach 189 only about half the time. If you want one anyway, a fresh
   210-row set fits in the 391.8 s left without a raise. Nothing more is planned without you.
+- **v16-10, expert v13's study check (open):** raise phase v16-7's decision cap by 100,000, from 900,000 to 1,000,000,
+  so the 60-row check can run once. It expects about 83,000 decisions and about 40 s of the 391.8 s left; the runner
+  reserves 172.7 s, from expert v3's old rate. Study time isn't raised. See
+  [The driver fix](#the-driver-fix-expert-v13-built-its-study-check-waits-on-you).
+  - **Yes (recommended):** the only way to measure v13. The four code-check rows show what it does, not how often.
+  - **Not now:** v13 stays built and unmeasured, and nothing runs.
 
 **Separate from v16, each needing your approval:**
 - merging the v15 branch to main;
