@@ -1,0 +1,2795 @@
+{
+ "step": "A2, code check (plan: documentation/highway-merge-accel-lane-plan.md)",
+ "date": "2026-11-30",
+ "charged": false,
+ "ledger": "no entry; the ledger lock untouched; no held-out row",
+ "driver": "rule:expert-v11",
+ "row_set": "v16-study-accel",
+ "row_numbers": [
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  22,
+  23,
+  24,
+  25
+ ],
+ "compared_with": "outputs/highway-merge-v16/benchmark/study-01 (expert v11, the same rows on today's roads)",
+ "run": {
+  "workers": 1,
+  "priority": "below_normal",
+  "window": "10:48:33-10:49:36 local",
+  "episode_seconds": 57.0,
+  "output": "outputs/highway-merge-v16/code-check-accel-a2/ (not tracked)"
+ },
+ "totals": {
+  "gradings": {
+   "recorded": {
+    "new": 1,
+    "old": 9
+   },
+   "v15": {
+    "new": 5,
+    "old": 9
+   },
+   "approved": {
+    "new": 5,
+    "old": 9
+   },
+   "option1": {
+    "new": 5,
+    "old": 10
+   }
+  },
+  "events": {
+   "new": {
+    "cut_ins": 7,
+    "stops": 2,
+    "free_road_stops": 1,
+    "override_episodes": 1
+   },
+   "old": {}
+  },
+  "decisions": {
+   "new": 13666,
+   "old": 13102
+  },
+  "native_ramp_merges": {
+   "count": 19,
+   "median_m_s": 6.64,
+   "min_m_s": 0.0,
+   "max_m_s": 17.15
+  }
+ },
+ "rows": [
+  {
+   "row": 8,
+   "case": "v16-val-la-nb-pasadena-accel-merge-8of16-medium",
+   "today_case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "seed": 6959001,
+   "seconds": 8.5,
+   "decisions": {
+    "new": 2132,
+    "today": 1939
+   },
+   "events": {
+    "new": {
+     "cut_ins": 1
+    },
+    "today": {}
+   },
+   "gradings": {
+    "recorded": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "rolling_merge_quality"
+      ]
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "v15": {
+     "new": {
+      "passed": true,
+      "failures": []
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "approved": {
+     "new": {
+      "passed": true,
+      "failures": []
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "option1": {
+     "new": {
+      "passed": true,
+      "failures": []
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    }
+   },
+   "traffic": {
+    "vehicles": [
+     16,
+     16
+    ],
+    "differences": {
+     "agent_0": {
+      "departPos": [
+       "307.54983604631303",
+       "309.389836046313"
+      ]
+     },
+     "ramp_1": {
+      "departPos": [
+       "262.6237762211127",
+       "264.46377622111265"
+      ]
+     },
+     "ramp_2": {
+      "departPos": [
+       "217.69771639591232",
+       "219.5377163959123"
+      ]
+     },
+     "ramp_3": {
+      "departPos": [
+       "172.771656570712",
+       "174.61165657071197"
+      ]
+     }
+    }
+   },
+   "ramp_cars": [
+    {
+     "row": 8,
+     "car": "agent_0",
+     "case": "v16-val-la-nb-pasadena-accel-merge-8of16-medium",
+     "lane_m": 160.57,
+     "change_t": 23.6,
+     "change_v": 3.29,
+     "before_end_m": 22.8,
+     "old_cross_t": 3.5,
+     "old_cross_v": 17.47,
+     "new_slow_s": 8.1,
+     "old_slow_s": 0.0,
+     "new_min_v": 1.68,
+     "old_min_v": 13.66,
+     "new_lane_end_first_t": 3.7,
+     "new_pre_merge_stop_s": 0.0,
+     "old_pre_merge_stop_s": 0.0
+    }
+   ],
+   "why": {
+    "agent_0": {
+     "ramp": {
+      "seconds": 3.4,
+      "speed_min": 13.6603,
+      "speed_max": 17.0855,
+      "target_median": 17.68,
+      "target_sources": {
+       "v14": 34
+      },
+      "plan_median": 20.1,
+      "plan_slots": {
+       "between": 33,
+       "behind_rear": 1
+      },
+      "legal_m_s": [
+       20.1
+      ],
+      "change_pending_s": 0.0,
+      "change_refused_s": 0.0,
+      "lane_end_brake_s": 0.0
+     },
+     "lane": {
+      "seconds": 19.9,
+      "speed_min": 1.6781,
+      "speed_max": 16.804,
+      "target_median": 5.03,
+      "target_sources": {
+       "v14": 199
+      },
+      "plan_median": 5.03,
+      "plan_slots": {
+       "behind_rear": 182,
+       "between": 17
+      },
+      "legal_m_s": [
+       26.8224
+      ],
+      "change_pending_s": 19.9,
+      "change_refused_s": 17.0,
+      "lane_end_brake_s": 0.0
+     }
+    }
+   },
+   "native_ramp_merges": {
+    "ramp_1": {
+     "time_s": 14.8,
+     "lane": "sb3_0",
+     "speed_m_s": 7.85,
+     "pos_m": 13.7,
+     "reason": "strategic|urgent"
+    },
+    "ramp_3": {
+     "time_s": 22.1,
+     "lane": "sb3_0",
+     "speed_m_s": 6.06,
+     "pos_m": 7.8,
+     "reason": "strategic|urgent"
+    },
+    "ramp_2": {
+     "time_s": 25.1,
+     "lane": "sb3_0",
+     "speed_m_s": 3.41,
+     "pos_m": 48.4,
+     "reason": "strategic|urgent"
+    }
+   }
+  },
+  {
+   "row": 9,
+   "case": "v16-val-la-sb-adams-accel-merge-8of16-medium",
+   "today_case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "seed": 6959001,
+   "seconds": 9.3,
+   "decisions": {
+    "new": 2135,
+    "today": 2217
+   },
+   "events": {
+    "new": {
+     "cut_ins": 1
+    },
+    "today": {}
+   },
+   "gradings": {
+    "recorded": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "rolling_merge_quality"
+      ]
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "v15": {
+     "new": {
+      "passed": true,
+      "failures": []
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "approved": {
+     "new": {
+      "passed": true,
+      "failures": []
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "option1": {
+     "new": {
+      "passed": true,
+      "failures": []
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    }
+   },
+   "traffic": {
+    "vehicles": [
+     16,
+     16
+    ],
+    "differences": {
+     "agent_0": {
+      "departPos": [
+       "140.92983604631303",
+       "142.85983604631303"
+      ]
+     },
+     "ramp_1": {
+      "departPos": [
+       "96.00377622111267",
+       "97.93377622111268"
+      ]
+     },
+     "ramp_2": {
+      "departPos": [
+       "51.07771639591233",
+       "53.00771639591234"
+      ]
+     }
+    }
+   },
+   "ramp_cars": [
+    {
+     "row": 9,
+     "car": "agent_0",
+     "case": "v16-val-la-sb-adams-accel-merge-8of16-medium",
+     "lane_m": 140.26,
+     "change_t": 15.5,
+     "change_v": 5.07,
+     "before_end_m": 32.4,
+     "old_cross_t": 17.0,
+     "old_cross_v": 1.88,
+     "new_slow_s": 0.0,
+     "old_slow_s": 13.2,
+     "new_min_v": 5.6,
+     "old_min_v": 1.08,
+     "new_lane_end_first_t": 4.3,
+     "new_pre_merge_stop_s": 0.0,
+     "old_pre_merge_stop_s": 0.0
+    }
+   ],
+   "why": {
+    "agent_0": {
+     "ramp": {
+      "seconds": 4.0,
+      "speed_min": 12.4425,
+      "speed_max": 13.9303,
+      "target_median": 13.19,
+      "target_sources": {
+       "v14": 40
+      },
+      "plan_median": 13.19,
+      "plan_slots": {
+       "behind_rear": 40
+      },
+      "legal_m_s": [
+       20.1
+      ],
+      "change_pending_s": 0.0,
+      "change_refused_s": 0.0,
+      "lane_end_brake_s": 0.0
+     },
+     "lane": {
+      "seconds": 11.2,
+      "speed_min": 5.5957,
+      "speed_max": 14.5838,
+      "target_median": 8.38,
+      "target_sources": {
+       "v14": 112
+      },
+      "plan_median": 8.38,
+      "plan_slots": {
+       "behind_rear": 97,
+       "between": 15
+      },
+      "legal_m_s": [
+       26.8224
+      ],
+      "change_pending_s": 11.2,
+      "change_refused_s": 9.1,
+      "lane_end_brake_s": 0.0
+     }
+    }
+   },
+   "native_ramp_merges": {
+    "ramp_2": {
+     "time_s": 11.4,
+     "lane": "sb2_0",
+     "speed_m_s": 13.29,
+     "pos_m": 20.9,
+     "reason": "strategic|urgent"
+    },
+    "ramp_1": {
+     "time_s": 20.6,
+     "lane": "sb3_0",
+     "speed_m_s": 7.4,
+     "pos_m": 48.0,
+     "reason": "strategic|urgent"
+    }
+   }
+  },
+  {
+   "row": 10,
+   "case": "v16-val-la-nb-pasadena-accel-merge-focused-1of16-medium",
+   "today_case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "seed": 6959001,
+   "seconds": 1.6,
+   "decisions": {
+    "new": 271,
+    "today": 190
+   },
+   "events": {
+    "new": {},
+    "today": {}
+   },
+   "gradings": {
+    "recorded": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "rolling_merge_quality"
+      ]
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "v15": {
+     "new": {
+      "passed": true,
+      "failures": []
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "approved": {
+     "new": {
+      "passed": true,
+      "failures": []
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "option1": {
+     "new": {
+      "passed": true,
+      "failures": []
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    }
+   },
+   "traffic": {
+    "vehicles": [
+     16,
+     16
+    ],
+    "differences": {
+     "agent_0": {
+      "departPos": [
+       "307.54983604631303",
+       "309.389836046313"
+      ]
+     },
+     "ramp_1": {
+      "departPos": [
+       "246.82159562757096",
+       "248.66159562757093"
+      ]
+     },
+     "ramp_2": {
+      "departPos": [
+       "186.0933552088289",
+       "187.93335520882889"
+      ]
+     },
+     "ramp_3": {
+      "departPos": [
+       "125.36511479008686",
+       "127.20511479008684"
+      ]
+     }
+    }
+   },
+   "ramp_cars": [
+    {
+     "row": 10,
+     "car": "agent_0",
+     "case": "v16-val-la-nb-pasadena-accel-merge-focused-1of16-medium",
+     "lane_m": 160.57,
+     "change_t": 11.8,
+     "change_v": 10.42,
+     "before_end_m": 60.1,
+     "old_cross_t": 3.5,
+     "old_cross_v": 17.47,
+     "new_slow_s": 0.0,
+     "old_slow_s": 0.0,
+     "new_min_v": 10.84,
+     "old_min_v": 13.66,
+     "new_lane_end_first_t": 4.2,
+     "new_pre_merge_stop_s": 0.0,
+     "old_pre_merge_stop_s": 0.0
+    }
+   ],
+   "why": {
+    "agent_0": {
+     "ramp": {
+      "seconds": 3.9,
+      "speed_min": 12.6068,
+      "speed_max": 14.5603,
+      "target_median": 12.56,
+      "target_sources": {
+       "v14": 39
+      },
+      "plan_median": 12.56,
+      "plan_slots": {
+       "between": 6,
+       "behind_rear": 33
+      },
+      "legal_m_s": [
+       20.1
+      ],
+      "change_pending_s": 0.0,
+      "change_refused_s": 0.0,
+      "lane_end_brake_s": 0.0
+     },
+     "lane": {
+      "seconds": 7.6,
+      "speed_min": 10.8359,
+      "speed_max": 14.7749,
+      "target_median": 13.41,
+      "target_sources": {
+       "v14": 76
+      },
+      "plan_median": 13.41,
+      "plan_slots": {
+       "behind_rear": 43,
+       "between": 33
+      },
+      "legal_m_s": [
+       26.8224
+      ],
+      "change_pending_s": 7.6,
+      "change_refused_s": 4.7,
+      "lane_end_brake_s": 0.0
+     }
+    }
+   },
+   "native_ramp_merges": {
+    "ramp_3": {
+     "time_s": 20.6,
+     "lane": "sb2_0",
+     "speed_m_s": 8.53,
+     "pos_m": 64.1,
+     "reason": "strategic|urgent"
+    },
+    "ramp_2": {
+     "time_s": 24.2,
+     "lane": "sb3_0",
+     "speed_m_s": 5.19,
+     "pos_m": 51.8,
+     "reason": "strategic|urgent"
+    },
+    "ramp_1": {
+     "time_s": 26.8,
+     "lane": "sb3_0",
+     "speed_m_s": 0.12,
+     "pos_m": 78.8,
+     "reason": "strategic|urgent"
+    }
+   }
+  },
+  {
+   "row": 11,
+   "case": "v16-val-la-sb-adams-accel-merge-focused-1of16-medium",
+   "today_case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "seed": 6959001,
+   "seconds": 2.3,
+   "decisions": {
+    "new": 428,
+    "today": 223
+   },
+   "events": {
+    "new": {
+     "cut_ins": 1
+    },
+    "today": {}
+   },
+   "gradings": {
+    "recorded": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "rolling_merge_quality"
+      ]
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "v15": {
+     "new": {
+      "passed": true,
+      "failures": []
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "approved": {
+     "new": {
+      "passed": true,
+      "failures": []
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "option1": {
+     "new": {
+      "passed": true,
+      "failures": []
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    }
+   },
+   "traffic": {
+    "vehicles": [
+     16,
+     16
+    ],
+    "differences": {
+     "agent_0": {
+      "departPos": [
+       "140.92983604631303",
+       "142.85983604631303"
+      ]
+     },
+     "ramp_1": {
+      "departPos": [
+       "80.20159562757097",
+       "82.13159562757097"
+      ]
+     },
+     "ramp_2": {
+      "departPos": [
+       "19.473355208828906",
+       "21.403355208828913"
+      ]
+     }
+    }
+   },
+   "ramp_cars": [
+    {
+     "row": 11,
+     "car": "agent_0",
+     "case": "v16-val-la-sb-adams-accel-merge-focused-1of16-medium",
+     "lane_m": 140.26,
+     "change_t": 23.1,
+     "change_v": 3.31,
+     "before_end_m": 23.7,
+     "old_cross_t": 3.7,
+     "old_cross_v": 16.76,
+     "new_slow_s": 8.3,
+     "old_slow_s": 0.0,
+     "new_min_v": 1.68,
+     "old_min_v": 13.39,
+     "new_lane_end_first_t": 4.3,
+     "new_pre_merge_stop_s": 0.0,
+     "old_pre_merge_stop_s": 0.0
+    }
+   ],
+   "why": {
+    "agent_0": {
+     "ramp": {
+      "seconds": 3.9,
+      "speed_min": 10.7253,
+      "speed_max": 15.0191,
+      "target_median": 11.31,
+      "target_sources": {
+       "v14": 39
+      },
+      "plan_median": 11.31,
+      "plan_slots": {
+       "behind_rear": 31,
+       "between": 8
+      },
+      "legal_m_s": [
+       20.1
+      ],
+      "change_pending_s": 0.0,
+      "change_refused_s": 0.0,
+      "lane_end_brake_s": 0.0
+     },
+     "lane": {
+      "seconds": 18.7,
+      "speed_min": 1.6771,
+      "speed_max": 12.8292,
+      "target_median": 5.03,
+      "target_sources": {
+       "v14": 187
+      },
+      "plan_median": 5.03,
+      "plan_slots": {
+       "behind_rear": 168,
+       "between": 19
+      },
+      "legal_m_s": [
+       26.8224
+      ],
+      "change_pending_s": 18.7,
+      "change_refused_s": 15.9,
+      "lane_end_brake_s": 0.0
+     }
+    }
+   },
+   "native_ramp_merges": {
+    "ramp_1": {
+     "time_s": 13.9,
+     "lane": "sb2_0",
+     "speed_m_s": 8.2,
+     "pos_m": 71.0,
+     "reason": "strategic|urgent"
+    },
+    "ramp_2": {
+     "time_s": 26.0,
+     "lane": "sb3_0",
+     "speed_m_s": 4.41,
+     "pos_m": 42.7,
+     "reason": "strategic|urgent"
+    }
+   }
+  },
+  {
+   "row": 12,
+   "case": "v16-val-la-nb-pasadena-accel-following-8of16-dense",
+   "today_case": "v12-val-la-nb-pasadena-model-following-8of16-dense",
+   "seed": 6959001,
+   "seconds": 7.2,
+   "decisions": {
+    "new": 1834,
+    "today": 1809
+   },
+   "events": {
+    "new": {},
+    "today": {}
+   },
+   "gradings": {
+    "recorded": {
+     "new": {
+      "passed": true,
+      "failures": []
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "v15": {
+     "new": {
+      "passed": true,
+      "failures": []
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "approved": {
+     "new": {
+      "passed": true,
+      "failures": []
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "option1": {
+     "new": {
+      "passed": true,
+      "failures": []
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    }
+   },
+   "traffic": {
+    "vehicles": [
+     16,
+     16
+    ],
+    "differences": {
+     "slow_leader": {
+      "departLane": [
+       "0",
+       "1"
+      ],
+      "departPos": [
+       "10.0",
+       "12.050695097279345"
+      ]
+     }
+    }
+   },
+   "ramp_cars": [],
+   "why": {},
+   "native_ramp_merges": {}
+  },
+  {
+   "row": 13,
+   "case": "v16-val-la-sb-adams-accel-passing-4of16-medium",
+   "today_case": "v12-val-la-sb-adams-model-passing-4of16-medium",
+   "seed": 6959001,
+   "seconds": 4.1,
+   "decisions": {
+    "new": 965,
+    "today": 971
+   },
+   "events": {
+    "new": {},
+    "today": {}
+   },
+   "gradings": {
+    "recorded": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "passing"
+      ]
+     },
+     "today": {
+      "passed": false,
+      "failures": [
+       "passing"
+      ]
+     }
+    },
+    "v15": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "passing"
+      ]
+     },
+     "today": {
+      "passed": false,
+      "failures": [
+       "passing"
+      ]
+     }
+    },
+    "approved": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "passing"
+      ]
+     },
+     "today": {
+      "passed": false,
+      "failures": [
+       "passing"
+      ]
+     }
+    },
+    "option1": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "passing"
+      ]
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    }
+   },
+   "traffic": {
+    "vehicles": [
+     16,
+     16
+    ],
+    "differences": {
+     "main_12": {
+      "departLane": [
+       "2",
+       "3"
+      ],
+      "departPos": [
+       "49.17525862275909",
+       "47.76525862275912"
+      ]
+     },
+     "main_13": {
+      "departLane": [
+       "0",
+       "1"
+      ],
+      "departPos": [
+       "52.18230986016471",
+       "50.77230986016474"
+      ]
+     },
+     "main_14": {
+      "departLane": [
+       "1",
+       "2"
+      ],
+      "departPos": [
+       "20.349894234475414",
+       "18.939894234475446"
+      ]
+     },
+     "slow_leader": {
+      "departPos": [
+       "22.380843724475994",
+       "90.16084372447597"
+      ]
+     }
+    }
+   },
+   "ramp_cars": [],
+   "why": {},
+   "native_ramp_merges": {}
+  },
+  {
+   "row": 22,
+   "case": "v16-val-la-nb-pasadena-accel-merge-8of16-medium",
+   "today_case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "seed": 6959002,
+   "seconds": 9.1,
+   "decisions": {
+    "new": 2326,
+    "today": 2301
+   },
+   "events": {
+    "new": {
+     "stops": 2,
+     "free_road_stops": 1,
+     "cut_ins": 3,
+     "override_episodes": 1
+    },
+    "today": {}
+   },
+   "gradings": {
+    "recorded": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "rolling_merge_quality"
+      ]
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "v15": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "rolling_merge_quality"
+      ]
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "approved": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "rolling_merge_quality"
+      ]
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "option1": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "rolling_merge_quality"
+      ]
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    }
+   },
+   "traffic": {
+    "vehicles": [
+     16,
+     16
+    ],
+    "differences": {
+     "agent_0": {
+      "departPos": [
+       "200.02521009298192",
+       "201.8652100929819"
+      ]
+     },
+     "agent_6": {
+      "departPos": [
+       "280.48032589527327",
+       "282.32032589527324"
+      ]
+     },
+     "ramp_0": {
+      "departPos": [
+       "320.7078837964189",
+       "322.5478837964189"
+      ]
+     },
+     "ramp_2": {
+      "departPos": [
+       "240.2527679941276",
+       "242.09276799412757"
+      ]
+     }
+    }
+   },
+   "ramp_cars": [
+    {
+     "row": 22,
+     "car": "agent_6",
+     "case": "v16-val-la-nb-pasadena-accel-merge-8of16-medium",
+     "lane_m": 160.57,
+     "change_t": 28.7,
+     "change_v": 0.04,
+     "before_end_m": 11.2,
+     "old_cross_t": 18.7,
+     "old_cross_v": 5.31,
+     "new_slow_s": 11.2,
+     "old_slow_s": 12.8,
+     "new_min_v": 0.0,
+     "old_min_v": 0.65,
+     "new_lane_end_first_t": 5.8,
+     "new_pre_merge_stop_s": 1.0999999999999999,
+     "old_pre_merge_stop_s": 0.0
+    },
+    {
+     "row": 22,
+     "car": "agent_0",
+     "case": "v16-val-la-nb-pasadena-accel-merge-8of16-medium",
+     "lane_m": 160.57,
+     "change_t": 19.3,
+     "change_v": 7.64,
+     "before_end_m": 73.4,
+     "old_cross_t": 24.8,
+     "old_cross_v": 8.23,
+     "new_slow_s": 0.0,
+     "old_slow_s": 10.1,
+     "new_min_v": 7.99,
+     "old_min_v": 1.75,
+     "new_lane_end_first_t": 11.4,
+     "new_pre_merge_stop_s": 0.0,
+     "old_pre_merge_stop_s": 0.0
+    }
+   ],
+   "why": {
+    "agent_6": {
+     "ramp": {
+      "seconds": 5.5,
+      "speed_min": 10.9378,
+      "speed_max": 17.0503,
+      "target_median": 18.08,
+      "target_sources": {
+       "v14": 55
+      },
+      "plan_median": 20.1,
+      "plan_slots": {
+       "behind_rear": 25,
+       "between": 30
+      },
+      "legal_m_s": [
+       20.1
+      ],
+      "change_pending_s": 0.0,
+      "change_refused_s": 0.0,
+      "lane_end_brake_s": 0.0
+     },
+     "lane": {
+      "seconds": 22.9,
+      "speed_min": 0.0,
+      "speed_max": 17.0361,
+      "target_median": 3.35,
+      "target_sources": {
+       "v14": 199,
+       "free_road": 30
+      },
+      "plan_median": 3.35,
+      "plan_slots": {
+       "behind_rear": 206,
+       "between": 23
+      },
+      "legal_m_s": [
+       26.8224
+      ],
+      "change_pending_s": 22.9,
+      "change_refused_s": 21.3,
+      "lane_end_brake_s": 0.0
+     }
+    },
+    "agent_0": {
+     "ramp": {
+      "seconds": 11.1,
+      "speed_min": 10.9378,
+      "speed_max": 15.855,
+      "target_median": 16.8,
+      "target_sources": {
+       "v14": 111
+      },
+      "plan_median": 17.59,
+      "plan_slots": {
+       "behind_rear": 111
+      },
+      "legal_m_s": [
+       20.1
+      ],
+      "change_pending_s": 0.0,
+      "change_refused_s": 0.0,
+      "lane_end_brake_s": 0.0
+     },
+     "lane": {
+      "seconds": 7.8,
+      "speed_min": 7.9945,
+      "speed_max": 14.2102,
+      "target_median": 11.73,
+      "target_sources": {
+       "v14": 78
+      },
+      "plan_median": 11.73,
+      "plan_slots": {
+       "behind_rear": 52,
+       "between": 26
+      },
+      "legal_m_s": [
+       26.8224
+      ],
+      "change_pending_s": 7.8,
+      "change_refused_s": 5.7,
+      "lane_end_brake_s": 0.0
+     }
+    }
+   },
+   "native_ramp_merges": {
+    "ramp_0": {
+     "time_s": 9.6,
+     "lane": "sb3_0",
+     "speed_m_s": 15.25,
+     "pos_m": 35.1,
+     "reason": "strategic|urgent"
+    },
+    "ramp_2": {
+     "time_s": 20.3,
+     "lane": "sb3_0",
+     "speed_m_s": 5.75,
+     "pos_m": 40.6,
+     "reason": "strategic|urgent"
+    }
+   }
+  },
+  {
+   "row": 23,
+   "case": "v16-val-la-sb-adams-accel-merge-8of16-medium",
+   "today_case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "seed": 6959002,
+   "seconds": 9.6,
+   "decisions": {
+    "new": 2499,
+    "today": 2492
+   },
+   "events": {
+    "new": {
+     "cut_ins": 1
+    },
+    "today": {}
+   },
+   "gradings": {
+    "recorded": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "per_car_route_comfort_or_control",
+       "rolling_merge_quality",
+       "raw_request_jerk"
+      ]
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "v15": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "per_car_route_comfort_or_control",
+       "rolling_merge_quality",
+       "raw_request_jerk"
+      ]
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "approved": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "per_car_route_comfort_or_control",
+       "rolling_merge_quality",
+       "raw_request_jerk"
+      ]
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "option1": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "per_car_route_comfort_or_control",
+       "rolling_merge_quality",
+       "raw_request_jerk"
+      ]
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    }
+   },
+   "traffic": {
+    "vehicles": [
+     16,
+     16
+    ],
+    "differences": {
+     "agent_0": {
+      "departPos": [
+       "33.405210092981875",
+       "35.33521009298188"
+      ]
+     },
+     "agent_6": {
+      "departPos": [
+       "113.86032589527319",
+       "115.7903258952732"
+      ]
+     },
+     "ramp_0": {
+      "departPos": [
+       "154.08788379641885",
+       "156.01788379641886"
+      ]
+     },
+     "ramp_2": {
+      "departPos": [
+       "73.63276799412753",
+       "75.56276799412754"
+      ]
+     }
+    }
+   },
+   "ramp_cars": [
+    {
+     "row": 23,
+     "car": "agent_6",
+     "case": "v16-val-la-sb-adams-accel-merge-8of16-medium",
+     "lane_m": 140.26,
+     "change_t": 26.5,
+     "change_v": 1.68,
+     "before_end_m": 18.5,
+     "old_cross_t": 17.8,
+     "old_cross_v": 5.74,
+     "new_slow_s": 8.7,
+     "old_slow_s": 7.8,
+     "new_min_v": 1.67,
+     "old_min_v": 1.43,
+     "new_lane_end_first_t": 6.9,
+     "new_pre_merge_stop_s": 0.0,
+     "old_pre_merge_stop_s": 0.0
+    },
+    {
+     "row": 23,
+     "car": "agent_0",
+     "case": "v16-val-la-sb-adams-accel-merge-8of16-medium",
+     "lane_m": 140.26,
+     "change_t": 17.0,
+     "change_v": 8.62,
+     "before_end_m": 88.8,
+     "old_cross_t": 23.6,
+     "old_cross_v": 8.13,
+     "new_slow_s": 0.0,
+     "old_slow_s": 7.7,
+     "new_min_v": 8.75,
+     "old_min_v": 2.62,
+     "new_lane_end_first_t": 12.2,
+     "new_pre_merge_stop_s": 0.0,
+     "old_pre_merge_stop_s": 0.0
+    }
+   ],
+   "why": {
+    "agent_6": {
+     "ramp": {
+      "seconds": 6.5,
+      "speed_min": 10.9378,
+      "speed_max": 13.4066,
+      "target_median": 12.56,
+      "target_sources": {
+       "v14": 65
+      },
+      "plan_median": 12.56,
+      "plan_slots": {
+       "behind_rear": 62,
+       "between": 3
+      },
+      "legal_m_s": [
+       20.1
+      ],
+      "change_pending_s": 0.0,
+      "change_refused_s": 0.0,
+      "lane_end_brake_s": 0.0
+     },
+     "lane": {
+      "seconds": 19.5,
+      "speed_min": 1.6695,
+      "speed_max": 14.792,
+      "target_median": 5.03,
+      "target_sources": {
+       "free_road": 15,
+       "v14": 180
+      },
+      "plan_median": 5.03,
+      "plan_slots": {
+       "behind_rear": 171,
+       "between": 24
+      },
+      "legal_m_s": [
+       26.8224
+      ],
+      "change_pending_s": 19.5,
+      "change_refused_s": 17.8,
+      "lane_end_brake_s": 0.0
+     }
+    },
+    "agent_0": {
+     "ramp": {
+      "seconds": 11.8,
+      "speed_min": 10.9378,
+      "speed_max": 14.5747,
+      "target_median": 16.23,
+      "target_sources": {
+       "v14": 118
+      },
+      "plan_median": 16.96,
+      "plan_slots": {
+       "behind_rear": 118
+      },
+      "legal_m_s": [
+       20.1
+      ],
+      "change_pending_s": 0.0,
+      "change_refused_s": 0.0,
+      "lane_end_brake_s": 0.0
+     },
+     "lane": {
+      "seconds": 4.8,
+      "speed_min": 8.7509,
+      "speed_max": 11.6389,
+      "target_median": 11.73,
+      "target_sources": {
+       "v14": 48
+      },
+      "plan_median": 11.73,
+      "plan_slots": {
+       "behind_rear": 17,
+       "between": 31
+      },
+      "legal_m_s": [
+       26.8224
+      ],
+      "change_pending_s": 4.8,
+      "change_refused_s": 2.2,
+      "lane_end_brake_s": 0.0
+     }
+    }
+   },
+   "native_ramp_merges": {
+    "ramp_0": {
+     "time_s": 6.8,
+     "lane": "sb2_0",
+     "speed_m_s": 17.15,
+     "pos_m": 64.1,
+     "reason": "strategic|urgent"
+    },
+    "ramp_2": {
+     "time_s": 17.7,
+     "lane": "sb3_0",
+     "speed_m_s": 6.64,
+     "pos_m": 11.1,
+     "reason": "strategic|urgent"
+    }
+   }
+  },
+  {
+   "row": 24,
+   "case": "v16-val-la-nb-pasadena-accel-merge-focused-1of16-medium",
+   "today_case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "seed": 6959002,
+   "seconds": 2.6,
+   "decisions": {
+    "new": 539,
+    "today": 483
+   },
+   "events": {
+    "new": {},
+    "today": {}
+   },
+   "gradings": {
+    "recorded": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "stable_merge",
+       "rolling_merge_quality"
+      ]
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "v15": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "stable_merge",
+       "rolling_merge_quality"
+      ]
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "approved": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "stable_merge",
+       "rolling_merge_quality"
+      ]
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "option1": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "stable_merge",
+       "rolling_merge_quality"
+      ]
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    }
+   },
+   "traffic": {
+    "vehicles": [
+     16,
+     16
+    ],
+    "differences": {
+     "agent_0": {
+      "departPos": [
+       "149.98970474108575",
+       "151.82970474108572"
+      ]
+     },
+     "ramp_0": {
+      "departPos": [
+       "320.7078837964189",
+       "322.5478837964189"
+      ]
+     },
+     "ramp_1": {
+      "departPos": [
+       "263.80182411130784",
+       "265.6418241113078"
+      ]
+     },
+     "ramp_2": {
+      "departPos": [
+       "206.89576442619682",
+       "208.7357644261968"
+      ]
+     }
+    }
+   },
+   "ramp_cars": [
+    {
+     "row": 24,
+     "car": "agent_0",
+     "case": "v16-val-la-nb-pasadena-accel-merge-focused-1of16-medium",
+     "lane_m": 160.57,
+     "change_t": 26.9,
+     "change_v": 3.31,
+     "before_end_m": 38.7,
+     "old_cross_t": 27.1,
+     "old_cross_v": 7.72,
+     "new_slow_s": 1.0,
+     "old_slow_s": 10.1,
+     "new_min_v": 3.32,
+     "old_min_v": 1.42,
+     "new_lane_end_first_t": 14.5,
+     "new_pre_merge_stop_s": 0.0,
+     "old_pre_merge_stop_s": 0.0
+    }
+   ],
+   "why": {
+    "agent_0": {
+     "ramp": {
+      "seconds": 14.1,
+      "speed_min": 10.9378,
+      "speed_max": 18.0991,
+      "target_median": 15.07,
+      "target_sources": {
+       "v14": 141
+      },
+      "plan_median": 15.08,
+      "plan_slots": {
+       "behind_rear": 141
+      },
+      "legal_m_s": [
+       20.1
+      ],
+      "change_pending_s": 0.0,
+      "change_refused_s": 0.0,
+      "lane_end_brake_s": 0.0
+     },
+     "lane": {
+      "seconds": 12.4,
+      "speed_min": 3.3173,
+      "speed_max": 13.9443,
+      "target_median": 13.41,
+      "target_sources": {
+       "v14": 70,
+       "free_road": 54
+      },
+      "plan_median": 7.54,
+      "plan_slots": {
+       "behind_rear": 44,
+       "between": 80
+      },
+      "legal_m_s": [
+       26.8224
+      ],
+      "change_pending_s": 12.4,
+      "change_refused_s": 10.9,
+      "lane_end_brake_s": 0.0
+     }
+    }
+   },
+   "native_ramp_merges": {
+    "ramp_0": {
+     "time_s": 10.9,
+     "lane": "sb3_0",
+     "speed_m_s": 13.34,
+     "pos_m": 44.7,
+     "reason": "strategic|urgent"
+    },
+    "ramp_2": {
+     "time_s": 23.5,
+     "lane": "sb3_0",
+     "speed_m_s": 5.79,
+     "pos_m": 47.0,
+     "reason": "strategic|urgent"
+    },
+    "ramp_1": {
+     "time_s": 30.1,
+     "lane": "sb3_0",
+     "speed_m_s": 0.0,
+     "pos_m": 79.0,
+     "reason": "strategic|urgent"
+    }
+   }
+  },
+  {
+   "row": 25,
+   "case": "v16-val-la-sb-adams-accel-merge-focused-1of16-medium",
+   "today_case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "seed": 6959002,
+   "seconds": 2.7,
+   "decisions": {
+    "new": 537,
+    "today": 477
+   },
+   "events": {
+    "new": {},
+    "today": {}
+   },
+   "gradings": {
+    "recorded": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "stable_merge",
+       "rolling_merge_quality"
+      ]
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "v15": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "stable_merge",
+       "rolling_merge_quality"
+      ]
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "approved": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "stable_merge",
+       "rolling_merge_quality"
+      ]
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    },
+    "option1": {
+     "new": {
+      "passed": false,
+      "failures": [
+       "stable_merge",
+       "rolling_merge_quality"
+      ]
+     },
+     "today": {
+      "passed": true,
+      "failures": []
+     }
+    }
+   },
+   "traffic": {
+    "vehicles": [
+     16,
+     16
+    ],
+    "differences": {
+     "agent_0": {
+      "departPos": [
+       "40.275764426196744",
+       "42.20576442619675"
+      ]
+     },
+     "ramp_0": {
+      "departPos": [
+       "154.08788379641885",
+       "156.01788379641886"
+      ]
+     },
+     "ramp_1": {
+      "departPos": [
+       "97.1818241113078",
+       "99.11182411130781"
+      ]
+     }
+    }
+   },
+   "ramp_cars": [
+    {
+     "row": 25,
+     "car": "agent_0",
+     "case": "v16-val-la-sb-adams-accel-merge-focused-1of16-medium",
+     "lane_m": 140.26,
+     "change_t": 26.3,
+     "change_v": 0.64,
+     "before_end_m": 24.4,
+     "old_cross_t": 23.7,
+     "old_cross_v": 6.56,
+     "new_slow_s": 2.1,
+     "old_slow_s": 9.4,
+     "new_min_v": 1.02,
+     "old_min_v": 1.4,
+     "new_lane_end_first_t": 11.5,
+     "new_pre_merge_stop_s": 0.0,
+     "old_pre_merge_stop_s": 0.0
+    }
+   ],
+   "why": {
+    "agent_0": {
+     "ramp": {
+      "seconds": 11.2,
+      "speed_min": 10.9378,
+      "speed_max": 15.0827,
+      "target_median": 13.82,
+      "target_sources": {
+       "v14": 112
+      },
+      "plan_median": 13.82,
+      "plan_slots": {
+       "behind_rear": 112
+      },
+      "legal_m_s": [
+       20.1
+      ],
+      "change_pending_s": 0.0,
+      "change_refused_s": 0.0,
+      "lane_end_brake_s": 0.0
+     },
+     "lane": {
+      "seconds": 14.8,
+      "speed_min": 1.0155,
+      "speed_max": 13.9614,
+      "target_median": 8.38,
+      "target_sources": {
+       "v14": 119,
+       "free_road": 29
+      },
+      "plan_median": 6.71,
+      "plan_slots": {
+       "behind_rear": 79,
+       "between": 69
+      },
+      "legal_m_s": [
+       26.8224
+      ],
+      "change_pending_s": 14.8,
+      "change_refused_s": 13.2,
+      "lane_end_brake_s": 0.0
+     }
+    }
+   },
+   "native_ramp_merges": {
+    "ramp_0": {
+     "time_s": 8.5,
+     "lane": "sb3_0",
+     "speed_m_s": 15.05,
+     "pos_m": 19.7,
+     "reason": "strategic|urgent"
+    },
+    "ramp_1": {
+     "time_s": 29.2,
+     "lane": "sb3_0",
+     "speed_m_s": 0.0,
+     "pos_m": 68.8,
+     "reason": "strategic|urgent"
+    }
+   }
+  }
+ ],
+ "synthetic_gap_plan": {
+  "function": "traffic/highway_flow_rl_v14_rewards.gap_plan (v04 gap plan away from yield entries)",
+  "required_gap_at_25_m_s": 44.72,
+  "cases": [
+   {
+    "speed_m_s": 25.0,
+    "stream_m_s": 25.0,
+    "gap_each_side_m": 30.0,
+    "lane_end_m": 150.0,
+    "plan_m_s": 5.03,
+    "slot": "behind_rear"
+   },
+   {
+    "speed_m_s": 25.0,
+    "stream_m_s": 25.0,
+    "gap_each_side_m": 30.0,
+    "lane_end_m": 100.0,
+    "plan_m_s": 5.03,
+    "slot": "behind_rear"
+   },
+   {
+    "speed_m_s": 25.0,
+    "stream_m_s": 25.0,
+    "gap_each_side_m": 60.0,
+    "lane_end_m": 150.0,
+    "plan_m_s": 23.47,
+    "slot": "between"
+   },
+   {
+    "speed_m_s": 25.0,
+    "stream_m_s": 25.0,
+    "gap_each_side_m": 60.0,
+    "lane_end_m": 100.0,
+    "plan_m_s": 23.47,
+    "slot": "between"
+   },
+   {
+    "speed_m_s": 25.0,
+    "stream_m_s": 25.0,
+    "gap_each_side_m": 100.0,
+    "lane_end_m": 150.0,
+    "plan_m_s": 23.47,
+    "slot": "between"
+   },
+   {
+    "speed_m_s": 25.0,
+    "stream_m_s": 25.0,
+    "gap_each_side_m": 100.0,
+    "lane_end_m": 100.0,
+    "plan_m_s": 20.12,
+    "slot": "between"
+   }
+  ]
+ },
+ "scripts": {
+  "run": "a2_check.py (scratch; pattern of v13's code check)",
+  "grade": "a2_grade.py",
+  "numbers": "a2_numbers.py",
+  "trace": "a2_why.py",
+  "evidence": "a2_evidence.py"
+ },
+ "demand_placement": {
+  "method": "offline: the environment's own demand writer (env._write_demand) for each row on today's network and on the new one, no SUMO run; every vehicle's world start point compared (departEdge, departLane, departPos on its lane shape)",
+  "rows": "14k + c for k 0-14 and c 8-13 of v16-study and v16-study-accel (same seeds)",
+  "by_case_index": {
+   "8": {
+    "rows": 15,
+    "ramp_cars_only": 13,
+    "other_rows": [
+     {
+      "row": 148,
+      "moved": [
+       [
+        "main_12",
+        17.34,
+        "sb2_0",
+        28.52,
+        "sb2_1",
+        26.22
+       ]
+      ]
+     },
+     {
+      "row": 204,
+      "moved": [
+       [
+        "agent_5",
+        39.07,
+        "sb2_0",
+        10.0,
+        "sb1_0",
+        425.21
+       ]
+      ]
+     }
+    ]
+   },
+   "9": {
+    "rows": 15,
+    "ramp_cars_only": 11,
+    "other_rows": [
+     {
+      "row": 149,
+      "moved": [
+       [
+        "main_12",
+        39.04,
+        "sb2_0",
+        50.2,
+        "sb2_1",
+        48.79
+       ],
+       [
+        "main_13",
+        37.58,
+        "sb2_1",
+        10.0,
+        "sb2_2",
+        10.0
+       ]
+      ]
+     },
+     {
+      "row": 163,
+      "moved": [
+       [
+        "agent_2",
+        37.52,
+        "sb2_2",
+        10.0,
+        "sb2_3",
+        10.0
+       ]
+      ]
+     },
+     {
+      "row": 177,
+      "moved": [
+       [
+        "agent_4",
+        61.56,
+        "sb2_0",
+        10.0,
+        "sb1_0",
+        402.53
+       ]
+      ]
+     },
+     {
+      "row": 205,
+      "moved": [
+       [
+        "agent_5",
+        39.04,
+        "sb2_0",
+        12.99,
+        "sb2_1",
+        11.58
+       ]
+      ]
+     }
+    ]
+   },
+   "10": {
+    "rows": 15,
+    "ramp_cars_only": 14,
+    "other_rows": [
+     {
+      "row": 150,
+      "moved": [
+       [
+        "main_12",
+        17.34,
+        "sb2_0",
+        20.14,
+        "sb2_1",
+        17.84
+       ],
+       [
+        "main_13",
+        14.98,
+        "sb2_1",
+        10.0,
+        "sb2_2",
+        10.0
+       ]
+      ]
+     }
+    ]
+   },
+   "11": {
+    "rows": 15,
+    "ramp_cars_only": 11,
+    "other_rows": [
+     {
+      "row": 53,
+      "moved": [
+       [
+        "main_13",
+        37.52,
+        "sb2_2",
+        10.0,
+        "sb2_3",
+        10.0
+       ]
+      ]
+     },
+     {
+      "row": 151,
+      "moved": [
+       [
+        "main_12",
+        39.04,
+        "sb2_0",
+        41.82,
+        "sb2_1",
+        40.41
+       ],
+       [
+        "main_13",
+        38.99,
+        "sb2_1",
+        27.63,
+        "sb2_2",
+        26.22
+       ]
+      ]
+     },
+     {
+      "row": 179,
+      "moved": [
+       [
+        "main_14",
+        37.63,
+        "sb2_0",
+        10.0,
+        "sb2_1",
+        10.0
+       ]
+      ]
+     },
+     {
+      "row": 207,
+      "moved": [
+       [
+        "main_13",
+        37.63,
+        "sb2_0",
+        10.0,
+        "sb2_1",
+        10.0
+       ]
+      ]
+     }
+    ]
+   },
+   "12": {
+    "rows": 15,
+    "ramp_cars_only": 4,
+    "other_rows": [
+     {
+      "row": 12,
+      "moved": [
+       [
+        "slow_leader",
+        18.36,
+        "sb3_0",
+        10.0,
+        "sb3_1",
+        12.05
+       ]
+      ]
+     },
+     {
+      "row": 26,
+      "moved": [
+       [
+        "slow_leader",
+        17.34,
+        "sb2_0",
+        36.54,
+        "sb2_1",
+        34.24
+       ]
+      ]
+     },
+     {
+      "row": 40,
+      "moved": [
+       [
+        "slow_leader",
+        17.34,
+        "sb2_0",
+        64.8,
+        "sb2_1",
+        62.5
+       ]
+      ]
+     },
+     {
+      "row": 54,
+      "moved": [
+       [
+        "slow_leader",
+        17.34,
+        "sb2_0",
+        67.08,
+        "sb2_1",
+        64.78
+       ]
+      ]
+     },
+     {
+      "row": 82,
+      "moved": [
+       [
+        "slow_leader",
+        17.34,
+        "sb2_0",
+        46.21,
+        "sb2_1",
+        43.91
+       ]
+      ]
+     },
+     {
+      "row": 96,
+      "moved": [
+       [
+        "slow_leader",
+        17.34,
+        "sb2_0",
+        28.45,
+        "sb2_1",
+        26.15
+       ]
+      ]
+     },
+     {
+      "row": 124,
+      "moved": [
+       [
+        "slow_leader",
+        17.34,
+        "sb2_0",
+        28.45,
+        "sb2_1",
+        26.15
+       ]
+      ]
+     },
+     {
+      "row": 152,
+      "moved": [
+       [
+        "slow_leader",
+        17.34,
+        "sb2_0",
+        24.28,
+        "sb2_1",
+        21.98
+       ]
+      ]
+     },
+     {
+      "row": 166,
+      "moved": [
+       [
+        "agent_5",
+        14.92,
+        "sb2_2",
+        10.0,
+        "sb2_3",
+        10.0
+       ],
+       [
+        "slow_leader",
+        16.57,
+        "sb2_0",
+        11.54,
+        "sb2_1",
+        10.0
+       ]
+      ]
+     },
+     {
+      "row": 180,
+      "moved": [
+       [
+        "agent_7",
+        14.98,
+        "sb2_1",
+        10.0,
+        "sb2_2",
+        10.0
+       ]
+      ]
+     },
+     {
+      "row": 208,
+      "moved": [
+       [
+        "agent_5",
+        15.04,
+        "sb2_0",
+        10.0,
+        "sb2_1",
+        10.0
+       ],
+       [
+        "slow_leader",
+        14.96,
+        "sb3_0",
+        28.87,
+        "sb3_1",
+        34.33
+       ]
+      ]
+     }
+    ]
+   },
+   "13": {
+    "rows": 15,
+    "ramp_cars_only": 0,
+    "other_rows": [
+     {
+      "row": 13,
+      "moved": [
+       [
+        "main_12",
+        38.93,
+        "sb2_2",
+        49.18,
+        "sb2_3",
+        47.77
+       ],
+       [
+        "main_13",
+        39.04,
+        "sb2_0",
+        52.18,
+        "sb2_1",
+        50.77
+       ],
+       [
+        "main_14",
+        38.99,
+        "sb2_1",
+        20.35,
+        "sb2_2",
+        18.94
+       ],
+       [
+        "slow_leader",
+        31.51,
+        "sb4_0",
+        22.38,
+        "sb4_0",
+        90.16
+       ]
+      ]
+     },
+     {
+      "row": 27,
+      "moved": [
+       [
+        "agent_2",
+        38.93,
+        "sb2_2",
+        35.58,
+        "sb2_3",
+        34.17
+       ],
+       [
+        "agent_3",
+        39.04,
+        "sb2_0",
+        29.41,
+        "sb2_1",
+        28.0
+       ],
+       [
+        "main_13",
+        38.99,
+        "sb2_1",
+        49.09,
+        "sb2_2",
+        47.68
+       ],
+       [
+        "slow_leader",
+        47.25,
+        "sb4_0",
+        10.0,
+        "sb4_0",
+        62.04
+       ]
+      ]
+     },
+     {
+      "row": 41,
+      "moved": [
+       [
+        "main_12",
+        38.99,
+        "sb2_1",
+        31.06,
+        "sb2_2",
+        29.65
+       ],
+       [
+        "main_13",
+        39.04,
+        "sb2_0",
+        13.61,
+        "sb2_1",
+        12.2
+       ],
+       [
+        "main_14",
+        37.52,
+        "sb2_2",
+        10.0,
+        "sb2_3",
+        10.0
+       ],
+       [
+        "slow_leader",
+        31.03,
+        "sb3_0",
+        86.48,
+        "sb4_0",
+        47.88
+       ]
+      ]
+     },
+     {
+      "row": 55,
+      "moved": [
+       [
+        "agent_1",
+        38.99,
+        "sb2_1",
+        27.13,
+        "sb2_2",
+        25.72
+       ],
+       [
+        "main_13",
+        39.04,
+        "sb2_0",
+        43.94,
+        "sb2_1",
+        42.53
+       ],
+       [
+        "main_14",
+        38.93,
+        "sb2_2",
+        58.15,
+        "sb2_3",
+        56.74
+       ],
+       [
+        "slow_leader",
+        31.51,
+        "sb4_0",
+        15.72,
+        "sb4_0",
+        83.5
+       ]
+      ]
+     },
+     {
+      "row": 69,
+      "moved": [
+       [
+        "agent_3",
+        37.63,
+        "sb2_0",
+        10.0,
+        "sb2_1",
+        10.0
+       ],
+       [
+        "main_12",
+        37.58,
+        "sb2_1",
+        10.0,
+        "sb2_2",
+        10.0
+       ],
+       [
+        "main_14",
+        38.93,
+        "sb2_2",
+        17.37,
+        "sb2_3",
+        15.96
+       ],
+       [
+        "slow_leader",
+        29.62,
+        "sb3_0",
+        87.56,
+        "sb4_0",
+        50.37
+       ]
+      ]
+     },
+     {
+      "row": 83,
+      "moved": [
+       [
+        "agent_0",
+        38.99,
+        "sb2_1",
+        35.6,
+        "sb2_2",
+        34.19
+       ],
+       [
+        "agent_2",
+        38.93,
+        "sb2_2",
+        35.64,
+        "sb2_3",
+        34.23
+       ],
+       [
+        "agent_3",
+        39.04,
+        "sb2_0",
+        34.92,
+        "sb2_1",
+        33.51
+       ],
+       [
+        "slow_leader",
+        50.78,
+        "sb4_0",
+        10.0,
+        "sb4_0",
+        58.51
+       ]
+      ]
+     },
+     {
+      "row": 97,
+      "moved": [
+       [
+        "agent_1",
+        38.93,
+        "sb2_2",
+        16.8,
+        "sb2_3",
+        15.39
+       ],
+       [
+        "main_12",
+        37.63,
+        "sb2_0",
+        10.0,
+        "sb2_1",
+        10.0
+       ],
+       [
+        "main_13",
+        38.99,
+        "sb2_1",
+        26.39,
+        "sb2_2",
+        24.98
+       ],
+       [
+        "slow_leader",
+        29.62,
+        "sb3_0",
+        82.95,
+        "sb4_0",
+        45.76
+       ]
+      ]
+     },
+     {
+      "row": 111,
+      "moved": [
+       [
+        "main_12",
+        37.94,
+        "sb2_0",
+        10.31,
+        "sb2_1",
+        10.0
+       ],
+       [
+        "main_14",
+        38.93,
+        "sb2_2",
+        34.41,
+        "sb2_3",
+        33.0
+       ],
+       [
+        "slow_leader",
+        29.93,
+        "sb3_0",
+        82.06,
+        "sb4_0",
+        44.56
+       ]
+      ]
+     },
+     {
+      "row": 125,
+      "moved": [
+       [
+        "main_12",
+        38.93,
+        "sb2_2",
+        44.62,
+        "sb2_3",
+        43.21
+       ],
+       [
+        "main_13",
+        38.14,
+        "sb2_1",
+        10.56,
+        "sb2_2",
+        10.0
+       ],
+       [
+        "main_14",
+        37.63,
+        "sb2_0",
+        10.0,
+        "sb2_1",
+        10.0
+       ],
+       [
+        "slow_leader",
+        29.62,
+        "sb3_0",
+        73.87,
+        "sb4_0",
+        36.68
+       ]
+      ]
+     },
+     {
+      "row": 139,
+      "moved": [
+       [
+        "agent_1",
+        38.93,
+        "sb2_2",
+        12.39,
+        "sb2_3",
+        10.98
+       ],
+       [
+        "main_12",
+        38.99,
+        "sb2_1",
+        37.98,
+        "sb2_2",
+        36.57
+       ],
+       [
+        "slow_leader",
+        31.03,
+        "sb3_0",
+        56.72,
+        "sb4_0",
+        18.12
+       ]
+      ]
+     },
+     {
+      "row": 153,
+      "moved": [
+       [
+        "main_12",
+        23.03,
+        "sb2_1",
+        66.81,
+        "sb3_2",
+        10.0
+       ],
+       [
+        "main_13",
+        39.04,
+        "sb2_0",
+        33.34,
+        "sb2_1",
+        31.93
+       ],
+       [
+        "main_14",
+        35.92,
+        "sb2_2",
+        79.71,
+        "sb3_3",
+        10.0
+       ],
+       [
+        "slow_leader",
+        40.49,
+        "sb4_0",
+        10.0,
+        "sb4_0",
+        68.8
+       ]
+      ]
+     },
+     {
+      "row": 167,
+      "moved": [
+       [
+        "agent_0",
+        39.04,
+        "sb2_0",
+        37.13,
+        "sb2_1",
+        35.72
+       ],
+       [
+        "main_12",
+        37.58,
+        "sb2_1",
+        10.0,
+        "sb2_2",
+        10.0
+       ],
+       [
+        "main_13",
+        38.93,
+        "sb2_2",
+        25.12,
+        "sb2_3",
+        23.71
+       ],
+       [
+        "slow_leader",
+        37.67,
+        "sb4_0",
+        10.0,
+        "sb4_0",
+        71.62
+       ]
+      ]
+     },
+     {
+      "row": 181,
+      "moved": [
+       [
+        "agent_3",
+        38.93,
+        "sb2_2",
+        16.16,
+        "sb2_3",
+        14.75
+       ],
+       [
+        "main_14",
+        38.99,
+        "sb2_1",
+        30.1,
+        "sb2_2",
+        28.69
+       ],
+       [
+        "slow_leader",
+        31.03,
+        "sb3_0",
+        55.71,
+        "sb4_0",
+        17.11
+       ]
+      ]
+     },
+     {
+      "row": 195,
+      "moved": [
+       [
+        "main_12",
+        37.58,
+        "sb2_1",
+        10.0,
+        "sb2_2",
+        10.0
+       ],
+       [
+        "main_13",
+        37.52,
+        "sb2_2",
+        10.0,
+        "sb2_3",
+        10.0
+       ],
+       [
+        "main_14",
+        37.63,
+        "sb2_0",
+        10.0,
+        "sb2_1",
+        10.0
+       ],
+       [
+        "slow_leader",
+        29.62,
+        "sb3_0",
+        88.36,
+        "sb4_0",
+        51.17
+       ]
+      ]
+     },
+     {
+      "row": 209,
+      "moved": [
+       [
+        "agent_1",
+        38.93,
+        "sb2_2",
+        19.85,
+        "sb2_3",
+        18.44
+       ],
+       [
+        "main_12",
+        37.58,
+        "sb2_1",
+        10.0,
+        "sb2_2",
+        10.0
+       ],
+       [
+        "main_14",
+        39.04,
+        "sb2_0",
+        20.99,
+        "sb2_1",
+        19.58
+       ],
+       [
+        "slow_leader",
+        31.03,
+        "sb3_0",
+        89.62,
+        "sb4_0",
+        51.02
+       ]
+      ]
+     }
+    ]
+   }
+  },
+  "mainline_shift_m": {
+   "min": 14.92,
+   "max": 61.56,
+   "count": 84
+  },
+  "ramp_shift_m": {
+   "northbound": 1.84,
+   "southbound": 1.93
+  },
+  "other_attribute_changes": "ramp depart speeds differ by about 1e-14 m/s in rows 134, 136, 204 and 206 (float rounding of the ramp insertion speed)",
+  "cause": {
+   "rule": "traffic/highway_v05_demand._main_position: a mainline car starts at a route distance from the start of sb1 counted over edge lengths only (junctions not counted), and 10 m or more from each edge end",
+   "through_lane_junction_n1_m": {
+    "today": {
+     "northbound": 20.92,
+     "southbound": 43.32
+    },
+    "new": {
+     "northbound": 3.41,
+     "southbound": 3.2
+    }
+   },
+   "new_lane_drop_junction_n3_m": {
+    "northbound": 8.03,
+    "southbound": 8.01
+   }
+  }
+ }
+}

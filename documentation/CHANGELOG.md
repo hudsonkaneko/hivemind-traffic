@@ -4,6 +4,44 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-30 - Acceleration lane: v11's code check on the new roads (A2)
+
+- **Asked:** "Yes, start A0–A2" (decision v16-11). Uncharged and outside the ledger, as v13's code checks were. One
+  worker ran 10 rows of `v16-study-accel` (57.1 s of episodes) between the hive-mind session's runs, with start and
+  done lines in the coordination master.
+- **Result:** v11 takes the lane-change path but merges late and slowly.
+  - It changed lanes at a median 3.3 m/s, 11–89 m before the lane's end, with 7 cut-ins.
+  - It passed 5 of 10 rows under v15's rules, against 9 on today's roads (recorded gate: 1 against 9).
+- **Cause:** the environment's merge-speed plan. v11 follows it, and the merge grade measures against it. On the lane
+  it mostly plans to fall in behind the next car. SUMO's own ramp cars also merged slowly there (median 6.6 m/s).
+- **A1 correction:**
+  - Ramp cars start 1.84 m (NB) and 1.93 m (SB) further along the ramp, not 1.9 m and 2.3 m.
+  - In 11 of A3's 60 rows, some mainline cars start 15–62 m from their start on today's roads: the demand counts
+    edge lengths but not junctions, and today's merge junction is longer. Found offline with the environment's own
+    demand writer, no SUMO run.
+- **Tests:** with the hive-mind segment closed, 2 of the 3 ledger-reading tests pass. The third fails on
+  `experiments/v16_benchmark.py`'s study-time count, which includes the hive-mind session's 4,814.2 s. That runner is
+  stopped (v16-9).
+- **Evidence:** `documentation/evidence/v16-accel-lane/a2-code-check.md` and `.json`.
+- **Open:** decision v16-15. Make the test fair first (a lane mode for the driver, the same start points, a drafted
+  grade rule for lane merges; all uncharged, and the rule is the user's call), or stop the lane track.
+
+## 2026-11-30 - Acceleration lane: lengths measured (A0), SUMO networks built (A1)
+
+- **Asked:** "Yes, start A0–A2" (decision v16-11). Nothing charged; no existing network, model file, contract or
+  result changed. See `documentation/highway-merge-accel-lane-plan.md#results`.
+- **A0, read-only:** the model's decks, barriers and neighbouring roads fix the lane. With the model's shoulder and a
+  300 ft taper:
+  - northbound: 166.1 m at full width (257.5 m with the taper), bound by the connector at +240 m;
+  - southbound: 145.7 m (237.1 m), bound by a barrier gap at +157 m.
+  - Evidence: `documentation/evidence/v16-accel-lane/a0-measure.md`.
+- **A1, no traffic:**
+  - `scripts/build_la_10_110_corridors_accel.py` builds today's model roads plus the lane (a plain ramp link, a lane
+    drop). Both networks pass their compiled checks and load in the road-grade model.
+  - `traffic/v16_accel_lane.py` pins the checksums and six new case ids (`v16-val-la-…-accel-…`).
+  - `experiments/v16_pool.py` adds the row set `v16-study-accel`.
+  - `tests/test_v16_accel_lane.py` has 7 tests.
+- **A2** (a code check, uncharged) waits for a SUMO window.
 ## 2026-11-30 - Hive-mind MAPPO plan v01, Phase 2: the cooperative rule driver against expert v12
 
 - **Asked:** "Yes, start Phase 2" (1,300 s of SUMO time), then "continue working through the phases without

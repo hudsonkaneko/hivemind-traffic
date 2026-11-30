@@ -50,6 +50,12 @@ and v16's development and held-out row sets.
   what you think", November 28, 2026, on which Claude chose option 1): the same 14 cases at 15 seeds never used
   before (HELD_OUT_7_SEEDS), ordered the same way: 210 rows, a seventh, disclosed held-out check, run once, graded as
   held-out-6 is (decision v16-7 option 1) beside v15's rules alone and the approved rule alone.
+- **'v16-study-accel'** (added with the acceleration-lane roads, plan v16's decision v16-11, "Yes, start A0-A2",
+  November 30, 2026): the 420 'v16-study' rows with the six LA cases (c = 8-13) moved onto the acceleration-lane roads
+  (traffic/v16_accel_lane.py: only the case's id, network, checksum and road notes change), so row 14 * k + c is the
+  same case and seed as in 'v16-study' and the road is the only difference. Rows with c = 0-7 are the 'v16-study' rows
+  themselves (those roads have no acceleration lane). Results here are a separate series, never pooled with today's
+  roads.
 
 Importing this module patches the pool module in this process (`install`). Workers start through this module's
 `_worker_main`, so a spawned worker imports this module, and so the patch, before it takes a task. Nothing in
@@ -115,6 +121,7 @@ HELD_OUT_7_ROW_SET = 'v16-held-out-7'
 # Disjoint from every seed above (no tracked file on this branch, main or the Codex branches, and no ledger entry,
 # holds them); chosen on November 28, 2026 after held-out-6, before any run on them.
 HELD_OUT_7_SEEDS = tuple(range(6962001, 6962016))
+STUDY_ACCEL_ROW_SET = 'v16-study-accel'       # the study seeds, LA cases on the acceleration-lane roads
 
 _ORIGINAL = dict(row_set=P._row_set, driver=P._driver, worker_main=P._worker_main)
 
@@ -185,6 +192,12 @@ def held_out_7_rows(cfg):
     return v15_benchmark._at(v15_benchmark.cases(cfg), HELD_OUT_7_SEEDS)
 
 
+def study_accel_rows(cfg):
+    """The 420 study rows with the six LA cases on the acceleration-lane roads (row 14 * k + c as in 'v16-study')."""
+    from traffic import v16_accel_lane
+    return v16_accel_lane.on_accel_roads(study_rows(cfg))
+
+
 def _row_set(cfg, name):
     if name == HELD_OUT_ROW_SET:
         return held_out_rows(cfg)
@@ -208,6 +221,8 @@ def _row_set(cfg, name):
         return held_out_6_rows(cfg)
     if name == HELD_OUT_7_ROW_SET:
         return held_out_7_rows(cfg)
+    if name == STUDY_ACCEL_ROW_SET:
+        return study_accel_rows(cfg)
     return _ORIGINAL['row_set'](cfg, name)
 
 
@@ -255,7 +270,7 @@ def install():
     P.ROW_SETS = tuple(P.ROW_SETS) + (HELD_OUT_ROW_SET, DEV_B_ROW_SET, DEV_C_ROW_SET, HELD_OUT_2_ROW_SET,
                                        DEV_D_ROW_SET, HELD_OUT_3_ROW_SET, HELD_OUT_4_ROW_SET,
                                        STUDY_ROW_SET, HELD_OUT_5_ROW_SET, HELD_OUT_6_ROW_SET,
-                                       HELD_OUT_7_ROW_SET)
+                                       HELD_OUT_7_ROW_SET, STUDY_ACCEL_ROW_SET)
     P._row_set, P._driver, P._worker_main = _row_set, _driver, _worker_main
     P._v16_installed = True
 

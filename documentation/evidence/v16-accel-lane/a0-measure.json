@@ -1,0 +1,4953 @@
+{
+ "schema": "v16_accel_lane_a0_measure_v01",
+ "step": "A0 of documentation/highway-merge-accel-lane-plan.md; decision v16-11, \"Yes, start A0-A2\", November 30, 2026",
+ "read_only": true,
+ "sources": {
+  "model": "highway_usd/la_10_110/la_10_110_flat.usdc",
+  "model_sha256": "6a6b3a96d9f5e087614645bb52b7e4dfebbc0e357f4b9e33056582f58e3d0558",
+  "lanegraph": "highway_usd/la_10_110/lanegraph.json",
+  "lanegraph_sha256": "0fa1f197ec656316557d76fbf7623b2cc56a7c7336b228e6b850479e016a9fae",
+  "reader": "Isaac Sim's python.bat with pxr (UsdGeom meshes, world transforms; all identity here); nothing written"
+ },
+ "frame": {
+  "station": "metres along the right through lane centreline from the model merge point (the start of the merge way)",
+  "offset": "metres to the right of that centreline",
+  "height": "metres relative to that centreline"
+ },
+ "method": {
+  "edge_sample_m": 0.25,
+  "station_bin_m": 1.0,
+  "height_band_m": 6.2,
+  "street_below_m": 4.4,
+  "lane_width_m": 3.66,
+  "right_lane_edge_m": 1.83,
+  "barrier_base_m": 0.6,
+  "taper_m": 91.44,
+  "shoulders_m": {
+   "model": 2.4,
+   "narrow": 0.84
+  },
+  "rule": "every face edge of every freeway roadway, street tile and sign mesh near the corridor sampled every 0.25 m; at each 1 m station a design fits where today's barrier face is at or beyond the new lane edge plus the shoulder, or where the nearest other geometry within +-6.2 m height (streets entirely 4.4 m or more below excepted) leaves room for that face plus a 0.60 m barrier; the lane is 3.66 m at full width and narrows linearly to 0 along the taper"
+ },
+ "chosen": {
+  "design": "model",
+  "reason": "the model's own right shoulder (2.40 m) and barrier base (0.60 m)",
+  "sumo": "full width only; the lane ends where the taper would start (SUMO has no taper)",
+  "taper_source": "300 ft (91.44 m), the taper AASHTO gives for parallel entrances (via the TxDOT Roadway Design Manual 15.7.7 and NCHRP text); 3D model only"
+ },
+ "sites": {
+  "la-110-nb-pasadena-onramp": {
+   "lane_start_m": -12.46,
+   "ramp_length_to_lane_start_m": 362.8,
+   "model_ramp_length_m": 375.8,
+   "designs": {
+    "model": {
+     "shoulder_m": 2.4,
+     "full_width_right_extent_m": 8.49,
+     "taper_end_m": 245,
+     "full_width_end_m": 153.6,
+     "full_width_length_m": 166.0,
+     "physical_length_m": 257.5,
+     "binding_stations": [
+      239,
+      240,
+      241
+     ],
+     "binding_by": [
+      "motorway_link_27767404/Deck dz -0.0..+0.0",
+      "motorway_link_27767404/Deck dz -0.0..+0.0",
+      "motorway_link_27767404/Deck dz -0.0..+0.0"
+     ],
+     "binding_obs": [
+      5.11,
+      5.06,
+      5.02
+     ],
+     "gaps_filled_taper_end": 245,
+     "gaps_filled_full_width_end": 153.6
+    },
+    "narrow": {
+     "shoulder_m": 0.84,
+     "full_width_right_extent_m": 6.93,
+     "taper_end_m": 284,
+     "full_width_end_m": 192.6,
+     "full_width_length_m": 205.0,
+     "physical_length_m": 296.5,
+     "binding_stations": [
+      239,
+      240,
+      241
+     ],
+     "binding_by": [
+      "motorway_link_27767404/Deck dz -0.0..+0.0",
+      "motorway_link_27767404/Deck dz -0.0..+0.0",
+      "motorway_link_27767404/Deck dz -0.0..+0.0"
+     ],
+     "binding_obs": [
+      5.11,
+      5.06,
+      5.02
+     ],
+     "gaps_filled_taper_end": 284,
+     "gaps_filled_full_width_end": 192.6
+    }
+   },
+   "barrier_gaps": [],
+   "prims_for_a4": [
+    {
+     "path": "/World/Freeway/motorway_link_27767404/Deck",
+     "owner": "other",
+     "kind": "Deck",
+     "roadway": "motorway_link_27767404",
+     "station": [
+      176.2,
+      363.2
+     ],
+     "offset": [
+      1.98,
+      29.97
+     ],
+     "dz": [
+      -0.08,
+      4.08
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_27767404/Structure",
+     "owner": "other",
+     "kind": "Structure",
+     "roadway": "motorway_link_27767404",
+     "station": [
+      176.2,
+      363.2
+     ],
+     "offset": [
+      1.98,
+      29.96
+     ],
+     "dz": [
+      -1.68,
+      4.08
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_27767404/Barrier",
+     "owner": "other",
+     "kind": "Barrier",
+     "roadway": "motorway_link_27767404",
+     "station": [
+      176.2,
+      363.2
+     ],
+     "offset": [
+      7.1,
+      29.97
+     ],
+     "dz": [
+      -0.08,
+      4.91
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_27767404/PaintWhite",
+     "owner": "other",
+     "kind": "PaintWhite",
+     "roadway": "motorway_link_27767404",
+     "station": [
+      188.1,
+      363.2
+     ],
+     "offset": [
+      6.51,
+      29.91
+     ],
+     "dz": [
+      -0.05,
+      3.38
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_27767404/PaintYellow",
+     "owner": "other",
+     "kind": "PaintYellow",
+     "roadway": "motorway_link_27767404",
+     "station": [
+      178.2,
+      359.3
+     ],
+     "offset": [
+      2.47,
+      29.98
+     ],
+     "dz": [
+      0.0,
+      4.0
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_113403564/Deck",
+     "owner": "ramp",
+     "kind": "Deck",
+     "roadway": "motorway_link_113403564",
+     "station": [
+      -24.2,
+      0.1
+     ],
+     "offset": [
+      -1.83,
+      9.63
+     ],
+     "dz": [
+      -0.0,
+      0.03
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_113403564/Structure",
+     "owner": "ramp",
+     "kind": "Structure",
+     "roadway": "motorway_link_113403564",
+     "station": [
+      -24.2,
+      0.1
+     ],
+     "offset": [
+      -1.83,
+      9.63
+     ],
+     "dz": [
+      -1.6,
+      0.03
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_113403564/Barrier",
+     "owner": "ramp",
+     "kind": "Barrier",
+     "roadway": "motorway_link_113403564",
+     "station": [
+      -23.8,
+      0.1
+     ],
+     "offset": [
+      3.63,
+      9.63
+     ],
+     "dz": [
+      0.01,
+      0.88
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_113403564/Piers",
+     "owner": "ramp",
+     "kind": "Piers",
+     "roadway": "motorway_link_113403564",
+     "station": [
+      -8.4,
+      -6.3
+     ],
+     "offset": [
+      0.76,
+      6.3
+     ],
+     "dz": [
+      -5.44,
+      -1.55
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_113403564/PaintWhite",
+     "owner": "ramp",
+     "kind": "PaintWhite",
+     "roadway": "motorway_link_113403564",
+     "station": [
+      -23.9,
+      0.0
+     ],
+     "offset": [
+      1.76,
+      7.31
+     ],
+     "dz": [
+      0.02,
+      0.04
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_113403564/PaintYellow",
+     "owner": "ramp",
+     "kind": "PaintYellow",
+     "roadway": "motorway_link_113403564",
+     "station": [
+      -24.2,
+      -15.4
+     ],
+     "offset": [
+      2.37,
+      3.66
+     ],
+     "dz": [
+      0.02,
+      0.03
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/CA_110_11340357200/Deck",
+     "owner": "main",
+     "kind": "Deck",
+     "roadway": "CA_110_11340357200",
+     "station": [
+      -22.0,
+      0.0
+     ],
+     "offset": [
+      -10.65,
+      2.82
+     ],
+     "dz": [
+      -0.01,
+      0.0
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/CA_110_11340357200/Structure",
+     "owner": "main",
+     "kind": "Structure",
+     "roadway": "CA_110_11340357200",
+     "station": [
+      -22.0,
+      0.0
+     ],
+     "offset": [
+      -10.65,
+      2.82
+     ],
+     "dz": [
+      -1.61,
+      0.0
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/CA_110_11340357200/PaintWhite",
+     "owner": "main",
+     "kind": "PaintWhite",
+     "roadway": "CA_110_11340357200",
+     "station": [
+      -22.0,
+      -4.9
+     ],
+     "offset": [
+      -5.57,
+      1.9
+     ],
+     "dz": [
+      0.01,
+      0.01
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/CA_110_11340357201/Deck",
+     "owner": "main",
+     "kind": "Deck",
+     "roadway": "CA_110_11340357201",
+     "station": [
+      -0.2,
+      363.2
+     ],
+     "offset": [
+      -11.85,
+      5.43
+     ],
+     "dz": [
+      -0.03,
+      0.02
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/CA_110_11340357201/Structure",
+     "owner": "main",
+     "kind": "Structure",
+     "roadway": "CA_110_11340357201",
+     "station": [
+      -0.2,
+      363.2
+     ],
+     "offset": [
+      -11.46,
+      5.03
+     ],
+     "dz": [
+      -1.63,
+      0.02
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/CA_110_11340357201/Barrier",
+     "owner": "main",
+     "kind": "Barrier",
+     "roadway": "CA_110_11340357201",
+     "station": [
+      -0.2,
+      359.9
+     ],
+     "offset": [
+      -11.85,
+      4.83
+     ],
+     "dz": [
+      -0.03,
+      0.86
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/CA_110_11340357201/PaintWhite",
+     "owner": "main",
+     "kind": "PaintWhite",
+     "roadway": "CA_110_11340357201",
+     "station": [
+      -0.1,
+      360.2
+     ],
+     "offset": [
+      -5.57,
+      1.91
+     ],
+     "dz": [
+      -0.0,
+      0.02
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/CA_110_11340357201/LightPoles",
+     "owner": "main",
+     "kind": "LightPoles",
+     "roadway": "CA_110_11340357201",
+     "station": [
+      33.0,
+      220.3
+     ],
+     "offset": [
+      0.98,
+      4.66
+     ],
+     "dz": [
+      0.84,
+      12.01
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    }
+   ],
+   "profile_1m": {
+    "-13": {
+     "z": 5.16,
+     "deck_right": 1.85,
+     "barrier_in": null,
+     "obstruction": 16.19,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +2.0..+2.0"
+    },
+    "-12": {
+     "z": 5.11,
+     "deck_right": 1.85,
+     "barrier_in": null,
+     "obstruction": 16.27,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +2.0..+2.1"
+    },
+    "-11": {
+     "z": 5.06,
+     "deck_right": 1.84,
+     "barrier_in": null,
+     "obstruction": 16.34,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +2.1..+2.1"
+    },
+    "-10": {
+     "z": 5.02,
+     "deck_right": 1.84,
+     "barrier_in": null,
+     "obstruction": 16.42,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +2.1..+2.1"
+    },
+    "-9": {
+     "z": 4.97,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 16.51,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +2.0..+2.1"
+    },
+    "-8": {
+     "z": 4.93,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 16.62,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +2.0..+2.1"
+    },
+    "-7": {
+     "z": 4.89,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 16.71,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +2.0..+2.0"
+    },
+    "-6": {
+     "z": 4.84,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 16.82,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +2.0..+2.0"
+    },
+    "-5": {
+     "z": 4.8,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 16.96,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +2.0..+2.0"
+    },
+    "-4": {
+     "z": 4.76,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 17.11,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.9..+2.0"
+    },
+    "-3": {
+     "z": 4.72,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 17.25,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.9..+2.0"
+    },
+    "-2": {
+     "z": 4.68,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 17.43,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.9..+1.9"
+    },
+    "-1": {
+     "z": 4.64,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 17.61,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.9..+1.9"
+    },
+    "0": {
+     "z": 4.6,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 17.79,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.8..+1.9"
+    },
+    "1": {
+     "z": 4.54,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 17.97,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.8..+1.9"
+    },
+    "2": {
+     "z": 4.48,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 18.2,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.8..+1.9"
+    },
+    "3": {
+     "z": 4.42,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 18.38,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.8..+1.9"
+    },
+    "4": {
+     "z": 4.36,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 18.56,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.8..+1.9"
+    },
+    "5": {
+     "z": 4.3,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 18.75,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.8..+1.9"
+    },
+    "6": {
+     "z": 4.24,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 18.97,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.8..+1.9"
+    },
+    "7": {
+     "z": 4.18,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 19.15,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.8..+1.9"
+    },
+    "8": {
+     "z": 4.12,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 19.33,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.8..+1.8"
+    },
+    "9": {
+     "z": 4.07,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 19.51,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.8..+1.8"
+    },
+    "10": {
+     "z": 4.01,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 19.68,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.7..+1.8"
+    },
+    "11": {
+     "z": 3.96,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 19.86,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.7..+1.8"
+    },
+    "12": {
+     "z": 3.9,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 20.08,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.7..+1.8"
+    },
+    "13": {
+     "z": 3.85,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 20.25,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.7..+1.8"
+    },
+    "14": {
+     "z": 3.79,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 20.43,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.7..+1.8"
+    },
+    "15": {
+     "z": 3.74,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 20.61,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.7..+1.8"
+    },
+    "16": {
+     "z": 3.69,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 20.83,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.7..+1.7"
+    },
+    "17": {
+     "z": 3.63,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 21.01,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.6..+1.7"
+    },
+    "18": {
+     "z": 3.58,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 21.18,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.6..+1.7"
+    },
+    "19": {
+     "z": 3.53,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 21.35,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.6..+1.7"
+    },
+    "20": {
+     "z": 3.48,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 21.52,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.6..+1.7"
+    },
+    "21": {
+     "z": 3.42,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 21.69,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.6..+1.7"
+    },
+    "22": {
+     "z": 3.37,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 21.9,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.6..+1.6"
+    },
+    "23": {
+     "z": 3.32,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 22.07,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.5..+1.6"
+    },
+    "24": {
+     "z": 3.27,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 22.24,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.5..+1.6"
+    },
+    "25": {
+     "z": 3.22,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 22.41,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.5..+1.6"
+    },
+    "26": {
+     "z": 3.17,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 22.63,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.5..+1.6"
+    },
+    "27": {
+     "z": 3.12,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 22.8,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.5..+1.6"
+    },
+    "28": {
+     "z": 3.07,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 22.98,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.5..+1.6"
+    },
+    "29": {
+     "z": 3.02,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 23.16,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.5..+1.5"
+    },
+    "30": {
+     "z": 2.97,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 23.4,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.4..+1.5"
+    },
+    "31": {
+     "z": 2.92,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 23.58,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.4..+1.5"
+    },
+    "32": {
+     "z": 2.87,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 23.78,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.4..+1.5"
+    },
+    "33": {
+     "z": 2.82,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 23.98,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.4..+1.5"
+    },
+    "34": {
+     "z": 2.77,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 24.24,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.4..+1.4"
+    },
+    "35": {
+     "z": 2.71,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 24.45,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.3..+1.4"
+    },
+    "36": {
+     "z": 2.66,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 24.67,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.3..+1.4"
+    },
+    "37": {
+     "z": 2.61,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 24.95,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.3..+1.4"
+    },
+    "38": {
+     "z": 2.56,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 25.17,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.3..+1.4"
+    },
+    "39": {
+     "z": 2.51,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 25.41,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.3..+1.4"
+    },
+    "40": {
+     "z": 2.46,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 25.71,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.2..+1.3"
+    },
+    "41": {
+     "z": 2.41,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 25.96,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.3..+1.3"
+    },
+    "42": {
+     "z": 2.36,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 26.21,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.3..+1.3"
+    },
+    "43": {
+     "z": 2.32,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 26.54,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.2..+1.3"
+    },
+    "44": {
+     "z": 2.27,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 26.81,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.2..+1.3"
+    },
+    "45": {
+     "z": 2.22,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 27.14,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.2..+1.2"
+    },
+    "46": {
+     "z": 2.17,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 27.43,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.2..+1.2"
+    },
+    "47": {
+     "z": 2.12,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 27.72,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.1..+1.2"
+    },
+    "48": {
+     "z": 2.07,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 28.02,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.1..+1.2"
+    },
+    "49": {
+     "z": 2.02,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 28.39,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.1..+1.1"
+    },
+    "50": {
+     "z": 1.97,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 28.7,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.1..+1.1"
+    },
+    "51": {
+     "z": 1.92,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 29.0,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.1..+1.1"
+    },
+    "52": {
+     "z": 1.87,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 29.31,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.1..+1.1"
+    },
+    "53": {
+     "z": 1.82,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 29.7,
+     "obstruction_by": "Pico_Boulevard_27767393/Deck dz +1.1..+1.1"
+    },
+    "54": {
+     "z": 1.77,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "55": {
+     "z": 1.72,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "56": {
+     "z": 1.68,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "57": {
+     "z": 1.63,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "58": {
+     "z": 1.58,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "59": {
+     "z": 1.53,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "60": {
+     "z": 1.49,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "61": {
+     "z": 1.44,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "62": {
+     "z": 1.39,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "63": {
+     "z": 1.35,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "64": {
+     "z": 1.3,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "65": {
+     "z": 1.26,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "66": {
+     "z": 1.21,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "67": {
+     "z": 1.17,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "68": {
+     "z": 1.12,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "69": {
+     "z": 1.08,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "70": {
+     "z": 1.04,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "71": {
+     "z": 1.0,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "72": {
+     "z": 0.96,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "73": {
+     "z": 0.92,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "74": {
+     "z": 0.88,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "75": {
+     "z": 0.84,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "76": {
+     "z": 0.8,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "77": {
+     "z": 0.77,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "78": {
+     "z": 0.73,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "79": {
+     "z": 0.7,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "80": {
+     "z": 0.67,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "81": {
+     "z": 0.63,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "82": {
+     "z": 0.6,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "83": {
+     "z": 0.58,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "84": {
+     "z": 0.55,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "85": {
+     "z": 0.52,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "86": {
+     "z": 0.49,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "87": {
+     "z": 0.47,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "88": {
+     "z": 0.45,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "89": {
+     "z": 0.42,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "90": {
+     "z": 0.4,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "91": {
+     "z": 0.38,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "92": {
+     "z": 0.36,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "93": {
+     "z": 0.35,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "94": {
+     "z": 0.33,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "95": {
+     "z": 0.31,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "96": {
+     "z": 0.3,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "97": {
+     "z": 0.29,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "98": {
+     "z": 0.27,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "99": {
+     "z": 0.26,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "100": {
+     "z": 0.25,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "101": {
+     "z": 0.24,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "102": {
+     "z": 0.23,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "103": {
+     "z": 0.22,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "104": {
+     "z": 0.21,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "105": {
+     "z": 0.21,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "106": {
+     "z": 0.2,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "107": {
+     "z": 0.2,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "108": {
+     "z": 0.19,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "109": {
+     "z": 0.18,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "110": {
+     "z": 0.18,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "111": {
+     "z": 0.18,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "112": {
+     "z": 0.17,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "113": {
+     "z": 0.17,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "114": {
+     "z": 0.17,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "115": {
+     "z": 0.17,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "116": {
+     "z": 0.16,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "117": {
+     "z": 0.16,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "118": {
+     "z": 0.16,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "119": {
+     "z": 0.16,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "120": {
+     "z": 0.16,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "121": {
+     "z": 0.16,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "122": {
+     "z": 0.16,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "123": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "124": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "125": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "126": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "127": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "128": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "129": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "130": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "131": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "132": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "133": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "134": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "135": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "136": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "137": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "138": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "139": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "140": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "141": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "142": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "143": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "144": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "145": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "146": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "147": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "148": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "149": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "150": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "151": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "152": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "153": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "154": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "155": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "156": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "157": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "158": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "159": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "160": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "161": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "162": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "163": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "164": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "165": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "166": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "167": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "168": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "169": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "170": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "171": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "172": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "173": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "174": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "175": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": null,
+     "obstruction_by": null
+    },
+    "176": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 29.48,
+     "obstruction_by": "motorway_link_27767404/Deck dz +4.0..+4.1"
+    },
+    "177": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 28.6,
+     "obstruction_by": "motorway_link_27767404/Deck dz +3.9..+4.0"
+    },
+    "178": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 27.86,
+     "obstruction_by": "motorway_link_27767404/Deck dz +3.9..+4.0"
+    },
+    "179": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 27.14,
+     "obstruction_by": "motorway_link_27767404/Deck dz +3.8..+3.9"
+    },
+    "180": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 26.44,
+     "obstruction_by": "motorway_link_27767404/Deck dz +3.7..+3.8"
+    },
+    "181": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 25.74,
+     "obstruction_by": "motorway_link_27767404/Deck dz +3.6..+3.8"
+    },
+    "182": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 25.04,
+     "obstruction_by": "motorway_link_27767404/Deck dz +3.5..+3.7"
+    },
+    "183": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 24.38,
+     "obstruction_by": "motorway_link_27767404/Deck dz +3.5..+3.6"
+    },
+    "184": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 23.71,
+     "obstruction_by": "motorway_link_27767404/Deck dz +3.4..+3.7"
+    },
+    "185": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 23.18,
+     "obstruction_by": "motorway_link_27767404/Deck dz +3.3..+3.6"
+    },
+    "186": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 22.53,
+     "obstruction_by": "motorway_link_27767404/Deck dz +3.2..+3.5"
+    },
+    "187": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 21.92,
+     "obstruction_by": "motorway_link_27767404/Deck dz +3.2..+3.5"
+    },
+    "188": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 21.31,
+     "obstruction_by": "motorway_link_27767404/Deck dz +3.1..+3.4"
+    },
+    "189": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 20.82,
+     "obstruction_by": "motorway_link_27767404/Deck dz +3.0..+3.3"
+    },
+    "190": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 20.22,
+     "obstruction_by": "motorway_link_27767404/Deck dz +2.9..+3.2"
+    },
+    "191": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 19.65,
+     "obstruction_by": "motorway_link_27767404/Deck dz +2.9..+3.3"
+    },
+    "192": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 19.08,
+     "obstruction_by": "motorway_link_27767404/Deck dz +2.8..+3.2"
+    },
+    "193": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 18.63,
+     "obstruction_by": "motorway_link_27767404/Deck dz +2.8..+3.1"
+    },
+    "194": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 18.07,
+     "obstruction_by": "motorway_link_27767404/Deck dz +2.7..+3.0"
+    },
+    "195": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 17.65,
+     "obstruction_by": "motorway_link_27767404/Deck dz +2.6..+3.0"
+    },
+    "196": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 17.12,
+     "obstruction_by": "motorway_link_27767404/Deck dz +2.5..+3.0"
+    },
+    "197": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 16.7,
+     "obstruction_by": "motorway_link_27767404/Deck dz +2.5..+2.9"
+    },
+    "198": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 16.18,
+     "obstruction_by": "motorway_link_27767404/Deck dz +2.4..+2.8"
+    },
+    "199": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 15.8,
+     "obstruction_by": "motorway_link_27767404/Deck dz +2.4..+2.7"
+    },
+    "200": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 15.33,
+     "obstruction_by": "motorway_link_27767404/Deck dz +2.3..+2.7"
+    },
+    "201": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 14.95,
+     "obstruction_by": "motorway_link_27767404/Deck dz +2.2..+2.6"
+    },
+    "202": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 14.48,
+     "obstruction_by": "motorway_link_27767404/Deck dz +2.1..+2.5"
+    },
+    "203": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 14.06,
+     "obstruction_by": "motorway_link_27767404/Deck dz +2.0..+2.5"
+    },
+    "204": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 13.72,
+     "obstruction_by": "motorway_link_27767404/Deck dz +2.0..+2.4"
+    },
+    "205": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 13.29,
+     "obstruction_by": "motorway_link_27767404/Deck dz +1.9..+2.3"
+    },
+    "206": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 12.95,
+     "obstruction_by": "motorway_link_27767404/Deck dz +1.8..+2.2"
+    },
+    "207": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 12.62,
+     "obstruction_by": "motorway_link_27767404/Deck dz +1.8..+2.1"
+    },
+    "208": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 12.21,
+     "obstruction_by": "motorway_link_27767404/Deck dz +1.7..+2.1"
+    },
+    "209": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 11.88,
+     "obstruction_by": "motorway_link_27767404/Deck dz +1.6..+2.0"
+    },
+    "210": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 11.56,
+     "obstruction_by": "motorway_link_27767404/Deck dz +1.6..+1.9"
+    },
+    "211": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 11.18,
+     "obstruction_by": "motorway_link_27767404/Deck dz +1.5..+1.8"
+    },
+    "212": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.87,
+     "obstruction_by": "motorway_link_27767404/Deck dz +1.4..+1.7"
+    },
+    "213": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.57,
+     "obstruction_by": "motorway_link_27767404/Deck dz +1.4..+1.7"
+    },
+    "214": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.21,
+     "obstruction_by": "motorway_link_27767404/Deck dz +1.3..+1.6"
+    },
+    "215": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.94,
+     "obstruction_by": "motorway_link_27767404/Deck dz +1.2..+1.5"
+    },
+    "216": {
+     "z": 0.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.68,
+     "obstruction_by": "motorway_link_27767404/Deck dz +1.1..+1.4"
+    },
+    "217": {
+     "z": 0.16,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.34,
+     "obstruction_by": "motorway_link_27767404/Deck dz +1.1..+1.4"
+    },
+    "218": {
+     "z": 0.16,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.08,
+     "obstruction_by": "motorway_link_27767404/Deck dz +1.0..+1.3"
+    },
+    "219": {
+     "z": 0.16,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.78,
+     "obstruction_by": "motorway_link_27767404/Deck dz +0.9..+1.2"
+    },
+    "220": {
+     "z": 0.16,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.54,
+     "obstruction_by": "motorway_link_27767404/Deck dz +0.8..+1.1"
+    },
+    "221": {
+     "z": 0.16,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.29,
+     "obstruction_by": "motorway_link_27767404/Deck dz +0.8..+1.0"
+    },
+    "222": {
+     "z": 0.16,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.05,
+     "obstruction_by": "motorway_link_27767404/Deck dz +0.7..+1.0"
+    },
+    "223": {
+     "z": 0.16,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 7.77,
+     "obstruction_by": "motorway_link_27767404/Deck dz +0.6..+0.9"
+    },
+    "224": {
+     "z": 0.17,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 7.54,
+     "obstruction_by": "motorway_link_27767404/Deck dz +0.6..+0.8"
+    },
+    "225": {
+     "z": 0.17,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 7.32,
+     "obstruction_by": "motorway_link_27767404/Deck dz +0.5..+0.8"
+    },
+    "226": {
+     "z": 0.17,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 7.1,
+     "obstruction_by": "motorway_link_27767404/Deck dz +0.4..+0.7"
+    },
+    "227": {
+     "z": 0.18,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 6.64,
+     "obstruction_by": "motorway_link_27767404/Deck dz +0.3..+0.6"
+    },
+    "228": {
+     "z": 0.18,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 6.27,
+     "obstruction_by": "motorway_link_27767404/Deck dz +0.3..+0.5"
+    },
+    "229": {
+     "z": 0.18,
+     "deck_right": 4.9,
+     "barrier_in": 4.23,
+     "obstruction": 5.81,
+     "obstruction_by": "motorway_link_27767404/Deck dz +0.2..+0.4"
+    },
+    "230": {
+     "z": 0.19,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 5.53,
+     "obstruction_by": "motorway_link_27767404/Deck dz +0.1..+0.3"
+    },
+    "231": {
+     "z": 0.19,
+     "deck_right": 5.16,
+     "barrier_in": null,
+     "obstruction": 5.48,
+     "obstruction_by": "motorway_link_27767404/Deck dz +0.1..+0.3"
+    },
+    "232": {
+     "z": 0.2,
+     "deck_right": 5.3,
+     "barrier_in": null,
+     "obstruction": 5.44,
+     "obstruction_by": "motorway_link_27767404/Deck dz +0.1..+0.2"
+    },
+    "233": {
+     "z": 0.21,
+     "deck_right": 5.43,
+     "barrier_in": null,
+     "obstruction": 5.39,
+     "obstruction_by": "motorway_link_27767404/Deck dz +0.0..+0.1"
+    },
+    "234": {
+     "z": 0.21,
+     "deck_right": 5.39,
+     "barrier_in": null,
+     "obstruction": 5.34,
+     "obstruction_by": "motorway_link_27767404/Deck dz +0.0..+0.1"
+    },
+    "235": {
+     "z": 0.22,
+     "deck_right": 5.3,
+     "barrier_in": null,
+     "obstruction": 5.3,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "236": {
+     "z": 0.23,
+     "deck_right": 5.21,
+     "barrier_in": null,
+     "obstruction": 5.26,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "237": {
+     "z": 0.24,
+     "deck_right": 5.12,
+     "barrier_in": null,
+     "obstruction": 5.22,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "238": {
+     "z": 0.25,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 5.16,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "239": {
+     "z": 0.26,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 5.11,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "240": {
+     "z": 0.28,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 5.06,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "241": {
+     "z": 0.29,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 5.02,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "242": {
+     "z": 0.3,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 5.0,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "243": {
+     "z": 0.32,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 4.99,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "244": {
+     "z": 0.34,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 4.97,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "245": {
+     "z": 0.36,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 4.96,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "246": {
+     "z": 0.38,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 4.97,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "247": {
+     "z": 0.4,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 4.97,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "248": {
+     "z": 0.42,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 4.97,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "249": {
+     "z": 0.45,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 4.98,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "250": {
+     "z": 0.47,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 4.98,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "251": {
+     "z": 0.5,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 4.98,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "252": {
+     "z": 0.53,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 4.99,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "253": {
+     "z": 0.56,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 4.99,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "254": {
+     "z": 0.59,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 5.0,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "255": {
+     "z": 0.62,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 5.0,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "256": {
+     "z": 0.66,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 5.0,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "257": {
+     "z": 0.69,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 5.0,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "258": {
+     "z": 0.73,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 5.0,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "259": {
+     "z": 0.77,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 5.0,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "260": {
+     "z": 0.81,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 5.0,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "261": {
+     "z": 0.85,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 5.0,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "262": {
+     "z": 0.89,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 5.0,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "263": {
+     "z": 0.93,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 5.0,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "264": {
+     "z": 0.98,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 5.0,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    },
+    "265": {
+     "z": 1.02,
+     "deck_right": 5.03,
+     "barrier_in": null,
+     "obstruction": 5.0,
+     "obstruction_by": "motorway_link_27767404/Deck dz -0.0..+0.0"
+    }
+   }
+  },
+  "la-110-sb-adams-onramp": {
+   "lane_start_m": -35.14,
+   "ramp_length_to_lane_start_m": 196.3,
+   "model_ramp_length_m": 231.6,
+   "designs": {
+    "model": {
+     "shoulder_m": 2.4,
+     "full_width_right_extent_m": 8.49,
+     "taper_end_m": 202,
+     "full_width_end_m": 110.6,
+     "full_width_length_m": 145.7,
+     "physical_length_m": 237.1,
+     "binding_stations": [
+      157
+     ],
+     "binding_by": [
+      "motorway_link_519489598/Deck dz -0.1..-0.1"
+     ],
+     "binding_obs": [
+      6.66
+     ],
+     "gaps_filled_taper_end": 213,
+     "gaps_filled_full_width_end": 121.6
+    },
+    "narrow": {
+     "shoulder_m": 0.84,
+     "full_width_right_extent_m": 6.93,
+     "taper_end_m": 241,
+     "full_width_end_m": 149.6,
+     "full_width_length_m": 184.7,
+     "physical_length_m": 276.1,
+     "binding_stations": [
+      157
+     ],
+     "binding_by": [
+      "motorway_link_519489598/Deck dz -0.1..-0.1"
+     ],
+     "binding_obs": [
+      6.66
+     ],
+     "gaps_filled_taper_end": 351,
+     "gaps_filled_full_width_end": 259.6
+    }
+   },
+   "barrier_gaps": [
+    155,
+    156,
+    157,
+    190,
+    191
+   ],
+   "prims_for_a4": [
+    {
+     "path": "/World/Freeway/CA_110_113403566/Deck",
+     "owner": "main",
+     "kind": "Deck",
+     "roadway": "CA_110_113403566",
+     "station": [
+      36.5,
+      426.5
+     ],
+     "offset": [
+      -12.25,
+      6.83
+     ],
+     "dz": [
+      -0.02,
+      0.04
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/CA_110_113403566/Structure",
+     "owner": "main",
+     "kind": "Structure",
+     "roadway": "CA_110_113403566",
+     "station": [
+      36.5,
+      426.5
+     ],
+     "offset": [
+      -11.05,
+      5.08
+     ],
+     "dz": [
+      -1.62,
+      0.04
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/CA_110_113403566/Barrier",
+     "owner": "main",
+     "kind": "Barrier",
+     "roadway": "CA_110_113403566",
+     "station": [
+      36.5,
+      426.5
+     ],
+     "offset": [
+      -12.25,
+      6.83
+     ],
+     "dz": [
+      -0.02,
+      0.89
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/CA_110_113403566/Piers",
+     "owner": "main",
+     "kind": "Piers",
+     "roadway": "CA_110_113403566",
+     "station": [
+      54.2,
+      424.1
+     ],
+     "offset": [
+      -10.38,
+      4.56
+     ],
+     "dz": [
+      -8.09,
+      -1.55
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/CA_110_113403566/PaintWhite",
+     "owner": "main",
+     "kind": "PaintWhite",
+     "roadway": "CA_110_113403566",
+     "station": [
+      36.5,
+      426.5
+     ],
+     "offset": [
+      -5.57,
+      2.08
+     ],
+     "dz": [
+      0.0,
+      0.05
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/CA_110_113403566/LightPoles",
+     "owner": "main",
+     "kind": "LightPoles",
+     "roadway": "CA_110_113403566",
+     "station": [
+      68.9,
+      380.4
+     ],
+     "offset": [
+      0.97,
+      4.66
+     ],
+     "dz": [
+      0.84,
+      12.01
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/CA_110_113403570/Deck",
+     "owner": "main",
+     "kind": "Deck",
+     "roadway": "CA_110_113403570",
+     "station": [
+      -120.0,
+      0.0
+     ],
+     "offset": [
+      -10.89,
+      5.27
+     ],
+     "dz": [
+      -0.01,
+      0.01
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/CA_110_113403570/Structure",
+     "owner": "main",
+     "kind": "Structure",
+     "roadway": "CA_110_113403570",
+     "station": [
+      -104.0,
+      0.0
+     ],
+     "offset": [
+      -10.65,
+      5.03
+     ],
+     "dz": [
+      -1.61,
+      0.01
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/CA_110_113403570/PaintWhite",
+     "owner": "main",
+     "kind": "PaintWhite",
+     "roadway": "CA_110_113403570",
+     "station": [
+      -119.8,
+      -5.2
+     ],
+     "offset": [
+      -5.57,
+      1.91
+     ],
+     "dz": [
+      0.01,
+      0.02
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/CA_110_113403573/Deck",
+     "owner": "main",
+     "kind": "Deck",
+     "roadway": "CA_110_113403573",
+     "station": [
+      -0.1,
+      36.5
+     ],
+     "offset": [
+      -10.65,
+      4.83
+     ],
+     "dz": [
+      -0.01,
+      0.01
+     ],
+     "bridge": true,
+     "layer": 1,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/CA_110_113403573/Structure",
+     "owner": "main",
+     "kind": "Structure",
+     "roadway": "CA_110_113403573",
+     "station": [
+      -0.1,
+      36.5
+     ],
+     "offset": [
+      -10.65,
+      4.83
+     ],
+     "dz": [
+      -1.61,
+      0.01
+     ],
+     "bridge": true,
+     "layer": 1,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/CA_110_113403573/Barrier",
+     "owner": "main",
+     "kind": "Barrier",
+     "roadway": "CA_110_113403573",
+     "station": [
+      -0.1,
+      36.5
+     ],
+     "offset": [
+      -10.65,
+      4.83
+     ],
+     "dz": [
+      -0.01,
+      0.86
+     ],
+     "bridge": true,
+     "layer": 1,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/CA_110_113403573/PaintWhite",
+     "owner": "main",
+     "kind": "PaintWhite",
+     "roadway": "CA_110_113403573",
+     "station": [
+      0.0,
+      36.5
+     ],
+     "offset": [
+      -5.57,
+      1.91
+     ],
+     "dz": [
+      0.0,
+      0.02
+     ],
+     "bridge": true,
+     "layer": 1,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/CA_110_113403573/LightPoles",
+     "owner": "main",
+     "kind": "LightPoles",
+     "roadway": "CA_110_113403573",
+     "station": [
+      31.7,
+      32.1
+     ],
+     "offset": [
+      0.98,
+      4.66
+     ],
+     "dz": [
+      0.84,
+      12.01
+     ],
+     "bridge": true,
+     "layer": 1,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_123561870/Deck",
+     "owner": "ramp",
+     "kind": "Deck",
+     "roadway": "motorway_link_123561870",
+     "station": [
+      -119.9,
+      0.0
+     ],
+     "offset": [
+      -1.83,
+      12.56
+     ],
+     "dz": [
+      -0.05,
+      0.01
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_123561870/Structure",
+     "owner": "ramp",
+     "kind": "Structure",
+     "roadway": "motorway_link_123561870",
+     "station": [
+      -92.9,
+      0.0
+     ],
+     "offset": [
+      -1.83,
+      12.56
+     ],
+     "dz": [
+      -1.65,
+      -0.0
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_123561870/Barrier",
+     "owner": "ramp",
+     "kind": "Barrier",
+     "roadway": "motorway_link_123561870",
+     "station": [
+      -38.3,
+      0.0
+     ],
+     "offset": [
+      3.63,
+      8.27
+     ],
+     "dz": [
+      -0.04,
+      0.85
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_123561870/Piers",
+     "owner": "ramp",
+     "kind": "Piers",
+     "roadway": "motorway_link_123561870",
+     "station": [
+      -25.1,
+      -22.8
+     ],
+     "offset": [
+      0.85,
+      6.46
+     ],
+     "dz": [
+      -5.18,
+      -1.57
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_123561870/PaintWhite",
+     "owner": "ramp",
+     "kind": "PaintWhite",
+     "roadway": "motorway_link_123561870",
+     "station": [
+      -77.8,
+      -4.8
+     ],
+     "offset": [
+      2.25,
+      10.09
+     ],
+     "dz": [
+      -0.03,
+      0.01
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_123561870/PaintYellow",
+     "owner": "ramp",
+     "kind": "PaintYellow",
+     "roadway": "motorway_link_123561870",
+     "station": [
+      -120.0,
+      -38.9
+     ],
+     "offset": [
+      2.18,
+      7.01
+     ],
+     "dz": [
+      -0.0,
+      0.02
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_519489598/Deck",
+     "owner": "other",
+     "kind": "Deck",
+     "roadway": "motorway_link_519489598",
+     "station": [
+      79.8,
+      180.3
+     ],
+     "offset": [
+      6.64,
+      23.56
+     ],
+     "dz": [
+      -1.45,
+      -0.05
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_519489598/Structure",
+     "owner": "other",
+     "kind": "Structure",
+     "roadway": "motorway_link_519489598",
+     "station": [
+      79.8,
+      93.4
+     ],
+     "offset": [
+      10.33,
+      21.82
+     ],
+     "dz": [
+      -3.02,
+      -1.26
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_519489598/Barrier",
+     "owner": "other",
+     "kind": "Barrier",
+     "roadway": "motorway_link_519489598",
+     "station": [
+      79.8,
+      180.3
+     ],
+     "offset": [
+      6.64,
+      22.31
+     ],
+     "dz": [
+      -1.45,
+      0.8
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_519489598/PaintWhite",
+     "owner": "other",
+     "kind": "PaintWhite",
+     "roadway": "motorway_link_519489598",
+     "station": [
+      79.8,
+      180.2
+     ],
+     "offset": [
+      13.41,
+      21.24
+     ],
+     "dz": [
+      -1.44,
+      -0.04
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_519489598/PaintYellow",
+     "owner": "other",
+     "kind": "PaintYellow",
+     "roadway": "motorway_link_519489598",
+     "station": [
+      79.8,
+      180.3
+     ],
+     "offset": [
+      9.75,
+      11.8
+     ],
+     "dz": [
+      -1.43,
+      -0.04
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_1343737681/Deck",
+     "owner": "other",
+     "kind": "Deck",
+     "roadway": "motorway_link_1343737681",
+     "station": [
+      180.2,
+      226.5
+     ],
+     "offset": [
+      6.86,
+      23.55
+     ],
+     "dz": [
+      -1.38,
+      -0.07
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_1343737681/Barrier",
+     "owner": "other",
+     "kind": "Barrier",
+     "roadway": "motorway_link_1343737681",
+     "station": [
+      180.3,
+      226.3
+     ],
+     "offset": [
+      6.86,
+      9.36
+     ],
+     "dz": [
+      -1.37,
+      0.78
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_1343737681/PaintWhite",
+     "owner": "other",
+     "kind": "PaintWhite",
+     "roadway": "motorway_link_1343737681",
+     "station": [
+      180.2,
+      226.4
+     ],
+     "offset": [
+      12.89,
+      21.22
+     ],
+     "dz": [
+      -1.37,
+      -0.06
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Freeway/motorway_link_1343737681/PaintYellow",
+     "owner": "other",
+     "kind": "PaintYellow",
+     "roadway": "motorway_link_1343737681",
+     "station": [
+      180.3,
+      226.3
+     ],
+     "offset": [
+      9.19,
+      10.24
+     ],
+     "dz": [
+      -1.36,
+      -0.06
+     ],
+     "bridge": false,
+     "layer": 0,
+     "identity_transform": true
+    },
+    {
+     "path": "/World/Streets/Tile_9_9/Deck",
+     "owner": "street",
+     "kind": "Deck",
+     "roadway": "Tile_9_9",
+     "station": [
+      -7.9,
+      37.9
+     ],
+     "offset": [
+      -24.99,
+      29.96
+     ],
+     "dz": [
+      -6.5,
+      -5.25
+     ],
+     "bridge": null,
+     "layer": null,
+     "identity_transform": true
+    }
+   ],
+   "profile_1m": {
+    "-36": {
+     "z": 4.06,
+     "deck_right": 1.88,
+     "barrier_in": null,
+     "obstruction": 10.41,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.1..-0.0"
+    },
+    "-35": {
+     "z": 4.11,
+     "deck_right": 1.84,
+     "barrier_in": null,
+     "obstruction": 10.36,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.1..-0.0"
+    },
+    "-34": {
+     "z": 4.16,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 10.31,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.0..+0.0"
+    },
+    "-33": {
+     "z": 4.21,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 10.26,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.0..+0.0"
+    },
+    "-32": {
+     "z": 4.26,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 10.21,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.0..+0.1"
+    },
+    "-31": {
+     "z": 4.31,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 10.16,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.0..+0.1"
+    },
+    "-30": {
+     "z": 4.35,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 10.1,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.1..+0.1"
+    },
+    "-29": {
+     "z": 4.4,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 10.05,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.1..+0.1"
+    },
+    "-28": {
+     "z": 4.45,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 9.99,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.1..+0.1"
+    },
+    "-27": {
+     "z": 4.5,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 9.94,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.1..+0.2"
+    },
+    "-26": {
+     "z": 4.54,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 9.88,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.1..+0.2"
+    },
+    "-25": {
+     "z": 4.59,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 9.82,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.2..+0.2"
+    },
+    "-24": {
+     "z": 4.64,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 9.72,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.2..+0.2"
+    },
+    "-23": {
+     "z": 4.68,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 9.55,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.2..+0.2"
+    },
+    "-22": {
+     "z": 4.73,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 9.37,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.3..+0.3"
+    },
+    "-21": {
+     "z": 4.77,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 9.2,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.3..+0.3"
+    },
+    "-20": {
+     "z": 4.82,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 9.02,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.3..+0.3"
+    },
+    "-19": {
+     "z": 4.86,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 8.85,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.3..+0.3"
+    },
+    "-18": {
+     "z": 4.9,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 8.85,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.3..+0.4"
+    },
+    "-17": {
+     "z": 4.95,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 8.85,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.3..+0.4"
+    },
+    "-16": {
+     "z": 4.99,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 8.85,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.4..+0.4"
+    },
+    "-15": {
+     "z": 5.03,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 8.85,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.4..+0.4"
+    },
+    "-14": {
+     "z": 5.07,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 8.85,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.4..+0.4"
+    },
+    "-13": {
+     "z": 5.11,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 8.83,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.4..+0.4"
+    },
+    "-12": {
+     "z": 5.15,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 8.82,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.4..+0.4"
+    },
+    "-11": {
+     "z": 5.19,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 8.8,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.4..+0.4"
+    },
+    "-10": {
+     "z": 5.23,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 8.79,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.4..+0.4"
+    },
+    "-9": {
+     "z": 5.26,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 8.78,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.4..+0.4"
+    },
+    "-8": {
+     "z": 5.3,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 8.78,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.4..+0.4"
+    },
+    "-7": {
+     "z": 5.33,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 8.79,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.4..+0.4"
+    },
+    "-6": {
+     "z": 5.37,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 8.8,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.4..+0.5"
+    },
+    "-5": {
+     "z": 5.4,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 8.82,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.5..+0.5"
+    },
+    "-4": {
+     "z": 5.44,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 8.83,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.5..+0.5"
+    },
+    "-3": {
+     "z": 5.47,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 8.85,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.5..+0.5"
+    },
+    "-2": {
+     "z": 5.5,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 8.88,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.5..+0.5"
+    },
+    "-1": {
+     "z": 5.53,
+     "deck_right": 1.83,
+     "barrier_in": null,
+     "obstruction": 8.91,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.5..+0.5"
+    },
+    "0": {
+     "z": 5.57,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.94,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.5..+0.6"
+    },
+    "1": {
+     "z": 5.63,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.97,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.5..+0.6"
+    },
+    "2": {
+     "z": 5.71,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.01,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.5..+0.6"
+    },
+    "3": {
+     "z": 5.78,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.05,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.5..+0.5"
+    },
+    "4": {
+     "z": 5.86,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.1,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.5..+0.5"
+    },
+    "5": {
+     "z": 5.93,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.15,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.5..+0.5"
+    },
+    "6": {
+     "z": 6.01,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.2,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.5..+0.5"
+    },
+    "7": {
+     "z": 6.08,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.24,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.4..+0.5"
+    },
+    "8": {
+     "z": 6.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.29,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.3..+0.4"
+    },
+    "9": {
+     "z": 6.22,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.33,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.3..+0.3"
+    },
+    "10": {
+     "z": 6.29,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.37,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.2..+0.3"
+    },
+    "11": {
+     "z": 6.36,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.42,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.1..+0.2"
+    },
+    "12": {
+     "z": 6.43,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.46,
+     "obstruction_by": "motorway_link_113403571/Deck dz +0.0..+0.1"
+    },
+    "13": {
+     "z": 6.5,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.5,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.1..+0.0"
+    },
+    "14": {
+     "z": 6.54,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.53,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.1..-0.1"
+    },
+    "15": {
+     "z": 6.55,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.57,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.2..-0.1"
+    },
+    "16": {
+     "z": 6.55,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.61,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.3..-0.2"
+    },
+    "17": {
+     "z": 6.55,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.64,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.3..-0.3"
+    },
+    "18": {
+     "z": 6.54,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.68,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.3..-0.3"
+    },
+    "19": {
+     "z": 6.51,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.72,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.4..-0.3"
+    },
+    "20": {
+     "z": 6.46,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.75,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.4..-0.4"
+    },
+    "21": {
+     "z": 6.41,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.79,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.4..-0.4"
+    },
+    "22": {
+     "z": 6.36,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.82,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.4..-0.4"
+    },
+    "23": {
+     "z": 6.31,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.85,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.4..-0.4"
+    },
+    "24": {
+     "z": 6.26,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.89,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.4"
+    },
+    "25": {
+     "z": 6.21,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.92,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.5"
+    },
+    "26": {
+     "z": 6.16,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.95,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.5"
+    },
+    "27": {
+     "z": 6.11,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.98,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.5"
+    },
+    "28": {
+     "z": 6.06,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.01,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.5"
+    },
+    "29": {
+     "z": 6.01,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.04,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.5"
+    },
+    "30": {
+     "z": 5.96,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.07,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.5"
+    },
+    "31": {
+     "z": 5.91,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.11,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.5"
+    },
+    "32": {
+     "z": 5.86,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.14,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.5"
+    },
+    "33": {
+     "z": 5.81,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.17,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.5"
+    },
+    "34": {
+     "z": 5.76,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.2,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.5"
+    },
+    "35": {
+     "z": 5.71,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.23,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.5"
+    },
+    "36": {
+     "z": 5.66,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.26,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.5"
+    },
+    "37": {
+     "z": 5.61,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.28,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.5"
+    },
+    "38": {
+     "z": 5.56,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.31,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.5"
+    },
+    "39": {
+     "z": 5.51,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.34,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.5"
+    },
+    "40": {
+     "z": 5.46,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.37,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.5"
+    },
+    "41": {
+     "z": 5.41,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.39,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.5"
+    },
+    "42": {
+     "z": 5.36,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.42,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.5"
+    },
+    "43": {
+     "z": 5.31,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.45,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.5"
+    },
+    "44": {
+     "z": 5.26,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.47,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.5"
+    },
+    "45": {
+     "z": 5.21,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.5,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.5"
+    },
+    "46": {
+     "z": 5.16,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_113403571/Deck dz -0.5..-0.5"
+    },
+    "47": {
+     "z": 5.11,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.54,
+     "obstruction_by": "motorway_link_119963153/Deck dz -0.6..-0.5"
+    },
+    "48": {
+     "z": 5.06,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -0.6..-0.6"
+    },
+    "49": {
+     "z": 5.01,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -0.6..-0.6"
+    },
+    "50": {
+     "z": 4.96,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -0.7..-0.6"
+    },
+    "51": {
+     "z": 4.91,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -0.7..-0.7"
+    },
+    "52": {
+     "z": 4.86,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -0.7..-0.7"
+    },
+    "53": {
+     "z": 4.81,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -0.8..-0.7"
+    },
+    "54": {
+     "z": 4.76,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -0.8..-0.8"
+    },
+    "55": {
+     "z": 4.71,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -0.8..-0.8"
+    },
+    "56": {
+     "z": 4.66,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -0.8..-0.8"
+    },
+    "57": {
+     "z": 4.61,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -0.9..-0.8"
+    },
+    "58": {
+     "z": 4.56,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -0.9..-0.9"
+    },
+    "59": {
+     "z": 4.51,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -0.9..-0.9"
+    },
+    "60": {
+     "z": 4.46,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -0.9..-0.9"
+    },
+    "61": {
+     "z": 4.41,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -1.0..-0.9"
+    },
+    "62": {
+     "z": 4.36,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -1.0..-1.0"
+    },
+    "63": {
+     "z": 4.31,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -1.0..-1.0"
+    },
+    "64": {
+     "z": 4.26,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -1.0..-1.0"
+    },
+    "65": {
+     "z": 4.21,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -1.0..-1.0"
+    },
+    "66": {
+     "z": 4.16,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -1.1..-1.0"
+    },
+    "67": {
+     "z": 4.11,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -1.1..-1.1"
+    },
+    "68": {
+     "z": 4.06,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -1.1..-1.1"
+    },
+    "69": {
+     "z": 4.01,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -1.1..-1.1"
+    },
+    "70": {
+     "z": 3.96,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.53,
+     "obstruction_by": "motorway_link_119963153/Deck dz -1.1..-1.1"
+    },
+    "71": {
+     "z": 3.91,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.52,
+     "obstruction_by": "motorway_link_119963153/Deck dz -1.1..-1.1"
+    },
+    "72": {
+     "z": 3.86,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.52,
+     "obstruction_by": "motorway_link_119963153/Deck dz -1.2..-1.1"
+    },
+    "73": {
+     "z": 3.81,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.52,
+     "obstruction_by": "motorway_link_119963153/Deck dz -1.2..-1.2"
+    },
+    "74": {
+     "z": 3.76,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.52,
+     "obstruction_by": "motorway_link_119963153/Deck dz -1.2..-1.2"
+    },
+    "75": {
+     "z": 3.71,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.52,
+     "obstruction_by": "motorway_link_119963153/Deck dz -1.2..-1.2"
+    },
+    "76": {
+     "z": 3.66,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.52,
+     "obstruction_by": "motorway_link_119963153/Deck dz -1.2..-1.2"
+    },
+    "77": {
+     "z": 3.61,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.52,
+     "obstruction_by": "motorway_link_119963153/Deck dz -1.2..-1.2"
+    },
+    "78": {
+     "z": 3.56,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.52,
+     "obstruction_by": "motorway_link_119963153/Deck dz -1.2..-1.2"
+    },
+    "79": {
+     "z": 3.51,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.52,
+     "obstruction_by": "motorway_link_119963153/Deck dz -1.3..-1.2"
+    },
+    "80": {
+     "z": 3.46,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.52,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.3..-1.3"
+    },
+    "81": {
+     "z": 3.41,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.52,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.3..-1.3"
+    },
+    "82": {
+     "z": 3.36,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.51,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.3..-1.3"
+    },
+    "83": {
+     "z": 3.31,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.51,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.3..-1.3"
+    },
+    "84": {
+     "z": 3.26,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.5,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.3..-1.3"
+    },
+    "85": {
+     "z": 3.21,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.49,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.3"
+    },
+    "86": {
+     "z": 3.16,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.47,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "87": {
+     "z": 3.11,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.46,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "88": {
+     "z": 3.06,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.44,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "89": {
+     "z": 3.01,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.42,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "90": {
+     "z": 2.96,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.4,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "91": {
+     "z": 2.91,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.37,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "92": {
+     "z": 2.86,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.34,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "93": {
+     "z": 2.81,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.32,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "94": {
+     "z": 2.76,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.29,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "95": {
+     "z": 2.71,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.26,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "96": {
+     "z": 2.66,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.23,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "97": {
+     "z": 2.61,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.2,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "98": {
+     "z": 2.56,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.17,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "99": {
+     "z": 2.51,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.14,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "100": {
+     "z": 2.46,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.1,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "101": {
+     "z": 2.41,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.07,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "102": {
+     "z": 2.36,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.04,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "103": {
+     "z": 2.31,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 10.01,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "104": {
+     "z": 2.26,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.98,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "105": {
+     "z": 2.21,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.95,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "106": {
+     "z": 2.16,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.92,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "107": {
+     "z": 2.11,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.89,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "108": {
+     "z": 2.06,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.86,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "109": {
+     "z": 2.01,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.82,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "110": {
+     "z": 1.97,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.8,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.4"
+    },
+    "111": {
+     "z": 1.92,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.77,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.4..-1.3"
+    },
+    "112": {
+     "z": 1.87,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.74,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.3..-1.3"
+    },
+    "113": {
+     "z": 1.82,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.71,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.3..-1.3"
+    },
+    "114": {
+     "z": 1.77,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.67,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.3..-1.3"
+    },
+    "115": {
+     "z": 1.72,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.64,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.3..-1.3"
+    },
+    "116": {
+     "z": 1.68,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.61,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.3..-1.2"
+    },
+    "117": {
+     "z": 1.63,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.58,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.2..-1.2"
+    },
+    "118": {
+     "z": 1.58,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.55,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.2..-1.2"
+    },
+    "119": {
+     "z": 1.53,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.51,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.2..-1.1"
+    },
+    "120": {
+     "z": 1.49,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.47,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.1..-1.1"
+    },
+    "121": {
+     "z": 1.44,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.44,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.1..-1.1"
+    },
+    "122": {
+     "z": 1.39,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.4,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.1..-1.1"
+    },
+    "123": {
+     "z": 1.35,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.36,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.1..-1.0"
+    },
+    "124": {
+     "z": 1.3,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.33,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.0..-1.0"
+    },
+    "125": {
+     "z": 1.26,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.28,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.0..-1.0"
+    },
+    "126": {
+     "z": 1.21,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.24,
+     "obstruction_by": "motorway_link_519489598/Deck dz -1.0..-0.9"
+    },
+    "127": {
+     "z": 1.17,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.21,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.9..-0.9"
+    },
+    "128": {
+     "z": 1.13,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.17,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.9..-0.9"
+    },
+    "129": {
+     "z": 1.08,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.14,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.9..-0.8"
+    },
+    "130": {
+     "z": 1.04,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.11,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.8..-0.8"
+    },
+    "131": {
+     "z": 1.0,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.08,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.8..-0.8"
+    },
+    "132": {
+     "z": 0.96,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.05,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.8..-0.7"
+    },
+    "133": {
+     "z": 0.92,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 9.02,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.7..-0.7"
+    },
+    "134": {
+     "z": 0.88,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.99,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.7..-0.7"
+    },
+    "135": {
+     "z": 0.84,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.97,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.7..-0.6"
+    },
+    "136": {
+     "z": 0.81,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.95,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.6..-0.6"
+    },
+    "137": {
+     "z": 0.77,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.93,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.6..-0.6"
+    },
+    "138": {
+     "z": 0.74,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.91,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.6..-0.5"
+    },
+    "139": {
+     "z": 0.7,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.9,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.5..-0.5"
+    },
+    "140": {
+     "z": 0.67,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.88,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.5..-0.5"
+    },
+    "141": {
+     "z": 0.64,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.87,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.5..-0.5"
+    },
+    "142": {
+     "z": 0.61,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.86,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.5..-0.4"
+    },
+    "143": {
+     "z": 0.58,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.84,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.4..-0.4"
+    },
+    "144": {
+     "z": 0.55,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.83,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.4..-0.4"
+    },
+    "145": {
+     "z": 0.52,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.82,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.4..-0.3"
+    },
+    "146": {
+     "z": 0.5,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.8,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.3..-0.3"
+    },
+    "147": {
+     "z": 0.47,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.79,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.3..-0.3"
+    },
+    "148": {
+     "z": 0.45,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.78,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.3..-0.3"
+    },
+    "149": {
+     "z": 0.43,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.76,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.3..-0.3"
+    },
+    "150": {
+     "z": 0.4,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.75,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.3..-0.2"
+    },
+    "151": {
+     "z": 0.39,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.73,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.2..-0.2"
+    },
+    "152": {
+     "z": 0.37,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.72,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.2..-0.2"
+    },
+    "153": {
+     "z": 0.35,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.33,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.2..-0.2"
+    },
+    "154": {
+     "z": 0.33,
+     "deck_right": 5.12,
+     "barrier_in": 4.23,
+     "obstruction": 7.84,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.2..-0.2"
+    },
+    "155": {
+     "z": 0.32,
+     "deck_right": 5.5,
+     "barrier_in": null,
+     "obstruction": 7.35,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.2..-0.1"
+    },
+    "156": {
+     "z": 0.3,
+     "deck_right": 5.97,
+     "barrier_in": null,
+     "obstruction": 6.96,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "157": {
+     "z": 0.29,
+     "deck_right": 6.36,
+     "barrier_in": null,
+     "obstruction": 6.66,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "158": {
+     "z": 0.28,
+     "deck_right": 6.83,
+     "barrier_in": 6.53,
+     "obstruction": 6.68,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "159": {
+     "z": 0.27,
+     "deck_right": 6.82,
+     "barrier_in": 6.49,
+     "obstruction": 6.73,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "160": {
+     "z": 0.26,
+     "deck_right": 6.78,
+     "barrier_in": 6.45,
+     "obstruction": 6.76,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "161": {
+     "z": 0.25,
+     "deck_right": 6.74,
+     "barrier_in": 6.41,
+     "obstruction": 6.79,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "162": {
+     "z": 0.24,
+     "deck_right": 6.7,
+     "barrier_in": 6.37,
+     "obstruction": 6.8,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "163": {
+     "z": 0.23,
+     "deck_right": 6.66,
+     "barrier_in": 6.33,
+     "obstruction": 6.76,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "164": {
+     "z": 0.22,
+     "deck_right": 6.67,
+     "barrier_in": 6.34,
+     "obstruction": 6.71,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "165": {
+     "z": 0.22,
+     "deck_right": 6.72,
+     "barrier_in": 6.38,
+     "obstruction": 6.67,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "166": {
+     "z": 0.21,
+     "deck_right": 6.76,
+     "barrier_in": 6.43,
+     "obstruction": 6.64,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "167": {
+     "z": 0.21,
+     "deck_right": 6.8,
+     "barrier_in": 6.47,
+     "obstruction": 6.64,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "168": {
+     "z": 0.2,
+     "deck_right": 6.83,
+     "barrier_in": 6.51,
+     "obstruction": 6.66,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "169": {
+     "z": 0.2,
+     "deck_right": 6.83,
+     "barrier_in": 6.53,
+     "obstruction": 6.67,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "170": {
+     "z": 0.2,
+     "deck_right": 6.83,
+     "barrier_in": 6.53,
+     "obstruction": 6.69,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "171": {
+     "z": 0.2,
+     "deck_right": 6.83,
+     "barrier_in": 6.53,
+     "obstruction": 6.7,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "172": {
+     "z": 0.2,
+     "deck_right": 6.83,
+     "barrier_in": 6.53,
+     "obstruction": 6.72,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "173": {
+     "z": 0.2,
+     "deck_right": 6.83,
+     "barrier_in": 6.53,
+     "obstruction": 6.75,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "174": {
+     "z": 0.2,
+     "deck_right": 6.83,
+     "barrier_in": 6.53,
+     "obstruction": 6.77,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "175": {
+     "z": 0.2,
+     "deck_right": 6.83,
+     "barrier_in": 6.53,
+     "obstruction": 6.8,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "176": {
+     "z": 0.2,
+     "deck_right": 6.83,
+     "barrier_in": 6.53,
+     "obstruction": 6.83,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "177": {
+     "z": 0.21,
+     "deck_right": 6.83,
+     "barrier_in": 6.53,
+     "obstruction": 6.86,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "178": {
+     "z": 0.21,
+     "deck_right": 6.83,
+     "barrier_in": 6.53,
+     "obstruction": 6.9,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "179": {
+     "z": 0.21,
+     "deck_right": 6.83,
+     "barrier_in": 6.53,
+     "obstruction": 6.93,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "180": {
+     "z": 0.22,
+     "deck_right": 6.83,
+     "barrier_in": 6.53,
+     "obstruction": 6.96,
+     "obstruction_by": "motorway_link_519489598/Deck dz -0.1..-0.1"
+    },
+    "181": {
+     "z": 0.23,
+     "deck_right": 6.83,
+     "barrier_in": 6.53,
+     "obstruction": 6.93,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.1..-0.1"
+    },
+    "182": {
+     "z": 0.23,
+     "deck_right": 6.83,
+     "barrier_in": 6.53,
+     "obstruction": 6.91,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.1..-0.1"
+    },
+    "183": {
+     "z": 0.24,
+     "deck_right": 6.83,
+     "barrier_in": 6.53,
+     "obstruction": 6.89,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.1..-0.1"
+    },
+    "184": {
+     "z": 0.25,
+     "deck_right": 6.83,
+     "barrier_in": 6.53,
+     "obstruction": 6.86,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.1..-0.1"
+    },
+    "185": {
+     "z": 0.26,
+     "deck_right": 6.83,
+     "barrier_in": 6.53,
+     "obstruction": 6.96,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.1..-0.1"
+    },
+    "186": {
+     "z": 0.27,
+     "deck_right": 6.83,
+     "barrier_in": 6.53,
+     "obstruction": 7.34,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.1..-0.1"
+    },
+    "187": {
+     "z": 0.28,
+     "deck_right": 6.83,
+     "barrier_in": 6.53,
+     "obstruction": 7.81,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.1..-0.1"
+    },
+    "188": {
+     "z": 0.29,
+     "deck_right": 6.83,
+     "barrier_in": 6.53,
+     "obstruction": 8.19,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.2..-0.1"
+    },
+    "189": {
+     "z": 0.31,
+     "deck_right": 6.56,
+     "barrier_in": null,
+     "obstruction": 8.57,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.2..-0.2"
+    },
+    "190": {
+     "z": 0.32,
+     "deck_right": 6.19,
+     "barrier_in": null,
+     "obstruction": 8.73,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.2..-0.2"
+    },
+    "191": {
+     "z": 0.34,
+     "deck_right": 5.74,
+     "barrier_in": null,
+     "obstruction": 8.71,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.2..-0.2"
+    },
+    "192": {
+     "z": 0.36,
+     "deck_right": 5.38,
+     "barrier_in": null,
+     "obstruction": 8.69,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.2..-0.2"
+    },
+    "193": {
+     "z": 0.37,
+     "deck_right": 4.92,
+     "barrier_in": 4.23,
+     "obstruction": 8.67,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.2..-0.2"
+    },
+    "194": {
+     "z": 0.39,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.65,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.3..-0.2"
+    },
+    "195": {
+     "z": 0.41,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.63,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.3..-0.3"
+    },
+    "196": {
+     "z": 0.43,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.6,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.3..-0.3"
+    },
+    "197": {
+     "z": 0.45,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.58,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.3..-0.3"
+    },
+    "198": {
+     "z": 0.48,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.56,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.3..-0.3"
+    },
+    "199": {
+     "z": 0.5,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.54,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.4..-0.3"
+    },
+    "200": {
+     "z": 0.53,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.52,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.4..-0.4"
+    },
+    "201": {
+     "z": 0.55,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.5,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.4..-0.4"
+    },
+    "202": {
+     "z": 0.58,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.48,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.5..-0.4"
+    },
+    "203": {
+     "z": 0.61,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.46,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.5..-0.5"
+    },
+    "204": {
+     "z": 0.64,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.43,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.5..-0.5"
+    },
+    "205": {
+     "z": 0.67,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.41,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.6..-0.5"
+    },
+    "206": {
+     "z": 0.7,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.39,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.6..-0.6"
+    },
+    "207": {
+     "z": 0.73,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.37,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.6..-0.6"
+    },
+    "208": {
+     "z": 0.77,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.35,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.7..-0.6"
+    },
+    "209": {
+     "z": 0.8,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.33,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.7..-0.7"
+    },
+    "210": {
+     "z": 0.84,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.31,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.7..-0.7"
+    },
+    "211": {
+     "z": 0.87,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.28,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.8..-0.7"
+    },
+    "212": {
+     "z": 0.91,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.26,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.8..-0.8"
+    },
+    "213": {
+     "z": 0.95,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.24,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.8..-0.8"
+    },
+    "214": {
+     "z": 0.99,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.22,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.9..-0.8"
+    },
+    "215": {
+     "z": 1.03,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.2,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -0.9..-0.9"
+    },
+    "216": {
+     "z": 1.07,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.19,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -1.0..-0.9"
+    },
+    "217": {
+     "z": 1.11,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.17,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -1.0..-1.0"
+    },
+    "218": {
+     "z": 1.15,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.15,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -1.0..-1.0"
+    },
+    "219": {
+     "z": 1.19,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.14,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -1.1..-1.1"
+    },
+    "220": {
+     "z": 1.24,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.12,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -1.1..-1.1"
+    },
+    "221": {
+     "z": 1.28,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.11,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -1.2..-1.1"
+    },
+    "222": {
+     "z": 1.32,
+     "deck_right": 4.83,
+     "barrier_in": 4.23,
+     "obstruction": 8.1,
+     "obstruction_by": "motorway_link_1343737681/Deck dz -1.2..-1.2"
+    }
+   }
+  }
+ }
+}
