@@ -16,7 +16,7 @@ is `2026-11-17-policy-candidate`.
   piece of traffic. v05 is the fix.
 - **Close following** at 0.6 s works and survived its hard-braking tests, but costs time and rows. It is off by
   default.
-- **Cost:** 6,066.6 s of SUMO time charged in all, inside each phase's cap (Phase 2: 858.6 of 1,300 s; Phase 3:
+- **Cost:** 6,066.7 s of SUMO time charged in all, inside each phase's cap (Phase 2: 858.6 of 1,300 s; Phase 3:
   4,846.2 of 6,500 s; Phase 4: 361.8 of 600 s).
 
 The results are in "Phase 2 results", "Phase 3 results" and "Phase 4 results" below.

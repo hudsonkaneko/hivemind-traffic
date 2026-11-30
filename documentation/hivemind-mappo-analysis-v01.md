@@ -209,7 +209,7 @@ Each training episode with one differing choice is a clean trial of that one dif
 | 2 | 858.6 s | 1,300 s (approved) | Six steps: the rule driver v02 to v05 against v12 |
 | 3 | 4,846.2 s | 6,500 s (the plan's) | Teaching, a rehearsal, training at 3 seeds, validation |
 | 4 | 361.8 s | 600 s (the plan's) | The held-out rows, once |
-| All | 6,066.6 s | | |
+| All | 6,066.7 s | | |
 
 - **One step failed and was still charged:** p2-01, 169.3 s. Its 155 finished episodes were recovered from disk.
 - **Not charged:** 17 two-row plumbing checks (about 733 s of clock in all, Phase 1's five included) and two
