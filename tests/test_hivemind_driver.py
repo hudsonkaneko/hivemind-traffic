@@ -54,15 +54,12 @@ def test_settings_are_checked():
     assert report['driver'] == D.DRIVER and report['tally']['calls'] == 0 and report['who_pays']['lost_s'] == 0.
 
 
-def test_offset_and_a_need_moved_on_by_its_age():
-    north = dict(x=0., y=0., angle=0.)
-    assert D.offset(north, dict(x=-3.66, y=20.)) == pytest.approx((20., 3.66))
-    assert D.offset(dict(x=0., y=0., angle=90.), dict(x=10., y=3.)) == pytest.approx((10., 3.))     # heading east
+def test_a_need_is_moved_on_by_its_age():
     stream = dict(mode='stream', to_point_m=100., speed=15.)
     assert D.advanced(stream, .2)['to_point_m'] == pytest.approx(97.) and D.advanced(stream, -1.) == stream
-    beside = dict(mode='beside', x=0., y=0., angle=0., to_point_m=100., speed=10.)
+    beside = dict(mode='beside', lane='sb3_1', pos=50., to_point_m=100., speed=10.)
     moved = D.advanced(beside, .3)
-    assert (moved['x'], moved['y'], moved['to_point_m']) == pytest.approx((0., 3., 100.))
+    assert (moved['pos'], moved['to_point_m']) == pytest.approx((53., 100.))       # along the lane; the point with it
 
 
 class Road:
@@ -75,17 +72,30 @@ class Road:
         return dict(neighbors=dict(own=dict(front=None, rear=self._rear.get(agent))))
 
 
-def test_a_beside_call_places_cars_by_the_askers_heading():
+def test_a_beside_call_places_cars_by_the_lane_map():
+    """Each car's place comes from the distance to the start of the lane the asker wants, on its own route."""
     driver = D.RuleExpert(lambda: None)
-    need = driver._beside_need(dict(x=0., y=0., angle=0., speed=14., length=4.8), 1)
-    assert need['to_point_m'] == pytest.approx(112.) and need['eta_s'] == pytest.approx(8.) and need['side'] == 1
-    road = Road(dict(agent_1=dict(x=-3.66, y=-20.), agent_2=dict(x=-3.66, y=30.), agent_3=dict(x=3.66, y=-20.),
-                     agent_4=dict(x=-7.3, y=-20.)))
-    assert driver._to_point(road, 'agent_1', need) == pytest.approx(132.)        # 20 m behind, in the lane wanted
-    assert driver._to_point(road, 'agent_2', need) == pytest.approx(82.)         # 30 m ahead
-    assert driver._to_point(road, 'agent_3', need) is None                       # on the other side
-    assert driver._to_point(road, 'agent_4', need) is None                       # two lanes over
+    road = Road(dict(agent_0={}, agent_1={}, agent_2={}, agent_3={}, agent_4={}))
+    road.flow_contexts = dict(agent_0=dict(corridors=dict(left=dict(lane_id='sb3_1'), right=dict(lane_id=None))))
+    me = dict(speed=14., length=4.8, lane_id='sb3_0', lane_position=50.)
+    need = driver._beside_need(road, 'agent_0', me, 1)
+    assert (need['lane'], need['pos'], need['side']) == ('sb3_1', 50., 1)
+    assert need['to_point_m'] == pytest.approx(112.) and need['eta_s'] == pytest.approx(8.)
+    assert driver._beside_need(road, 'agent_0', me, -1) is None                  # no lane on that side
+    routes = dict(agent_1={'sb3_1': -30.},                   # in the wanted lane, 30 m along it: 20 m behind the asker
+                  agent_2={'sb3_1': -80.},                   # 30 m ahead
+                  agent_3={'sb3_2': -30.},                   # in another lane
+                  agent_4={'sb2_1': -10., 'sb3_1': 40.})     # on the stretch before: 40 m short of the wanted lane
+    driver._distances = lambda env, vehicle: routes[vehicle]
+    assert driver._to_point(road, 'agent_1', need) == pytest.approx(132.)
+    assert driver._to_point(road, 'agent_2', need) == pytest.approx(82.)
+    assert driver._to_point(road, 'agent_3', need) is None
+    assert driver._to_point(road, 'agent_4', need) == pytest.approx(202.)        # 90 m behind the asker
     assert driver._to_point(road, 'gone', need) is None
+    # while the change runs, the lane named last is kept, or the car's own once it is on the next stretch of road
+    road.flow_contexts['agent_0']['corridors']['left']['lane_id'] = 'sb3_2'
+    assert driver._beside_need(road, 'agent_0', dict(me, lane_id='sb3_1'), 1, changing=True)['lane'] == 'sb3_1'
+    assert driver._beside_need(road, 'agent_0', dict(me, lane_id='sb4_0'), 1, changing=True)['lane'] == 'sb4_0'
 
 
 def test_a_human_driver_close_behind_is_noticed():

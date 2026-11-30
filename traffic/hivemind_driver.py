@@ -24,11 +24,16 @@ With `calls` off, or while no call involves a car, every decision is v12's own: 
 is `compose`, which adds the ghost term when there is one and is v11's compose otherwise.
 
 Two kinds of call, by what the asker is waiting at:
-- `stream`: a yield line. The merge point is the start of the lane both cars are heading for; each car's distance to
-  it is along its own route (v3's `_distances`).
 - `beside`: a lane change (the I-110 lane end). There is no fixed point, so the point is taken `beside_ahead_s` of
-  the asker's travel ahead of it, and a car in the lane it wants is placed by how far ahead of or behind the asker
-  it is along the asker's heading.
+  the asker's travel ahead of it. A car is "in the lane the asker wants" if that lane is on its own route, and it
+  is placed by lane distances (v3's `_distances`), not by headings: code check 3 found the heading version losing
+  a helper on a curve.
+- `stream`: a yield line. The merge point is the start of the lane both cars are heading for; each car's distance to
+  it is along its own route. **Switched off (`stream_calls`).** Code check 3, on development row 22, found why: the
+  helper sized its gap for a ramp car arriving at speed, but the ramp car, driving as v12 does, braked to its crawl
+  and never took the gap, so the helper only delayed the cars the ramp car was waiting for (it merged 2.7 s later).
+  A yield-line call needs the asker's own approach timed to the gap. That is expert v13's subject, in the main
+  Claude session, and it is not measured yet.
 
 Like experts v3 to v12, this driver reads the simulator's state directly (positions, speeds, lanes). Messages are
 what is modelled: every ask, offer, confirm and ack travels on traffic/hivemind_channel.Channel with its reach,
@@ -55,6 +60,7 @@ SETTINGS = dict(v12.SETTINGS)                 # v12's, unchanged: the cooperativ
 NEW_SETTINGS, CHANGED_SETTINGS = v12.NEW_SETTINGS, v12.CHANGED_SETTINGS
 HIVE = dict(
     calls=True,                # off: every decision is v12's
+    stream_calls=False,        # calls at a yield line: off until the asker's approach is timed to the gap
     group_rule='relevant',     # 'relevant' (the plan's) or 'nearest' (the user's 5 closest)
     group=5,                   # helpers named in one ask
     reach_m=250.,              # decision H-8; 150. to compare
@@ -66,7 +72,6 @@ HIVE = dict(
     silence_helper_after_s=None,   # the first call's helper loses its radio this long after it agreed (C2)
     refused_s=1.,              # a lane change refused this long before the car asks
     beside_ahead_s=8.,         # a beside call's point: this much of the asker's travel ahead of it
-    lateral_m=(1.8, 5.5),      # a car this far to the asker's side is in the lane it wants
     human_close_s=1.5,         # a human driver this close behind a helper halves its braking for the call
 )
 _NOW = {}                      # the terms the cooperative layer adds for the car being decided (read by compose)
@@ -90,20 +95,13 @@ def _with_hive_names(function):
     return copy
 
 
-def offset(pose, other):
-    """(metres `other` is ahead of `pose` along pose's heading, metres to its left). SUMO's angle is in degrees
-    clockwise from north."""
-    hx, hy = math.sin(math.radians(pose['angle'])), math.cos(math.radians(pose['angle']))
-    dx, dy = other['x'] - pose['x'], other['y'] - pose['y']
-    return dx * hx + dy * hy, -dx * hy + dy * hx
-
-
 def advanced(need, age_s):
-    """An asker's need moved on by the age of the message it came in: it has travelled speed x age since."""
+    """An asker's need moved on by the age of the message it came in: it has travelled speed x age since. Beside a
+    lane change that moves it along the lane (the point stays the same distance ahead of it); at a yield line it
+    brings it nearer the point."""
     moved = need['speed'] * max(0., age_s)
     if need.get('mode') == 'beside':
-        hx, hy = math.sin(math.radians(need['angle'])), math.cos(math.radians(need['angle']))
-        return dict(need, x=need['x'] + hx * moved, y=need['y'] + hy * moved)
+        return dict(need, pos=need['pos'] + moved)
     return dict(need, to_point_m=need['to_point_m'] - moved)
 
 
@@ -129,7 +127,7 @@ class RuleExpert(v12.RuleExpert):
         if h['outage']:
             self.channel.outage(*h['outage'])
         self.managers, self.measure = {}, Measurements()
-        self._refused, self._side, self._inbox, self._floor = {}, {}, {}, {}
+        self._refused, self._side, self._inbox, self._floor, self._wanted = {}, {}, {}, {}, {}
         self._tick, self._tick_time, self._silenced = 0, None, None
 
     def _new_episode(self, env):
@@ -252,11 +250,10 @@ class RuleExpert(v12.RuleExpert):
         if car not in env.states:
             return None
         if need.get('mode') == 'beside':
-            ahead, left = offset(need, env.states[car])
-            low, high = self.hive['lateral_m']
-            if not (-1. if helping else low) <= left * need['side'] <= high:
-                return None
-            return need['to_point_m'] - ahead
+            start = self._distances(env, car).get(need['lane'])      # to the start of the lane the asker wants
+            if start is None:
+                return None                                          # that lane is not on this car's route ahead
+            return need['to_point_m'] + start + need['pos']          # the asker is `pos` along it, this car -start
         return self._distances(env, car).get(need['lane'])
 
     def _rear(self, env, agent):
@@ -281,9 +278,9 @@ class RuleExpert(v12.RuleExpert):
             self._side[agent] = mandatory
         need = None
         if junction is not None:
-            need = self._stream_need(env, agent, state, record)
+            need = self._stream_need(env, agent, state, record) if self.hive['stream_calls'] else None
         elif mandatory or (record['maneuver'] and m.call and m.call['need'].get('mode') == 'beside'):
-            need = self._beside_need(state, self._side.get(agent, 1))
+            need = self._beside_need(env, agent, state, self._side.get(agent, 1), bool(record['maneuver']))
         if m.call is not None:
             if need is None:
                 m.finish(t, 'done' if m.call['state'] == 'confirmed' else 'cancelled', 'no longer waiting')
@@ -316,13 +313,25 @@ class RuleExpert(v12.RuleExpert):
         return dict(mode='stream', lane=lane, to_point_m=to_point, speed=state['speed'], length=state['length'],
                     eta_s=eta, entry_speed=entry)
 
-    def _beside_need(self, state, side):
-        """What a car that must change lanes tells its helpers: where it is, which side it wants, and a point
-        `beside_ahead_s` of its own travel ahead to size the gap for."""
+    def _beside_need(self, env, agent, state, side, changing=False):
+        """What a car that must change lanes tells its helpers: the lane it wants and how far along it the car is,
+        and a point `beside_ahead_s` of its own travel ahead to size the gap for. None if the lane is not known.
+
+        The lane wanted is the one beside it on that side (the environment's own context). While the change is
+        under way the last one named is kept, or the car's own lane once it is on the next stretch of road."""
+        flow = (getattr(env, 'flow_contexts', None) or {}).get(agent) or {}
+        lane = ((flow.get('corridors') or {}).get('left' if side > 0 else 'right') or {}).get('lane_id')
+        kept = self._wanted.get(agent)
+        if changing and kept is not None:
+            same_road = str(kept).rsplit('_', 1)[0] == str(state['lane_id']).rsplit('_', 1)[0]
+            lane = kept if same_road else state['lane_id']
+        if lane is None:
+            return None
+        self._wanted[agent] = lane
         ahead = max(40., state['speed'] * self.hive['beside_ahead_s'])
-        return dict(mode='beside', side=int(side), x=state['x'], y=state['y'], angle=state['angle'],
-                    to_point_m=ahead, speed=state['speed'], length=state['length'],
-                    eta_s=ahead / max(state['speed'], 1.), entry_speed=state['speed'])
+        return dict(mode='beside', side=int(side), lane=lane, pos=state['lane_position'], to_point_m=ahead,
+                    speed=state['speed'], length=state['length'], eta_s=ahead / max(state['speed'], 1.),
+                    entry_speed=state['speed'])
 
     def _urgency(self, env, state, need):
         """Seconds until the asker runs out of road: to its merge point, or to the end of its lane."""
