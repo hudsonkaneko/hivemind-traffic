@@ -4,6 +4,23 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-29 - Plan v16: expert v13's study check (study-03): 53 of 60, v11 52
+
+- **Asked:** "Yes, raise it" (decision v16-10). Phase v16-7's decision cap rose from 900,000 to 1,000,000; study
+  time wasn't raised.
+- **Ran once:** step study-03, expert v13 on 60 study rows (the four LA merge cases, rows 14k + c for k 0–14 and
+  c 8–11), 47.2 s and 79,641 decisions charged, SUMO only. 344.6 s of study time are left.
+- **Result against v11's study-01 runs of the same rows:**
+  - v15's rules: 53 against 52. The approved rule and option 1: 59 against 58 each. Row 106 gained, none lost.
+  - Recorded gates: 52 each (row 106 gained, row 191 lost).
+  - 55 of 60 episodes are identical to v11's. Both have the same 3 stops.
+- **What it shows:**
+  - v13's approach started on 6 of 68 ramp cars and never got past its braking phase.
+  - The one merge that changes materially is row 191: its first ramp car keeps a run-up and crosses at 5.2 s
+    instead of 17.1 s.
+  - The row gained (106) moves only at the gate's edge.
+  - Most waits are unchanged; the road change (decision v16-2 option B) is still untested.
+
 ## 2026-11-29 - Plan v16: expert v13, a timed approach at yield entries (built; its study check waits)
 
 - **Asked:** "Driver fix first", after "how can thi sbe fixed".

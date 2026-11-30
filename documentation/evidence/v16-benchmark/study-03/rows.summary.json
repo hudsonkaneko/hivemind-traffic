@@ -1,0 +1,18 @@
+{
+ "content_sha256": "5971c8a66f191bcd9167d1b3e9052f33d9b1e86c882f901d58473fd1fd0ef0b8",
+ "entries": 60,
+ "gzip_sha256": "aa928f5d2558b6477041c6ec821aab89b2cdf1669b565490f9eec292b08e9ce7",
+ "results": "rows.json.gz",
+ "schema": "highway_merge_v15_results_summary_v01",
+ "summary": {
+  "driver": "rule:expert-v13",
+  "events": {
+   "stops": 3
+  },
+  "rebaselined": 53,
+  "recorded": 52,
+  "row_set": "v16-study",
+  "rows": 60,
+  "step": "study-03"
+ }
+}
