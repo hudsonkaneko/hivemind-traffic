@@ -1,0 +1,318 @@
+"""Hive-mind MAPPO plan v01, Phase 1: the cooperative rule driver, rule:hivemind-v01. Expert v12 plus calls.
+
+User decisions of November 29, 2026: "Yes, start Phase 1", and to keep clear of the main Claude session. So this is a
+new driver id in a new file. It imports experts v3, v11 and v12 and changes none of them, and it is NOT called
+expert v13, so the expert numbering stays free.
+
+What it adds to v12, and nothing else:
+- **A car that has to wait asks.** At a yield line, when its own gap test makes it let cars pass; at a lane change it
+  must make, when that has been refused for 1 s. It asks up to 5 of our cars within 250 m (traffic/hivemind_group),
+  takes the cheapest offer and names the car behind the gap (traffic/hivemind_call).
+- **The car behind the gap follows the asker's ghost** (traffic/hivemind_ghost): one extra term in v12's Level 1,
+  never braking harder than 1.0 m/s^2 for the call (0.5 with a human driver close behind) and never below 5 m/s.
+- **The asker drives exactly as v12 does.** A call can open a gap, but it never moves the asker: v12's own gap and
+  lane-change tests still decide when it goes. (Timing the asker's approach to the opening gap is Phase 2's.)
+- **Nothing learned.** These are the plan's "rules first".
+
+With `calls` off, or while no call involves a car, every decision is v12's own: the only change to v12's code path
+is `compose`, which adds the ghost term when there is one and is v11's compose otherwise.
+
+Two kinds of call, by what the asker is waiting at:
+- `stream`: a yield line. The merge point is the start of the lane both cars are heading for; each car's distance to
+  it is along its own route (v3's `_distances`).
+- `beside`: a lane change (the I-110 lane end). There is no fixed point, so the point is taken `beside_ahead_s` of
+  the asker's travel ahead of it, and a car in the lane it wants is placed by how far ahead of or behind the asker
+  it is along the asker's heading.
+
+Like experts v3 to v12, this driver reads the simulator's state directly (positions, speeds, lanes). Messages are
+what is modelled: every ask, offer, confirm and ack travels on traffic/hivemind_channel.Channel with its reach,
+delay and loss, and a car acts only on what was delivered to it.
+
+Every decision is recorded as v12's are (expert.jsonl), with a `hivemind` entry while a car is in a call.
+"""
+from __future__ import annotations
+
+import math
+import types
+
+from traffic import hivemind_call as C
+from traffic import hivemind_ghost as G
+from traffic import hivemind_group as GR
+from traffic import v15_rule_expert as v3
+from traffic import v16_rule_expert_v11 as v11
+from traffic import v16_rule_expert_v12 as v12
+from traffic.hivemind_channel import Channel
+from traffic.hivemind_metrics import Measurements
+
+DRIVER = 'rule:hivemind-v01'
+SETTINGS = dict(v12.SETTINGS)                 # v12's, unchanged: the cooperative settings are HIVE below
+NEW_SETTINGS, CHANGED_SETTINGS = v12.NEW_SETTINGS, v12.CHANGED_SETTINGS
+HIVE = dict(
+    calls=True,                # off: every decision is v12's
+    group_rule='relevant',     # 'relevant' (the plan's) or 'nearest' (the user's 5 closest)
+    group=5,                   # helpers named in one ask
+    reach_m=250.,              # decision H-8; 150. to compare
+    delay_steps=1,             # one decision of delay, as the environment's status messages
+    loss=0.,                   # share of copies lost
+    seed=0,                    # the row's seed, for the loss draws
+    silent=(),                 # cars whose radio is off (scenario C2)
+    outage=None,               # (first decision, last decision) with no delivery at all (scenario C3)
+    silence_helper_after_s=None,   # the first call's helper loses its radio this long after it agreed (C2)
+    refused_s=1.,              # a lane change refused this long before the car asks
+    beside_ahead_s=8.,         # a beside call's point: this much of the asker's travel ahead of it
+    lateral_m=(1.8, 5.5),      # a car this far to the asker's side is in the lane it wants
+    human_close_s=1.5,         # a human driver this close behind a helper halves its braking for the call
+)
+_NOW = {}                      # the terms the cooperative layer adds for the car being decided (read by compose)
+
+
+def compose(speed, measured, target, ceiling, *, leaders=(), extra=None, pull_away=False, merge=False):
+    """v11's compose, with the cooperative layer's terms for the car being decided. With none, it is v11's."""
+    added = _NOW.get('extra')
+    if added:
+        extra = dict(extra or {}, **added)
+    return v11.compose(speed, measured, target, ceiling, leaders=leaders, extra=extra, pull_away=pull_away,
+                       merge=merge)
+
+
+def _with_hive_names(function):
+    """The same code object (v12's copy of v11's decide) with `compose` resolved to this module's."""
+    names = dict(function.__globals__, compose=compose)
+    copy = types.FunctionType(function.__code__, names, function.__name__, function.__defaults__,
+                              function.__closure__)
+    copy.__doc__, copy.__qualname__ = function.__doc__, 'RuleExpert.v11_decide'
+    return copy
+
+
+def offset(pose, other):
+    """(metres `other` is ahead of `pose` along pose's heading, metres to its left). SUMO's angle is in degrees
+    clockwise from north."""
+    hx, hy = math.sin(math.radians(pose['angle'])), math.cos(math.radians(pose['angle']))
+    dx, dy = other['x'] - pose['x'], other['y'] - pose['y']
+    return dx * hx + dy * hy, -dx * hy + dy * hx
+
+
+def advanced(need, age_s):
+    """An asker's need moved on by the age of the message it came in: it has travelled speed x age since."""
+    moved = need['speed'] * max(0., age_s)
+    if need.get('mode') == 'beside':
+        hx, hy = math.sin(math.radians(need['angle'])), math.cos(math.radians(need['angle']))
+        return dict(need, x=need['x'] + hx * moved, y=need['y'] + hy * moved)
+    return dict(need, to_point_m=need['to_point_m'] - moved)
+
+
+class RuleExpert(v12.RuleExpert):
+    """rule:hivemind-v01: v12's driver, and the call between our cars. See the module text."""
+
+    v11_decide = _with_hive_names(v12.RuleExpert.v11_decide)
+
+    def __init__(self, env_source, *, record=True, hive=None):
+        super().__init__(env_source, record=record)
+        unknown = set(hive or {}) - set(HIVE)
+        if unknown:
+            raise ValueError(f'Unknown hive settings {sorted(unknown)}')
+        self.hive = dict(HIVE, **(hive or {}))
+        if self.hive['group_rule'] not in ('relevant', 'nearest'):
+            raise ValueError("group_rule: 'relevant' or 'nearest'")
+        self._start()
+
+    def _start(self):
+        h = self.hive
+        self.channel = Channel(h['reach_m'], h['delay_steps'], h['loss'], h['seed'])
+        self.channel.silent |= set(h['silent'])
+        if h['outage']:
+            self.channel.outage(*h['outage'])
+        self.managers, self.measure = {}, Measurements()
+        self._refused, self._side, self._inbox = {}, {}, {}
+        self._tick, self._tick_time, self._silenced = 0, None, None
+
+    def _new_episode(self, env):
+        new = str(getattr(env, 'directory', id(env))) != self._episode
+        super()._new_episode(env)
+        if new:
+            self._start()
+            if hasattr(env, 'hivemind_attach'):
+                env.hivemind_attach(self)                # the environment's report carries the measurements
+
+    # ----------------------------------------------------------------------- one decision
+
+    def decide(self, env, agent, ceiling):
+        """One car's (request m/s^2, lane delta, record): v12's, with the ghost term while it helps a call."""
+        if not self.hive['calls']:
+            return super().decide(env, agent, ceiling)
+        self._begin_tick(env)
+        t = round(env.time, 3)
+        m = self.managers.get(agent)
+        if m is None:
+            m = self.managers[agent] = C.CallManager(agent, dict(group=self.hive['group']))
+        m.receive(t, self._inbox.get(agent, []))
+        state = env.states[agent]
+        shadow, term = self._follow(env, agent, m, t, state)
+        _NOW['extra'] = None if term is None else dict(ghost=term)
+        try:
+            request, lane, record = super().decide(env, agent, ceiling)
+        finally:
+            _NOW.pop('extra', None)
+        self._ask(env, agent, m, t, state, record)
+        m.offering(t, lambda ask: self._offer(env, agent, ask, t))
+        for message, to in m.step(t):
+            self.channel.send(self._tick, agent, message, to)
+        if m.role is not None or term is not None:
+            call = m.call['id'] if m.call else m.helping['call'] if m.helping else None
+            record = dict(record, hivemind=dict(
+                role=m.role, call=call, state=m.call['state'] if m.call else None,
+                ghost_gap=None if shadow is None else round(shadow['gap_m'], 2),
+                ghost_term=None if term is None else round(term, 4)))
+        return request, lane, record
+
+    def _begin_tick(self, env):
+        """Once per decision time, before the first car decides: deliver the messages that are due, and measure."""
+        if self._tick_time is not None and abs(self._tick_time - env.time) < 1e-9:
+            return
+        self._tick_time, self._tick = env.time, self._tick + 1
+        ours = [a for a in env.agents if a in env.states]
+        self._inbox = self.channel.deliver(self._tick, {a: (env.states[a]['x'], env.states[a]['y']) for a in ours})
+        t = round(env.time, 3)
+        for agent, m in self.managers.items():           # calls that began or ended since the last decision
+            call = m.call
+            if call and call['ack_t'] is not None and call['id'] not in self.measure.live:
+                behind = self._rear(env, call['rear']) if call['rear'] in env.states else None
+                self.measure.opened(t, call['id'], agent, call['rear'], behind and behind['id'], env.states)
+            for outcome in m.outcomes:
+                if outcome['call'] in self.measure.live:
+                    self.measure.closed(t, outcome['call'], outcome['outcome'])
+        self.measure.observe(t, env.states, ours)
+        after = self.hive['silence_helper_after_s']
+        if after is not None and self._silenced is None:          # scenario C2: a helper's radio fails mid-call
+            for record in self.measure.live.values():
+                if t - record['start_t'] >= after - 1e-9:
+                    self._silenced = record['helper']['car']
+                    self.channel.silent.add(self._silenced)
+                    break
+
+    # ----------------------------------------------------------------------- the helper
+
+    def _follow(self, env, agent, m, t, state):
+        """(the asker's ghost, the term that follows it) while this car is the one behind a call's gap."""
+        helping = m.ghost(t)
+        if not helping or helping['role'] != C.REAR:
+            return None, None
+        need = advanced(helping, helping['age_s'])
+        mine = self._to_point(env, agent, need)
+        if mine is None or mine <= 0.:
+            m.withdraw(t, 'no longer behind the point')
+            return None, None
+        shadow = G.ghost(mine, need)
+        term = G.ghost_term(state['speed'], shadow, human_behind=self._human_behind(env, agent))
+        if term is not None and term < 0. and state['speed'] <= G.SETTINGS['min_speed_m_s']:
+            term = 0.                                    # a helper is never slowed below 5 m/s for a call
+        return shadow, term
+
+    def _offer(self, env, agent, ask, t):
+        """This car's answer to an ask (traffic/hivemind_ghost.offer), from what it can see of itself."""
+        need = advanced(ask['need'], (self._tick - ask['sent_step']) * v3.DT)
+        mine = self._to_point(env, agent, need)
+        state = env.states[agent]
+        me = dict(to_point_m=mine, speed=state['speed'], human_behind=self._human_behind(env, agent))
+        rear = self._rear(env, agent)
+        me['followers'] = int(rear is not None and
+                              rear['bumper_gap_m'] / max(state['speed'], 1.) < G.SETTINGS['follower_gap_s'])
+        front = env._context(agent)['neighbors']['own']['front']
+        if mine is not None and front and front.get('id') in env.states:
+            other = env.states[front['id']]
+            ahead = mine - front['bumper_gap_m'] - other.get('length', 4.8)      # the leader's distance to the point
+            if ahead > 0.:
+                me.update(leader=front['id'], leader_passes_s=ahead / max(other['speed'], G.MOVING_M_S))
+        return G.offer(me, need)
+
+    def _to_point(self, env, car, need):
+        """A car's distance to the asker's merge point along its own lane, or None if it is not heading there."""
+        if car not in env.states:
+            return None
+        if need.get('mode') == 'beside':
+            ahead, left = offset(need, env.states[car])
+            low, high = self.hive['lateral_m']
+            if not low <= left * need['side'] <= high:
+                return None
+            return need['to_point_m'] - ahead
+        return self._distances(env, car).get(need['lane'])
+
+    def _rear(self, env, agent):
+        return env._context(agent)['neighbors']['own']['rear'] if agent in env.agents else None
+
+    def _human_behind(self, env, agent):
+        """Whether a background car is close behind this one (then it brakes at most 0.5 m/s^2 for a call)."""
+        rear = self._rear(env, agent)
+        if not rear or rear.get('id') in env.agents:
+            return False
+        speed = max(1., env.states[agent]['speed'] + rear['relative_speed_m_s'])
+        return rear['bumper_gap_m'] / speed < self.hive['human_close_s']
+
+    # ----------------------------------------------------------------------- the asker
+
+    def _ask(self, env, agent, m, t, state, record):
+        """Start, refresh or end this car's own call from v12's record of the decision it just made."""
+        junction, mandatory = record.get('junction'), record.get('mandatory')
+        blocked = bool(mandatory and record['lane'] == 0 and not record['maneuver'] and record['safety'] is not None)
+        self._refused[agent] = self._refused.get(agent, 0) + 1 if blocked else 0
+        if mandatory:
+            self._side[agent] = mandatory
+        need = None
+        if junction is not None:
+            need = self._stream_need(env, agent, state, record)
+        elif mandatory or (record['maneuver'] and m.call and m.call['need'].get('mode') == 'beside'):
+            need = self._beside_need(state, self._side.get(agent, 1))
+        if m.call is not None:
+            if need is None:
+                m.finish(t, 'done' if m.call['state'] == 'confirmed' else 'cancelled', 'no longer waiting')
+            else:
+                m.update(t, need, self._urgency(env, state, need))
+            return
+        wants = (junction is not None and not junction['committed'] and junction['waited_for']) or \
+            (blocked and self._refused[agent] * v3.DT >= self.hive['refused_s'] - 1e-9)
+        if not wants or need is None or not m.can_ask(t):
+            return
+        asker = dict(id=agent, x=state['x'], y=state['y'])
+        cars = {a: dict(x=env.states[a]['x'], y=env.states[a]['y'], speed=env.states[a]['speed'],
+                        to_point_m=self._to_point(env, a, need))
+                for a in env.agents if a != agent and a in env.states}
+        both = GR.compare(asker, cars, need['eta_s'], self.hive['group'], self.hive['reach_m'])
+        group = both[self.hive['group_rule']]
+        if m.ask(t, need, self._urgency(env, state, need), group):
+            self.measure.grouped(t, agent, both)
+
+    def _stream_need(self, env, agent, state, record):
+        """What a car waiting at a yield line tells its helpers: the lane it is entering, its distance to that lane's
+        start along its route, and when and how fast it would get there if it ran up now (v3's run-up)."""
+        flow = (getattr(env, 'flow_contexts', None) or {}).get(agent) or {}
+        lane = (flow.get('entry') or {}).get('target_lane')
+        to_point = self._distances(env, agent).get(lane) if lane else None
+        if to_point is None:
+            return None
+        cap = min(self._free_road(state), math.inf if record.get('curve') is None else record['curve'])
+        eta, entry = v3.run_up(state['speed'], to_point, cap)
+        return dict(mode='stream', lane=lane, to_point_m=to_point, speed=state['speed'], length=state['length'],
+                    eta_s=eta, entry_speed=entry)
+
+    def _beside_need(self, state, side):
+        """What a car that must change lanes tells its helpers: where it is, which side it wants, and a point
+        `beside_ahead_s` of its own travel ahead to size the gap for."""
+        ahead = max(40., state['speed'] * self.hive['beside_ahead_s'])
+        return dict(mode='beside', side=int(side), x=state['x'], y=state['y'], angle=state['angle'],
+                    to_point_m=ahead, speed=state['speed'], length=state['length'],
+                    eta_s=ahead / max(state['speed'], 1.), entry_speed=state['speed'])
+
+    def _urgency(self, env, state, need):
+        """Seconds until the asker runs out of road: to its merge point, or to the end of its lane."""
+        if need.get('mode') == 'beside':
+            left = env.merge_distance(state)
+            return need['eta_s'] if left is None else left / max(state['speed'], 1.)
+        return need['to_point_m'] / max(state['speed'], 1.)
+
+    # ----------------------------------------------------------------------- the report
+
+    def hive_report(self):
+        """The episode's measurements (traffic/hivemind_metrics), for the environment's report. No side effects."""
+        return dict(driver=DRIVER, settings={k: (list(v) if isinstance(v, (tuple, set)) else v)
+                                             for k, v in sorted(self.hive.items())},
+                    **self.measure.report(C.tally(self.managers.values()), self.channel.report()))
