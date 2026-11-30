@@ -30,11 +30,20 @@ from experiments import run_highway_flow_rl_v14 as runner14
 from traffic import hivemind_scenarios as scenarios
 
 DRIVER = 'rule:hivemind-v01'
+V02 = 'rule:hivemind-v02'
+# Driver v02 (Phase 2): v01, and at a yield line the helper holds a gap for the asker's planned arrival while the
+# asker counts on it. `-ahead` also asks before the car reaches the lane it will have to leave, and its asker keeps
+# room behind the car ahead of its gap. (Plumbing checks 6 and 7 dropped two first ideas for the lane end: asking
+# at the first refusal, and a helper that only holds the gap. Both missed the first moment the environment permits
+# the change, 4 s after the car's speed starts to match its target.)
+_V02 = dict(stream_calls=True, promise=True)
 DRIVERS = {
     DRIVER: {},
     f'{DRIVER}-nearest': dict(group_rule='nearest'),
     f'{DRIVER}-150m': dict(reach_m=150.),
     f'{DRIVER}-off': dict(calls=False),
+    V02: dict(_V02),
+    f'{V02}-ahead': dict(_V02, ahead_s=6., slot=True),
 }
 ROW_SET = scenarios.ROW_SET
 
@@ -56,7 +65,7 @@ def _driver(driver, task=None, key=None):
     if driver in DRIVERS:
         from traffic import hivemind_driver
         row = P._W['rows'][task.row_set][task.row] if task is not None else {}
-        return hivemind_driver.RuleExpert(lambda: P._W.get('env'), hive=hive_settings(driver, row))
+        return hivemind_driver.RuleExpert(lambda: P._W.get('env'), hive=hive_settings(driver, row), name=driver)
     return _ORIGINAL['driver'](driver, task, key)
 
 

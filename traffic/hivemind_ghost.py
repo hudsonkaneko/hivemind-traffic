@@ -51,6 +51,9 @@ SETTINGS = dict(
     check_horizon_s=3.1,                 # beside: the environment's lane-change check looks this far ahead
     beside_margin_m=2.0,                 # beside: room kept over the check's own gap
     floor_margin_m_s=2.0,                # a helper is not slowed further than this below the speed it agreed at
+    promise_trust_m_s2=1.5,              # v02, a yield line: the asker counts on its helper, and the helper stays in
+                                         # the call, while this much steady braking would still hold the gap
+    promise_settled_s=.5,                # ...and in the asker's last half second the helper no longer withdraws
 )
 MOVING_M_S = .5
 
@@ -122,11 +125,48 @@ def offer(me, need, s=SETTINGS):
 def ghost(my_to_point_m, need, s=SETTINGS):
     """The asker as a leader in my lane: dict(gap_m, speed), where the gap is from my front bumper to its rear one
     if it stood as far from the merge point as it really is. Negative while it is still level with or behind me.
-    None if my lane does not lead to the point or the ghost is beyond `ghost_range_m`."""
+    None if my lane does not lead to the point or the ghost is beyond `ghost_range_m`.
+
+    A need with `arrive_s` (a yield line, driver v02) is a timed arrival: the leader is a car that drives at the
+    asker's entry speed and reaches the point when the asker plans to. Code check 3 showed why the asker's own
+    position is the wrong thing to follow there: the asker was crawling to time its arrival, and its helper
+    overran it."""
     if my_to_point_m is None:
         return None
-    gap = my_to_point_m - need['to_point_m'] - need['length']
-    return None if gap > s['ghost_range_m'] else dict(gap_m=gap, speed=need['speed'])
+    if need.get('arrive_s') is not None:
+        ahead, speed = need['entry_speed'] * max(0., need['arrive_s']), need['entry_speed']
+    else:
+        ahead, speed = need['to_point_m'], need['speed']
+    gap = my_to_point_m - ahead - need['length']
+    return None if gap > s['ghost_range_m'] else dict(gap_m=gap, speed=speed)
+
+
+def guard_gap(speed, leader_speed):
+    """The gap at which the environment's own following limit lets a car keep `speed` behind a leader
+    (environments/highway_stage1_env.acceleration_constraints: speed <= leader + 0.5 (gap - 2.5 - 1.5 speed))."""
+    return 2.5 + 1.5 * speed + 2. * max(0., speed - leader_speed)
+
+
+def promise_brake(to_point_m, speed, arrive_s, entry_speed, length, most=3.):
+    """The steady braking a helper needs from now to be the environment's following gap behind the asker when the
+    asker reaches the point, `arrive_s` from now at `entry_speed`. 0 when it will be anyway; None when even `most`
+    is not enough, or the helper's lane does not lead to the point."""
+    if to_point_m is None:
+        return None
+    T = max(0., arrive_s)
+
+    def spare(b):
+        b = min(b, speed / T) if T > 0. else 0.                    # it does not reverse
+        return to_point_m - (speed * T - b * T * T / 2.) - length - guard_gap(speed - b * T, entry_speed)
+    if spare(0.) >= 0.:
+        return 0.
+    if spare(most) < 0.:
+        return None
+    low, high = 0., most
+    for _ in range(40):
+        mid = (low + high) / 2.
+        low, high = (low, mid) if spare(mid) >= 0. else (mid, high)
+    return high
 
 
 def ghost_term(speed, shadow, s=SETTINGS, human_behind=False):
@@ -146,20 +186,34 @@ def required_gap(follower_speed, leader_speed):
     return max(2.5 + 1.5 * f, 2.5 + .3 * f + f * f / 9. - l * l / 18.)
 
 
-def beside_term(speed, shadow, s=SETTINGS, human_behind=False):
+def beside_term(speed, shadow, s=SETTINGS, human_behind=False, match=True):
     """The acceleration of a helper behind an asker that is changing into its lane: the lower of
     - speed matching, gain x (asker's speed - mine), so the helper never closes on the asker, and
     - holding the gap the asker's lane-change check needs: the environment's required gap, plus the distance the
       helper would close in the check's 3.1 s, plus a margin, by the following formula;
-    never braking harder than the call allows. None if there is no ghost to follow."""
+    never braking harder than the call allows. None if there is no ghost to follow.
+
+    With `match` off the helper only holds the gap. That is for a call made before the asker's lane starts, when
+    the helper may be far behind an asker that is still slow on its ramp."""
     if shadow is None:
         return None
     limit = s['help_brake_human_behind_m_s2'] if human_behind else s['help_brake_m_s2']
     closing = max(0., speed - shadow['speed'])
     want = required_gap(speed, shadow['speed']) + s['check_horizon_s'] * closing + s['beside_margin_m']
     hold = s['a_max_m_s2'] * (1. - (want / max(shadow['gap_m'], .1)) ** 2)
-    match = s['match_gain_per_s'] * (shadow['speed'] - speed)
-    return max(-limit, min(hold, match))
+    if not match:
+        return max(-limit, hold)
+    return max(-limit, min(hold, s['match_gain_per_s'] * (shadow['speed'] - speed)))
+
+
+def slot_term(speed, front_speed, front_gap_m, s=SETTINGS):
+    """An asker's own term while a helper holds the gap behind it (v02): it keeps the room its lane-change check
+    needs behind the car ahead of the gap, by the same formula the helper uses behind it, never braking harder
+    than a helper would. Plumbing check 6 showed why: the asker ran up to the gap's speed right behind that car,
+    and its change was then refused for 9 s with 53 m free behind it."""
+    closing = max(0., speed - front_speed)
+    want = required_gap(speed, front_speed) + s['check_horizon_s'] * closing + s['beside_margin_m']
+    return max(-s['help_brake_m_s2'], s['a_max_m_s2'] * (1. - (want / max(front_gap_m, .1)) ** 2))
 
 
 def floor_speed(speed_agreed, entry_speed, s=SETTINGS):
