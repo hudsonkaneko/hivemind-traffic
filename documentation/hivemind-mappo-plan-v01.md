@@ -6,7 +6,8 @@ on a new branch cut from the main session's branch at `d458faa`. Both branches w
 is `2026-11-17-policy-candidate`.
 
 **Status: all four phases are done (November 30, 2026).** SUMO only, no physics. The analysis you asked for is
-[documentation/hivemind-mappo-analysis-v01.md](hivemind-mappo-analysis-v01.md).
+[documentation/hivemind-mappo-analysis-v01.md](hivemind-mappo-analysis-v01.md). The next plan, proposed and not
+started, is [plan v02](hivemind-mappo-plan-v02.md).
 
 - **The result is a rule driver, `rule:hivemind-v05`.** On this track's held-out rows, run once, it passes 66 of
   80 where expert v12 passes 56, with no collision where v12 has 4.

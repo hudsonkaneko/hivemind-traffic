@@ -4,6 +4,30 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-30 - Hive-mind plan v02 proposed: give every ramp car a place before it reaches the line (a document only)
+
+- **Asked:** "is it possible to make any more changes to things like the controller setup? or would that even have
+  benefits. also research for any existing papers on autonomous vehicles communcating with each other and how
+  that gets achieved"; then "Yes, write it" for a build plan with the research in it, offered as "a document
+  only: no code, no runs".
+- **Written:** `documentation/hivemind-mappo-plan-v02.md`. Nothing is built and no simulation was run.
+- **What it proposes:** driver `rule:hivemind-v06`. Every ramp car of ours gets a place in one first-come order
+  at the first decision, asks the car of ours behind that place at once, drives a timed approach to it, and
+  keeps it. How a gap opens is unchanged (v05's "ghost"), and expert v12's gap test stays the only thing that
+  lets a ramp car enter.
+- **Two findings from saved records (no simulation) that shape it:**
+  - All 16 cars are on the road when a row starts, and the ramp cars stand 33 to 159 m from their stop line,
+    about 38 m apart. The first has 3 to 4 s before it would reach the line and the later ones roughly 7 to
+    15 s. In v05 the later ones may not ask until the car ahead has crossed.
+  - On I-110 the merging car's speed is set by the simulator's own target (the free-road term is the lowest
+    limit in 88% of decisions on the lane that ends), and the merge gate grades against that target. A driver
+    that only speeds up would fail the gate there.
+- **Research read for it:** how cars talk to each other (radio, message sets, four ways to agree), what real
+  cars have shown, and how published merge controllers are built. The plan lists each source by how it was
+  read.
+- **Needs the user:** decisions H-14 to H-18. Phase 0 counts the room first (up to 400 s of SUMO time to re-run
+  30 saved rows with positions recorded). Phases 2 to 4 would need up to 3,000 s more and two new row sets.
+
 ## 2026-11-30 - Hive-mind MAPPO plan v01, Phases 3 and 4: MAPPO changed nothing; driver v05 beats v12 on held-out rows
 
 - **Asked:** "continue working through the phases without needing my approval. stop when you get to the end of
