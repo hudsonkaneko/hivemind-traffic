@@ -4,6 +4,18 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-30 - Plan: an acceleration lane on the LA ramps (decision v16-2 option B)
+
+- **Asked:** "Yes, plan it". A plan only: nothing built, run or charged, and no network, model file or result
+  changed. See `documentation/highway-merge-accel-lane-plan.md`.
+- **The approach:** the lane in SUMO first (today's networks plus the lane, so the road is the only difference),
+  checked with v11 on the 60 LA-merge study rows (about 47 s). The 3D model only if that shows a gain, as a derived
+  copy; the original model stays byte-exact.
+- **New reading (lane graph, read only):** northbound, a two-lane connector runs 8.2 m right of the right lane from
+  about 240 m past the merge point. So the lane has about 245 m of room there, taper included, not the 284 m Phase
+  0d found. Southbound has more.
+- **Decisions v16-11 to v16-14** wait on the user; v16-11 (the offline steps) is first.
+
 ## 2026-11-29 - Plan v16: expert v13's study check (study-03): 53 of 60, v11 52
 
 - **Asked:** "Yes, raise it" (decision v16-10). Phase v16-7's decision cap rose from 900,000 to 1,000,000; study
