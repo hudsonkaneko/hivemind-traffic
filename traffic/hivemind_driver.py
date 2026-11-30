@@ -81,6 +81,8 @@ HIVE = dict(
     promise_hold='plan',       # how the asker approaches meanwhile: 'plan', the steady speed that arrives as the
                                # cars ahead of the helper allow; 'target', the environment's own speed target
     slot=False,                # a lane change: an asker with a helper keeps room behind the car ahead of its gap
+    rear_holds=False,          # v04: the car a committed merge names as the car behind its gap holds its speed and
+                               # follows the merging car until that car is out of the junction
 )
 _NOW = {}                      # the terms the cooperative layer adds for the car being decided (read by compose)
 
@@ -141,6 +143,7 @@ class RuleExpert(v12.RuleExpert):
         self.managers, self.measure = {}, Measurements()
         self._refused, self._side, self._inbox, self._floor, self._wanted = {}, {}, {}, {}, {}
         self._candidate = {}                             # v02: at a yield line, the car of ours each car could ask
+        self._behind = {}                                # v04: the committed merge each car is the car behind
         self._tick, self._tick_time, self._silenced = 0, None, None
 
     def _new_episode(self, env):
@@ -166,7 +169,11 @@ class RuleExpert(v12.RuleExpert):
         state = env.states[agent]
         shadow, term = self._follow(env, agent, m, t, state)
         slot = self._slot(env, agent, m, state) if self.hive['slot'] else None
-        _NOW['extra'] = dict(ghost=term) if term is not None else dict(slot=slot) if slot is not None else None
+        extra = dict(ghost=term) if term is not None else dict(slot=slot) if slot is not None else {}
+        hold = self._rear_hold(env, agent, state) if self.hive['rear_holds'] else None
+        if hold is not None:
+            extra['rear_hold'] = hold
+        _NOW['extra'] = extra or None
         try:
             request, lane, record = super().decide(env, agent, ceiling)
         finally:
@@ -195,6 +202,47 @@ class RuleExpert(v12.RuleExpert):
         if helping and helping['role'] == C.REAR and helping['need'].get('arrive_s') is not None:
             leaders = [leader for leader in leaders if leader[3] != helping['asker']]
         return leaders, rears
+
+    def _rear_hold(self, env, agent, state):
+        """v04: this car's term while a ramp car of ours has committed to a gap with this car behind it.
+
+        v12 commits a ramp car on a test that judges the car behind the gap at that car's present speed, and v12's
+        mainline cars do not follow a slower car that is still inside the junction. That holds together as long as
+        the car behind keeps its speed, which it does under v12. A helper does not: it has slowed for the call, and
+        step p2-02 recorded what happens when it speeds up again once the ramp car has crossed its stop line.
+
+        So from the moment a committed plan names this car as the car behind (every car reads the commit, as v3's
+        projection does), it does not go faster than it was then, and it follows the merging car whenever that car
+        is the nearer of the two to the lane they share. It is let go when the merging car has left the junction,
+        when this car has reached that lane first, or after `rear_hold_s`."""
+        s = G.SETTINGS
+        held = self._behind.get(agent)
+        for asker, plan in self._commit.items():
+            if asker == agent or not plan or not plan.get('committed') or plan.get('rear') != agent \
+                    or asker not in env.states:
+                continue
+            if held is None or held['asker'] != asker:
+                lane = (((getattr(env, 'flow_contexts', None) or {}).get(asker) or {}).get('entry') or {}).get(
+                    'target_lane')
+                held = self._behind[agent] = dict(asker=asker, cap=state['speed'], lane=lane, inside=False,
+                                                  since=env.time)
+            held['cap'] = min(held['cap'], state['speed'])
+        if held is None:
+            return None
+        other = env.states.get(held['asker'])
+        mine = self._distances(env, agent).get(held['lane']) if held['lane'] else None
+        internal = bool(other) and bool(env.graph.lanes[other['lane_id']]['internal'])
+        held['inside'] = held['inside'] or internal
+        if other is None or mine is None or mine <= 0. or (held['inside'] and not internal) \
+                or env.time - held['since'] > s['rear_hold_s']:
+            self._behind.pop(agent, None)
+            return None
+        term = s['rear_hold_gain_per_s'] * (held['cap'] - state['speed'])
+        theirs = self._distances(env, held['asker']).get(held['lane'])
+        if theirs is not None and mine - theirs - other.get('length', 4.8) > 0.:
+            term = min(term, max(-s['promise_firm_m_s2'], v3.idm_interaction(
+                state['speed'], other['speed'], mine - theirs - other.get('length', 4.8))))
+        return term
 
     def _slot(self, env, agent, m, state):
         """The asker's own term while its lane-change call is acknowledged and it has not started across: room behind

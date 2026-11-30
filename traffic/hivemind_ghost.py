@@ -57,6 +57,8 @@ SETTINGS = dict(
     promise_firm_m_s2=3.0,               # v03: once the asker has committed, its helper holds the gap this firmly
     yield_margin_m=2.0, yield_margin_s=.15,   # v03: room over the gap the asker's own test needs, fixed and per m/s
     yield_gain_per_s2=.3,                # v03: how hard a shortfall of that room is braked for, per metre
+    rear_hold_gain_per_s=2.0,            # v04: the car behind a committed merge is pulled back to its speed this hard
+    rear_hold_s=30.,                     # v04: and is let go after this long whatever has happened
 )
 MOVING_M_S = .5
 

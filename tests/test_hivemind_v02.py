@@ -1,4 +1,4 @@
-"""Hive-mind MAPPO plan v01, Phase 2: the pieces of drivers v02 and v03 (traffic/hivemind_ghost.py,
+"""Hive-mind MAPPO plan v01, Phase 2: the pieces of drivers v02 to v04 (traffic/hivemind_ghost.py,
 traffic/hivemind_driver.py).
 
 No SUMO. They are v01 with switches:
@@ -6,7 +6,9 @@ No SUMO. They are v01 with switches:
 - `beside_match` off: the helper beside a lane change only holds the gap; `slot`: the asker keeps room ahead;
 - `promise`: at a yield line the helper holds a gap for the asker's planned arrival, and the asker approaches
   without crawling. v12's own gap test, on the real stream, is the only thing that commits it (v03). v02 committed
-  on the promise, and step p2-01 recorded a collision.
+  on the promise, and step p2-01 recorded a collision;
+- `rear_holds` (v04): the car a committed merge names as the car behind its gap holds its speed and follows the
+  merging car until that car is out of the junction. Step p2-02 recorded a collision without it.
 The yield-line tests replace v12's own gap choice with a small stand-in, so what is tested is what the cooperative
 layer hands it and does with its answer."""
 import pytest
@@ -80,16 +82,16 @@ def test_an_asker_keeps_room_behind_the_car_ahead_of_its_gap():
     assert G.slot_term(18., 14., 40.) < G.slot_term(14., 14., 40.)               # closing on it needs more room
 
 
-def test_v03_is_registered_as_its_own_driver_ids_and_v02_is_gone():
-    assert HP.DRIVERS[HP.V03] == dict(stream_calls=True, promise=True, ahead_s=6.)
-    assert HP.DRIVERS[HP.V03 + '-t'] == dict(stream_calls=True, promise=True, ahead_s=6., promise_hold='target')
-    assert not any('v02' in name for name in HP.DRIVERS)                         # its results include a collision
+def test_v04_is_registered_as_its_own_driver_ids_and_v02_and_v03_are_gone():
+    v04 = dict(stream_calls=True, promise=True, ahead_s=6., rear_holds=True)
+    assert HP.DRIVERS[HP.V04] == v04 and HP.DRIVERS[HP.V04 + '-lane'] == dict(v04, stream_calls=False)
+    assert not any('v02' in name or 'v03' in name for name in HP.DRIVERS)        # each recorded a collision
     assert HP.DRIVERS[HP.DRIVER] == {}                                           # v01 is what it was
     assert D.HIVE['ahead_s'] is None and D.HIVE['beside_match'] is True and D.HIVE['promise'] is False
-    assert D.HIVE['slot'] is False and D.HIVE['promise_hold'] == 'plan'
-    driver = HP._driver(HP.V03 + '-t')
-    assert driver.name == 'rule:hivemind-v03-t' and driver.hive['ahead_s'] == 6. and driver.hive['promise']
-    assert driver.hive_report()['driver'] == 'rule:hivemind-v03-t'
+    assert D.HIVE['slot'] is False and D.HIVE['promise_hold'] == 'plan' and D.HIVE['rear_holds'] is False
+    driver = HP._driver(HP.V04 + '-lane')
+    assert driver.name == 'rule:hivemind-v04-lane' and driver.hive['ahead_s'] == 6. and driver.hive['rear_holds']
+    assert driver.hive_report()['driver'] == 'rule:hivemind-v04-lane'
     assert HP._driver(HP.DRIVER).hive_report()['driver'] == 'rule:hivemind-v01'
 
 
@@ -464,3 +466,86 @@ def test_an_asker_with_a_helper_holds_room_ahead_only_until_it_starts_across(scr
     run(driver, road, 3, obey(road))
     assert len([1 for _, who, extra in seen if who == 'agent_0' and 'slot' in extra]) == count
     assert not any('slot' in extra for _, who, extra in seen if who == 'agent_1')    # the helper has its ghost only
+
+
+# --------------------------------------------------------------------------- the car behind a committed merge (v04)
+
+class Lanes:
+    lanes = {'mlk_on_0': dict(internal=False), ':n1_0_0': dict(internal=True), SHARED: dict(internal=False),
+             'sb1_0': dict(internal=False)}
+
+
+def behind_road(**hive):
+    """agent_0 on the ramp, committed to a gap with agent_1 behind it; agent_1 on the mainline at 15 m/s."""
+    road = Road(dict(agent_0=car('agent_0', 'mlk_on_0', 0., 5.), agent_1=car('agent_1', 'sb1_0', -60., 15.)),
+                entry=dict(agent_0=SHARED))
+    road.graph = Lanes()
+    driver = D.RuleExpert(lambda: road, record=False, hive=dict(dict(rear_holds=True), **hive))
+    to_shared = dict(agent_0=50., agent_1=110.)
+    driver._distances = lambda env, vehicle: {SHARED: to_shared[vehicle]}
+    driver._new_episode(road)
+    driver._commit['agent_0'] = dict(committed=True, rear='agent_1', waited_for=[])
+    return road, driver, to_shared
+
+
+def test_the_car_behind_a_committed_merge_holds_its_speed_and_follows_the_merging_car():
+    """Step p2-02, hivemind-p1 row 26: the helper was released when the ramp car crossed its stop line, sped up from
+    the speed the ramp car's test had judged it at, and met the ramp car in the junction 5.5 s later."""
+    road, driver, to_shared = behind_road()
+    state = road.states['agent_1']
+    first = driver._rear_hold(road, 'agent_1', state)
+    assert driver._behind['agent_1']['cap'] == 15. and first <= 0.              # at its speed: it does not speed up
+    state['speed'] = 17.
+    assert driver._rear_hold(road, 'agent_1', state) < 0.                       # faster than it was judged at: back
+    state['speed'] = 12.
+    assert driver._rear_hold(road, 'agent_1', state) <= 0.                      # and a new, lower speed is the cap
+    assert driver._behind['agent_1']['cap'] == 12.
+    driver._commit.pop('agent_0')                                # the ramp car has crossed its stop line: v12 forgets
+    road.states['agent_0']['lane_id'] = ':n1_0_0'                # the commit, and the car behind does not
+    to_shared.update(agent_0=30., agent_1=42.)                   # 7.2 m behind a 5 m/s car, at 12 m/s
+    close = driver._rear_hold(road, 'agent_1', state)
+    assert close == pytest.approx(-G.SETTINGS['promise_firm_m_s2'])              # it follows it, firmly
+    to_shared.update(agent_0=30., agent_1=20.)                   # it is the nearer one now: its own speed only
+    assert driver._rear_hold(road, 'agent_1', state) == pytest.approx(0.)
+    assert driver._rear_hold(road, 'agent_0', road.states['agent_0']) is None    # the merging car itself: nothing
+
+
+def test_the_car_behind_is_let_go_when_the_merging_car_is_out_of_the_junction():
+    road, driver, to_shared = behind_road()
+    state = road.states['agent_1']
+    driver._rear_hold(road, 'agent_1', state)
+    road.states['agent_0']['lane_id'] = ':n1_0_0'
+    assert driver._rear_hold(road, 'agent_1', state) is not None and driver._behind['agent_1']['inside']
+    road.states['agent_0']['lane_id'] = SHARED                   # on the lane they share: ordinary following again
+    driver._commit.pop('agent_0')
+    assert driver._rear_hold(road, 'agent_1', state) is None and 'agent_1' not in driver._behind
+    road, driver, to_shared = behind_road()                      # or when it has reached that lane first
+    driver._rear_hold(road, 'agent_1', road.states['agent_1'])
+    to_shared['agent_1'] = 0.
+    assert driver._rear_hold(road, 'agent_1', road.states['agent_1']) is None
+    road, driver, to_shared = behind_road()                      # or after 30 s, whatever has happened
+    driver._rear_hold(road, 'agent_1', road.states['agent_1'])
+    driver._commit.pop('agent_0')
+    road.time = 31.
+    assert driver._rear_hold(road, 'agent_1', road.states['agent_1']) is None
+    road, driver, to_shared = behind_road()                      # a car no commit names is never held
+    driver._commit['agent_0']['rear'] = 'main_2'
+    assert driver._rear_hold(road, 'agent_1', road.states['agent_1']) is None
+    driver._commit['agent_0'].update(rear='agent_1', committed=False)            # nor for a car that is still waiting
+    assert driver._rear_hold(road, 'agent_1', road.states['agent_1']) is None
+
+
+def test_the_hold_reaches_level_1_as_one_more_term(scripted):
+    script, seen = scripted
+    road, driver, to_shared = behind_road()
+    driver._new_episode(road)
+    driver._commit['agent_0'] = dict(committed=True, rear='agent_1', waited_for=[])
+    for a in ('agent_0', 'agent_1'):
+        driver.decide(road, a, 2.)
+    extras = {who: extra for _, who, extra in seen}
+    assert 'rear_hold' in extras['agent_1'] and extras['agent_0'] == {}
+    road, driver, to_shared = behind_road(rear_holds=False)                      # v01 to v03: no such term
+    del seen[:]
+    driver._commit['agent_0'] = dict(committed=True, rear='agent_1', waited_for=[])
+    driver.decide(road, 'agent_1', 2.)
+    assert seen[-1][2] == {}
