@@ -363,3 +363,11 @@ def test_the_pool_and_runner_know_v13():
     assert 'traffic/v16_rule_expert_v13.py' in B.SOURCES
     assert B._settings(V.V13) == dict(B._settings(V.V12), approach_brake_m_s2=2.0)
     assert ANSWER in B.AUTHORIZATION
+
+
+def test_the_study_phase_decision_cap_rises_for_v13s_check():
+    from experiments import v16_benchmark as B
+    assert B.PHASES[B.STUDY] == 'v16-7' and B.STUDY not in B.HELD_SETS
+    assert B.ALLOWANCE[B.STUDY] == dict(decisions=1_000_000, seconds=700.)   # decision v16-10: 900,000 + 100,000
+    assert B.STUDY_RAISE_S == 800. + 300.                                    # the study total is unchanged
+    assert 'decision v16-10' in B.AUTHORIZATION and "phase v16-7's decision cap" in B.AUTHORIZATION

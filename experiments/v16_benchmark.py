@@ -58,9 +58,10 @@ The seventh check ran once (step held-out-7, expert v12): 189 of 210 under optio
 the approved rule alone, 180 under v15's rules alone), and Claude stopped the benchmark there (decision v16-9). After a
 3D view of five held-out-7 runs the user asked why ramp cars pause before merging, then "how can thi sbe fixed", and
 answered "Driver fix first" (November 29, 2026): expert v13 (traffic/v16_rule_expert_v13.py, a timed slow-down and
-run-up while a ramp car waits at a yield entry) is to be checked on study rows in phase 'v16-7'. That phase has
-16,303 of its 900,000 decisions left and the 60-row check expects about 83,000, so the check waits on the user
-(a phase's cap is theirs to raise); its clock time fits the study's remaining 391.8 s. No held-out row runs for it.
+run-up while a ramp car waits at a yield entry) is checked on 60 study rows in phase 'v16-7'. That phase had 16,303
+of its 900,000 decisions left and the check expects about 83,000; with the user's answer to plan v16's decision
+v16-10 ("Yes, raise it", November 29, 2026) its decision cap rises by 100,000 to 1,000,000. Its 700 s time cap and
+the study total are unchanged; the check's clock time fits the study's remaining 391.8 s. No held-out row runs for it.
 
 Every run is SUMO only (libsumo), IDM background, evaluation only, charged on the shared ledger in clock time (plan v15
 decision 5), at most 16 workers at below-normal priority, under the shared lock. Ledger phases: 'v16-2' for the
@@ -136,7 +137,9 @@ ALLOWANCE[HELD_4] = dict(decisions=460_000, seconds=400.)
 # After held-out-6 (plan v16's decision v16-8, the user's answer "just do what you think", November 28, 2026; Claude
 # chose option 1): 300 s more, the cost quoted with option 1 (308.3 s were left, so 608.3 s).
 STUDY_RAISE_S = 800. + 300.
-ALLOWANCE[STUDY] = dict(decisions=900_000, seconds=700.)
+# Phase v16-7's decision cap: 900,000 until expert v13's study check, then 1,000,000 with the user's approval of plan
+# v16's decision v16-10 ("Yes, raise it", November 29, 2026); its 700 s time cap and the study total are unchanged.
+ALLOWANCE[STUDY] = dict(decisions=1_000_000, seconds=700.)
 # Phase v16-8 (the user's approval, "Yes, fix the gate", November 28, 2026): held-out-4's cap, from the study's remaining
 # time, which is not raised (held-out-4 charged 182 s for 210 rows).
 ALLOWANCE[HELD_5] = dict(decisions=460_000, seconds=400.)
@@ -184,7 +187,9 @@ AUTHORIZATION = ('The user\'s goal of November 28, 2026 (/goal, main Claude sess
                  '2026), and Claude chose option 1: an Adams passing fix (expert v12), 300 s more study time and '
                  'one fresh held-out set. '
                  'After held-out-7 and a 3D view of five of its runs the user asked "how can thi sbe fixed" and '
-                 'answered "Driver fix first" (November 29, 2026): expert v13, checked on study rows, no raise.')
+                 'answered "Driver fix first" (November 29, 2026): expert v13, checked on study rows. For that '
+                 'check the user approved raising phase v16-7\'s decision cap by 100,000 (decision v16-10, "Yes, '
+                 'raise it", November 29, 2026); the study total is unchanged.')
 SOURCES = ('traffic/v15_rule_expert.py', 'traffic/v16_rule_expert_v5.py', 'traffic/v16_rule_expert_v6.py',
            'traffic/v16_rule_expert_v7.py', 'traffic/v16_rule_expert_v8.py', 'traffic/v16_rule_expert_v9.py',
            'traffic/v16_rule_expert_v10.py', 'traffic/v16_rule_expert_v11.py', 'traffic/v16_rule_expert_v12.py',
