@@ -97,7 +97,7 @@ def rows(cfg):
 # - `hivemind-val` (60 rows): the ten fault-free scenarios at 6 seeds. Phase 3's comparison of the learned
 #   policies with the rule driver. Seen once per policy; it also picks the policy Phase 4 runs.
 # - `hivemind-held-out` (100 rows): the ten fault-free scenarios at 8 seeds, and the four message-loss scenarios
-#   at 5 seeds. Phase 4's fresh check, run once.
+#   at 5 of those seeds. Phase 4's fresh check, run once.
 TRAIN_SET, VAL_SET, HELD_OUT_SET = 'hivemind-train', 'hivemind-val', 'hivemind-held-out'
 _CLEAN = tuple(s for s in SCENARIOS if not s[3])
 _LOSS_10 = tuple(s for s in SCENARIOS if s[3] == dict(loss=.1))
@@ -105,7 +105,8 @@ _LOSS = tuple(s for s in SCENARIOS if 'loss' in s[3])
 MORE = {
     TRAIN_SET: ((_CLEAN + _LOSS_10, tuple(range(7400101, 7400121))),),
     VAL_SET: ((_CLEAN, tuple(range(7401001, 7401007))),),
-    HELD_OUT_SET: ((_CLEAN, tuple(range(7402001, 7402009))), (_LOSS, tuple(range(7402101, 7402106)))),
+    # the message-loss rows reuse five of the fault-free seeds, so each has its fault-free twin for expert v12
+    HELD_OUT_SET: ((_CLEAN, tuple(range(7402001, 7402009))), (_LOSS, tuple(range(7402001, 7402006)))),
 }
 ROW_SETS = (ROW_SET,) + tuple(MORE)
 

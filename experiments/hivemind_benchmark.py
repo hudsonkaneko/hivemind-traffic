@@ -202,10 +202,11 @@ def tasks_of(blocks, built, phase=None):
 
 
 def twin(row_set, index, built):
-    """The row whose expert v12 run is the baseline for `index`: itself, except that a hivemind-p1 radio-fault row
-    is the fault-free row of the same road, share of our cars and seed (v12 never uses the channel)."""
+    """The row whose expert v12 run is the baseline for `index`: itself, except that a radio-fault row of this
+    track's row sets is the fault-free row of the same road, share of our cars and seed (v12 never uses the
+    channel)."""
     row = built[index]
-    if row_set != P1 or not row.get('hivemind'):
+    if not row.get('hivemind'):
         return index
     for other, candidate in enumerate(built):
         if (not candidate.get('hivemind') and candidate['seed'] == row['seed']

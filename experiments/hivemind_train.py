@@ -57,10 +57,14 @@ OUT_ROOT = ROOT / 'outputs/hivemind-mappo/train'
 EVIDENCE = ROOT / 'documentation/evidence/hivemind-train'
 TRAIN = B.TRAIN
 REWARD = dict(crawl=.5, gate=10., cut_in=10., emergency=10., collision=50.)
-BC = dict(epochs=400, lr=1e-2, weight_decay=1e-4)
+# The rules' two answers are far from equally common (in the teach step 15 of 1,307 choices were "decline"), so
+# each answer's samples weigh the same in the imitation loss. A first fit without that agreed on 98.9%: it had
+# learned to say yes to everything.
+BC = dict(epochs=1500, lr=1e-2, weight_decay=0., balanced=True)
+GRADERS = 12                        # processes that grade a batch's episodes while the simulation workers idle
 PPO = dict(seeds=(1, 2, 3), iterations=30, episodes=32, epochs=10, clip=.1, lr=3e-3, value_lr=1e-2,
            value_epochs=30, entropy=.01, anchor=1., anchor_decay=.97, canary_every=10, failures_allowed=2)
-KEEP_FOR_COMPARISON_S = 700.        # of the phase's time, left unreserved for the validation step
+KEEP_FOR_COMPARISON_S = 800.        # of the phase's time, left unreserved for the validation step
 AUTHORIZATION = B.AUTHORIZATION
 SOURCES = B.SOURCES + ('experiments/hivemind_train.py',)
 
@@ -88,6 +92,44 @@ def score(movement, events, gate_passed, horizon_s):
     return -(trip + w['crawl'] * crawl + w['gate'] * (not gate_passed) + w['cut_in'] * events.get('cut_ins', 0)
              + w['emergency'] * (events.get('emergencies', 0) + events.get('controlled_emergencies', 0))
              + w['collision'] * events.get('collisions', 0))
+
+
+def grade_one(job):
+    """One episode's grade, from its folder alone (a job for a grading process): what `grade` gives a row.
+    `job`: dict(directory, case, events, horizon_s, decisions)."""
+    from experiments import hivemind_check as K
+    from experiments import v15_regrade as G
+    from experiments import v16_regrade as G16
+    directory = Path(job['directory'])
+    report = json.loads((directory / 'report.json').read_text(encoding='utf-8'))
+    steps = G16.episode_steps(directory, report, G16.WIDE_WAIT_M_S)        # experiments/v16_benchmark.grade_records
+    verdict = G.verdict(report, G.episode_quality(steps, report, G.RULES))  # with added_rule and wide: option 1
+    verdict, _ = G16.waive_unreachable_pass(verdict, job['case'], directory, report)
+    movement = K.movement(directory)
+    cars = max(1, len(movement))
+    gate = bool(verdict['passed'])
+    return dict(score=score(movement, job['events'], gate, job['horizon_s']), gate=gate,
+                events={k: v for k, v in job['events'].items() if v}, decisions=job['decisions'],
+                trip_s=round(sum(c['last_t'] for c in movement.values()) / cars, 3),
+                crawl_s=round(sum(c['below_5_s'] for c in movement.values()) / cars, 3),
+                choices=read_choices(directory))
+
+
+def grade_batch(graders, out, tasks, built, records):
+    """{(driver, row): grade} of a training batch's tasks, graded by the `graders` processes."""
+    jobs, slots = [], []
+    for t in tasks:
+        record = records[(t['driver'], t['row_set'], t['row'])]
+        slots.append((t['driver'], t['row']))
+        jobs.append(dict(directory=str(B._episode(out, record)), case=record['fields']['case'],
+                         events=dict(record['events']), decisions=record['decisions'],
+                         horizon_s=built[t['row_set']][t['row']]['horizon_steps'] * .1))
+    return dict(zip(slots, graders.map(grade_one, jobs, chunksize=2)))
+
+
+def _grader_start(priority):
+    from experiments import v15_pool as P
+    P.set_priority(priority)
 
 
 def grade(out, driver, row_set, built, records=None):
@@ -160,15 +202,21 @@ def fit_bc(samples, seed):
     x = torch.tensor([s['x'] for s in samples], dtype=torch.float64)
     y = torch.tensor([float(s['teacher']) for s in samples], dtype=torch.float64)
     optimizer = torch.optim.Adam(net.parameters(), lr=BC['lr'], weight_decay=BC['weight_decay'])
+    ones = float(y.sum())
+    weight = torch.ones_like(y)
+    if BC['balanced'] and 0. < ones < len(samples):
+        weight = torch.where(y > .5, len(samples) / (2. * ones), len(samples) / (2. * (len(samples) - ones)))
     loss = None
     for _ in range(BC['epochs']):
         optimizer.zero_grad()
-        loss = torch.nn.functional.binary_cross_entropy_with_logits(net(x), y)
+        loss = torch.nn.functional.binary_cross_entropy_with_logits(net(x), y, weight=weight)
         loss.backward()
         optimizer.step()
     with torch.no_grad():
-        agree = ((net(x) > 0.) == (y > .5)).double().mean().item()
-    return net, dict(samples=len(samples), loss=round(float(loss), 5), agreement=round(agree, 5))
+        right = (net(x) > 0.) == (y > .5)
+        agree = right.double().mean().item()
+        wrong = dict(rules_said_1=int((~right & (y > .5)).sum()), rules_said_0=int((~right & (y < .5)).sum()))
+    return net, dict(samples=len(samples), loss=round(float(loss), 5), agreement=round(agree, 5), disagrees=wrong)
 
 
 def ppo_update(state, batch, iteration):
@@ -242,7 +290,15 @@ def imitate(teach_step):
     from experiments import hivemind_pool as H
     built = B._built_rows()
     out = B.out_dir(teach_step)
-    rows = grade(out, H.TEACH, TRAIN, built)
+    earlier = json.loads(bc_path().read_text(encoding='utf-8')) if bc_path().is_file() else {}
+    if earlier.get('teach_step') == teach_step and len(earlier.get('rule') or {}) == len(built[TRAIN]):
+        records = B._records(out)             # a re-fit: the rule driver's rows are graded already
+        rows = {int(row): dict(r, choices=read_choices(B._episode(out, records[(H.TEACH, TRAIN, int(row))])))
+                for row, r in earlier['rule'].items()}
+        if any(len(r['choices']) != earlier['rule'][str(row)]['choices'] for row, r in rows.items()):
+            raise ValueError('The teach step\'s recorded choices changed since they were graded')
+    else:
+        rows = grade(out, H.TEACH, TRAIN, built)
     if sorted(rows) != list(range(len(built[TRAIN]))):
         raise ValueError(f'Step {teach_step} does not hold every {TRAIN} row under {H.TEACH}')
     samples = [dict(c, row=row) for row, r in sorted(rows.items()) for c in r['choices']]
@@ -293,7 +349,9 @@ def resolve(step, iterations=None):
     episodes = settings['iterations'] * len(settings['seeds']) * min(settings['episodes'], len(calls))
     canaries = 1 + (settings['iterations'] - 1) // settings['canary_every']
     expected = int(round((episodes + canaries) * per_episode))
-    per_iteration = episodes / settings['iterations'] * per_episode / B.RATE + 12.     # grading and the update
+    teach = json.loads((B.out_dir(bc['teach_step']) / 'charge.json').read_text(encoding='utf-8'))
+    rate = teach['decisions'] / teach['charged_seconds']        # the teach step's own rate, its start-up included
+    per_iteration = episodes / settings['iterations'] * per_episode / rate + 15.       # grading and the update
     clock = B.START_S + settings['iterations'] * per_iteration + B.SETTLE_S
     state = B._ledger_state(PHASE)
     allowance = B.ALLOWANCE[PHASE]
@@ -309,8 +367,8 @@ def resolve(step, iterations=None):
                   study_cap_without_this_track=state['study_cap'],
                   charged_outside_this_track=round(state['others'], 3),
                   estimate_source=f'the teach step\'s mean of {per_episode:.0f} decisions an episode on its '
-                                  f'{len(calls)} rows with a choice; {B.RATE} decisions per clock second; 12 s an '
-                                  'iteration for grading and the update')
+                                  f'{len(calls)} rows with a choice, at its measured {rate:.0f} decisions per clock '
+                                  'second; 15 s an iteration for grading and the update')
     return dict(schema=SCHEMA, step=step, phase=PHASE, teach_step=bc['teach_step'], row_set=TRAIN,
                 call_rows=len(calls), imitation={seed: p['digest'] for seed, p in bc['policies'].items()},
                 ppo=settings, reward=REWARD, round_index=B.ROUND_INDEX, backend='libsumo', workers=B.WORKERS,
@@ -380,8 +438,11 @@ def run(step):
                            digest=bc['policies'][str(seed)]['digest'], history=[])
     if P.set_priority(B.PRIORITY) != B.PRIORITY:
         raise RuntimeError(f'The learner does not run at {B.PRIORITY} priority')
+    from concurrent.futures import ProcessPoolExecutor
     from experiments import v15_ledger as L
     failures, stopped, started = [], None, time.perf_counter()
+    graders = ProcessPoolExecutor(max_workers=GRADERS, initializer=_grader_start, initargs=(B.PRIORITY,))
+    list(graders.map(abs, range(GRADERS)))                # start them before the charged session
     with R.session(resolved, sha, out, phase=PHASE, decision_allowance=resolved['allowance']['decisions']) as session:
         session.segment['hivemind_step'] = step
         with P.WorkerPool(B.WORKERS, out, backend='libsumo', round_index=B.ROUND_INDEX, priority=B.PRIORITY) as pool:
@@ -411,9 +472,9 @@ def run(step):
                     continue
                 if result.canary is not None and not result.canary['matched']:
                     raise P.CanaryMismatch(f'iteration {iteration}: {result.canary}', result)
-                records = B._records(out)
+                graded = grade_batch(graders, out, tasks, built, B._records(out))
                 for seed, state in seeds.items():
-                    rows = grade(out, drivers[seed], TRAIN, built, records)
+                    rows = {row: g for (driver, row), g in graded.items() if driver == drivers[seed]}
                     batch, returns, flips = [], [], 0
                     for row, r in rows.items():
                         ret = r['score'] - rule[row]['score']
@@ -440,6 +501,7 @@ def run(step):
                     torch.save(dict(iteration=iteration, net=state['net'].state_dict(),
                                     critic=state['critic'].state_dict(), returns=state['returns']),
                                out / f'checkpoint-seed-{seed}.pt')
+    graders.shutdown()
     charge = R.write_charge(out, session)
     B.REGISTRY.mkdir(parents=True, exist_ok=True)
     final = {}
