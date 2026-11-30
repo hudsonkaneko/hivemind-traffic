@@ -8,7 +8,9 @@ and v16's development and held-out row sets.
   **'rule:expert-v10'** (traffic/v16_rule_expert_v10.py: v9 with a shorter merge time gap, added after dev-c-01) and
   **'rule:expert-v11'** (traffic/v16_rule_expert_v11.py: v10 without its smaller bound margin, added after dev-c-02)
   and **'rule:expert-v12'** (traffic/v16_rule_expert_v12.py: v11 with an earlier passing lane change on passing
-  tasks, added after held-out-6) drive through the pool exactly as v15's rule drivers do (validate only).
+  tasks, added after held-out-6) and **'rule:expert-v13'** (traffic/v16_rule_expert_v13.py: v12 with a timed
+  slow-down and run-up while a ramp car waits at a yield entry, added after held-out-7 and the user's "Driver fix
+  first") drive through the pool exactly as v15's rule drivers do (validate only).
 - **'v16-held-out'**: the 14 benchmark cases (traffic/v15_benchmark.cases) at 3 seeds never used before
   (HELD_OUT_SEEDS), ordered as v15's rows are (row 14 * k + c is case c at the k-th seed). The user's goal of
   November 28, 2026 ("using test benchmarks, keep going until the vehicle can pass atleast 90%") is checked on them
@@ -72,7 +74,8 @@ V9 = 'rule:expert-v9'
 V10 = 'rule:expert-v10'
 V11 = 'rule:expert-v11'
 V12 = 'rule:expert-v12'
-DRIVERS = (V5, V6, V7, V8, V9, V10, V11, V12)
+V13 = 'rule:expert-v13'
+DRIVERS = (V5, V6, V7, V8, V9, V10, V11, V12, V13)
 HELD_OUT_ROW_SET = 'v16-held-out'
 # Disjoint from the v15 development seeds (6,952,001-6,952,005), the v15 held-out seeds (6,953,001-6,953,003), the v14
 # diagnosis seeds (6,951,001-6,951,011), the v02 held-out rows (8,500,000-8,500,005) and the training seeds (9,100,000
@@ -233,6 +236,9 @@ def _driver(driver, task=None, key=None):
     if driver == V12:
         from traffic import v16_rule_expert_v12 as v12
         return v12.RuleExpert(lambda: P._W.get('env'))
+    if driver == V13:
+        from traffic import v16_rule_expert_v13 as v13
+        return v13.RuleExpert(lambda: P._W.get('env'))
     return _ORIGINAL['driver'](driver, task, key)
 
 
