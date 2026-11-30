@@ -1,0 +1,52 @@
+{
+ "choices": {
+  "distinct": 5146,
+  "flipped_to_no": {
+   "ask": 1,
+   "offer": 45
+  },
+  "rules_yes": 4993
+ },
+ "effect_model": {
+  "all_single_trials_mean_return_s": 0.304,
+  "episodes": 1297,
+  "epochs": 233,
+  "held_back": 241,
+  "held_back_loss": 3.6666,
+  "held_back_loss_predicting_0": 3.8174,
+  "held_back_single_trials": 152,
+  "held_back_single_trials_it_would_flip": 3,
+  "sign_right_where_it_changed": 0.818,
+  "their_mean_return_s": 0.0,
+  "training": 1056
+ },
+ "note": "Fitted offline to the training step's episodes; not MAPPO. No validation or held-out row was used.",
+ "policy": {
+  "digest": "e3a37b0b3097c7ff",
+  "driver": "rule:hivemind-pol-g-e3a37b0b3097c7ff",
+  "fit": {
+   "agreement": 1.0,
+   "chance_where_rules_say_no": 0.1192,
+   "chance_where_rules_say_yes": 0.8808,
+   "disagrees": {
+    "rules_said_0": 0,
+    "rules_said_1": 0
+   },
+   "loss": 0.16694,
+   "samples": 5146
+  }
+ },
+ "schema": "hivemind_offline_v01",
+ "settings": {
+  "epochs": 3000,
+  "hidden": 16,
+  "hold_out_every": 5,
+  "huber_s": 5.0,
+  "lr": 0.003,
+  "margin_s": 0.5,
+  "patience": 200,
+  "seed": 1,
+  "weight_decay": 0.001
+ },
+ "step": "p3-03"
+}

@@ -315,3 +315,35 @@ def test_a_choice_that_followed_the_rules_is_not_blamed_for_a_different_choice_e
     one = [dict(data[1], action=1 - data[1]['teacher'], ret=-6.)] + batch[2:]
     log = T.ppo_update(state, one, iteration=1)
     assert log['differing'] == 1 and log['differing_that_cost'] <= 1
+
+
+# --------------------------------------------------------------------------- the policy fitted offline
+
+def test_the_additive_model_shares_an_episodes_return_among_its_differing_choices():
+    """Flipping pays 3 s where the asker is fast and costs 2 s where it is slow; an episode with several flips
+    returns their sum. Crediting each flip with the whole episode would get the slow ones wrong."""
+    import random
+    from experiments import hivemind_offline as O
+    rng = random.Random(4)
+    named = {name: i for i, name in enumerate(POL.LOCAL)}
+
+    def choice():
+        x = POL.local(POL.OFFER, dict(NEED, speed=rng.uniform(2., 28.)), 5., dict(ME, speed=rng.uniform(5., 28.)), AROUND)
+        return x, (3. if x[named['asker_speed']] > .5 else -2.)
+    data = []
+    for row in range(200):
+        flips = [choice() for _ in range(rng.choice((0, 1, 1, 2, 3)))]
+        data.append(dict(row=row, ret=sum(v for _, v in flips), flips=[x for x, _ in flips], other=0))
+    data.append(dict(row=3, ret=-40., flips=[choice()[0]], other=1))        # a "rules said no" flip: left out
+    effect, report = O.fit_effect(data, dict(O.SETTINGS, epochs=1500))
+    assert report['held_back_loss'] < .3 * report['held_back_loss_predicting_0']
+    assert report['sign_right_where_it_changed'] >= .85 and report['their_mean_return_s'] > 2.
+    samples = []
+    for _ in range(60):
+        x, worth = choice()
+        samples.append(dict(x=x, kind=POL.OFFER, teacher=1, worth=worth))
+    samples.append(dict(x=samples[0]['x'], kind=POL.OFFER, teacher=0, worth=9.))     # the rules said no: never flipped
+    labels, flipped = O.improved(samples, effect, margin_s=.5)
+    right = sum((label['teacher'] == 0) == (s['worth'] > 0.) for label, s in zip(labels[:-1], samples[:-1]))
+    assert right >= 57 and labels[-1]['teacher'] == 0 and labels[-1]['rules'] == 0
+    assert flipped == dict(ask=0, offer=sum(label['teacher'] == 0 for label in labels[:-1]))
