@@ -1,0 +1,104 @@
+{
+ "generated": [],
+ "note": "Generated sections are rebuilt by the runner at run time; the full resolved configuration is written to the run's outputs/ folder (experiments/v15_runner.py).",
+ "resolved_sha256": "7e87127da27764032448a852aa2c16d37520c2045ea91b031426ec81d9c99262",
+ "schema": "highway_merge_v15_slim_config_v01",
+ "settings": {
+  "allowance": {
+   "decisions": 11800000,
+   "seconds": 6500.0
+  },
+  "authorization": "The user, November 30, 2026: \"Yes, start Phase 2\", in answer to \"Approve 1,300 s of SUMO time for Phase 2?\" (hive-mind MAPPO plan v01, decision H-7); then \"continue working through the phases without needing my approval. stop when you get to the end of the planned phases. then make a new analysis of performance, things to be improved, etc.\". Development rows and this track's own rows only; no held-out row of plan v15 or v16 is run.",
+  "backend": "libsumo",
+  "backgrounds": [
+   "idm"
+  ],
+  "call_rows": 183,
+  "charge": {
+   "charged_outside_this_track": 65455.377,
+   "decisions_left": 10883595,
+   "estimate_source": "the teach step's mean of 3373 decisions an episode on its 183 rows with a choice, at its measured 2819 decisions per clock second; 15 s an iteration for grading and the update",
+   "expected_clock_seconds": 3531.4,
+   "expected_decisions": 8752084,
+   "expected_episodes": 2595,
+   "guard_margin": 0.05,
+   "phase_used": {
+    "decisions": 916405,
+    "seconds": 384.187,
+    "segments": 2
+   },
+   "projected_decisions": 9189688,
+   "reserve_seconds": 4887.402,
+   "seconds_left": 6115.813,
+   "study_cap_without_this_track": 65800.0,
+   "total_wall_seconds": 74200.0
+  },
+  "held_out": "none: this track's training rows only",
+  "imitation": {
+   "1": "7839e92fba7ff51b",
+   "2": "0c63a984602cfee7",
+   "3": "201ba7be9eb2c83e"
+  },
+  "phase": "hivemind-3",
+  "ppo": {
+   "advantage_limit": 5.0,
+   "anchor": 1.0,
+   "anchor_decay": 0.97,
+   "canary_every": 10,
+   "clip": 0.15,
+   "entropy": 0.0,
+   "episodes": 32,
+   "epochs": 10,
+   "failures_allowed": 2,
+   "iterations": 27,
+   "lr": 0.003,
+   "seeds": [
+    1,
+    2,
+    3
+   ],
+   "value_epochs": 30,
+   "value_lr": 0.01
+  },
+  "priority": "below_normal",
+  "reward": {
+   "collision": 50.0,
+   "crawl": 0.5,
+   "cut_in": 10.0,
+   "emergency": 10.0,
+   "gate": 10.0
+  },
+  "round_index": 24,
+  "row_set": "hivemind-train",
+  "schema": "hivemind_train_v01",
+  "simulator": "SUMO (libsumo); no physics",
+  "sources": {
+   "environments/hivemind_env.py": "317d355245dfc0d78e1edeb14ae254de57563ac346714c0590fbaa8985569ebd",
+   "experiments/hivemind_benchmark.py": "89aa7f4f186337683f119f8ae8084622314cfb8ce6bc690b782b70746ca7f822",
+   "experiments/hivemind_check.py": "853801b67f813d99b5e033d2ede5a556eccb244608aa3ee39fb605c947a7f2b6",
+   "experiments/hivemind_pool.py": "33c26605d72abbeda0c44ac1c81cd473781d456d12257b3a1831b921eab7ed51",
+   "experiments/hivemind_train.py": "8e0b3258ee4ddfb858c2380924c73206ecc1513c6e3e2a33d2cc65b7ded7607c",
+   "experiments/v15_pool.py": "50b1168eec920540c0f8fc976400f1fb1fbe32bb1c3879cb0a56fd011ed465aa",
+   "experiments/v15_regrade.py": "515c3b7cccdf8598f18a9449341e7bf57dd12a4052d3e67ee42dfe3a86f0932d",
+   "experiments/v15_runner.py": "731c6d1a3eb36930043794247c171d1100b17417953146d81253baa6caadf509",
+   "experiments/v16_pool.py": "7c201a7cba5aa6819ea0489f0c94fe1e975eb6b22651557601ea8de176d002dc",
+   "experiments/v16_regrade.py": "b999086b549919d7f68be44f7c5dad1c7d898878d3b6a5a713765e39d63b6b96",
+   "traffic/hivemind_call.py": "c6ae16719186cf07c574e4d4bf28f7851c5c29fbbedfb0af0ca873a4691e2f6b",
+   "traffic/hivemind_channel.py": "949752714afe9aaf19ba3cc117a1408eb4336fc044eb3ffb931fbdd5f7a4b5bd",
+   "traffic/hivemind_driver.py": "dc032f1fdd7f7e1b9f75ac76398dadf11fcf61fc024383975d8d17f2bf30523b",
+   "traffic/hivemind_follow_gate.py": "e532008d2767dc6f21fcc8aa70654cf828fb637163681e85663778c789c28479",
+   "traffic/hivemind_gaps.py": "e469182820b628e11fcead5ccfde39c03bb1e7f7941f93bd805029103e37453c",
+   "traffic/hivemind_ghost.py": "a5227dd366665a8ffb9a1318040486101d90cb6d08636d9aabab36985197826b",
+   "traffic/hivemind_group.py": "521510782f297b02bc7150423bd7fadc277008451626c693e76d6f92f61cea28",
+   "traffic/hivemind_metrics.py": "9e226141119194ed79e481489c58c15938a9cb73cf78a14b6eafc5ae051be314",
+   "traffic/hivemind_policy.py": "0bccbc05fbc8d3ea647abe24c4884e55b5dc5f7c7a53abb7bbf31ec94a34d35a",
+   "traffic/hivemind_scenarios.py": "a9a56e0e8271162594f958b77d4d91094c591aefbe6ee8f9c91897713e0d0077",
+   "traffic/v15_rule_expert.py": "9018ba3a239d6f2e79255f5a8f2ffacb2ce5c5f24f0b0ff1928f39d755eb6571",
+   "traffic/v16_rule_expert_v11.py": "f3612e6bc34dc7df710ec6407aae6ccbb23af3cb409b3c09fdedd2a00d618753",
+   "traffic/v16_rule_expert_v12.py": "92e8173e45ca73044919ba3125d3723e8a47b5c1696a7e48bae79aee3ff325cd"
+  },
+  "step": "p3-03",
+  "teach_step": "p3-01",
+  "workers": 16
+ }
+}
