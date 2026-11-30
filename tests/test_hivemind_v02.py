@@ -549,3 +549,52 @@ def test_the_hold_reaches_level_1_as_one_more_term(scripted):
     driver._commit['agent_0'] = dict(committed=True, rear='agent_1', waited_for=[])
     driver.decide(road, 'agent_1', 2.)
     assert seen[-1][2] == {}
+
+
+# --------------------------------------------------------------------------- v05: follow only inside the junction
+
+def test_v05_does_not_brake_for_a_committed_ramp_car_that_is_still_on_its_ramp():
+    """Step p3-04, validation row 41: the ramp car had committed while queued behind a background car, 50 m short of
+    the shared lane and standing still. Under v04 the mainline car named behind its gap braked to follow it."""
+    road, old, to_shared = behind_road()
+    road.states['agent_0']['speed'] = 0.                       # the committed ramp car stands on its ramp
+    to_shared.update(agent_0=50., agent_1=110.)
+    state = road.states['agent_1']
+    assert old._rear_hold(road, 'agent_1', state) < -1.        # v04: it brakes for it, on an open road
+    road, new, to_shared = behind_road(rear_follow='inside')
+    road.states['agent_0']['speed'] = 0.
+    to_shared.update(agent_0=50., agent_1=110.)
+    state = road.states['agent_1']
+    assert new._rear_hold(road, 'agent_1', state) == pytest.approx(0.)          # v05: it only keeps to its speed
+    state['speed'] = 17.
+    assert new._rear_hold(road, 'agent_1', state) < 0.                          # (faster than it was judged at: back)
+    state['speed'] = 15.
+    road.states['agent_0'].update(lane_id=':n1_0_0', speed=5.)                 # the ramp car is in the junction now,
+    to_shared.update(agent_0=30., agent_1=42.)                                 # 7.2 m ahead by distance to the lane
+    assert new._rear_hold(road, 'agent_1', state) == pytest.approx(-G.SETTINGS['promise_firm_m_s2'])   # so it follows
+
+
+def test_v05_lets_the_car_go_when_no_commit_names_it_and_nobody_is_in_the_junction():
+    road, driver, to_shared = behind_road(rear_follow='inside')
+    state = road.states['agent_1']
+    assert driver._rear_hold(road, 'agent_1', state) is not None and 'agent_1' in driver._behind
+    driver._commit['agent_0'].update(committed=False)          # the ramp car's test no longer passes: it waits
+    assert driver._rear_hold(road, 'agent_1', state) is None and 'agent_1' not in driver._behind
+    road, old, to_shared = behind_road()                       # v04 kept holding, for up to 30 s
+    old._rear_hold(road, 'agent_1', road.states['agent_1'])
+    old._commit['agent_0'].update(committed=False)
+    assert old._rear_hold(road, 'agent_1', road.states['agent_1']) is not None
+    road, driver, to_shared = behind_road(rear_follow='inside')  # inside the junction the hold stays, named or not
+    driver._rear_hold(road, 'agent_1', road.states['agent_1'])
+    road.states['agent_0']['lane_id'] = ':n1_0_0'
+    driver._commit.pop('agent_0')
+    assert driver._rear_hold(road, 'agent_1', road.states['agent_1']) is not None
+    with pytest.raises(ValueError):
+        D.RuleExpert(lambda: road, record=False, hive=dict(rear_follow='sometimes'))
+
+
+def test_v05_is_registered_beside_v04_and_the_learned_policies_stay_on_v04():
+    assert HP.DRIVERS[HP.V05] == dict(HP.DRIVERS[HP.V04], rear_follow='inside')
+    assert HP.DRIVERS[HP.V05 + '-notice'] == dict(HP.DRIVERS[HP.V04 + '-notice'], rear_follow='inside')
+    assert D.HIVE['rear_follow'] == 'always' and 'rear_follow' not in HP.DRIVERS[HP.V04]
+    assert HP.hive_settings(HP.TEACH, dict(seed=1)) == dict(HP._V04, seed=1)

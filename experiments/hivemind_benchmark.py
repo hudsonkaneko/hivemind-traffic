@@ -74,6 +74,11 @@ EVIDENCE = ROOT / 'documentation/evidence/hivemind-benchmark'
 DEV, P1 = 'v15-development', 'hivemind-p1'
 TRAIN, VAL, HELD_OUT = 'hivemind-train', 'hivemind-val', 'hivemind-held-out'
 REGISTRY = ROOT / 'outputs/hivemind-mappo/policies'     # every published call policy's weights, by digest
+# Processes that read a finished step's episodes for its report, when no simulation is running. The user, November
+# 30, 2026: "if necessary, you can run multiple instances of tests to speed up performance too. check my gpu and
+# cpu to analyze how much you can push them". The machine has 16 cores and 32 threads; the simulation itself stays
+# at 16 workers (experiments/v15_runner.check_limits), one to a core.
+REPORT_PROCESSES = 20
 V12 = 'rule:expert-v12'
 WORKERS, PRIORITY, ROUND_INDEX, BACKGROUND = 16, 'below_normal', 24, 'idm'
 START_S, SETTLE_S, PER_WORKER_RATE = 15., 10., 140.        # experiments/v16_benchmark's clock estimate
@@ -496,41 +501,71 @@ def following(driver, directory, report, failures):
                 changed=sorted({car for v in verdicts.values() for car in v['changed']}))
 
 
-def read_step(step):
-    """{(driver, row_set, row): what the step recorded for it}: the gates four ways, events, the trace, each car's
-    movement and the cooperative driver's own report."""
-    from experiments import hivemind_check as K
+def _grade_job(job):
+    """One driver's rows of a row set under one grading (a job for a report process)."""
     from experiments import v16_benchmark as V16
+    out, driver, row_set, name, options = job
+    return (driver, row_set, name), V16.grade_records(out, driver, row_set, **options)
+
+
+def _row_job(job):
+    """What a step recorded for one row (a job for a report process): see `read_step`."""
+    from experiments import hivemind_check as K
+    slot, record, g, directory = job
+    directory = Path(directory)
+    saved = json.loads((directory / 'report.json').read_text(encoding='utf-8'))
+    hive = saved.get('hivemind')
+    first = g['option_1']
+    found = dict({name: g[name]['rebaselined_failures'] for name, _ in GRADINGS},
+                 recorded=first['recorded_failures'])
+    return slot, dict(case=first['case'], seed=first['seed'], decisions=record['decisions'],
+                      trace_sha=record['trace_sha'], report_sha=record['report_sha'], events=first['events'],
+                      gates=dict({name: g[name]['rebaselined'] for name, _ in GRADINGS}, recorded=first['recorded']),
+                      failures=dict({name: g[name]['rebaselined_failures'] for name, _ in GRADINGS},
+                                    recorded=first['recorded_failures']),
+                      failing_cars=first['cars'], waived=first.get('waived'), movement=K.movement(directory),
+                      follow=following(slot[0], directory, saved, found),
+                      close=None if hive is None else hive.get('close_following'),
+                      choices=None if hive is None else hive.get('choices'),
+                      hivemind=None if hive is None else dict(
+                          tally=hive['tally'], who_pays=hive['who_pays'], groups=hive['groups'],
+                          group_asks=hive.get('group_asks'), messages=hive['channel']['counts'],
+                          calls=hive['calls']))
+
+
+def _report_start(priority):
+    from experiments import hivemind_pool                     # noqa: F401  (the drivers' settings, for `following`)
+    from experiments import v15_pool as P
+    P.set_priority(priority)
+
+
+def read_step(step, processes=None):
+    """{(driver, row_set, row): what the step recorded for it}: the gates four ways, events, the trace, each car's
+    movement and the cooperative driver's own report. Reading a row's trace takes most of a second, so with
+    `processes` above 1 (the default is `REPORT_PROCESSES`) the rows are read by that many processes, at
+    below-normal priority; nothing is simulated."""
     out = out_dir(step)
     records = _records(out)
-    graded = {}
-    for driver, row_set in sorted({(d, s) for d, s, _ in records}):
-        for name, options in GRADINGS:
-            for row, g in V16.grade_records(out, driver, row_set, **options).items():
+    processes = REPORT_PROCESSES if processes is None else processes
+    grade_jobs = [(str(out), driver, row_set, name, options)
+                  for driver, row_set in sorted({(d, s) for d, s, _ in records}) for name, options in GRADINGS]
+
+    def row_jobs(graded):
+        return [(slot, record, graded[slot], str(_episode(out, record))) for slot, record in records.items()]
+
+    def gather(results):
+        graded = {}
+        for (driver, row_set, name), rows in results:
+            for row, g in rows.items():
                 graded.setdefault((driver, row_set, row), {})[name] = g
-    rows = {}
-    for slot, record in records.items():
-        g = graded[slot]
-        directory = _episode(out, record)
-        saved = json.loads((directory / 'report.json').read_text(encoding='utf-8'))
-        hive = saved.get('hivemind')
-        first = g['option_1']
-        found = dict({name: g[name]['rebaselined_failures'] for name, _ in GRADINGS},
-                     recorded=first['recorded_failures'])
-        rows[slot] = dict(case=first['case'], seed=first['seed'], decisions=record['decisions'],
-                          trace_sha=record['trace_sha'], report_sha=record['report_sha'], events=first['events'],
-                          gates=dict({name: g[name]['rebaselined'] for name, _ in GRADINGS}, recorded=first['recorded']),
-                          failures=dict({name: g[name]['rebaselined_failures'] for name, _ in GRADINGS},
-                                        recorded=first['recorded_failures']),
-                          failing_cars=first['cars'], waived=first.get('waived'), movement=K.movement(directory),
-                          follow=following(slot[0], directory, saved, found),
-                          close=None if hive is None else hive.get('close_following'),
-                          choices=None if hive is None else hive.get('choices'),
-                          hivemind=None if hive is None else dict(
-                              tally=hive['tally'], who_pays=hive['who_pays'], groups=hive['groups'],
-                              group_asks=hive.get('group_asks'), messages=hive['channel']['counts'],
-                              calls=hive['calls']))
-    return rows
+        return graded
+    if processes <= 1:
+        graded = gather(map(_grade_job, grade_jobs))
+        return dict(map(_row_job, row_jobs(graded)))
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(max_workers=processes, initializer=_report_start, initargs=(PRIORITY,)) as pool:
+        graded = gather(pool.map(_grade_job, grade_jobs))
+        return dict(pool.map(_row_job, row_jobs(graded), chunksize=4))
 
 
 def compare(mine, base):

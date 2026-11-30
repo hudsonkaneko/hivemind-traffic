@@ -55,6 +55,12 @@ V04 = 'rule:hivemind-v04'
 # The v03 ids are gone as v02's are: step p2-02 (code at ceaa9ae) recorded a collision under v03.
 _V04 = dict(stream_calls=True, promise=True, ahead_s=6., rear_holds=True)
 _GAP = dict(enabled=True, join_slow_m_s=2.)
+# Driver v05: v04, and the car behind a committed merge follows the merging car only while that car is inside the
+# junction (traffic/hivemind_driver._rear_hold). v04's ids stay: its results on the development rows and on
+# `hivemind-p1` record no safety event, and the learned call policies were trained on it. Its flaw showed on the
+# validation rows (step p3-04).
+V05 = 'rule:hivemind-v05'
+_V05 = dict(_V04, rear_follow='inside')
 DRIVERS = {
     DRIVER: {},
     f'{DRIVER}-nearest': dict(group_rule='nearest'),
@@ -66,6 +72,8 @@ DRIVERS = {
     f'{V04}-notice': dict(_V04, stream_calls=False, ahead_s=None, refused_s=1e9),
     f'{V04}-nearest': dict(_V04, group_rule='nearest'),     # the user's group rule: the 5 nearest cars of ours
     f'{V04}-150m': dict(_V04, reach_m=150.),                # calls reach 150 m, the status messages' range (H-8)
+    V05: dict(_V05),
+    f'{V05}-notice': dict(_V05, stream_calls=False, ahead_s=None, refused_s=1e9),     # no call is ever asked
     # close following (decisions H-1 to H-3, taken as recommended): 0.6 s behind one of ours that is talking. The
     # car ahead drives 2 m/s under its target while the car behind closes up: the cruise rows last about 85 s, and
     # at 1 m/s a 60 m gap takes half of that to close

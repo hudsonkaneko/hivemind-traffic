@@ -88,6 +88,8 @@ HIVE = dict(
     rear_holds=False,          # v04: the car a committed merge names as the car behind its gap holds its speed and
                                # follows the merging car until that car is out of the junction
     gaps=None,                 # close following: traffic/hivemind_gaps settings with enabled=True, or None (off)
+    rear_follow='always',      # v04: the held car follows the merging car wherever that car is. v05: 'inside',
+                               # only while the merging car is inside the junction (see `_rear_hold`)
 )
 _NOW = {}                      # the terms the cooperative layer adds for the car being decided (read by compose)
 
@@ -149,6 +151,8 @@ class RuleExpert(v12.RuleExpert):
         self.hive = dict(HIVE, **(hive or {}))
         if self.hive['group_rule'] not in ('relevant', 'nearest'):
             raise ValueError("group_rule: 'relevant' or 'nearest'")
+        if self.hive['rear_follow'] not in ('always', 'inside'):
+            raise ValueError("rear_follow: 'always' or 'inside'")
         self._start()
 
     def _start(self):
@@ -255,8 +259,18 @@ class RuleExpert(v12.RuleExpert):
         So from the moment a committed plan names this car as the car behind (every car reads the commit, as v3's
         projection does), it does not go faster than it was then, and it follows the merging car whenever that car
         is the nearer of the two to the lane they share. It is let go when the merging car has left the junction,
-        when this car has reached that lane first, or after `rear_hold_s`."""
+        when this car has reached that lane first, or after `rear_hold_s`.
+
+        v05 (`rear_follow='inside'`) follows the merging car only while that car is inside the junction, and lets
+        this car go as soon as no committed plan names it and the merging car is not inside. Step p3-04, validation
+        rows 35, 41 and 47 (the Adams ramp at one seed): a ramp car of ours committed while it was still queued
+        behind a background car on the ramp. The mainline car it named followed it as v04 says, at the distance
+        each had left to the shared lane, so it braked for a car standing on the ramp and stopped on an open road
+        for as long as the hold lasts; the cars behind it stopped too. Before the junction a committed ramp car is
+        not something to follow: its own test has judged the gap at this car's speed, and this car keeping to that
+        speed is the whole of the agreement."""
         s = G.SETTINGS
+        inside_only = self.hive['rear_follow'] == 'inside'
         held = self._behind.get(agent)
         for asker, plan in self._commit.items():
             if asker == agent or not plan or not plan.get('committed') or plan.get('rear') != agent \
@@ -278,9 +292,14 @@ class RuleExpert(v12.RuleExpert):
                 or env.time - held['since'] > s['rear_hold_s']:
             self._behind.pop(agent, None)
             return None
+        if inside_only and not internal:
+            plan = self._commit.get(held['asker']) or {}
+            if not (plan.get('committed') and plan.get('rear') == agent):
+                self._behind.pop(agent, None)            # nobody counts on this car now, and nobody is in its way
+                return None
         term = s['rear_hold_gain_per_s'] * (held['cap'] - state['speed'])
         theirs = self._distances(env, held['asker']).get(held['lane'])
-        if theirs is not None and mine - theirs - other.get('length', 4.8) > 0.:
+        if theirs is not None and mine - theirs - other.get('length', 4.8) > 0. and (internal or not inside_only):
             term = min(term, max(-s['promise_firm_m_s2'], v3.idm_interaction(
                 state['speed'], other['speed'], mine - theirs - other.get('length', 4.8))))
         return term
