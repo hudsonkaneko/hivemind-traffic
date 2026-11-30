@@ -4,6 +4,38 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-29 - Hive-mind MAPPO plan v01, Phase 0: counting the room (offline; nothing simulated)
+
+- **Asked:** "Yes, start Phase 0".
+- **Did:** an offline count over 760 saved SUMO episodes of plan v16's benchmark (held-out-7, the study set and
+  the development rows): how often one of our cars was in a position to help another, and what helping would
+  have cost. Nothing was simulated, trained or charged.
+- **Added:** `experiments/hivemind_phase0.py` (the count), `experiments/hivemind_phase0_cost.py` (plan v16's
+  gap-opening model on these records) and `experiments/hivemind_phase0_report.py` (the tables), with 13 tests.
+  The results are in [the evidence report](evidence/hivemind-phase0/report.md) and in
+  [the plan](hivemind-mappo-plan-v01.md) under "Phase 0 results".
+- **Found:**
+  - merging: on the three merge cases with 8 of our cars, 147 of the 173 ramp cars that waited had a mainline
+    car of ours among the cars they waited for, and on 9 of held-out-7's 13 failed rows there every failing car
+    did;
+  - cost at the two yield ramps (a model, 50 plans): the ramp car crosses about 7 s sooner, the helper eases off
+    by about 4.7 m/s, and it and the cars behind it lose about 9 s between them, with nobody braking past
+    2.5 m/s²;
+  - range: a call needs about 8 s, and half the helpers were beyond the 150 m radio range when first needed, so
+    inside 150 m only 11 of the 50 plans are left;
+  - the "5 nearest" rule: 174 of the 181 helpers within 150 m were among the asker's 5 nearest cars of ours;
+  - I-110: 49 of the 65 waiting ramp cars waited beside a mainline car of ours, with the gap a median of 25 m
+    short, which costs a helper about 1.4 s;
+  - passing: a car of ours was among the blockers on 2 of the 12 failed rows, and 7 were never within reach;
+  - following: a car of ours is within 3 s behind another of ours for 22 to 32% of its moving time, at 2.3 to
+    2.4 s.
+- **Changed in the plan:** calls reach 250 m (new decision H-8, taken as recommended); the helper's cost is
+  measured for every call, and "who pays" moves to the first batch of scenarios; the I-110 lane-end merge moves
+  up and passing moves down.
+- **Not shown:** whether any failing row would pass. That needs Phase 2's matched SUMO runs, and a budget.
+- **Waiting for the user:** unchanged. The following limit between two of our cars, how close to start, the gate
+  for short gaps, and a budget.
+
 ## 2026-11-29 - Hive-mind MAPPO plan v01: cars that cooperate over messages (proposed; planning only)
 
 - **Asked:** a plan for using MAPPO with fully autonomous cars that tell each other when they accelerate, brake or

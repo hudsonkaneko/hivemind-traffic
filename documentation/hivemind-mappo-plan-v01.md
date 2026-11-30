@@ -3,8 +3,9 @@
 Written by Claude (the "hivemind mappo solver" session, forked from the main Claude session) on November 29, 2026,
 on the new branch `2026-11-29-claude-hivemind-mappo`, cut from `2026-11-17-claude-policy-candidate` at `d458faa`.
 
-**Status: proposed.** This is reading and planning only. Nothing here has been built, simulated, trained or
-charged, and each phase needs your go-ahead.
+**Status: Phase 0 is done; the rest is proposed.** Phase 0 was an offline count from saved records, and its
+results are below. Nothing here has been built, simulated, trained or charged, and each later phase needs your
+go-ahead.
 
 **User request (November 29, 2026):**
 
@@ -38,12 +39,17 @@ In this plan, "our cars" are the cars the policy drives, and "human drivers" are
 - **The research says not to train everything with MAPPO.** In the closest published study, plain MAPPO crashed
   in a third of its hard merges, and the versions that work wrap the learning inside rules. That is the design
   this project already has: rules first, then imitation, then MAPPO.
-- **Expect small gains on today's pass rate and larger ones elsewhere.** Half the benchmark cases have one car
-  of ours, so nothing can change there. The gains should show in time to merge, speed at the merge and cars per
-  hour, and at higher shares of our cars.
+- **Phase 0 found more room for calls than the first look did.** On the three merge cases with 8 of our cars,
+  147 of the 173 ramp cars that waited had a mainline car of ours among the cars they waited for. On 9 of
+  held-out-7's 13 failed rows in those cases, every failing car did. An offline count can't say how many of
+  those rows would pass.
+- **Helping is not free.** In plan v16's gap-opening model the ramp car crosses about 7 s sooner, and the helper
+  and the cars behind it lose about 9 s between them. The call has to start about 8 s ahead, which is further
+  out than the 150 m radio range in half the cases.
+- **Half the benchmark still can't change.** 7 of the 14 cases have one car of ours. Passing has little room: a
+  car of ours was in the way on 2 of the 12 failed rows read.
 - **26 scenarios** in four groups: calls, close following, radio faults and whole-road effects.
-- **Nothing has been built or run.** Phases 0 and 1 need no simulation budget. Four decisions wait for your
-  yes.
+- **Nothing has been built.** Phase 1 needs no simulation budget. Four decisions wait for your yes.
 
 ## What already exists
 
@@ -311,15 +317,17 @@ need a few seconds to open a gap gently.
 **Who is in the group.** You suggested the 5 closest cars within a set distance. That matches the closest
 published study: its policy sees each car's 5 nearest vehicles within 150 m [1], which is also our radio range.
 The optimization papers choose differently: the car picks the pair in the target lane that is cheapest to open,
-whatever the distance [10]. So the default here is up to 5 of our cars within 150 m, ranked by how much they
-matter to the maneuver:
+whatever the distance [10]. So the default here is up to 5 of our cars within reach, ranked by how much they
+matter to the maneuver. "Within reach" was 150 m when this was written. Phase 0 found half the helpers at the two
+yield ramps further out than that when they were first needed, so calls now reach 250 m (decision H-8):
 
 1. the cars on each side of the gaps the asker could reach;
 2. the car behind each of those, which feels the slowdown next;
 3. the asker's own leader and follower.
 
 A car 20 m away in a far lane doesn't matter. A car 120 m back in the target lane and closing fast does. Phase 2
-runs both rules, yours and this one, with groups of 3, 5 and 8.
+runs both rules, yours and this one, with groups of 3, 5 and 8. Phase 0 found that your rule picks the right car
+when it is in range: 174 of the 181 helpers within 150 m were among the asker's 5 nearest cars of ours.
 
 ### 3. The following gap depends on who is ahead and who is behind
 
@@ -390,7 +398,7 @@ runs both rules, yours and this one, with groups of 3, 5 and 8.
 ## Scenarios
 
 Each is a small, repeatable test. "Call" scenarios start when a car asks for something. P1 is the first batch
-to build, P2 the second, P3 later.
+to build, P2 the second, P3 later. Phase 0 moved three of them: A5 and D4 up to P1, and A4 down to P2.
 
 ### A. Calls: a car asks for room
 
@@ -399,8 +407,8 @@ to build, P2 the second, P3 later.
 | A1 | Ramp merge into a stream of our cars | The car behind the chosen gap eases off early, so the ramp car enters at the stream's speed without stopping | P1 |
 | A2 | Ramp merge with human drivers in the stream (25, 50 and 75% ours) | Offer only gaps with one of ours behind them. Never open a gap by making a human driver brake | P1 |
 | A3 | Several ramp cars in a row | One car per gap, in order of urgency (a zipper). Plan v16 found two development rows that lose their time in the ramp queue | P2 |
-| A4 | Passing a slow car, with one of ours alongside in the left lane | The left-lane car eases off or pulls ahead to let the passer out | P1 |
-| A5 | A lane change that must happen before the lane ends (the I-110 auxiliary lane, an exit) | Urgent call: helpers act sooner and a little harder, still within comfort | P2 |
+| A4 | Passing a slow car, with one of ours alongside in the left lane | The left-lane car eases off or pulls ahead to let the passer out | P2 |
+| A5 | A lane change that must happen before the lane ends (the I-110 auxiliary lane, an exit) | Urgent call: helpers act sooner and a little harder, still within comfort | P1 |
 | A6 | A lane closes ahead | Cars in the closing lane call early, and the next lane opens every other gap | P3 |
 | A7 | A weave: one car entering and one leaving over the same stretch | The two swap through one gap | P3 |
 | A8 | Nobody can help (human drivers in the way, no room) | Everyone declines quickly. The asker drives as it does today, and doesn't stop somewhere worse | P2 |
@@ -436,7 +444,7 @@ to build, P2 the second, P3 later.
 | D1 | The same seeds with 0, 25, 50, 75 and 100% of the cars ours | The share at which talking starts to pay | P2 |
 | D2 | Heavy traffic at the merge | Cars per hour through the merge, the ramp queue, and delay | P2 |
 | D3 | A stopped car or a hard brake ahead, sent as a notice | Cars behind slow or change lane early | P3 |
-| D4 | Who pays | Time lost by helpers, askers and human drivers | P3 |
+| D4 | Who pays | Time lost by helpers, askers and human drivers | P1 |
 
 ### How today's 14 benchmark cases fit
 
@@ -455,13 +463,13 @@ Counted from held-out-7's saved reports (15 rows per case):
 - **Half the benchmark can't change.** 7 of the 14 cases have a single car of ours.
 - **Of held-out-7's 21 failed rows, 18 are in the cases with several of our cars:** I-110 merge 6, Pasadena
   merge 5, Adams passing 5 and Adams merge 2. The other 3 are in single-car cases.
-- **A first look at those 18** (saved records only, nothing run):
+- **Phase 0 checked those 18** (saved records only, nothing run; the numbers are under "Phase 0 results"):
   - On the three passing rows where a left-lane car blocked our car (69, 153 and 181), that car was a human
-    driver each time, starting 4 m, 14 m and 28 m behind ours at the same speed. A call can't move a human
-    driver, so calls would not have changed those three rows.
-  - On the other two passing rows (111 and 167), expert v12 judged that none of our cars in the slow leader's
-    lane could reach it in time. Whether a call could have changed that is not checked.
-  - The 13 failed merge rows are not checked yet either. That is Phase 0.
+    driver the whole time. A call can't move a human driver, so calls would not have changed those three rows.
+  - On the other two passing rows (111 and 167), expert v12 judged at every decision that none of our cars in
+    the slow leader's lane could reach the pass in time.
+  - On 9 of the 13 failed merge rows, every failing car had a mainline car of ours among the cars it waited
+    for. Rows 0, 8, 28 and 42 had none.
 - **New rows are needed** for the scenarios above, with higher shares of our cars. They get their own seeds
   and are never mixed into today's 14 cases.
 
@@ -485,8 +493,8 @@ Counted from held-out-7's saved reports (15 rows per case):
 
 | Phase | Work | Simulation | Rough cost | Needs |
 |---|---|---|---|---|
-| 0. Count the room | From saved records (the 420-row study set, the development rows and held-out-7's failed rows): for each failed or slow merge and pass, was one of our cars close enough to help, and what would helping have cost? | None | 0 s | Your go-ahead |
-| 1. Build the pieces | Calls on the existing channel, the group rule, the gap table behind a switch (off reproduces today's results exactly), the P1 scenarios, the new measurements. Tests for each | Uncharged one-row code checks | 0 s charged | Your go-ahead. The short-gap switch stays off outside tests until H-1 to H-3 are answered |
+| 0. Count the room | From saved records (the 420-row study set, the development rows and held-out-7's failed rows): for each failed or slow merge and pass, was one of our cars close enough to help, and what would helping have cost? | None | 0 s | Done on November 29 |
+| 1. Build the pieces | Calls on the existing channel, reaching 250 m. The group rule. Gap opening timed to the asker's arrival (the "ghost"). The gap table behind a switch (off reproduces today's results exactly). The P1 scenarios. The new measurements, with each helper's cost. Tests for each | Uncharged one-row code checks | 0 s charged | Your go-ahead. The short-gap switch stays off outside tests until H-1 to H-3 are answered |
 | 2. Cooperative rule driver | "Expert v13": v12 plus calls and the gap table. Matched runs against v12 on the development rows and the P1 and P2 scenarios | SUMO | About 900 to 1,300 s | A budget |
 | 3. Learning | Imitate the rule driver, then anchored MAPPO at 3 training seeds, with the no-message and status-only comparisons | SUMO | About 4,000 to 6,500 s | A budget, and your agreement on the resolved configuration first |
 | 4. Fresh check and video | The best rule driver and the best learned policy against v12 on one new held-out set, run once. One 3D video | SUMO, then Isaac Sim for the video | About 600 s | A budget |
@@ -502,6 +510,108 @@ Counted from held-out-7's saved reports (15 rows per case):
     kind of safety event.
   - Phase 3: the learned policy beats the rule driver across the 3 seeds, with no safety event worse. If it
     doesn't, the rule driver is the result, as expert v3 was in plan v15.
+
+### Phase 0 results
+
+**Asked:** "Yes, start Phase 0" (November 29, 2026).
+
+**What this is:** an offline reading of 760 saved SUMO episodes from plan v16's benchmark. Nothing was simulated
+or charged, and every number is post hoc. The tables and their limits are in
+[documentation/evidence/hivemind-phase0/report.md](evidence/hivemind-phase0/report.md).
+
+- **The records:** held-out-7 (expert v12, 210 rows), the study set (expert v11, 420 rows, and v12 on its 60
+  passing rows) and the 70 development rows (v11).
+- **Why v11 counts:** expert v12 makes v11's decisions on everything but passing, so v11's merge records stand
+  in for v12's. Passing is read from v12's records only.
+- **Two terms:** a "mainline car of ours" is one of our cars that started on the mainline, so it could open a
+  gap. A "background car" is one SUMO drives.
+
+**Merging: most waiting ramp cars had one of ours to call.**
+
+- The three merge cases with 8 of our cars have 204 ramp cars in 150 rows. 173 of them waited a second or more.
+- 147 of those 173 had a mainline car of ours among the cars they waited for: 49 of 65 on I-110, 46 of 50 on
+  Pasadena and 52 of 58 on Adams.
+- Counted decision by decision, a mainline car of ours was among the cars waited for during 56 to 62% of the
+  waiting.
+- On held-out-7 alone it was 48 of 61. Of its 13 failed rows in these cases, 9 had a mainline car of ours for
+  every failing car: 3 of 6 on I-110, 4 of 5 on Pasadena and 2 of 2 on Adams.
+- The 250 ramp cars in the single-car cases had none, as they must.
+
+**What a call would cost at the two yield ramps (Pasadena and Adams).** This is plan v16's gap-opening model, run
+on the 98 waiting ramp cars that had a mainline car of ours among the cars waited for.
+
+- For 62 of them, one of ours was the car directly behind a gap that failed the driver's own test. The model
+  found a way to open it for 50.
+- **The helper** eases off by about 4.7 m/s (10.5 mph) at 1.0 m/s² and falls back about 32 m.
+- **The ramp car** crosses about 7 s sooner (2 to 13 s).
+- **The price:** the helper ends about 4.5 s behind where it would have been, and each car behind it about 3 s
+  behind. That is 77 cars over the 50 plans, 46 of them background cars. Together they lose about 9 s for the
+  ramp car's 7, and the ramp car gains more than they lose in 16 of the 50 plans.
+- **Nobody brakes hard:** the helper at most 1.6 m/s², and one car behind it 2.5 m/s².
+- **What it buys** is a ramp car that doesn't crawl. Today the waiting cars at these two ramps spend a median of
+  14 s below 5 m/s, and plan v16's study found the Pasadena cars fail the gate's speed match while they wait.
+- **The entry speed barely changes in this model** (9.2 against 9.0 m/s at the line), because the model still
+  makes the ramp car wait for the gap and then run up. The ramps' own curve limits are higher: about 18.6 m/s at
+  Pasadena and 29 m/s at Adams on the cars sampled. Timing the gap to the ramp car's arrival is the design in
+  this plan, and the model doesn't measure it.
+
+**The call has to start early and far out.**
+
+- The plans need about 8 s between the call and the crossing.
+- When a ramp car first waited for a mainline car of ours, that car was beyond 150 m in half the cases: 51 of 99
+  at Pasadena and 48 of 106 at Adams. Expert v12 already sees cars at 250 m.
+- If the call can only start inside 150 m, 11 of the 50 plans are left.
+- On I-110 every helper was within 150 m (a median of 38 m away), because the cars run side by side.
+
+**Your "5 nearest" rule finds the right car when it is in range.** Of the 181 helpers within 150 m, 174 were
+among the asker's 5 nearest cars of ours. With only 7 other cars of ours on the road the cap of 5 rarely
+matters. The distance does.
+
+**I-110, where the ramp lane ends, has the cheapest help.**
+
+- 49 of the 65 ramp cars that waited did so beside a mainline car of ours, for a median of 17 s.
+- The gap beside them was short of the environment's own lane-change check by a median of 25 m. A helper that
+  falls back that far loses about 1.4 s.
+- 12 ramp cars there had a neighbour braking past the gate's 3 m/s² near the merge. It was a background car
+  every time, so a call would not remove those directly.
+
+**Passing has little room.** Of the 12 failed Adams passing rows (5 in held-out-7, 7 in the study set):
+
+- 7 were never within reach of the pass, by v12's own estimate;
+- 3 were refused by background cars only: held-out-7's rows 69, 153 and 181, as the first look said;
+- 2 had a car of ours among the cars refusing the left lane, for 5.7 s and 4.6 s of about 18 (study rows 167 and 335).
+
+**Following: short gaps would apply to about a quarter of our cars' time.**
+
+- In the cases with 8 of our cars, a car of ours is within 3 s behind another of ours for 22 to 32% of its
+  moving time (27% on the cruise where every car is ours).
+- The time gap then averages 2.3 to 2.4 s. It is never under 1.5 s, and under 2 s for at most 16% of that time.
+- A 0.6 s gap would free 29 to 48 m of road per following car. Today's gates give no credit for that.
+
+**What this changes in the plan:**
+
+- **Range (new decision H-8).** Calls reach 250 m, with 150 m run beside it. Status messages keep 150 m.
+- **The helper's cost becomes a first-class number.** A call is offered only when the asker's gain is worth what
+  the helper and the cars behind it lose. "Who pays" (D4) moves from P3 to P1, and the rule gets a limit to tune
+  in Phase 2.
+- **The I-110 lane-end merge moves up** (A5, P2 to P1). It has the most waiting and the cheapest help.
+- **Passing with one of ours alongside moves down** (A4, P1 to P2).
+- **Time the gap to the ramp car, not the ramp car to the gap.** Phase 1 builds the "ghost" version, where the
+  helper opens the gap for the moment the ramp car arrives at speed.
+- **Expected gains, restated.** A call can reach 9 of held-out-7's 13 failed merge rows in the multi-car cases,
+  and none of its 5 failed passing rows. How many would pass can't be read offline. Phase 2's matched runs
+  answer that.
+
+**What it can't say:**
+
+- **It is not a simulation.** SUMO's cars would react to a helper that slows, the ramp car's driver would have
+  to take the gap, and the merge gate's speed band follows the stream.
+- **The cost model is plan v16's, with its limits.** Its "first passing gap" matches v12's recorded crossing at
+  the median (0.3 to 0.4 s apart) and is off by up to 24 s on single cars.
+- **Who is behind a car isn't recorded**, so "a human driver close behind" could not be counted.
+
+**The code:** `experiments/hivemind_phase0.py` (the count), `experiments/hivemind_phase0_cost.py` (the cost
+model) and `experiments/hivemind_phase0_report.py` (the tables), with `tests/test_hivemind_phase0.py`.
 
 ## Decisions for you
 
@@ -523,15 +633,19 @@ Counted from held-out-7's saved reports (15 rows per case):
 - **H-6, the order.** Rules, then imitation, then MAPPO (recommended), or MAPPO straight onto the controls.
   The published comparisons favour the first.
 - **H-7, the budget.** Phases 0 and 1 cost nothing. Phase 2 needs about 900 to 1,300 s.
+- **H-8, how far a call reaches** (added after Phase 0). 150 m, today's radio range, or 250 m, the distance at
+  which expert v12 already sees a car. Recommended: 250 m for calls, with 150 m run beside it in Phase 2. Status
+  messages keep 150 m.
 
-Taken as recommended unless you say otherwise, under "just do what you think" (November 28): H-4, H-5 and H-6,
-which are design choices. Waiting for your yes: H-1, H-2 and H-3 (a safety limit and a gate) and H-7 (a
+Taken as recommended unless you say otherwise, under "just do what you think" (November 28): H-4, H-5, H-6 and
+H-8, which are design choices. Waiting for your yes: H-1, H-2 and H-3 (a safety limit and a gate) and H-7 (a
 budget).
 
 ## Risks and open questions
 
-- **Small gains on today's score.** The offline check found one row in four. Phase 0 counts this properly
-  before anything is built.
+- **Gains on today's score are unproven.** Phase 0 found a car of ours to call on 9 of held-out-7's 13 failed
+  merge rows in the multi-car cases, and on none of its 5 failed passing rows. Whether a call turns a failing
+  row into a passing one can't be read offline.
 - **The shares of our cars are low.** At 1, 4 or 8 of 16 there is often nobody to call. D1 measures how the
   benefit grows with the share.
 - **Short gaps trade safety margin for capacity.** The arithmetic holds only while messages arrive on time and
@@ -540,7 +654,9 @@ budget).
   they would on a road (H-5). Real drivers have also been reported to shorten their own gaps near automated
   cars [32], which SUMO's drivers won't do.
 - **Helping costs the helpers.** One published model lost up to 8% in delay when cooperating cars gave way to
-  ramp traffic at a low share [29]. The time each helper loses is measured from the start.
+  ramp traffic at a low share [29]. Phase 0's model agrees in kind: the ramp car gained more than the helper and
+  the cars behind it lost in 16 of 50 plans. The time each helper loses is measured from the start, and a call
+  is offered only when it is worth it.
 - **The rule drivers read the simulator's state directly.** A real car would have only its sensors and the
   messages. This plan doesn't change that; it is noted so the results aren't over-read.
 - **Not physics.** All of this is SUMO, where cars respond within one step. Whether a PhysX car can hold a
