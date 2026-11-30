@@ -3,9 +3,9 @@
 Written by Claude (the "hivemind mappo solver" session, forked from the main Claude session) on November 29, 2026,
 on the new branch `2026-11-29-claude-hivemind-mappo`, cut from `2026-11-17-claude-policy-candidate` at `d458faa`.
 
-**Status: Phase 0 is done; the rest is proposed.** Phase 0 was an offline count from saved records, and its
-results are below. Nothing here has been built, simulated, trained or charged, and each later phase needs your
-go-ahead.
+**Status: Phase 0 is done. Phase 1's code is built and tested without SUMO; its one-row SUMO checks have not
+run yet.** Nothing has been trained or charged. The gap table (close following) is built but switched off until you
+decide H-1 to H-3. Phases 2 to 4 are proposed and need your go-ahead and a budget.
 
 **User request (November 29, 2026):**
 
@@ -57,11 +57,11 @@ Checked in the code and documents on November 29. Most of the plumbing for this 
 
 | Piece | What it does today | Where |
 |---|---|---|
-| Message channel | Every 0.1 s each of our cars broadcasts its position, speed, acceleration, the acceleration it last asked for, its lane-change intent and whether it still has to merge. Range 150 m, one step (0.1 s) of delay, optional random loss. A car reads the six nearest senders, and a message expires after 0.5 s | `environments/highway_merge_v15_env.py` |
+| Message channel | Every 0.1 s each of our cars broadcasts its position, speed, acceleration, the acceleration it last asked for, its lane-change intent and whether it still has to merge. Range 150 m, one step (0.1 s) of delay, optional random loss. A car reads the six nearest senders, and a message expires after 0.5 s | `environments/highway_environment_v05.py` (its `step`), in the chain the benchmark's `HighwayFlowRLV14Env` is built on |
 | Who reads the messages | Only the learned policy: they are 48 of its 121 inputs. Rule drivers v3 to v12 never read them. Each car decides alone, from the simulator's state | `traffic/v15_level2.py`, `traffic/v16_rule_expert_v*.py` |
 | Two-level driver | Level 1, rules, drives every 0.1 s: following, gap tests, lane-change safety. Level 2 picks the maneuver: which gap, lane intent, a speed offset | `traffic/v15_rule_expert.py`, `traffic/v15_level2.py` |
 | Learned Level 2 | A copy of rule expert v3, made by imitation. No reinforcement learning has been trained on it | Plans v15 and v16 |
-| Mixed traffic | A benchmark row already sets how many cars are ours (1, 4 or 8, of 8 or 16), whether messages are on, and how many are lost. The other cars are SUMO's IDM drivers | `traffic/highway_flow_schedule.py`, `traffic/highway_v05_demand.py` |
+| Mixed traffic | A benchmark row already sets how many cars are ours (1, 4 or 8, of 8 or 16), whether messages are on, and how many are lost. The other cars are SUMO's IDM drivers | `traffic/v15_benchmark.py`, `traffic/highway_v05_demand.py` |
 | Benchmark | 14 cases. Rule expert v12 passes 189 of 210 fresh rows (90.0%) | Plan v16 |
 | Earlier MAPPO, straight road | v03 added messages and a braking-wave test and was never trained. v04 added lane changes and a 0.8 s "cooperative" gap; its v04r2 policy passed its SUMO checks | `sumo-mappo-v3.md`, `sumo-mappo-v4.md`, `sumo-mappo-v4-stability.md` |
 | MAPPO for the merge track | Proposed and sized in plan v15 (Stage 4, step B). Never run | Plan v15 |
@@ -283,7 +283,7 @@ about 0.4 s.
    The gap opens gradually and is the right size when the asker arrives. The car ahead holds or speeds up a
    little. The asker matches the gap's speed and enters when its own safety test passes.
 6. **End.** Done (the asker is in and steady), cancelled (it gave up or took another gap), or timed out
-   (10 s to start with). Everyone goes back to normal driving.
+   (15 s; the first draft said 10 s, and Phase 0's plans needed 3 to 14 s). Everyone goes back to normal driving.
 
 ```text
 asker                      helpers (up to 5 of our cars)
@@ -494,7 +494,7 @@ Counted from held-out-7's saved reports (15 rows per case):
 | Phase | Work | Simulation | Rough cost | Needs |
 |---|---|---|---|---|
 | 0. Count the room | From saved records (the 420-row study set, the development rows and held-out-7's failed rows): for each failed or slow merge and pass, was one of our cars close enough to help, and what would helping have cost? | None | 0 s | Done on November 29 |
-| 1. Build the pieces | Calls on the existing channel, reaching 250 m. The group rule. Gap opening timed to the asker's arrival (the "ghost"). The gap table behind a switch (off reproduces today's results exactly). The P1 scenarios. The new measurements, with each helper's cost. Tests for each | Uncharged one-row code checks | 0 s charged | Your go-ahead. The short-gap switch stays off outside tests until H-1 to H-3 are answered |
+| 1. Build the pieces | Calls on the existing channel, reaching 250 m. The group rule. Gap opening timed to the asker's arrival (the "ghost"). The gap table behind a switch (off reproduces today's results exactly). The P1 scenarios. The new measurements, with each helper's cost. Tests for each | Uncharged one-row code checks | 0 s charged | Started on November 29: built and tested without SUMO; the one-row checks are still to run. The short-gap switch stays off outside tests until H-1 to H-3 are answered |
 | 2. Cooperative rule driver | "Expert v13": v12 plus calls and the gap table. Matched runs against v12 on the development rows and the P1 and P2 scenarios | SUMO | About 900 to 1,300 s | A budget |
 | 3. Learning | Imitate the rule driver, then anchored MAPPO at 3 training seeds, with the no-message and status-only comparisons | SUMO | About 4,000 to 6,500 s | A budget, and your agreement on the resolved configuration first |
 | 4. Fresh check and video | The best rule driver and the best learned policy against v12 on one new held-out set, run once. One 3D video | SUMO, then Isaac Sim for the video | About 600 s | A budget |
@@ -612,6 +612,89 @@ matters. The distance does.
 
 **The code:** `experiments/hivemind_phase0.py` (the count), `experiments/hivemind_phase0_cost.py` (the cost
 model) and `experiments/hivemind_phase0_report.py` (the tables), with `tests/test_hivemind_phase0.py`.
+
+### Phase 1: what is built
+
+**Asked:** "Yes, start Phase 1" (November 29, 2026), then "also work with the main branch so you arent stepping
+on each others toes".
+
+**Where it stands:** every piece is written and tested without SUMO. 72 new tests pass, and so do expert v12's
+own. **None of it has run in SUMO yet.** The one-row checks are queued behind the main Claude session's own SUMO
+runs, at its request. Nothing was charged.
+
+**Working with the main Claude session.** "The main branch" is read as that session.
+
+- It was sent what this session is building and which files it touches. Both sessions record their files, names
+  and runs in the coordination master.
+- This branch now contains the main session's branch. The change log keeps every entry of both.
+- Everything here is in new files named `hivemind_*`. No existing file is edited.
+- The cooperative driver is `rule:hivemind-v01`, not "expert v13". The main session has since taken
+  `rule:expert-v13` for a ramp-approach fix.
+- Seeds 7,400,001 to 7,499,999 are reserved for these rows.
+
+**The pieces:**
+
+| Piece | File | What it does |
+|---|---|---|
+| Channel | `traffic/hivemind_channel.py` | Carries named messages between cars with a reach (250 m), a delay and seeded loss. One car's radio can be switched off, or everything dropped for a few seconds |
+| The call | `traffic/hivemind_call.py` | Ask, offers, confirm, acknowledge, done. One job at a time, a 0.5 s silence rule and a time limit |
+| Who is asked | `traffic/hivemind_group.py` | Your rule (the 5 nearest) and the plan's (the cars either side of the gap first), on the same situation |
+| Gap opening | `traffic/hivemind_ghost.py` | What an offer costs, and the "ghost" the helper follows, braking at most 1.0 m/s² |
+| Gap table | `traffic/hivemind_gaps.py` | Short gaps behind one of ours, with the braking arithmetic. **Switched off** |
+| Measurements | `traffic/hivemind_metrics.py` | For every call: the time the helper and the car behind it lost, and their hardest braking |
+| Driver | `traffic/hivemind_driver.py` | `rule:hivemind-v01`: expert v12 plus calls |
+| Environment | `environments/hivemind_env.py` | The benchmark's own environment, with the measurements in its report and the gap table behind its switch |
+| Scenarios | `traffic/hivemind_scenarios.py` | 18 scenarios at 5 seeds, as the row set `hivemind-p1` |
+| Runner | `experiments/hivemind_pool.py`, `experiments/hivemind_check.py` | Registers all of it with the benchmark's worker pool, and runs uncharged one-row checks |
+
+The tests are `tests/test_hivemind_call.py` (30), `tests/test_hivemind_gaps.py` (28) and
+`tests/test_hivemind_driver.py` (14).
+
+**How the driver works (v01):**
+
+- **A car that has to wait asks.** At a yield line, when its own gap test makes it let cars pass. At a lane
+  change it must make, once that has been refused for 1 s.
+- **The car behind the chosen gap follows the asker's ghost.** That is one extra term in expert v12's Level 1. It
+  never brakes harder than 1.0 m/s² for a call (0.5 with a human driver close behind), and it is never slowed
+  below 5 m/s.
+- **The asker drives exactly as v12 does.** A call opens a gap. v12's own tests decide when the car goes.
+- **With calls off, every decision is v12's.**
+
+**What changed from the plan while building, and why:**
+
+- **The time limit on a call is 15 s, not 10 s.** Phase 0's plans needed 3 to 14 s.
+- **The first following rule failed its own test.** With the leader's planned braking fed straight through, a
+  braking wave grew from car to car at a 0.6 s gap: 2.0 m/s² at the first car, 4.5 by the seventh. Smoothing the
+  command over one time gap fixed it. The wave now shrinks, at message delays of 0.1 to 0.3 s. The gains are this
+  plan's own, chosen on a kinematic line of eight cars. They are not published values.
+- **Lost messages needed their own rule.** Falling back to today's 1.5 s guard from a 0.6 s gap means braking as
+  hard as the car can. The rule now reopens the gap at no more than 1.0 m/s², unless the gap is unsafe on sensors
+  alone (the same arithmetic with a 0.5 s delay).
+- **The asker's approach is not timed yet.** v01 leaves the asker's driving to v12. The main session is building
+  that part as expert v13: a ramp car slows and runs up on one profile timed to its gap. If v13 holds up, the
+  cooperative driver moves onto it in Phase 2 and does not build its own.
+- **Three scenarios can't run yet.** B1, B2 and B4 need the gap table on (H-1 to H-3), and B2 and B4 need a
+  scripted leader and a scripted cut-in. Their arithmetic is tested on the kinematic line.
+- **A correction to this plan.** The benchmark runs `HighwayFlowRLV14Env`. The file first cited for the message
+  channel, `environments/highway_merge_v15_env.py`, is a standalone copy of the same behaviour that only its own
+  test uses. The numbers (150 m, one step, six senders, 0.5 s) are the same in both.
+
+**The kinematic line.** This is arithmetic, not SUMO and not physics. Eight cars at 60 mph, 0.6 s apart:
+
+- they hold the gap for 60 s with no braking;
+- when the first car brakes as hard as it can, nobody touches (smallest gap 3.2 m);
+- a 2 m/s² braking wave shrinks down the line;
+- when messages stop, the line reopens to 1.5 s braking at most 1.0 m/s², and if the first car then brakes hard
+  nobody touches;
+- 0.4 s and 0.3 s pass the same checks here, where a car responds within one 0.1 s step. That is why the plan
+  tries them in SUMO only after 0.6 s has passed there.
+
+**Still to do in Phase 1:**
+
+- **The one-row SUMO checks** (uncharged, development rows). Expert v12 and `rule:hivemind-v01-off` must give
+  v12's saved trace in the new environment class, and `rule:hivemind-v01` must complete a row with calls running.
+  Until they pass, the driver is untested in the loop.
+- **B1, B2 and B4 as SUMO rows**, after H-1 to H-3.
 
 ## Decisions for you
 

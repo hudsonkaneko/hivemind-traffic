@@ -4,6 +4,38 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-29 - Hive-mind MAPPO plan v01, Phase 1: the pieces are built and tested without SUMO (the SUMO checks have not run)
+
+- **Asked:** "Yes, start Phase 1", then "also work with the main branch so you arent stepping on each others toes".
+- **Working with the main Claude session:**
+  - it was told what this session builds and which files it touches;
+  - this branch now contains its branch, and the change log keeps every entry of both;
+  - everything new is in files named `hivemind_*`, and no existing file is edited;
+  - the driver is `rule:hivemind-v01`, which leaves `rule:expert-v13` to the main session;
+  - seeds 7,400,001 to 7,499,999 are reserved in the coordination master.
+- **Built** (the table is in [the plan](hivemind-mappo-plan-v01.md), "Phase 1: what is built"):
+  - the channel that calls travel on (250 m reach, delay, seeded loss), and the call itself: ask, offers, confirm,
+    acknowledge, done, with one job at a time, a 0.5 s silence rule and a 15 s limit;
+  - who is asked: the user's 5 nearest and the plan's rule, side by side;
+  - gap opening: what an offer costs, and the "ghost" the helper follows at no more than 1.0 m/s²;
+  - the gap table for close following and its braking arithmetic, switched off until decisions H-1 to H-3;
+  - the cooperative driver `rule:hivemind-v01` (expert v12 plus calls), the environment wrapper, the "who pays"
+    measurements, 18 scenarios at 5 seeds as the row set `hivemind-p1`, and a runner for uncharged one-row checks.
+- **Tested:** 72 new tests pass, and expert v12's own still do. A worker process starts with the new registration
+  and lists the 90 new rows.
+- **Not done:** nothing has run in SUMO. The one-row checks are queued behind the main session's SUMO runs, at its
+  request. Until they pass, the driver is untested in the loop.
+- **Found while building:**
+  - a following rule that feeds the leader's planned braking straight through makes a braking wave grow down a line
+    at a 0.6 s gap, and smoothing the command over one time gap fixes it (a kinematic line of eight cars, not SUMO);
+  - falling back to today's 1.5 s guard when messages stop means braking as hard as the car can, so lost messages
+    get their own gentle rule;
+  - the benchmark runs `HighwayFlowRLV14Env`, and the file the plan first cited for the message channel is a
+    standalone copy with the same numbers. The plan is corrected.
+- **Charged:** nothing.
+- **Waiting for the user:** unchanged. The following limit between two of our cars, how close to start, the gate
+  for short gaps, and a budget for Phase 2.
+
 ## 2026-11-29 - Hive-mind MAPPO plan v01, Phase 0: counting the room (offline; nothing simulated)
 
 - **Asked:** "Yes, start Phase 0".
