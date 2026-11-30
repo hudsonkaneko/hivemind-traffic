@@ -337,13 +337,15 @@ def out_dir(step):
     return OUT_ROOT / step
 
 
-def resolve(step, iterations=None):
-    """The training step's resolved configuration and expected charge (no simulation)."""
+def resolve(step, iterations=None, episodes=None):
+    """The training step's resolved configuration and expected charge (no simulation). `iterations` and `episodes`
+    (a seed, an iteration) default to `PPO`'s; a short rehearsal of the whole loop uses small ones."""
     from traffic import highway_flow_contract as F
     if B.phase_of(step) != PHASE:
         raise ValueError(f'{step} is not a Phase 3 step')
     bc = json.loads(bc_path().read_text(encoding='utf-8'))
-    settings = dict(PPO, seeds=list(PPO['seeds']), iterations=int(iterations or PPO['iterations']))
+    settings = dict(PPO, seeds=list(PPO['seeds']), iterations=int(iterations or PPO['iterations']),
+                    episodes=int(episodes or PPO['episodes']))
     calls = bc['call_rows']
     per_episode = statistics.fmean(bc['rule'][str(row)]['decisions'] for row in calls)
     episodes = settings['iterations'] * len(settings['seeds']) * min(settings['episodes'], len(calls))
@@ -404,7 +406,8 @@ def run(step):
     from traffic import hivemind_policy as POL
     torch = _torch()
     form = R.read_slim(config_path(step))
-    resolved = json.loads(json.dumps(resolve(step, form['settings']['ppo']['iterations'])))
+    resolved = json.loads(json.dumps(resolve(step, form['settings']['ppo']['iterations'],
+                                             form['settings']['ppo']['episodes'])))
     sha = R.pin(config_path(step), resolved)
     R.check_limits(resolved)
     R.check_fit(resolved['charge'])
@@ -559,12 +562,13 @@ def main(argv=None):
     parser.add_argument('command', choices=('bc', 'resolve', 'run'))
     parser.add_argument('step', help='bc: the teach step; resolve and run: the training step')
     parser.add_argument('--iterations', type=int)
+    parser.add_argument('--episodes', type=int, help='episodes a seed in each iteration')
     args = parser.parse_args(argv)
     if args.command == 'bc':
         result = imitate(args.step)
         print(json.dumps({k: v for k, v in result.items() if k != 'rule'}, indent=1)[:3000])
     elif args.command == 'resolve':
-        resolved = resolve(args.step, args.iterations)
+        resolved = resolve(args.step, args.iterations, args.episodes)
         R.check_limits(resolved)
         form = R.write_slim(config_path(args.step), resolved)
         print(json.dumps(dict(config=config_path(args.step).relative_to(ROOT).as_posix(),
