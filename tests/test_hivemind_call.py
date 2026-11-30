@@ -345,6 +345,27 @@ def test_the_ghost_is_the_asker_seen_in_the_helpers_lane():
     assert G.on_track(dict(gap_m=40., speed=15.), 15.) and not G.on_track(dict(gap_m=10., speed=15.), 15.)
 
 
+def test_beside_the_helper_matches_speed_and_keeps_the_checks_gap():
+    from traffic.highway_flow_rl_v03_rewards import required_gap
+    for f, l in ((12., 8.), (18., 14.), (5., 15.), (26.8, 26.8)):
+        assert G.required_gap(f, l) == required_gap(f, l)                          # the environment's own
+    behind = dict(gap_m=48., speed=11.5)
+    assert G.beside_term(11.5, behind) == pytest.approx(0.)                        # same speed, room to spare: hold
+    assert G.beside_term(15.5, behind) == -1.0                                     # faster than the asker: ease off
+    assert G.beside_term(15.5, behind, human_behind=True) == -.5
+    assert G.beside_term(9.5, behind) > 0.                                         # slower: nothing to give up
+    close = dict(gap_m=15., speed=11.5)                                            # under the check's 19.75 m
+    assert G.beside_term(11.5, close) < 0. and G.beside_term(11.5, close) >= -1.0
+    assert G.beside_term(11.5, None) is None
+    assert G.ghost_term(15.5, behind) > 0.                                         # the yield-line rule would close in
+
+
+def test_a_helper_is_not_slowed_far_below_what_it_agreed_to():
+    assert G.floor_speed(19.4, 18.4) == pytest.approx(16.4)                        # 2 m/s under the entry speed
+    assert G.floor_speed(11.7, 11.45) == pytest.approx(9.45)
+    assert G.floor_speed(6., 3.) == 5.                                             # never under 5 m/s
+
+
 def test_lost_time_is_the_distance_fallen_back_over_the_speed():
     assert G.lost_time_s([20.] * 50, 20.) == 0.
     assert G.lost_time_s([18.] * 50, 20.) == pytest.approx(10. / 20.)              # 2 m/s for 5 s: 10 m, half a second

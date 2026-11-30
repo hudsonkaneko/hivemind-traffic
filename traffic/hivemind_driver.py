@@ -9,9 +9,15 @@ What it adds to v12, and nothing else:
   must make, when that has been refused for 1 s. It asks up to 5 of our cars within 250 m (traffic/hivemind_group),
   takes the cheapest offer and names the car behind the gap (traffic/hivemind_call).
 - **The car behind the gap follows the asker's ghost** (traffic/hivemind_ghost): one extra term in v12's Level 1,
-  never braking harder than 1.0 m/s^2 for the call (0.5 with a human driver close behind) and never below 5 m/s.
+  never braking harder than 1.0 m/s^2 for the call (0.5 with a human driver close behind). It is not slowed more
+  than 2 m/s below the speed it agreed at, and it withdraws once the asker is no longer ahead of it. (Code check 1,
+  on development row 0, found a helper without those two limits sinking to 6 m/s beside a crawling asker and
+  braking on after it had passed it.)
 - **The asker drives exactly as v12 does.** A call can open a gap, but it never moves the asker: v12's own gap and
   lane-change tests still decide when it goes. (Timing the asker's approach to the opening gap is Phase 2's.)
+- **A car does not help while its own merge is being graded.** The merge gate grades a merging car's speed for 8 s
+  after it is in. Code check 2 found a car that helped in that time dropping its own speed match from 0.75 to 0.47.
+  So a car whose merge is still pending declines ('own merge').
 - **Nothing learned.** These are the plan's "rules first".
 
 With `calls` off, or while no call involves a car, every decision is v12's own: the only change to v12's code path
@@ -123,7 +129,7 @@ class RuleExpert(v12.RuleExpert):
         if h['outage']:
             self.channel.outage(*h['outage'])
         self.managers, self.measure = {}, Measurements()
-        self._refused, self._side, self._inbox = {}, {}, {}
+        self._refused, self._side, self._inbox, self._floor = {}, {}, {}, {}
         self._tick, self._tick_time, self._silenced = 0, None, None
 
     def _new_episode(self, env):
@@ -198,18 +204,29 @@ class RuleExpert(v12.RuleExpert):
         if not helping or helping['role'] != C.REAR:
             return None, None
         need = advanced(helping, helping['age_s'])
-        mine = self._to_point(env, agent, need)
+        mine = self._to_point(env, agent, need, helping=True)
         if mine is None or mine <= 0.:
             m.withdraw(t, 'no longer behind the point')
             return None, None
         shadow = G.ghost(mine, need)
-        term = G.ghost_term(state['speed'], shadow, human_behind=self._human_behind(env, agent))
-        if term is not None and term < 0. and state['speed'] <= G.SETTINGS['min_speed_m_s']:
-            term = 0.                                    # a helper is never slowed below 5 m/s for a call
+        beside = need.get('mode') == 'beside'
+        if shadow is not None and shadow['gap_m'] < 0.:
+            if beside:                                   # level with the asker or past it: it cannot be let in ahead
+                m.withdraw(t, 'no longer behind the asker')
+                return None, None
+            return shadow, None                          # a yield line: the asker is further from the point for now
+        follow = G.beside_term if beside else G.ghost_term
+        term = follow(state['speed'], shadow, human_behind=self._human_behind(env, agent))
+        floor = self._floor.get((agent, m.helping['call']), G.SETTINGS['min_speed_m_s'])
+        if term is not None and term < 0. and state['speed'] <= floor:
+            term = 0.                                    # not slowed further than the floor it agreed to
         return shadow, term
 
     def _offer(self, env, agent, ask, t):
         """This car's answer to an ask (traffic/hivemind_ghost.offer), from what it can see of itself."""
+        tracker = (getattr(env, 'merge_trackers', None) or {}).get(agent)
+        if getattr(tracker, 'status', None) == 'pending':
+            return dict(can=C.DECLINE, reason='own merge')       # its own merge is still being graded
         need = advanced(ask['need'], (self._tick - ask['sent_step']) * v3.DT)
         mine = self._to_point(env, agent, need)
         state = env.states[agent]
@@ -223,16 +240,21 @@ class RuleExpert(v12.RuleExpert):
             ahead = mine - front['bumper_gap_m'] - other.get('length', 4.8)      # the leader's distance to the point
             if ahead > 0.:
                 me.update(leader=front['id'], leader_passes_s=ahead / max(other['speed'], G.MOVING_M_S))
-        return G.offer(me, need)
+        offer = G.offer(me, need)
+        if offer['can'] == C.REAR:                       # how slow this car may be taken for this call
+            self._floor[(agent, ask['call'])] = G.floor_speed(offer.get('speed_then', state['speed']),
+                                                              need['entry_speed'])
+        return offer
 
-    def _to_point(self, env, car, need):
-        """A car's distance to the asker's merge point along its own lane, or None if it is not heading there."""
+    def _to_point(self, env, car, need, helping=False):
+        """A car's distance to the asker's merge point along its own lane, or None if it is not heading there. A car
+        that is already `helping` a lane change keeps its place while the asker moves over into its lane."""
         if car not in env.states:
             return None
         if need.get('mode') == 'beside':
             ahead, left = offset(need, env.states[car])
             low, high = self.hive['lateral_m']
-            if not low <= left * need['side'] <= high:
+            if not (-1. if helping else low) <= left * need['side'] <= high:
                 return None
             return need['to_point_m'] - ahead
         return self._distances(env, car).get(need['lane'])
@@ -313,6 +335,8 @@ class RuleExpert(v12.RuleExpert):
 
     def hive_report(self):
         """The episode's measurements (traffic/hivemind_metrics), for the environment's report. No side effects."""
+        events = sorted((e for m in self.managers.values() for e in m.events), key=lambda e: (e['t'], e['car']))
         return dict(driver=DRIVER, settings={k: (list(v) if isinstance(v, (tuple, set)) else v)
                                              for k, v in sorted(self.hive.items())},
+                    events=events,
                     **self.measure.report(C.tally(self.managers.values()), self.channel.report()))

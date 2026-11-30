@@ -137,6 +137,86 @@ def test_a_lane_change_call_starts_after_one_second_of_refusals(scripted):
     assert asker.call is None and asker.outcomes[0]['outcome'] == 'done' and helper.role is None
 
 
+def test_a_helper_that_ends_up_beside_or_past_the_asker_withdraws(scripted):
+    """Code check 1's flaw: the asker slowed to a crawl, the helper passed it and went on braking for the call.
+    Now it stops slowing at its floor, and withdraws once the asker is no longer ahead of it."""
+    script, seen = scripted
+    road = Road(dict(agent_0=car('agent_0', 0., 0., 12.), agent_1=car('agent_1', -3.66, -45., 12.)),
+                lane_end=dict(agent_0=140.))
+    driver = D.RuleExpert(lambda: road, record=False)
+    script['agent_0'] = dict(mandatory=1, safety=dict(delta=1, safe=False, mask=False))
+    slowest = []
+
+    def move(now):
+        term = (now['agent_1'][2].get('hivemind') or {}).get('ghost_term') or 0.
+        road.states['agent_1']['speed'] += term * DT
+        slowest.append(road.states['agent_1']['speed'])
+        if road.time >= 2.:                                                      # the asker brakes to a crawl
+            road.states['agent_0']['speed'] = max(3., road.states['agent_0']['speed'] - .2)
+        for name in road.agents:
+            road.states[name]['y'] += road.states[name]['speed'] * DT
+    run(driver, road, 30, move)
+    helper = driver.managers['agent_1']
+    assert helper.role == C.REAR
+    run(driver, road, 120, move)
+    assert min(slowest) >= 10. - .1 - 1e-6                    # 2 m/s under the 12 it agreed at (one step's overshoot)
+    assert helper.role is None and 'withdraw' in [e['event'] for e in helper.events]
+    assert [e.get('reason') for e in helper.events if e['event'] == 'withdraw'] == ['no longer behind the asker']
+    assert [e['event'] for e in helper.events].count('helping') == 1            # a late confirm does not bring it back
+    assert driver.managers['agent_0'].outcomes[0]['outcome'] == 'helper_cannot'
+    after = [extra for t, agent, extra in seen if agent == 'agent_1'][-10:]
+    assert all('ghost' not in extra for extra in after)                          # and it drives on as v12 does
+
+
+def test_a_car_whose_own_merge_is_still_being_graded_declines(scripted):
+    """Code check 2: a car that helped in the 8 s after its own merge dropped its own speed match from 0.75 to
+    0.47. So it declines until its merge is settled."""
+    script, seen = scripted
+    road = Road(dict(agent_0=car('agent_0', 0., 0., 14.), agent_1=car('agent_1', -3.66, -40., 18.)),
+                lane_end=dict(agent_0=140.))
+
+    class Tracker:
+        status = 'pending'
+    road.merge_trackers = dict(agent_1=Tracker())
+    driver = D.RuleExpert(lambda: road, record=False)
+    script['agent_0'] = dict(mandatory=1, safety=dict(delta=1, safe=False, mask=False))
+
+    def move(now):
+        for name in road.agents:
+            road.states[name]['y'] += road.states[name]['speed'] * DT
+    run(driver, road, 16, move)
+    asker = driver.managers['agent_0']
+    assert asker.outcomes[0]['outcome'] == 'declined' and asker.outcomes[0]['offers'] == dict(agent_1=C.DECLINE)
+    assert {e.get('reason') for e in driver.managers['agent_1'].events if e['event'] == 'offer'} == {'own merge'}
+    assert all('ghost' not in extra for _, _, extra in seen)
+    Tracker.status = 'stable'                                                    # once it is settled, it helps
+    run(driver, road, 40, move)
+    assert asker.call is not None and asker.call['rear'] == 'agent_1'
+
+
+def test_a_helper_keeps_its_place_while_the_asker_moves_into_its_lane(scripted):
+    script, seen = scripted
+    road = Road(dict(agent_0=car('agent_0', 0., 0., 14.), agent_1=car('agent_1', -3.66, -40., 14.)),
+                lane_end=dict(agent_0=140.))
+    driver = D.RuleExpert(lambda: road, record=False)
+    script['agent_0'] = dict(mandatory=1, safety=dict(delta=1, safe=False, mask=False))
+
+    def move(now):
+        for name in road.agents:
+            road.states[name]['y'] += road.states[name]['speed'] * DT
+    run(driver, road, 20, move)
+    helper = driver.managers['agent_1']
+    assert helper.role == C.REAR
+    script['agent_0'] = dict(maneuver=True)                                      # the asker starts across
+    for step in range(30):
+        road.states['agent_0']['x'] = -3.66 * (step + 1) / 30.                   # and ends in the helper's lane
+        run(driver, road, 1, move)
+    assert helper.role == C.REAR and 'withdraw' not in [e['event'] for e in helper.events]
+    script['agent_0'] = {}
+    run(driver, road, 4, move)
+    assert driver.managers['agent_0'].outcomes[0]['outcome'] == 'done' and helper.role is None
+
+
 def test_a_car_that_will_pass_first_is_not_asked_to_fall_back(scripted):
     """The same lane change with the car in the wanted lane only 15 m behind and 4 m/s faster: it will be past the
     asker before the gap is needed, so it offers to be the car ahead, nobody can be the car behind, and the call

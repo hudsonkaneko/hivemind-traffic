@@ -14,7 +14,12 @@ Three pure pieces (no SUMO, no environment import):
   what that costs it in time. It declines when gentle braking cannot open the gap in time.
 - `ghost(my_to_point_m, need)`: the virtual leader, as the gap and speed the helper should follow.
 - `ghost_term(speed, ghost, ...)`: the acceleration that follows it, by the rule driver's own following formula
-  (traffic/v15_rule_expert.idm_interaction), never braking harder than the call allows.
+  (traffic/v15_rule_expert.idm_interaction), never braking harder than the call allows. Used at a yield line.
+- `beside_term(speed, ghost, ...)`: the same for a lane change, where the asker runs beside the helper's lane. The
+  helper does not close on the asker at all (it matches the asker's speed), and it keeps the gap the environment's
+  own lane-change check asks for. Code check 1 showed why: a helper that was allowed to close on the asker, as the
+  following formula allows while the gap is large, made the asker's check fail on closing speed, and the two cars
+  then slowed each other down.
 
 Distances are along each car's own lane to the merge point (`to_point_m`): the start of the lane the asker enters.
 The asker sends its own in every confirm, so the helper needs no map of the asker's road.
@@ -42,6 +47,10 @@ SETTINGS = dict(
     min_speed_m_s=5.0,                   # a helper is never asked to go slower than this
     ghost_range_m=250.,                  # a ghost further ahead than this does not bind
     follower_gap_s=3.0,                  # a car this close behind the helper is slowed with it
+    match_gain_per_s=1.0,                # beside: how hard the helper pulls its speed down to the asker's
+    check_horizon_s=3.1,                 # beside: the environment's lane-change check looks this far ahead
+    beside_margin_m=2.0,                 # beside: room kept over the check's own gap
+    floor_margin_m_s=2.0,                # a helper is not slowed further than this below the speed it agreed at
 )
 MOVING_M_S = .5
 
@@ -126,6 +135,38 @@ def ghost_term(speed, shadow, s=SETTINGS, human_behind=False):
         return None
     limit = s['help_brake_human_behind_m_s2'] if human_behind else s['help_brake_m_s2']
     return max(-limit, idm_term(speed, shadow['speed'], shadow['gap_m'], s))
+
+
+def required_gap(follower_speed, leader_speed):
+    """The gap the environment's lane-change check asks for behind a leader
+    (traffic/highway_flow_rl_v03_rewards.required_gap): the larger of 2.5 + 1.5 f and
+    2.5 + 0.3 f + f^2/9 - l^2/18."""
+    f, l = follower_speed, leader_speed
+    return max(2.5 + 1.5 * f, 2.5 + .3 * f + f * f / 9. - l * l / 18.)
+
+
+def beside_term(speed, shadow, s=SETTINGS, human_behind=False):
+    """The acceleration of a helper behind an asker that is changing into its lane: the lower of
+    - speed matching, gain x (asker's speed - mine), so the helper never closes on the asker, and
+    - holding the gap the asker's lane-change check needs: the environment's required gap, plus the distance the
+      helper would close in the check's 3.1 s, plus a margin, by the following formula;
+    never braking harder than the call allows. None if there is no ghost to follow."""
+    if shadow is None:
+        return None
+    limit = s['help_brake_human_behind_m_s2'] if human_behind else s['help_brake_m_s2']
+    closing = max(0., speed - shadow['speed'])
+    want = required_gap(speed, shadow['speed']) + s['check_horizon_s'] * closing + s['beside_margin_m']
+    hold = s['a_max_m_s2'] * (1. - (want / max(shadow['gap_m'], .1)) ** 2)
+    match = s['match_gain_per_s'] * (shadow['speed'] - speed)
+    return max(-limit, min(hold, match))
+
+
+def floor_speed(speed_agreed, entry_speed, s=SETTINGS):
+    """The slowest a helper is taken for a call: `floor_margin_m_s` under the lower of the speed it agreed to slow
+    to and the speed the asker said it would enter at, and never under `min_speed_m_s`. Below it the helper stops
+    slowing: if the asker does not take the gap, the helper drives on, and it is not dragged down with a car that
+    is crawling."""
+    return max(s['min_speed_m_s'], min(speed_agreed, entry_speed) - s['floor_margin_m_s'])
 
 
 def on_track(shadow, speed, s=SETTINGS, slack_m=0.):

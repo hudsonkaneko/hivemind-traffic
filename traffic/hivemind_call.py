@@ -81,6 +81,7 @@ class CallManager:
         self.call = None              # the call this car is asking: dict(id, state, need, group, offers, ...)
         self.helping = None           # the call this car is helping: dict(call, asker, role, need, since_t, heard_t)
         self.asks = {}                # asks heard and not yet answered: call id -> message
+        self.left = set()             # calls this car has withdrawn from: a late confirm does not bring it back
         self.events = []              # every step of every call, for the measurements
         self.outcomes = []            # how each call this car asked ended
         self.last_end_t = None
@@ -159,6 +160,7 @@ class CallManager:
         if self.helping is None:
             return
         helping, self.helping = self.helping, None
+        self.left.add(helping['call'])
         self._closing.append((dict(kind='ack', call=helping['call'], state='cannot', reason=reason),
                               [helping['asker']], self.settings['closing_repeats']))
         self._log(t, 'withdraw', helping['call'], reason=reason)
@@ -203,6 +205,8 @@ class CallManager:
             return
         if self.helping and self.helping['call'] == m['call']:
             self.helping.update(need=m['need'], heard_t=t, urgency_s=m['urgency_s'], role=role)
+            return
+        if m['call'] in self.left:                                           # it withdrew: its 'cannot' is on its way
             return
         if self.call is not None or (self.helping and not self._more_urgent(m)):
             self._out.append((dict(kind='ack', call=m['call'], state='cannot', reason='busy'), [m['sender']]))

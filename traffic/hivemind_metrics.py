@@ -6,7 +6,9 @@ cars behind it lost about 9 s between them. So the cost is measured for every ca
 
 For each call that was confirmed and acknowledged, from the simulator's own states at every decision:
 - **the helper**: seconds lost against holding the speed it had when it agreed (the distance it fell back, over that
-  speed), and its hardest braking;
+  speed), and its hardest braking. This can be negative: a helper that would have sped up anyway is measured against
+  the speed it had, not the speed it was heading for. The cost against what it would have done without the call
+  comes from running the same row with expert v12 (experiments/hivemind_check.py, "matched");
 - **the car behind the helper** when it agreed (one of ours or a background car): the same two numbers;
 - **the asker**: how long the call ran, its lowest speed in that time, and its speed when the call ended.
 
