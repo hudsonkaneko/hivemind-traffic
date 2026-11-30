@@ -111,12 +111,16 @@ def test_a_call_runs_ask_offer_confirm_ack_done_in_about_0p4_s():
                                          not_worth=0, timed_out=0, silent=0, helper_cannot=0)
 
 
-def test_the_cheapest_offer_wins_and_a_tie_goes_to_the_lower_id():
-    offers = dict(B=rear(2., .5), C=rear(1., .5), D=rear(1., .5), E=dict(can=C.FRONT))
-    assert C.choose(offers) == ('C', None)
-    assert C.choose(dict(B=rear(1., 1.), C=rear(1.4, .5))) == ('C', None)            # braking counts, 1 s per m/s^2
-    assert C.choose(dict(B=rear(1., .2, behind_cost_s=3.), C=rear(2., .2))) == ('C', None)   # so do the cars behind
+def test_the_first_car_behind_the_gap_is_named_not_the_cheapest():
+    """Code check 4: the second car back offered a little less braking and was named, and the first car back, not
+    part of the call, sat in the gap. The car that reaches the point first, of those that can be behind, is it."""
+    offers = dict(B=rear(2., .5, passes_s=9.), C=rear(1., .5, passes_s=7.2), D=rear(.1, .1, passes_s=7.2),
+                  E=dict(can=C.FRONT, passes_s=3.))
+    assert C.choose(offers) == ('C', None)                                          # first to pass; the lower id
+    assert C.choose(dict(B=rear(.1, .1, passes_s=9.), C=rear(3., 1., passes_s=7.))) == ('C', None)   # not the cheapest
+    assert C.choose(dict(B=rear(1.), C=rear(.5))) == ('B', None)                    # no times given: the lower id
     assert C.choose(dict(E=dict(can=C.FRONT), F=dict(can=C.DECLINE))) == (None, 'declined')
+    assert C.offer_score(rear(1., .5, behind_cost_s=2.)) == 3.5                     # what a call costs the group
 
 
 def test_a_call_is_dropped_when_it_is_not_worth_its_cost():
@@ -305,7 +309,7 @@ def test_a_car_already_far_enough_back_offers_at_no_cost():
 def test_the_cost_of_falling_back_is_the_distance_over_the_speed():
     me = dict(to_point_m=140., speed=20., followers=2)           # 20 m short of the point at 6 s: not enough
     out = G.offer(me, NEED)
-    assert out['can'] == C.REAR and out['opens_s'] == 6.
+    assert out['can'] == C.REAR and out['opens_s'] == 6. and out['passes_s'] == 7.   # 140 m at 20 m/s
     slower = out['brake_m_s2'] * 6.
     want = 4.8 + G.desired_gap(20. - slower, 15.)                # the gap it wants at the speed it will have then
     assert 20. + out['fall_back_m'] == pytest.approx(want, abs=.05) and out['gap_m'] == pytest.approx(want, abs=.05)

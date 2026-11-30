@@ -112,7 +112,8 @@ def offer(me, need, s=SETTINGS):
             low, slower = (low, mid) if spare(mid) >= 0. else (mid, slower)
     short = slower * T / 2.
     cost = short / max(me['speed'], 1.)
-    return dict(out, can=REAR, cost_s=round(cost, 3), behind_cost_s=round(cost * me.get('followers', 0), 3),
+    return dict(out, can=REAR, passes_s=round(mine, 2), cost_s=round(cost, 3),
+                behind_cost_s=round(cost * me.get('followers', 0), 3),
                 brake_m_s2=round(slower / T, 3), fall_back_m=round(short, 2),
                 speed_then=round(me['speed'] - slower, 2),
                 gap_m=round(desired_gap(me['speed'] - slower, need['entry_speed'], s) + need['length'], 2))

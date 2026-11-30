@@ -16,9 +16,12 @@ The steps, and how each survives a lost message:
 - **Ask.** Sent to the named group every decision until each has answered or `offer_wait_s` has passed.
 - **Offer.** A helper answers every ask it hears: 'rear' (it can be the car behind the gap, at this cost), 'front'
   (it will be ahead and can clear), or 'decline' with a reason. A car that is asking or helping declines ('busy').
-- **Confirm.** The asker takes the offer that costs the group least and names the car behind the gap (and the car
-  ahead, if it is ours). The confirm is repeated every decision with the asker's latest position and speed: it is
-  the heartbeat the helper follows the asker's "ghost" from.
+- **Confirm.** The asker names the first car that would be behind it, among those that offered to be (and the car
+  ahead, if it is ours). The plan's first draft took the cheapest offer. Code check 4 showed why that is wrong: a
+  cheaper offer from the second car back is an offer of a different gap, one the asker cannot use until the first
+  car has passed it, and that first car is then in the way. Cost now decides only whether a call is worth making.
+  The confirm is repeated every decision with the asker's latest position and speed: it is the heartbeat the
+  helper follows the asker's "ghost" from.
 - **Ack.** The helper answers every confirm, so the asker knows it is still helping.
 - **End.** `done` or `cancel` from the asker (sent three decisions running), `cannot` from the helper, silence for
   `silent_s` on either side, or `timeout_s` after the confirm. Everyone then drives as they do without a call.
@@ -59,10 +62,11 @@ def offer_score(offer, settings=SETTINGS):
 
 
 def choose(offers, gain_s=None, settings=SETTINGS):
-    """(the helper to put behind the gap, why not) among {helper: offer}: the 'rear' offer with the lowest score, the
-    lower id on a tie. (None, 'declined') if nobody can; (None, 'not_worth') if the asker's `gain_s` is known and is
-    under `worth` times that offer's cost in lost time."""
-    rear = sorted((offer_score(o, settings), h) for h, o in offers.items() if o.get('can') == REAR)
+    """(the helper to put behind the gap, why not) among {helper: offer}: of the cars that offered to be behind the
+    asker ('rear'), the one that reaches the merge point first (`passes_s`), the lower id on a tie: the car directly
+    behind the gap the asker would arrive into. (None, 'declined') if nobody can; (None, 'not_worth') if the asker's
+    `gain_s` is known and is under `worth` times that offer's cost in lost time."""
+    rear = sorted((o.get('passes_s', float('inf')), h) for h, o in offers.items() if o.get('can') == REAR)
     if not rear:
         return None, 'declined'
     helper = rear[0][1]
