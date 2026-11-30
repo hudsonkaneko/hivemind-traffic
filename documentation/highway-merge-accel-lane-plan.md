@@ -4,8 +4,10 @@
 [plan v16](highway-merge-training-plan-v16.md#decisions-for-you): an acceleration lane on the two LA on-ramps, in
 SUMO's networks and in the 3D model. Asked with "Yes, plan it"; written November 30, 2026.
 
-**Status:** a plan only. Nothing is built, run or charged. No network, model file or recorded result changes. Every
-step that builds a road, changes the model or spends budget waits on you: decisions v16-11 to v16-14 below.
+**Status:** decision v16-11 answered "Yes, start A0–A2" (November 30). A0 and A1 are done: the lane's lengths are
+fixed from the model's decks, and SUMO networks with the lane are built and checked, with no traffic run
+([Results](#results)). A2, an uncharged code check, waits for a SUMO window. Nothing is charged. No existing network,
+model file or recorded result changed. A3 to A5 wait on decisions v16-12 to v16-14.
 
 ## Why
 
@@ -111,6 +113,72 @@ barriers and bridge structure weren't read.
     whole OSM ways, so the lane would run the merge way's full length (northbound, 364 m into the connector's
     junction) instead of a chosen length. And the whole model is rebuilt, so every checksum changes.
 
+## Results
+
+### A0, measure (done November 30, read-only)
+
+Evidence: [`documentation/evidence/v16-accel-lane/a0-measure.md`](evidence/v16-accel-lane/a0-measure.md), with the
+JSON record beside it.
+
+- **How:** every mesh edge of the model's roads, streets and signs along both stretches, sampled every 0.25 m. At
+  each 1 m station, the lane fits where today's barrier already clears it, or where the next geometry within ±6.2 m
+  height leaves room for the shoulder and a new barrier.
+- **The design:** the model's own shoulder (barrier face 2.40 m past the lane edge, 0.60 m barrier) and a 300 ft
+  (91.44 m) taper.
+
+  | | Northbound | Southbound |
+  |---|---|---|
+  | Lane starts (the ramp one lane width out) | −12.5 m | −35.1 m |
+  | Full width ends | +153.6 m: **166.1 m** | +110.6 m: **145.7 m** |
+  | With the taper | 257.5 m, to +245 m | 237.1 m, to +202 m |
+  | What binds | the connector's deck, level and 5.0 m out at +239–241 m | a 3 m gap at +155–157 m where today's barrier ends and a shared one begins; the next link's deck is 6.66 m out |
+
+- **Southbound, read the other way:** if that gap counts as barrier, the lane could run 11 m further (to +121.6 m).
+  The build takes the mesh as it is, and the shorter lane.
+- **For A4:** the prims each edit would touch are listed in the evidence. Southbound's first 36.5 m past the merge
+  point are a bridge over a street, and both mainlines' light poles stand on the right edge.
+
+### A1, SUMO networks (done November 30, no traffic)
+
+- **Builder:** `scripts/build_la_10_110_corridors_accel.py` (layout v3). It's the exact builder's road (the model's
+  lanes and speed limits) with round 18's topology. The ramp is the model's own up to the lane start, and then the
+  lane, at the mainline's speed, ends at a lane drop. The ramp joins it on a plain link, with no yield line.
+- **Networks:** `outputs/highway-flow-rl/v16/la-corridors-accel-01/` (not tracked), with checksums pinned in
+  `traffic/v16_accel_lane.py`:
+  - northbound `01623411…`, a 166.1 m lane;
+  - southbound `e7ef70be…`, a 145.7 m lane.
+- **Compiled checks, all passed:**
+  - round 18's layout checks: lane counts, connections, no ramp crossing or foe;
+  - a plain ramp link (state M, no visibility);
+  - the model's speeds;
+  - through lanes within 0.014 m of the model's, the ramp within 0.006 m;
+  - the lane 3.650–3.671 m from the right lane;
+  - no lane after the drop, and no zero-length lane.
+  - The road-grade loader takes all 32 lanes.
+- **One fix while building:**
+  - Where the road is straight, netconvert gave the plain split n2 a zero-length junction lane. Round 18's
+    southbound network had one too, at n4.
+  - The road-grade loader (`traffic/road_grade.py`) can't profile such a lane.
+  - The two plain splits (n2, n4) now get an explicit 0.32 m-deep junction, the depth netconvert computed at today's
+    networks' n2 to n4. Shared code is unchanged.
+- **Ramp cars start where they did:** the compiled ramp lane now ends 14.1 m (NB) and 36.7 m (SB) before today's merge
+  point, against 16.0 m and 39.0 m on today's networks. Ramp cars are placed from that end, so they start 1.9 m and
+  2.3 m further along the ramp.
+- **Six new case ids:** today's six LA cases with "accel" in place of "model" and v16's prefix, e.g.
+  `v16-val-la-nb-pasadena-accel-merge-8of16-medium`. Only the id, network, checksum and road notes change.
+- **Row set `v16-study-accel`** (`experiments/v16_pool.py`): the 420 study rows with the six LA cases moved onto the
+  new roads. Row 14k + c is the same case and seed as in `v16-study`, so A3's rows keep study-01's numbers. Rows with
+  c = 0–7 are unchanged (those roads have no lane).
+- **Tests:** `tests/test_v16_accel_lane.py`, 7 tests, including a rebuild that reproduces both checksums. 265 of the
+  268 v16, pool, runner and corridor tests pass. The other 3 read the shared ledger and refuse the hive-mind session's
+  open training segment; they need it closed, not a code change.
+
+### A2, code check (waiting)
+
+v11 on about 10 study rows of the new cases: rows 8–11 and 22–25 (the merge cases at the first two seeds), 12
+(following) and 13 (passing). It runs uncharged and outside the ledger, as v13's code checks did, and is compared
+with study-01. It waits until no other SUMO run is active (the hive-mind session's training step holds the window).
+
 ## What stays as it is
 
 - **Today's networks, the 3D model and every recorded result,** labelled "the model's roads". The 90% goal (expert
@@ -125,14 +193,18 @@ barriers and bridge structure weren't read.
 
 - **A lane can swap one stop for another.** On I-110's ending lane (case 0, 368.2 m), v3 runs beside the platoon and
   stops or crawls at the lane's end (Phase 0a). A3 counts lane-end stops.
-- **Northbound's lane is short:** about 245 m in all, from lane centres. If A0 finds less, northbound gets a shorter
-  lane or none.
+- **Both lanes are short:** A0 gives full widths of 166.1 m northbound and 145.7 m southbound (257.5 m and 237.1 m
+  with the taper), against round 18's 250 m and plan v12's 266 m. If they don't change the merges, the 3D model is
+  never touched.
 - **The 3D edit is hand-made geometry,** without the model's own build checks. A4's checks stand in for them.
 - **The car's physics settings are still provisional** (decision v16-6).
 
 ## Budget
 
 - **Left:** 344.6 s of study time. Phase v16-7, the study set's, has 36,662 decisions and 264.9 s left.
+- **Counting:** the hive-mind session's runs share the ledger on phases of their own (`hivemind-*`). So plan v16's
+  time left is its 65,800 s plus the seconds charged to `hivemind-*` phases, less the ledger's total: still 344.6 s.
+  A3's resolve has to count it that way.
 - **A3:** about 80,000 decisions (study-03 charged 79,641 for the same rows; the new road may change that) and about
   47 s. That's more decisions than phase v16-7 has, so A3 needs a ledger phase of its own or another raise of
   v16-7's cap: decision v16-12.
@@ -142,8 +214,9 @@ barriers and bridge structure weren't read.
 
 ## Decisions for you
 
-- **v16-11, start the offline steps (A0–A2)?** Nothing is charged, and no existing network, model file or result
-  changes. A2 runs SUMO on a few rows outside the ledger, as v13's code check did.
+- **v16-11, start the offline steps (A0–A2)?** Answered "Yes, start A0–A2" (November 30). A0 and A1 are done; A2
+  waits for a SUMO window. Nothing is charged, and no existing network, model file or result changes. A2 runs SUMO on
+  a few rows outside the ledger, as v13's code check did.
   - **Yes (recommended).**
   - **Not now:** the plan stays a plan.
 - **v16-12, the SUMO study check (A3):** a ledger phase of up to 100,000 decisions, with time from the study total

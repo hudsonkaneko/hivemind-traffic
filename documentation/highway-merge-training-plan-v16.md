@@ -825,6 +825,8 @@ full report, with its caveats, is
     the lane in SUMO before any change to the model. A new lane-graph reading there: northbound has about 245 m of
     room, not the 284 m Phase 0d found, because a connector runs alongside from about 240 m past the merge point.
     Its steps wait on decisions v16-11 to v16-14.
+  - **Offline steps started** ("Yes, start A0–A2", November 30): the decks allow 166.1 m of full-width lane
+    northbound and 145.7 m southbound; the SUMO networks are built and checked, with no traffic run.
 - **v16-3, gap-opening:** as a rule first, then imitated (recommended), or learned directly.
 - **v16-4, movement checks:** keep them as reported checks, or make them gates once Phase 0c shows
   that expert v3 can meet them where the road allows.
@@ -871,9 +873,13 @@ full report, with its caveats, is
   - **Yes (recommended, chosen):** the only way to measure v13. The four code-check rows show what it does, not how
     often.
   - **Not now:** v13 stays built and unmeasured, and nothing runs.
-- **v16-11 to v16-14, the acceleration lane (open):** in
-  [the acceleration-lane plan](highway-merge-accel-lane-plan.md#decisions-for-you). v16-11 is first: start its
-  offline steps (measure the decks, build the SUMO networks, a code check; nothing charged). Recommended: yes.
+- **v16-11 to v16-14, the acceleration lane:** in
+  [the acceleration-lane plan](highway-merge-accel-lane-plan.md#decisions-for-you).
+  - **v16-11 answered "Yes, start A0–A2"** (November 30). A0 fixed the lanes from the model's decks: 166.1 m full
+    width northbound and 145.7 m southbound. A1 built and checked the SUMO networks, six new case ids and the row set
+    `v16-study-accel`, with no traffic. A2, an uncharged code check, waits for a SUMO window. See
+    [its results](highway-merge-accel-lane-plan.md#results).
+  - **v16-12 to v16-14 are open.** v16-12 (A3, the study check) is asked after A2.
 
 **Separate from v16, each needing your approval:**
 - merging the v15 branch to main;

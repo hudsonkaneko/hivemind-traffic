@@ -4,6 +4,23 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-30 - Acceleration lane: lengths measured (A0), SUMO networks built (A1)
+
+- **Asked:** "Yes, start A0–A2" (decision v16-11). Nothing charged; no existing network, model file, contract or
+  result changed. See `documentation/highway-merge-accel-lane-plan.md#results`.
+- **A0, read-only:** the model's decks, barriers and neighbouring roads fix the lane. With the model's shoulder and a
+  300 ft taper:
+  - northbound: 166.1 m at full width (257.5 m with the taper), bound by the connector at +240 m;
+  - southbound: 145.7 m (237.1 m), bound by a barrier gap at +157 m.
+  - Evidence: `documentation/evidence/v16-accel-lane/a0-measure.md`.
+- **A1, no traffic:**
+  - `scripts/build_la_10_110_corridors_accel.py` builds today's model roads plus the lane (a plain ramp link, a lane
+    drop). Both networks pass their compiled checks and load in the road-grade model.
+  - `traffic/v16_accel_lane.py` pins the checksums and six new case ids (`v16-val-la-…-accel-…`).
+  - `experiments/v16_pool.py` adds the row set `v16-study-accel`.
+  - `tests/test_v16_accel_lane.py` has 7 tests.
+- **A2** (a code check, uncharged) waits for a SUMO window.
+
 ## 2026-11-30 - Plan: an acceleration lane on the LA ramps (decision v16-2 option B)
 
 - **Asked:** "Yes, plan it". A plan only: nothing built, run or charged, and no network, model file or result
