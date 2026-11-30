@@ -36,6 +36,31 @@ authority for historical measurements and failures.
 - **Waiting for the user:** unchanged. The following limit between two of our cars, how close to start, the gate
   for short gaps, and a budget.
 
+## 2026-11-29 - Plan v16: why the five-run video's ramp cars wait (offline, no run)
+
+- **Asked:** "why do some of them seen to pause before merging even if theres no other cars?", then "how can thi
+  sbe fixed".
+- **Found** (offline, from the video re-runs' records; post hoc): the ramp cars wait for four SUMO cars in the
+  right lane, off camera. Under v3's gap test at its best case, rows 8 and 9 have no passing gap until the last of
+  the four goes by (the wait is forced), row 10 loses a passing gap to the commit flip (it could have crossed at
+  8.1 s, not 19.9 s), and row 11 queues behind SUMO's own ramp car, stopped at the yield line.
+- **Fixes named, none made:** an acceleration lane (decision v16-2 option B, the user's call), or a driver fix for
+  the commit flip, which would need a SUMO check. Nothing was run or charged; 391.8 s of study time are left.
+
+## 2026-11-29 - Plan v16: a 3D view of five held-out-7 runs (video only)
+
+- **Asked:** "make a 3d viz of 5 simultaneuous runs."
+- **Added (outside Git):** `outputs/highway-merge-v16/video-02/grid/five-runs-3d.mp4`. Five 3D kinematic replays on
+  the LA model, not physics, play on one clock with the followed cars' speeds below. They are held-out-7 rows 8, 9,
+  10, 11 and 13 (expert v12, seed 6962001), re-run for the video only. Each reproduced its benchmark trace exactly.
+  Rows 8 to 11 were rendered in two parts that overlap by 1 s (the renderer takes at most 300 frames). Repo scripts
+  are unchanged.
+- **Movement:** every ramp car crawls below 10 mph for 10–16 s, with an empty ramp ahead in rows 8–10. They merge
+  at 20–27 mph into 41–51 mph traffic and reach 52–60 mph 8–13 s later. Rows 9 and 11 pass with this crawl. In row
+  13 the followed car changes lanes at once and passes the 22 mph slow car at 13.2 s.
+- **Charged:** nothing. The five re-runs took 35.3 s, plus a first attempt of about 11 s (row 8's episode) that
+  failed on a relative output path. They reproduce episodes the benchmark already charged, as row 37's video did.
+  391.8 s of study time are left.
 ## 2026-11-29 - Hive-mind MAPPO plan v01: cars that cooperate over messages (proposed; planning only)
 
 - **Asked:** a plan for using MAPPO with fully autonomous cars that tell each other when they accelerate, brake or
