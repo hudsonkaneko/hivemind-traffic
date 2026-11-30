@@ -462,7 +462,8 @@ def read_step(step):
                           failing_cars=first['cars'], waived=first.get('waived'), movement=K.movement(directory),
                           hivemind=None if hive is None else dict(
                               tally=hive['tally'], who_pays=hive['who_pays'], groups=hive['groups'],
-                              messages=hive['channel']['counts'], calls=hive['calls']))
+                              group_asks=hive.get('group_asks'), messages=hive['channel']['counts'],
+                              calls=hive['calls']))
     return rows
 
 
@@ -490,12 +491,14 @@ def _baseline_rows(resolved, rows):
     """{(row_set, row): expert v12's row}: from the baseline step's saved evidence, then from this step's own rows
     (which win)."""
     found = {}
-    if resolved.get('baseline_step'):
-        saved = R.read_results(EVIDENCE / resolved['baseline_step'] / 'rows.summary.json')
+    for step in (resolved.get('baseline_step') or '').split(','):      # one finished step, or several: 'p2-01,p2-02'
+        if not step:
+            continue
+        saved = R.read_results(EVIDENCE / step / 'rows.summary.json')
         for key, item in saved.items():
             driver, row_set, row = key.split('|')
             if driver == V12:
-                found[(row_set, int(row))] = dict(item, step=resolved['baseline_step'])
+                found[(row_set, int(row))] = dict(item, step=step)
     for (driver, row_set, row), item in rows.items():
         if driver == V12:
             found[(row_set, row)] = dict(item, step=resolved['step'])

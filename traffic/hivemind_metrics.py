@@ -108,4 +108,7 @@ class Measurements:
                           hardest_helper_m_s2=min((h['hardest_m_s2'] for h in helpers), default=None),
                           hardest_behind_m_s2=min((b['hardest_m_s2'] for b in behind), default=None)),
             groups=dict(asks=len(self.groups), same=sum(g['same'] for g in self.groups),
-                        missed_by_nearest=sum(bool(g['missed_by_nearest']) for g in self.groups)))
+                        missed_by_nearest=sum(bool(g['missed_by_nearest']) for g in self.groups)),
+            # each ask: what the user's rule (the 5 nearest) and the plan's rule would each have named
+            group_asks=[dict(t=g['t'], asker=g['asker'], nearest=list(g['nearest']), relevant=list(g['relevant']))
+                        for g in self.groups])

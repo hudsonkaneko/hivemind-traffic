@@ -50,6 +50,10 @@ DRIVERS = {
     f'{DRIVER}-off': dict(calls=False),
     V04: dict(_V04),
     f'{V04}-lane': dict(_V04, stream_calls=False),          # the same with calls at a yield line switched off
+    # no call is ever asked: only the car behind a committed merge holds its speed (the plan's "notice" message)
+    f'{V04}-notice': dict(_V04, stream_calls=False, ahead_s=None, refused_s=1e9),
+    f'{V04}-nearest': dict(_V04, group_rule='nearest'),     # the user's group rule: the 5 nearest cars of ours
+    f'{V04}-150m': dict(_V04, reach_m=150.),                # calls reach 150 m, the status messages' range (H-8)
 }
 ROW_SET = scenarios.ROW_SET
 
