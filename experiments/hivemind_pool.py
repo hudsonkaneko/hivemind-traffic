@@ -21,6 +21,17 @@ The driver ids. Results are keyed by driver id, so each variant has its own:
 
 A row's own `hivemind` settings (channel faults for scenarios C1 to C3) are added to the variant's, and the row's
 seed seeds the channel's loss.
+
+Phase 3 adds the learned call policies (traffic/hivemind_policy.py). Each is driver v04 with a chooser:
+- `rule:hivemind-pol-teach`: the rules make both choices and every one is recorded. Its trace must equal
+  `rule:hivemind-v04`'s; it is what the imitation step learns from.
+- `rule:hivemind-pol-s-<16 hex>-<tag>`: choices drawn from the published policy with that digest, for training.
+  The tag (a training seed and an iteration) only keeps one batch's draws apart from another's.
+- `rule:hivemind-pol-g-<16 hex>`: the policy's likelier choice every time, for evaluation.
+A policy's weights are a JSON file `hive-<16 hex>.json` in the pool's `policies` folder (`publish`), and the digest
+in the id is checked against the file when a worker loads it.
+
+It also adds this track's later row sets (`hivemind-train`, `hivemind-val`, `hivemind-held-out`).
 """
 from __future__ import annotations
 
@@ -69,22 +80,94 @@ DRIVERS = {
     f'{V04}-gap04-brake-loss': dict(_V04, gaps=dict(_GAP, short_gap_s=.4, brake_test=(45., 3.), status_loss=.3)),
 }
 ROW_SET = scenarios.ROW_SET
+POLICY = 'rule:hivemind-pol-'
+TEACH = POLICY + 'teach'
+_HEX = set('0123456789abcdef')
+
+
+def parse_policy(driver):
+    """(mode, digest, tag) of a learned call policy's driver id, or None for any other id."""
+    if not isinstance(driver, str) or not driver.startswith(POLICY):
+        return None
+    if driver == TEACH:
+        return 'teacher', None, None
+    parts = driver[len(POLICY):].split('-')
+    if len(parts) in (2, 3) and parts[0] in ('s', 'g') and len(parts[1]) == 16 and set(parts[1]) <= _HEX \
+            and (len(parts) == 3) == (parts[0] == 's') and all(parts):
+        return ('sample' if parts[0] == 's' else 'greedy'), parts[1], (parts[2] if len(parts) == 3 else None)
+    raise ValueError(f'Not a hive-mind policy id: {driver!r}')
+
+
+def sampled(digest, tag):
+    return f'{POLICY}s-{digest}-{tag}'
+
+
+def greedy(digest):
+    return f'{POLICY}g-{digest}'
+
+
+def publish(policies_dir, weights):
+    """Write a policy's weights where a pool's workers find them; returns its digest."""
+    import json
+    from pathlib import Path
+    from traffic import hivemind_policy as POL
+    name = POL.digest(POL.check(weights))
+    path = Path(policies_dir) / f'hive-{name}.json'
+    if not path.is_file():
+        temporary = path.with_suffix('.tmp')
+        temporary.write_text(json.dumps(weights, sort_keys=True, separators=(',', ':')), encoding='utf-8')
+        temporary.replace(path)
+    return name
+
+
+class _Drivers(tuple):
+    """The pool's rule drivers, and every well-formed learned call policy id (they are made as training goes)."""
+
+    def __contains__(self, item):
+        if tuple.__contains__(self, item):
+            return True
+        try:
+            return parse_policy(item) is not None
+        except ValueError:
+            return False
+
 
 _ORIGINAL = dict(row_set=P._row_set, driver=P._driver, worker_main=P._worker_main, env_for=runner14.env_for)
 
 
 def _row_set(cfg, name):
-    if name == ROW_SET:
-        return scenarios.rows(cfg)
+    if name in scenarios.ROW_SETS:
+        return scenarios.build(cfg, name)
     return _ORIGINAL['row_set'](cfg, name)
 
 
 def hive_settings(driver, row):
-    """A driver variant's settings with the row's channel faults and seed."""
-    return dict(DRIVERS[driver], **(row.get('hivemind') or {}), seed=int(row.get('seed', 0)))
+    """A driver variant's settings with the row's channel faults and seed. A learned call policy is driver v04."""
+    base = DRIVERS[driver] if driver in DRIVERS else _V04
+    return dict(base, **(row.get('hivemind') or {}), seed=int(row.get('seed', 0)))
+
+
+def _chooser(driver, key=None):
+    """The chooser of a learned call policy's driver id: the published weights, checked against the id."""
+    from traffic import hivemind_policy as POL
+    mode, digest, _ = parse_policy(driver)
+    policy = None
+    if digest is not None:
+        cache = P._W.setdefault('hive_policies', {})
+        policy = cache.get(digest)
+        if policy is None:
+            policy = cache[digest] = POL.Policy.load(P._W['policy_dir'] / f'hive-{digest}.json')
+            if policy.id != digest:
+                raise ValueError(f'Published weights do not match {driver}')
+    return POL.Chooser(policy, mode, seed=P.torch_seed(key) if key else 0)
 
 
 def _driver(driver, task=None, key=None):
+    if parse_policy(driver) is not None:
+        from traffic import hivemind_driver
+        row = P._W['rows'][task.row_set][task.row] if task is not None else {}
+        return hivemind_driver.RuleExpert(lambda: P._W.get('env'), hive=hive_settings(driver, row), name=driver,
+                                          chooser=_chooser(driver, key))
     if driver in DRIVERS:
         from traffic import hivemind_driver
         row = P._W['rows'][task.row_set][task.row] if task is not None else {}
@@ -107,8 +190,8 @@ def install():
     """Register the drivers, the row set and the environment class in this process (once)."""
     if getattr(P, '_hivemind_installed', False):
         return
-    P.RULE_DRIVERS = tuple(P.RULE_DRIVERS) + tuple(DRIVERS)
-    P.ROW_SETS = tuple(P.ROW_SETS) + (ROW_SET,)
+    P.RULE_DRIVERS = _Drivers(tuple(P.RULE_DRIVERS) + tuple(DRIVERS))
+    P.ROW_SETS = tuple(P.ROW_SETS) + tuple(scenarios.ROW_SETS)
     P._row_set, P._driver, P._worker_main = _row_set, _driver, _worker_main
     runner14.env_for = _env_for            # read by runner14.install() when a worker sets itself up
     P._hivemind_installed = True

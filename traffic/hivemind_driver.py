@@ -43,11 +43,14 @@ Every decision is recorded as v12's are (expert.jsonl), with a `hivemind` entry 
 """
 from __future__ import annotations
 
+import json
 import math
 import types
+from pathlib import Path
 
 from traffic import hivemind_call as C
 from traffic import hivemind_gaps as GAPS
+from traffic import hivemind_policy as POL
 from traffic import hivemind_ghost as G
 from traffic import hivemind_group as GR
 from traffic import v15_rule_expert as v3
@@ -134,9 +137,12 @@ class RuleExpert(v12.RuleExpert):
 
     v11_decide = _with_hive_names(v12.RuleExpert.v11_decide)
 
-    def __init__(self, env_source, *, record=True, hive=None, name=DRIVER):
+    def __init__(self, env_source, *, record=True, hive=None, name=DRIVER, chooser=None):
         super().__init__(env_source, record=record)
         self.name = name                                 # the driver id this instance runs as, for its report
+        # Phase 3: what makes the asker's and the helper's choice (traffic/hivemind_policy.Chooser). None: the
+        # rules make them, and nothing below differs from the driver Phase 2 ran.
+        self.chooser = chooser
         unknown = set(hive or {}) - set(HIVE)
         if unknown:
             raise ValueError(f'Unknown hive settings {sorted(unknown)}')
@@ -159,6 +165,9 @@ class RuleExpert(v12.RuleExpert):
         self._gaps = dict(GAPS.SETTINGS, **gaps) if gaps and gaps.get('enabled') else None
         self._cacc, self._close_log = {}, dict(decisions=0, short=0, silent=0, easing=0, brake_test=0)
         self._brake_t = {}                               # scenario B2: when each line leader's braking test started
+        self._hold = {}                                  # Phase 3: until when an asker that chose to hold waits
+        if self.chooser is not None:
+            self.chooser.reset()
         self._tick, self._tick_time, self._silenced = 0, None, None
 
     def _new_episode(self, env):
@@ -441,10 +450,30 @@ class RuleExpert(v12.RuleExpert):
             term = 0.                                    # not slowed further than the floor it agreed to
         return shadow, term
 
+    def _choose(self, kind, env, agent, x, teacher, t):
+        """Phase 3: one choice by the chooser (1 or 0), written to the episode's hive-choices.jsonl with the rule's
+        own choice beside it and the scene as the central critic sees it."""
+        trackers = getattr(env, 'merge_trackers', None) or {}
+        merging = sum(getattr(tracker, 'status', None) == 'pending' for tracker in trackers.values())
+        g = POL.scene(env.states, set(env.agents), merging, env.time,
+                      sum(m.call is not None for m in self.managers.values()),
+                      sum(m.helping is not None for m in self.managers.values()))
+        action, entry = self.chooser.choose(kind, x, g, teacher, t, agent)
+        if getattr(env, 'directory', None) is not None:
+            with open(Path(env.directory) / 'hive-choices.jsonl', 'a', encoding='utf-8') as handle:
+                handle.write(json.dumps(entry, separators=(',', ':')) + '\n')
+        return action
+
+    def _around(self, env, agent, m):
+        """What this car can sense or hear around it, for a choice: the calls it knows of are its own."""
+        known = int(m.call is not None) + int(m.helping is not None) + len(m.asks)
+        return POL.surroundings(env.states, set(env.agents), agent, known)
+
     def _offer(self, env, agent, ask, t):
         """This car's answer to an ask (traffic/hivemind_ghost.offer), from what it can see of itself."""
         tracker = (getattr(env, 'merge_trackers', None) or {}).get(agent)
-        if getattr(tracker, 'status', None) == 'pending':
+        pending = getattr(tracker, 'status', None) == 'pending'
+        if pending and self.chooser is None:
             return dict(can=C.DECLINE, reason='own merge')       # its own merge is still being graded
         need = advanced(ask['need'], (self._tick - ask['sent_step']) * v3.DT)
         mine = self._to_point(env, agent, need)
@@ -460,6 +489,14 @@ class RuleExpert(v12.RuleExpert):
             if ahead > 0.:
                 me.update(leader=front['id'], leader_passes_s=ahead / max(other['speed'], G.MOVING_M_S))
         offer = G.offer(me, need)
+        if self.chooser is not None:                     # Phase 3: the helper's choice, where it could help
+            if offer['can'] == C.REAR:
+                x = POL.local(POL.OFFER, need, ask.get('urgency_s'), dict(me, own_merge=pending),
+                              self._around(env, agent, self.managers[agent]), offer)
+                if not self._choose(POL.OFFER, env, agent, x, 0 if pending else 1, t):
+                    return dict(can=C.DECLINE, reason='own merge' if pending else 'chose not to')
+            elif pending:
+                return dict(can=C.DECLINE, reason='own merge')
         if offer['can'] == C.REAR:                       # how slow this car may be taken for this call
             self._floor[(agent, ask['call'])] = G.floor_speed(offer.get('speed_then', state['speed']),
                                                               need['entry_speed'])
@@ -531,6 +568,21 @@ class RuleExpert(v12.RuleExpert):
         if need.get('helper') is not None:               # a timed arrival is planned around one car: only it is asked
             near = {vid for _, vid in GR.in_reach(asker, cars, self.hive['reach_m'])}
             group = [need['helper']] if need['helper'] in near else []
+        if group and self.chooser is not None:           # Phase 3: the asker's choice, where the rules would ask
+            if t < self._hold.get(agent, -math.inf):
+                return
+            rear = self._rear(env, agent)
+            tracker = (getattr(env, 'merge_trackers', None) or {}).get(agent)
+            me = dict(speed=state['speed'], to_point_m=need.get('to_point_m'),
+                      human_behind=self._human_behind(env, agent),
+                      followers=int(rear is not None and rear.get('id') in env.agents and
+                                    rear['bumper_gap_m'] / max(state['speed'], 1.) < G.SETTINGS['follower_gap_s']),
+                      own_merge=getattr(tracker, 'status', None) == 'pending')
+            x = POL.local(POL.ASK, need, self._urgency(env, state, need), me, self._around(env, agent, m),
+                          group=len(group), refused_s=self._refused.get(agent, 0) * v3.DT)
+            if not self._choose(POL.ASK, env, agent, x, 1, t):
+                self._hold[agent] = t + self.chooser.hold_s
+                return
         if group and m.ask(t, need, self._urgency(env, state, need), group):
             self.measure.grouped(t, agent, both)
 
@@ -732,7 +784,10 @@ class RuleExpert(v12.RuleExpert):
     def hive_report(self):
         """The episode's measurements (traffic/hivemind_metrics), for the environment's report. No side effects."""
         events = sorted((e for m in self.managers.values() for e in m.events), key=lambda e: (e['t'], e['car']))
-        return dict(driver=self.name, settings={k: (list(v) if isinstance(v, (tuple, set)) else v)
-                                             for k, v in sorted(self.hive.items())},
-                    events=events, close_following=dict(self._close_log) if self._gaps else None,
-                    **self.measure.report(C.tally(self.managers.values()), self.channel.report()))
+        report = dict(driver=self.name, settings={k: (list(v) if isinstance(v, (tuple, set)) else v)
+                                               for k, v in sorted(self.hive.items())},
+                      events=events, close_following=dict(self._close_log) if self._gaps else None,
+                      **self.measure.report(C.tally(self.managers.values()), self.channel.report()))
+        if self.chooser is not None:                     # only then: the rule drivers' reports stay as they were
+            report['choices'] = self.chooser.report()
+        return report

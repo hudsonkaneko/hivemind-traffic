@@ -78,9 +78,22 @@ def test_a_radio_fault_rows_baseline_is_the_fault_free_row_of_the_same_road_shar
 
 def test_a_step_belongs_to_a_phase_with_an_approved_allowance():
     assert B.phase_of('p2-01') == 'hivemind-2' and B.ALLOWANCE['hivemind-2']['seconds'] == 1300.
-    for bad in ('p3-01', 'x-1', 'study-03'):                # Phase 3's allowance is not written yet
+    # Phases 3 and 4 at the plan's caps, under the user's instruction of November 30 to work through the phases
+    assert B.phase_of('p3-01') == 'hivemind-3' and B.ALLOWANCE['hivemind-3']['seconds'] == 6500.
+    assert B.phase_of('p4-01') == 'hivemind-4' and B.ALLOWANCE['hivemind-4']['seconds'] == 600.
+    for bad in ('p5-01', 'x-1', 'study-03'):
         with pytest.raises(ValueError, match='allowance'):
             B.phase_of(bad)
+
+
+def test_held_out_rows_run_only_in_a_phase_4_step():
+    held = dict(BUILT, **{B.HELD_OUT: DEV})
+    block = [dict(driver=B.V12, row_set=B.HELD_OUT, rows='0')]
+    for phase in (None, 'hivemind-2', 'hivemind-3'):
+        with pytest.raises(ValueError, match='Phase 4'):
+            B.tasks_of(block, held, phase)
+    tasks, _ = B.tasks_of(block, held, 'hivemind-4')
+    assert tasks[0] == dict(row_set=B.HELD_OUT, row=0, driver=B.V12)
 
 
 def car(merged, lowest, below, last, lane=None):

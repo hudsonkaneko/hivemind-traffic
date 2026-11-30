@@ -90,6 +90,41 @@ def rows(cfg):
     return out
 
 
+# --------------------------------------------------------------------------- Phase 3 and Phase 4 row sets
+# Fresh seeds, all inside the reserved 7,400,001 to 7,499,999, and none shared between two sets:
+# - `hivemind-train` (240 rows): the ten fault-free scenarios and the two with 10% of messages lost, at 20 seeds.
+#   The learned call policy is trained on these and on nothing else.
+# - `hivemind-val` (60 rows): the ten fault-free scenarios at 6 seeds. Phase 3's comparison of the learned
+#   policies with the rule driver. Seen once per policy; it also picks the policy Phase 4 runs.
+# - `hivemind-held-out` (100 rows): the ten fault-free scenarios at 8 seeds, and the four message-loss scenarios
+#   at 5 seeds. Phase 4's fresh check, run once.
+TRAIN_SET, VAL_SET, HELD_OUT_SET = 'hivemind-train', 'hivemind-val', 'hivemind-held-out'
+_CLEAN = tuple(s for s in SCENARIOS if not s[3])
+_LOSS_10 = tuple(s for s in SCENARIOS if s[3] == dict(loss=.1))
+_LOSS = tuple(s for s in SCENARIOS if 'loss' in s[3])
+MORE = {
+    TRAIN_SET: ((_CLEAN + _LOSS_10, tuple(range(7400101, 7400121))),),
+    VAL_SET: ((_CLEAN, tuple(range(7401001, 7401007))),),
+    HELD_OUT_SET: ((_CLEAN, tuple(range(7402001, 7402009))), (_LOSS, tuple(range(7402101, 7402106)))),
+}
+ROW_SETS = (ROW_SET,) + tuple(MORE)
+
+
+def build(cfg, name):
+    """The rows of one of this track's row sets: scenario by scenario, seed by seed."""
+    if name == ROW_SET:
+        return rows(cfg)
+    out = []
+    for group, seeds in MORE[name]:
+        for scenario, road, controlled, faults in group:
+            for seed in seeds:
+                row = _i110_row(cfg, controlled, seed) if road == I110 else _la_row(road, controlled, seed)
+                row.update(scenario=scenario, hivemind={k: (list(v) if isinstance(v, tuple) else v)
+                                                        for k, v in faults.items()})
+                out.append(row)
+    return out
+
+
 def index(scenario, seed_index=0):
     """The row index of a scenario at one of its seeds."""
     names = [s[0] for s in SCENARIOS]

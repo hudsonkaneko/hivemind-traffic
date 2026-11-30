@@ -43,6 +43,12 @@ radio-fault row, v12's run of the same road, share and seed, since v12 does not 
 Gate counts and movement are reported side by side, because they disagreed in both directions in Phase 1's code
 checks.
 
+Phases 3 and 4 (the user, November 30, 2026: "continue working through the phases without needing my approval"),
+each with its own ledger phase and the cap the plan lists: `hivemind-3` at 6,500 s and `hivemind-4` at 600 s.
+- A learned call policy (traffic/hivemind_policy.py) is a driver id that carries the digest of its weights. Its
+  weights file must be in the registry (outputs/hivemind-mappo/policies); `run` copies it into the step's pool.
+- `hivemind-held-out` runs only in a Phase 4 step (`p4-`), and a step runs once.
+
 A driver that follows by the gap table is also graded with decision H-3's following gate
 (traffic/hivemind_follow_gate.py): today's headway and time-to-collision limits behind a human driver, the braking
 arithmetic's smallest gap behind a car of ours. Each grading is reported both ways, with today's per-car check and
@@ -66,13 +72,18 @@ CONFIG_DIR = ROOT / 'configs/evaluation/slim'
 OUT_ROOT = ROOT / 'outputs/hivemind-mappo/benchmark'
 EVIDENCE = ROOT / 'documentation/evidence/hivemind-benchmark'
 DEV, P1 = 'v15-development', 'hivemind-p1'
+TRAIN, VAL, HELD_OUT = 'hivemind-train', 'hivemind-val', 'hivemind-held-out'
+REGISTRY = ROOT / 'outputs/hivemind-mappo/policies'     # every published call policy's weights, by digest
 V12 = 'rule:expert-v12'
 WORKERS, PRIORITY, ROUND_INDEX, BACKGROUND = 16, 'below_normal', 24, 'idm'
 START_S, SETTLE_S, PER_WORKER_RATE = 15., 10., 140.        # experiments/v16_benchmark's clock estimate
 RATE = 1_866.6                                             # decisions per clock second: plan v16's dev-06 on 16 workers
 PHASES = dict(p2='hivemind-2', p3='hivemind-3', p4='hivemind-4')      # a step's prefix -> its ledger phase
 # This track's own allowances. Each is also a raise of the study's time cap, for that phase only.
-ALLOWANCE = {'hivemind-2': dict(decisions=2_360_000, seconds=1_300.)}
+ALLOWANCE = {'hivemind-2': dict(decisions=2_360_000, seconds=1_300.),
+             # Phases 3 and 4: the plan's caps, at Phase 2's ratio of decisions to seconds
+             'hivemind-3': dict(decisions=11_800_000, seconds=6_500.),
+             'hivemind-4': dict(decisions=1_090_000, seconds=600.)}
 # Expert v11's decisions on the 70 development rows in plan v16's dev-06, as the mean of each case's five rows (the
 # row's index modulo 14), and per car of ours on the three merge roads (the 8-of-16 cases): estimates for sizing only.
 DEV_MEAN = {0: 3182, 1: 1648, 2: 1623, 3: 3080, 4: 779, 5: 6666, 6: 841, 7: 815, 8: 2216, 9: 2434, 10: 303, 11: 443,
@@ -99,7 +110,8 @@ SOURCES = ('traffic/hivemind_channel.py', 'traffic/hivemind_call.py', 'traffic/h
            'experiments/hivemind_pool.py', 'experiments/hivemind_check.py', 'experiments/hivemind_benchmark.py',
            'traffic/v16_rule_expert_v12.py', 'traffic/v16_rule_expert_v11.py', 'traffic/v15_rule_expert.py',
            'experiments/v15_pool.py', 'experiments/v16_pool.py', 'experiments/v15_runner.py',
-           'experiments/v15_regrade.py', 'experiments/v16_regrade.py')
+           'experiments/v15_regrade.py', 'experiments/v16_regrade.py', 'traffic/hivemind_policy.py',
+           'traffic/hivemind_follow_gate.py')
 
 
 class ParityMismatch(RuntimeError):
@@ -167,13 +179,13 @@ def expected_decisions(row_set, index, row):
     return int(round(PER_CAR[road] * row['controlled_count']))
 
 
-def tasks_of(blocks, built):
+def tasks_of(blocks, built, phase=None):
     """(tasks, expected decisions per task): every block's rows, then the parity task if no block holds it."""
     tasks, decisions, seen = [], [], set()
     for block in blocks:
         if block['row_set'] not in built:
             raise ValueError(f'Unknown row set {block["row_set"]!r}; expected one of {sorted(built)}')
-        if 'held-out' in block['row_set']:
+        if 'held-out' in block['row_set'] and phase != PHASES['p4']:
             raise ValueError('Held-out rows run once, in Phase 4, as their own step')
         for r in rows_of(block['rows'], built[block['row_set']]):
             slot = (block['row_set'], r, block['driver'])
@@ -245,12 +257,30 @@ def _built_rows():
     from experiments import v15_pool as P
     from traffic import highway_flow_rl_v14_contract as contract
     cfg = contract.build_config(ROUND_INDEX)
-    return {name: P._row_set(cfg, name) for name in (DEV, P1)}
+    return {name: P._row_set(cfg, name) for name in (DEV, P1, TRAIN, VAL, HELD_OUT)}
+
+
+def policy_file(driver):
+    """The registry file of a learned call policy's weights, or None for a driver id that has none."""
+    from experiments import hivemind_pool as H
+    parsed = H.parse_policy(driver)
+    if parsed is None or parsed[1] is None:
+        return None
+    return REGISTRY / f'hive-{parsed[1]}.json'
 
 
 def driver_settings(driver):
     """What a driver id stands for, recorded in the configuration."""
     from experiments import hivemind_pool as H
+    if H.parse_policy(driver) is not None:
+        from traffic import hivemind_call, hivemind_driver, hivemind_ghost, hivemind_policy
+        from traffic.highway_smooth_contract import file_digest
+        path = policy_file(driver)
+        if path is not None and not path.is_file():
+            raise FileNotFoundError(f'{driver}: no weights at {path}')
+        return dict(parent=H.V04, hive=dict(hivemind_driver.HIVE, **H._V04), call=dict(hivemind_call.SETTINGS),
+                    ghost=dict(hivemind_ghost.SETTINGS), policy=dict(hivemind_policy.SETTINGS),
+                    mode=H.parse_policy(driver)[0], weights_sha256=None if path is None else file_digest(path))
     if driver in H.DRIVERS:
         from traffic import hivemind_call, hivemind_driver, hivemind_ghost
         return dict(parent=V12, hive=dict(hivemind_driver.HIVE, **H.DRIVERS[driver]), call=dict(hivemind_call.SETTINGS),
@@ -265,7 +295,7 @@ def resolve(step, blocks, baseline_step=None, measured_ratio=1.):
     built = _built_rows()
     blocks = [dict(driver=b['driver'], row_set=b['row_set'], rows=rows_of(b['rows'], built[b['row_set']]))
               for b in blocks]
-    tasks, decisions = tasks_of(blocks, built)
+    tasks, decisions = tasks_of(blocks, built, phase)
     problems = preflight(tasks, built)
     if problems:
         raise FileNotFoundError('Road files this worktree lacks or has changed: ' + '; '.join(problems))
@@ -330,6 +360,10 @@ def run(step):
         with P.WorkerPool(WORKERS, out, backend='libsumo', round_index=ROUND_INDEX, priority=PRIORITY) as pool:
             session.segment['worker_priorities'] = sorted(set(pool.worker_priorities.values()))
             pool.charged_by = f'cost-ledger phase {resolved["phase"]} step {step}'
+            for driver in resolved['drivers']:              # a learned call policy's weights, for the workers
+                path = policy_file(driver)
+                if path is not None:
+                    (out / 'policies' / path.name).write_bytes(path.read_bytes())
             result, _ = R.dispatch(session, pool, batch['tasks'], index=0, run=f'hivemind-{step}',
                                    background=BACKGROUND, projected=R.projected(batch['expected_decisions']))
             log(dict(step=step, clock_seconds=result.clock_seconds, decisions=result.charged_decisions,
@@ -490,6 +524,7 @@ def read_step(step):
                           failing_cars=first['cars'], waived=first.get('waived'), movement=K.movement(directory),
                           follow=following(slot[0], directory, saved, found),
                           close=None if hive is None else hive.get('close_following'),
+                          choices=None if hive is None else hive.get('choices'),
                           hivemind=None if hive is None else dict(
                               tally=hive['tally'], who_pays=hive['who_pays'], groups=hive['groups'],
                               group_asks=hive.get('group_asks'), messages=hive['channel']['counts'],
@@ -571,6 +606,10 @@ def summarize(rows, name):
             headway_ours_s=low('headway_ours_s'), gap_ours_m=low('gap_ours_m'),
             headway_human_s=low('headway_human_s'), ttc_human_s=low('ttc_human_s'),
             decisions={k: sum(c[k] for c in close) for k in ('decisions', 'short', 'silent', 'easing', 'brake_test')})
+    chosen = [r['choices'] for r in rows if r.get('choices')]
+    if chosen:
+        out['choices'] = {kind: {k: sum(c[kind][k] for c in chosen) for k in ('choices', 'chose_1', 'teacher_1', 'differs')}
+                          for kind in ('ask', 'offer')}
     hive = [r['hivemind'] for r in rows if r.get('hivemind')]
     if hive:
         out['calls'] = {k: sum(h['tally'][k] for h in hive) for k in hive[0]['tally']}
@@ -684,6 +723,12 @@ def _markdown(result):
                 lines.append(f'- With decision H-3\'s following check in place of today\'s 1.5 s and 3 s: option 1 '
                              f'{g["option_1"]}, approved rule {g["approved_rule"]}, v15 rules {g["v15_rules"]}, '
                              f'recorded {g["recorded"]}; {f["cars_passed"]} of {f["cars"]} cars pass the check.')
+            if 'choices' in part:
+                a, o = part['choices']['ask'], part['choices']['offer']
+                lines.append(f'- Choices: {a["choices"]} times a car could ask (it asked {a["chose_1"]}; the rules '
+                             f'would have asked {a["teacher_1"]}; {a["differs"]} differ), and {o["choices"]} times a '
+                             f'car could offer (it offered {o["chose_1"]}; the rules {o["teacher_1"]}; {o["differs"]} '
+                             f'differ).')
             if 'calls' in part:
                 c, p = part['calls'], part['who_pays']
                 lines.append(f'- Calls: {c["calls"]} asked, {c["confirmed"]} confirmed, {c["done"]} done, '
