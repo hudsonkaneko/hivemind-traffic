@@ -4,6 +4,21 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-29 - Plan v16: expert v13, a timed approach at yield entries (built; its study check waits)
+
+- **Asked:** "Driver fix first", after "how can thi sbe fixed".
+- **Added:** `traffic/v16_rule_expert_v13.py` (`rule:expert-v13`) and its 25 tests, registered in
+  `experiments/v16_pool.py` and `experiments/v16_benchmark.py`. When v3's steady hold crosses too slowly for the car
+  behind a gap, v13 brakes and runs up on one profile timed to cross as the gap allows, capped behind the cars ahead.
+  The approach it is on comes first for its gap, and a started run-up keeps its gap. The rest is v12's.
+- **Code checks** (uncharged and outside the ledger; study rows 302, 303, 400 and 403; 101.7 s on one worker, SUMO
+  only): two flaws found and fixed, an approach behind SUMO's waiting ramp car and a steady hold taking over
+  mid-approach. With both fixes, rows 400 and 403 match v11 exactly, and row 302's first ramp car crosses 0.5 s sooner
+  (both drivers fail the band there). Row 303's crosses at 7.6 s instead of 15.6 s with no stop, but fails v15's rules
+  on its last 2.9 s before the line; it passes under option 1.
+- **Not run:** the 60-row study check. Phase v16-7 has 16,303 decisions left and the check needs about 83,000;
+  raising the cap is decision v16-10. Nothing charged; 391.8 s of study time are left.
+
 ## 2026-11-29 - Plan v16: why the five-run video's ramp cars wait (offline, no run)
 
 - **Asked:** "why do some of them seen to pause before merging even if theres no other cars?", then "how can thi
