@@ -195,7 +195,9 @@ def test_a2_is_the_same_road_and_seed_at_four_shares(rows):
 
 def test_fault_rows_carry_their_channel_settings(rows):
     late = rows[S.index('C1-i110-8of16-loss-30-late-300ms')]
-    assert late['hivemind'] == dict(loss=.3, delay_steps=4) and late['case']['id'] == 'hivemind-i110-merge-8of16'
+    assert late['hivemind'] == dict(loss=.3, delay_steps=4) and late['case']['id'] == 'v05-validation-i110-merge'
+    assert rows[S.index('A5-i110-16of16')]['case']['id'] == 'v05-validation-i110-merge-16of16'
+    assert rows[S.index('A2-adams-8of16')]['case']['id'] == 'v12-val-la-sb-adams-model-merge-8of16-medium'
     assert rows[S.index('C3-pasadena-8of16-no-messages-3s')]['hivemind'] == dict(outage=[50, 80])
     assert rows[S.index('C2-pasadena-8of16-helper-goes-silent')]['hivemind'] == dict(silence_helper_after_s=1.)
     assert rows[S.index('A5-i110-16of16')]['hivemind'] == {}

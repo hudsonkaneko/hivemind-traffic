@@ -20,7 +20,9 @@ other code or record uses them.
 
 A row is the benchmark's own row dict (traffic/highway_flow_rl_v12_contract.la_row, or the I-110 validation row with
 its count changed) with two extra keys: `scenario` (its id) and `hivemind` (the channel faults, read by
-experiments/hivemind_pool when it builds the driver).
+experiments/hivemind_pool when it builds the driver). A row whose road and share of our cars equal a benchmark case
+keeps that case's own id (8 of 16 on each road), so it is graded as that case is; the row set and the seeds are what
+keep it apart.
 """
 from __future__ import annotations
 
@@ -70,8 +72,9 @@ def _i110_row(cfg, controlled, seed):
     row = deepcopy(next(r for r in cfg['validation_rows'] if r['case']['id'] == I110))
     if row['total_vehicles'] != TOTAL:
         raise ValueError(f'{I110}: expected {TOTAL} vehicles')
+    if controlled != row['controlled_count']:                  # the benchmark's own case keeps its own name
+        row['case'] = dict(row['case'], id=f'{I110}-{controlled}of{TOTAL}')
     row.update(controlled_count=controlled, seed=seed)
-    row['case'] = dict(row['case'], id=f'hivemind-i110-merge-{controlled}of{TOTAL}')
     return row
 
 

@@ -19,7 +19,7 @@ import math
 
 REACH_M = 250.          # decision H-8
 GROUP = 5               # the user's "5 closest cars"
-FRESH_S = .5            # a message older than this is no message (the environment's MESSAGE_AGE_S)
+FRESH_S = .5            # a message older than this is no message (the environment's own 0.5 s limit)
 HEADWAY_S = 1.          # a car passing the point this long before the asker arrives is ahead of its gap
 MOVING_M_S = .5
 
