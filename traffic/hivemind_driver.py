@@ -77,7 +77,9 @@ HIVE = dict(
     ahead_s=None,              # a car asks this long before it reaches a lane it will have to leave
     beside_match=True,         # the helper beside a lane change also matches the asker's speed; off: it only holds the gap
     promise=False,             # a yield line: the helper holds a gap for the asker's planned arrival, and the asker
-                               # counts on it instead of waiting for that car to pass
+                               # approaches without crawling. v12's own gap test still decides when it goes
+    promise_hold='plan',       # how the asker approaches meanwhile: 'plan', the steady speed that arrives as the
+                               # cars ahead of the helper allow; 'target', the environment's own speed target
     slot=False,                # a lane change: an asker with a helper keeps room behind the car ahead of its gap
 )
 _NOW = {}                      # the terms the cooperative layer adds for the car being decided (read by compose)
@@ -251,11 +253,13 @@ class RuleExpert(v12.RuleExpert):
         human = self._human_behind(env, agent)
         if timed:                                        # v02, a yield line: can it still be behind the asker in time?
             brake = G.promise_brake(mine, state['speed'], need['arrive_s'], need['entry_speed'], need['length'])
-            if need['arrive_s'] > G.SETTINGS['promise_settled_s'] and (
+            going = bool((self._commit.get(helping['asker']) or {}).get('committed'))
+            if not going and need['arrive_s'] > G.SETTINGS['promise_settled_s'] and (
                     brake is None or brake > G.SETTINGS['promise_trust_m_s2']):
-                m.withdraw(t, 'cannot hold the gap')     # in the last half second there is nothing left to decide
+                m.withdraw(t, 'cannot hold the gap')     # the asker has not committed: it waits, as v12 would
                 return None, None
-            term = G.ghost_term(state['speed'], shadow, human_behind=human)
+            term = G.yield_term(mine, state['speed'], need, self._idm(env, agent), SETTINGS['entry_safe_m_s2'],
+                                human_behind=human, firm=going)
         elif shadow is not None and shadow['gap_m'] < 0.:
             if beside:                                   # level with the asker or past it: it cannot be let in ahead
                 m.withdraw(t, 'no longer behind the asker')
@@ -377,12 +381,18 @@ class RuleExpert(v12.RuleExpert):
             return None
         if self.hive['promise']:
             junction, call, plan = record['junction'], m.call if m else None, self._candidate.get(agent)
+            front = env._context(agent)['neighbors']['own']['front']
+            if front and front['bumper_gap_m'] < junction['stop_line']:
+                return None                              # another car is between it and its stop line: not its turn
             if call is not None and call['need'].get('helper') is not None:
-                helper = call['need']['helper']
-                if junction.get('promised') == helper:             # counting on it: the plan this car is driving
+                helper, offset = call['need']['helper'], call['need']['offset_m']
+                if junction['committed']:                           # v12's test has passed: it is on its way in
                     plan = dict(helper=helper, arrive_s=junction['arrive_s'], entry_m_s=junction['entry_m_s'],
-                                offset_m=call['need']['offset_m'])
-                elif plan is None or plan['helper'] != helper:      # it has passed, or the plan no longer needs it
+                                offset_m=offset)
+                elif junction.get('promised') == helper:            # approaching on the helper's promise
+                    plan = dict(helper=helper, arrive_s=junction['coop_arrive_s'],
+                                entry_m_s=junction['coop_entry_m_s'], offset_m=offset)
+                elif plan is None or plan['helper'] != helper:      # it has passed, or it cannot hold the gap
                     return None
             if plan is None:
                 return None
@@ -446,24 +456,37 @@ class RuleExpert(v12.RuleExpert):
     # ----------------------------------------------------------------------- the asker at a yield line (v02)
 
     def _junction(self, env, agent, state, entry, rears, in_maneuver):
-        """v12's gap choice at a yield line. With `promise` on, a car whose call has been acknowledged counts on its
-        helper: it plans on the cars that pass before the helper only, for as long as the helper can still be the
-        environment's following gap behind it when it arrives (traffic/hivemind_ghost.promise_brake). Otherwise
-        v12's own plan stands, and the first car of ours it would wait for is noted as the car to ask."""
+        """v12's gap choice at a yield line, which alone decides when the car goes: it is made on the real stream,
+        helper included, every decision.
+
+        With `promise` on, two things are added while v12's plan is still to wait. A car with no call notes the
+        first car of ours it is waiting for, as the car to ask. A car whose call has been acknowledged does not
+        crawl while it waits: it approaches at the speed of the plan it would have if its helper held the gap
+        (`promise_hold`), for as long as the helper still can (traffic/hivemind_ghost.promise_brake). v12's own
+        stop-line term still brings it to a stop at the line if its test has not passed by then.
+
+        v02 committed on the helper's promise instead. Step p2-01 showed what that costs: a helper that could no
+        longer hold the gap withdrew, the asker was too fast to stop, and the two cars met in the junction."""
         if not (self.hive['calls'] and self.hive['stream_calls'] and self.hive['promise']):
             return super()._junction(env, agent, state, entry, rears, in_maneuver)
         self._candidate.pop(agent, None)
-        helper = self._promised(agent)
-        if helper is not None:
-            plan = self._counting_on(env, agent, state, entry, rears, in_maneuver, helper)
-            if plan is not None:
-                return plan
         plan = super()._junction(env, agent, state, entry, rears, in_maneuver)
-        if plan is not None and helper is None and not plan['committed']:
+        if plan is None or plan['committed']:
+            return plan
+        helper = self._promised(agent)
+        if helper is None:
             found = self._whom_to_ask(env, agent, state, entry, rears, in_maneuver, plan)
             if found is not None:
                 self._candidate[agent] = found
-        return plan
+            return plan
+        would = self._counting_on(env, agent, state, entry, rears, in_maneuver, helper)
+        if would is None:
+            return plan
+        hold = would['hold_m_s'] if self.hive['promise_hold'] == 'plan' and would['hold_m_s'] is not None \
+            else self._free_road(state)
+        return dict(plan, hold_m_s=max(plan['hold_m_s'] or 0., hold), promised=helper,
+                    coop_arrive_s=would['arrive_s'], coop_entry_m_s=would['entry_m_s'],
+                    promise_brake=would['promise_brake'])
 
     def _promised(self, agent):
         """The helper this car's acknowledged yield-line call names, or None."""
@@ -501,21 +524,19 @@ class RuleExpert(v12.RuleExpert):
         return plan
 
     def _counting_on(self, env, agent, state, entry, rears, in_maneuver, helper):
+        """The plan this car would have if `helper` held the gap (v12's plan on the cars that pass before it), with
+        the steady braking the helper still needs for that; None if the helper is gone or can no longer do it."""
         found = self._before(env, agent, entry, rears, helper)
         if found is None or helper not in env.states:
             return None
-        saved = self._commit.get(agent)
-        plan = self._what_if(env, agent, state, entry, found[0], in_maneuver, keep=True)
+        would = self._what_if(env, agent, state, entry, found[0], in_maneuver, keep=False)
         mine = self._distances(env, helper).get(entry.get('target_lane'))
-        brake = None if plan is None or mine is None else G.promise_brake(
-            mine - found[1], env.states[helper]['speed'], plan['arrive_s'], plan['entry_m_s'], state.get('length', 5.))
+        brake = None if would is None or mine is None else G.promise_brake(
+            mine - found[1], env.states[helper]['speed'], would['arrive_s'], would['entry_m_s'],
+            state.get('length', 5.))
         if brake is None or brake > G.SETTINGS['promise_trust_m_s2']:
-            if saved is None:                            # the promise does not hold: v12's own plan, from where it was
-                self._commit.pop(agent, None)
-            else:
-                self._commit[agent] = saved
             return None
-        return dict(plan, rear=helper, promised=helper, promise_brake=round(brake, 3))
+        return dict(would, promise_brake=round(brake, 3))
 
     def _whom_to_ask(self, env, agent, state, entry, rears, in_maneuver, plan):
         """The first car of ours this car would wait for whose holding back would let it in sooner, with the plan

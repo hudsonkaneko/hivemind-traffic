@@ -23,6 +23,12 @@ A step:
 outputs/hivemind-mappo/benchmark/<step>, and then writes the report. Results are keyed by driver id and not by the
 code, so a changed driver gets a new id and a step never runs twice.
 
+Before a step runs, every row's road file must be in this worktree and unchanged (`preflight`). Step p2-01 ran
+without that check: 30 of its 185 tasks could not find their road files, the batch ended without a results table,
+and the step was charged 169.3 s and its projected decisions. `recover` rebuilds that table from the 155 episodes
+the step did complete, each from its own saved report and trace with the pool's own functions, and compares the
+canary's two attempts. Nothing is simulated again.
+
 Rows in a block: `all`, numbers and ranges (`0,14,28` or `0-9`), `case:<text>` (rows whose case id contains the
 text), `scenario:<text>` (hivemind-p1 rows whose scenario name starts with the text) and `cars>=<n>`, joined by
 commas (their union).
@@ -192,6 +198,26 @@ def twin(row_set, index, built):
     raise ValueError(f'{row_set} row {index} has no fault-free twin')
 
 
+def preflight(tasks, built):
+    """What would stop a task before it simulates anything: each row's frozen road file must be in this worktree
+    with the digest its case records (experiments/run_highway_flow_rl_v14.env_for checks the same). Returns the
+    problems, one line a road file; empty when every task can start."""
+    from experiments import run_highway_flow_rl_v05 as base
+    from traffic.highway_smooth_contract import file_digest
+    seen, problems = set(), []
+    for t in tasks:
+        case = built[t['row_set']][t['row']]['case']
+        if case['network'] in seen:
+            continue
+        seen.add(case['network'])
+        path = base.project_path(case['network'])
+        if not path.is_file():
+            problems.append(f'{case["network"]} is missing (case {case["id"]})')
+        elif file_digest(path) != case['network_sha256']:
+            problems.append(f'{case["network"]} differs from its recorded digest (case {case["id"]})')
+    return problems
+
+
 # --------------------------------------------------------------------------- resolve
 
 def _ledger_state(phase):
@@ -235,6 +261,9 @@ def resolve(step, blocks, baseline_step=None, measured_ratio=1.):
     blocks = [dict(driver=b['driver'], row_set=b['row_set'], rows=rows_of(b['rows'], built[b['row_set']]))
               for b in blocks]
     tasks, decisions = tasks_of(blocks, built)
+    problems = preflight(tasks, built)
+    if problems:
+        raise FileNotFoundError('Road files this worktree lacks or has changed: ' + '; '.join(problems))
     horizons = [built[t['row_set']][t['row']]['horizon_steps'] for t in tasks]
     canary = min(range(len(tasks)), key=lambda i: (horizons[i], i))               # experiments/v15_pool's rule
     expected = sum(decisions) + decisions[canary]
@@ -309,6 +338,84 @@ def run(step):
                                      f'{want["source"]}')
     R.write_charge(out, session)
     return report(step)
+
+
+def rebuild_record(key, fields, run_name, attempt, directory):
+    """The pool's record of one completed episode, from what it saved (experiments/v15_pool._execute builds the
+    same from the live episode): the hashes of its report and trace, its gates, events and decisions. The worker's
+    own clock time is not saved, so `seconds` is None. None if the episode did not complete."""
+    from experiments import v15_pool as P
+    from experiments import v15_regrade as G
+    from traffic import v15_events
+    directory = Path(directory)
+    traces = sorted(directory.glob('episode-*/actions.jsonl.gz'))
+    if not (directory / 'report.json').is_file() or len(traces) != 1:
+        return None
+    report = json.loads((directory / 'report.json').read_text(encoding='utf-8'))
+    trace = v15_events.read_trace(traces[0])
+    gate = G.gates()(report)
+    return dict(key=key, fields=fields, run=run_name, attempt=attempt, worker=None, pid=None, seconds=None,
+                decisions=int(report.get('agent_transitions') or 0),
+                simulated_seconds=float(report.get('simulation_time') or 0.),
+                report_sha=P._sha(P._strip(report)), trace_sha=P._sha(P._strip(trace)),
+                passed=bool(gate['passed']), failures=list(gate['failures']),
+                events=v15_events.episode_events(report, trace)['events'],
+                intervention_fraction=report.get('intervention_fraction'), reused=False, recovered=True)
+
+
+def recover(step):
+    """Rebuild the results table of a step whose batch failed before it reported (see the module text). Refuses a
+    step that has a table. Returns what it found: the records rebuilt, the tasks with no completed episode, the
+    canary's comparison and the parity check."""
+    from experiments import hivemind_pool                     # noqa: F401
+    from experiments import v15_ledger as L
+    from experiments import v15_pool as P
+    out = out_dir(step)
+    if (out / 'results.jsonl').exists():
+        raise ValueError(f'{out} already holds a results table')
+    resolved = json.loads((out / 'resolved-config.json').read_text(encoding='utf-8'))
+    built = _built_rows()
+    records, missing = [], []
+    for t in resolved['batches'][0]['tasks']:
+        task = P.Task(t['row_set'], t['row'], t['driver'], background=BACKGROUND, run=f'hivemind-{step}')
+        fields = P.key_fields(task, ROUND_INDEX, built[t['row_set']][t['row']])
+        key = P.task_key(fields)
+        record = rebuild_record(key, fields, task.run, 'first', out / 'episodes' / key[:16] / 'first')
+        if record is None:
+            missing.append(dict(row_set=t['row_set'], row=t['row'], driver=t['driver']))
+        else:
+            records.append(record)
+    canaries = []
+    for record in records:
+        again = out / 'episodes' / record['key'][:16] / 'canary'
+        if again.is_dir():
+            second = rebuild_record(record['key'], record['fields'], record['run'], 'canary', again)
+            canaries.append(dict(key=record['key'], row_set=record['fields']['row_set'], row=record['fields']['row'],
+                                 driver=record['fields']['driver'],
+                                 matched=second is not None and not P._differing(record, second)))
+    want = resolved['parity']
+    parity = next((r for r in records if (r['fields']['row_set'], r['fields']['row'], r['fields']['driver'])
+                   == (want['row_set'], want['row'], want['driver'])), None)
+    summary = dict(schema=SCHEMA, step=step, recovered=len(records), missing=missing, canary=canaries,
+                   parity=None if parity is None else
+                   (parity['report_sha'], parity['trace_sha']) == (want['report_sha'], want['trace_sha']),
+                   decisions=sum(r['decisions'] for r in records),
+                   simulated_seconds=round(sum(r['simulated_seconds'] for r in records), 1))
+    if not canaries or not all(c['matched'] for c in canaries) or summary['parity'] is not True:
+        raise ParityMismatch(f'Step {step} cannot be recovered: canary {canaries}, parity {summary["parity"]}')
+    with open(out / 'results.jsonl', 'w', encoding='utf-8', newline='\n') as handle:
+        for record in records:
+            handle.write(json.dumps(record, sort_keys=True) + '\n')
+    ledger = json.loads((L.study_directory() / 'cost-ledger.json').read_text())
+    segment = next(s for s in reversed(ledger['segments']) if s.get('hivemind_step') == step)
+    charge = {k: segment.get(k) for k in R.CHARGE_FIELDS}
+    charge.update(ledger=str(L.study_directory() / 'cost-ledger.json'),
+                  evaluation_episodes=len(records) + len(canaries), decisions_simulated=summary['decisions'],
+                  note='the batch failed before it reported, so the ledger holds its projected decisions and no '
+                       'episode count; the episodes counted here are the ones recovered from disk')
+    R._write(out / 'charge.json', json.dumps(charge, indent=1))
+    R._write(out / 'recovery.json', R.dumps(summary))
+    return summary
 
 
 # --------------------------------------------------------------------------- the report
@@ -526,7 +633,7 @@ def _markdown(result):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0],
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=('resolve', 'run', 'report'))
+    parser.add_argument('command', choices=('resolve', 'run', 'report', 'recover'))
     parser.add_argument('step')
     parser.add_argument('--block', action='append', default=[], help='driver@row_set@rows (repeat)')
     parser.add_argument('--baseline-step', help='a finished step holding expert v12\'s runs of these rows')
@@ -540,6 +647,8 @@ def main(argv=None):
         print(json.dumps(dict(config=config_path(args.step).relative_to(ROOT).as_posix(),
                               resolved_sha256=form['resolved_sha256'], tasks=len(resolved['batches'][0]['tasks']),
                               charge=resolved['charge']), indent=1))
+    elif args.command == 'recover':
+        print(json.dumps(recover(args.step), indent=1)[:3000])
     else:
         result = run(args.step) if args.command == 'run' else report(args.step)
         print(json.dumps({k: v for k, v in result.items() if k != 'summary'}, indent=1))

@@ -1,9 +1,12 @@
-"""Hive-mind MAPPO plan v01, Phase 2: driver v02's pieces (traffic/hivemind_ghost.py, traffic/hivemind_driver.py).
+"""Hive-mind MAPPO plan v01, Phase 2: the pieces of drivers v02 and v03 (traffic/hivemind_ghost.py,
+traffic/hivemind_driver.py).
 
-No SUMO. v02 is v01 with three switches:
+No SUMO. They are v01 with switches:
 - `ahead_s`: a car asks before it reaches the lane it will have to leave;
-- `beside_match` off: the helper beside a lane change only holds the gap;
-- `promise`: at a yield line the helper holds a gap for the asker's planned arrival, and the asker counts on it.
+- `beside_match` off: the helper beside a lane change only holds the gap; `slot`: the asker keeps room ahead;
+- `promise`: at a yield line the helper holds a gap for the asker's planned arrival, and the asker approaches
+  without crawling. v12's own gap test, on the real stream, is the only thing that commits it (v03). v02 committed
+  on the promise, and step p2-01 recorded a collision.
 The yield-line tests replace v12's own gap choice with a small stand-in, so what is tested is what the cooperative
 layer hands it and does with its answer."""
 import pytest
@@ -17,6 +20,7 @@ from traffic import v16_rule_expert_v12 as v12
 DT = .1
 QUIET = dict(junction=None, mandatory=None, lane=0, maneuver=False, safety=None, curve=None)
 JUNCTION_LANE, SHARED = 20., 'sb2_0'
+CONTROLLED = (2., 4.5, 1.5, 2.5)        # a controlled car's SUMO type: accel, decel, tau, minimum gap
 
 
 # --------------------------------------------------------------------------- the pure pieces
@@ -76,16 +80,43 @@ def test_an_asker_keeps_room_behind_the_car_ahead_of_its_gap():
     assert G.slot_term(18., 14., 40.) < G.slot_term(14., 14., 40.)               # closing on it needs more room
 
 
-def test_v02_is_registered_as_its_own_driver_ids():
-    assert HP.DRIVERS[HP.V02] == dict(stream_calls=True, promise=True)
-    assert HP.DRIVERS[HP.V02 + '-ahead'] == dict(stream_calls=True, promise=True, ahead_s=6., slot=True)
+def test_v03_is_registered_as_its_own_driver_ids_and_v02_is_gone():
+    assert HP.DRIVERS[HP.V03] == dict(stream_calls=True, promise=True, ahead_s=6.)
+    assert HP.DRIVERS[HP.V03 + '-t'] == dict(stream_calls=True, promise=True, ahead_s=6., promise_hold='target')
+    assert not any('v02' in name for name in HP.DRIVERS)                         # its results include a collision
     assert HP.DRIVERS[HP.DRIVER] == {}                                           # v01 is what it was
     assert D.HIVE['ahead_s'] is None and D.HIVE['beside_match'] is True and D.HIVE['promise'] is False
-    assert D.HIVE['slot'] is False
-    driver = HP._driver(HP.V02 + '-ahead')
-    assert driver.name == 'rule:hivemind-v02-ahead' and driver.hive['ahead_s'] == 6. and driver.hive['promise']
-    assert driver.hive_report()['driver'] == 'rule:hivemind-v02-ahead'
+    assert D.HIVE['slot'] is False and D.HIVE['promise_hold'] == 'plan'
+    driver = HP._driver(HP.V03 + '-t')
+    assert driver.name == 'rule:hivemind-v03-t' and driver.hive['ahead_s'] == 6. and driver.hive['promise']
+    assert driver.hive_report()['driver'] == 'rule:hivemind-v03-t'
     assert HP._driver(HP.DRIVER).hive_report()['driver'] == 'rule:hivemind-v01'
+
+
+def test_a_yield_line_helper_slows_until_the_askers_own_test_would_pass_then_holds():
+    """Plumbing check 9, hivemind-p1 row 12: a helper that opened its gap just in time let the asker reach its stop
+    line before v12's test passed. The gap that test needs is the helper's own SUMO following gap at its present
+    speed, so the helper slows until it would be that far behind when the asker crosses."""
+    assert G.accept_gap(23., 13., CONTROLLED, 2.) == pytest.approx(2.5 + 34.5 + 23. * 10. / 6.)    # 75.3 m
+    assert G.accept_gap(15., 13., CONTROLLED, 2.) == pytest.approx(2.5 + 22.5 + 15. * 2. / 6.)     # 30.0 m
+    assert G.accept_gap(10., 13., CONTROLLED, 2.) == pytest.approx(12.5)                           # slower: less
+    assert G.accept_gap(15., 13., CONTROLLED, 3.) < G.accept_gap(15., 13., CONTROLLED, 2.)         # a looser test
+    need = dict(arrive_s=6., entry_speed=13., length=4.8)
+    assert G.yield_term(300., 23., need, CONTROLLED, 2.) == 0.                    # far enough back: it holds its speed
+    assert G.yield_term(220., 23., need, CONTROLLED, 2.) == -1.0                  # 77 m behind at 23 m/s: not enough
+    assert G.yield_term(220., 23., need, CONTROLLED, 2., human_behind=True) == -.5
+    assert G.yield_term(200., 23., need, CONTROLLED, 2., firm=True) == -3.0       # the asker has committed: firmly
+    assert G.yield_term(160., 15., need, CONTROLLED, 2.) == 0.                    # the same car once it has slowed
+    short = G.yield_term(128., 15., need, CONTROLLED, 2.)                         # a metre short: gently
+    assert -1.0 < short < 0.
+    assert all(G.yield_term(d, 20., need, CONTROLLED, 2.) <= 0. for d in (50., 150., 400.))   # it never speeds up
+
+
+def test_a_firm_helper_may_brake_harder_than_the_calls_cap():
+    close = dict(gap_m=4., speed=10.)
+    assert G.ghost_term(18., close) == pytest.approx(-1.0) and G.ghost_term(18., close, human_behind=True) == -.5
+    assert G.ghost_term(18., close, firm=True) == pytest.approx(-G.SETTINGS['promise_firm_m_s2']) == -3.0
+    assert G.ghost_term(18., dict(gap_m=200., speed=18.), firm=True) > 0.
 
 
 # --------------------------------------------------------------------------- stand-ins
@@ -231,7 +262,7 @@ def test_the_call_carries_over_when_the_car_reaches_the_lane(scripted):
 def junction(monkeypatch):
     """v12's own decision replaced by one that calls the driver's `_junction` for the ramp car, and v12's gap choice
     replaced by a stand-in: the car waits for every stream car that passes within 3 s of when it would arrive, and
-    arrives 1 s after the last of them."""
+    arrives 1 s after the last of them. Once it has committed it stays committed."""
     to_shared, handed, seen = dict(agent_0=80., agent_1=190., main_2=260.), [], []
 
     def gap_choice(self, env, agent, state, entry, rears, in_maneuver):
@@ -240,9 +271,11 @@ def junction(monkeypatch):
         go = stop / max(state['speed'], 1.)
         stream = sorted((max(0., r[2] - JUNCTION_LANE) / max(r[1], 1.), r[3]) for r in rears if r[4] == SHARED)
         waited = [vid for when, vid in stream if when < go + 3.]
+        if (self._commit.get(agent) or {}).get('committed'):
+            waited = []                                          # a commit that has started holds, as v12's does
         arrive = max([go] + [when + 1. for when, vid in stream if vid in waited])
         plan = dict(committed=not waited, waited_for=waited, arrive_s=round(arrive, 2), entry_m_s=state['speed'],
-                    rear=None, hold_m_s=None, stop_line=stop)
+                    rear=None, hold_m_s=.5 if waited else None, stop_line=stop)
         self._commit[agent] = plan
         return plan
 
@@ -266,6 +299,7 @@ def yield_road(to_shared, **hive):
     road.near['agent_1'] = dict(rear=dict(id='main_2', bumper_gap_m=65.2, relative_speed_m_s=0.))
     driver = D.RuleExpert(lambda: road, record=False, hive=dict(dict(stream_calls=True, promise=True), **hive))
     driver._distances = lambda env, vehicle: {SHARED: to_shared[vehicle]} if to_shared.get(vehicle, 0.) > 0. else {}
+    driver._idm = lambda env, vehicle: CONTROLLED                 # the car's own SUMO following numbers
 
     def each(now):
         term = (now['agent_1'][2].get('hivemind') or {}).get('ghost_term') or 0.
@@ -276,12 +310,12 @@ def yield_road(to_shared, **hive):
     return road, driver, each
 
 
-def test_the_asker_counts_on_its_helper_and_plans_on_the_cars_ahead_of_it_only(junction):
+def test_v12s_own_test_commits_the_asker_and_the_promise_only_spares_it_the_crawl(junction):
     to_shared, handed, seen = junction
     road, driver, each = yield_road(to_shared)
     first = run(driver, road, 1, each)[0]['agent_0'][2]['junction']
-    assert first['waited_for'] == ['agent_1'] and not first['committed']          # v12's own plan: wait for it
-    assert handed[:2] == [['agent_1', 'main_2'], []]                              # and the plan without it and its follower
+    assert first['waited_for'] == ['agent_1'] and not first['committed'] and first['hold_m_s'] == .5   # v12's plan
+    assert handed[:2] == [['agent_1', 'main_2'], []]              # the real stream, then the plan if agent_1 held back
     asker, helper = driver.managers['agent_0'], driver.managers['agent_1']
     need = asker.call['need']
     assert (need['helper'], need['arrive_s'], need['entry_speed'], need['offset_m']) == ('agent_1', 6., 10., 20.)
@@ -289,18 +323,32 @@ def test_the_asker_counts_on_its_helper_and_plans_on_the_cars_ahead_of_it_only(j
     records = run(driver, road, 6, each)
     assert [e['event'] for e in asker.events][:3] == ['ask', 'confirm', 'acked']
     plan = records[-1]['agent_0'][2]['junction']
-    assert plan['promised'] == 'agent_1' and plan['rear'] == 'agent_1' and plan['committed'] and not plan['waited_for']
-    assert 0. <= plan['promise_brake'] <= G.SETTINGS['promise_trust_m_s2'] and handed[-1] == []
-    assert helper.role == C.REAR and asker.call['need']['arrive_s'] == plan['arrive_s']
-    terms = [extra['ghost'] for _, who, extra in seen if who == 'agent_1' and 'ghost' in extra]
-    assert terms and all(-1.0 <= term for term in terms)
+    assert plan['promised'] == 'agent_1' and not plan['committed'] and plan['waited_for'] == ['agent_1']
+    assert plan['hold_m_s'] == pytest.approx(26.5) and plan['rear'] is None       # no crawl; still v12's to commit
+    assert 0. <= plan['promise_brake'] <= G.SETTINGS['promise_trust_m_s2']
+    assert asker.call['need']['arrive_s'] == plan['coop_arrive_s'] and helper.role == C.REAR
+    assert driver._commit['agent_0']['hold_m_s'] == .5                            # v12's own state is v12's own plan
+    gentle = [extra['ghost'] for _, who, extra in seen if who == 'agent_1' and 'ghost' in extra]
+    assert gentle and all(-1.0 <= term for term in gentle)
+    road.states['agent_1']['speed'] = 9.                          # the helper has fallen far enough back:
+    records = run(driver, road, 3, each)                          # v12's own test passes, and the car goes
+    plan = records[-1]['agent_0'][2]['junction']
+    assert plan['committed'] and 'promised' not in plan and asker.call is not None
+    assert asker.call['need']['arrive_s'] == plan['arrive_s']                     # the helper is told the real plan
+    to_shared['agent_1'] = to_shared['agent_0'] + 12.             # too close after all: now it holds the gap firmly
+    del seen[:]
+    run(driver, road, 2, each)
+    firm = [extra['ghost'] for _, who, extra in seen if who == 'agent_1' and 'ghost' in extra]
+    assert firm and -3.0 <= min(firm) < -1.0 and helper.role == C.REAR            # harder than the call's cap,
+    assert 'withdraw' not in [e['event'] for e in helper.events]                  # and it does not withdraw
+    to_shared['agent_1'] = to_shared['agent_0'] + 120.
     run(driver, road, 80, each)                                                   # the asker crosses its stop line
     assert asker.outcomes and asker.outcomes[0]['outcome'] == 'done' and helper.role is None
-    report = driver.hive_report()
-    assert report['tally']['done'] == 1 and report['calls'][0]['helper']['hardest_m_s2'] >= -1.0
 
 
-def test_when_the_helper_can_no_longer_hold_the_gap_v12s_own_plan_stands(junction):
+def test_when_the_helper_can_no_longer_hold_the_gap_the_asker_waits_as_v12_does(junction):
+    """Step p2-01, hivemind-p1 row 6: v02's asker had committed on the promise, could not stop, and was hit. v03's
+    asker has not committed to anything: it is simply back to v12's plan, crawl and all."""
     to_shared, handed, seen = junction
     road, driver, each = yield_road(to_shared)
     run(driver, road, 8, each)
@@ -308,12 +356,42 @@ def test_when_the_helper_can_no_longer_hold_the_gap_v12s_own_plan_stands(junctio
     assert asker.call['state'] == 'confirmed' and helper.role == C.REAR
     to_shared['agent_1'] = to_shared['agent_0'] + 6.                              # the helper is suddenly almost level
     plan = run(driver, road, 1, each)[0]['agent_0'][2]['junction']
-    assert 'promised' not in plan and plan['waited_for'] == ['agent_1']           # v12's plan again: wait for it
-    assert handed[-1] == ['agent_1', 'main_2']
+    assert 'promised' not in plan and plan['waited_for'] == ['agent_1'] and not plan['committed']
+    assert plan['hold_m_s'] == .5                                                 # v12's own waiting speed again
     run(driver, road, 3, each)
     assert asker.call is None and helper.role is None
     assert asker.outcomes[0]['outcome'] in ('cancelled', 'helper_cannot')
     assert [e.get('reason') for e in helper.events if e['event'] == 'withdraw'] in ([], ['cannot hold the gap'])
+
+
+def test_the_asker_can_approach_on_the_environments_own_target_instead(junction):
+    to_shared, handed, seen = junction
+    to_shared['main_2'] = 150.                                    # a background car passes first, then agent_1
+    road, driver, each = yield_road(to_shared)
+    record = run(driver, road, 8, each)[-1]['agent_0'][2]['junction']
+    assert record['promised'] == 'agent_1' and record['waited_for'] == ['main_2', 'agent_1']
+    assert record['hold_m_s'] == .5                               # the plan's own wait for the background car
+    to_shared.update(agent_0=80., agent_1=190., main_2=150.)
+    road, driver, each = yield_road(to_shared, promise_hold='target')
+    record = run(driver, road, 8, each)[-1]['agent_0'][2]['junction']
+    assert record['promised'] == 'agent_1' and record['hold_m_s'] == pytest.approx(26.5)
+
+
+def test_only_the_first_car_at_the_line_asks(junction):
+    """Plumbing check 10, hivemind-p1 row 12: the asker was behind a human driver on the ramp. Its helper slowed
+    for nothing, and then braked hard for that human driver."""
+    to_shared, handed, seen = junction
+    road, driver, each = yield_road(to_shared)
+    road.near['agent_0'] = dict(front=dict(id='ramp_1', bumper_gap_m=25., relative_speed_m_s=-2.))   # 60 m to the line
+    run(driver, road, 6, each)
+    assert driver.managers['agent_0'].call is None and driver.managers['agent_0'].events == []
+    road.near['agent_0'] = dict(front=dict(id='main_9', bumper_gap_m=90., relative_speed_m_s=5.))    # past the line
+    run(driver, road, 3, each)
+    assert driver.managers['agent_0'].call is not None
+    road.near['agent_0'] = dict(front=dict(id='ramp_1', bumper_gap_m=10., relative_speed_m_s=0.))    # one cuts in
+    run(driver, road, 2, each)
+    assert driver.managers['agent_0'].call is None
+    assert driver.managers['agent_0'].outcomes[0]['outcome'] == 'cancelled'
 
 
 def test_a_background_car_is_never_asked_and_v01s_switches_leave_the_gap_choice_alone(junction):

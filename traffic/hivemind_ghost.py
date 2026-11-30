@@ -54,6 +54,9 @@ SETTINGS = dict(
     promise_trust_m_s2=1.5,              # v02, a yield line: the asker counts on its helper, and the helper stays in
                                          # the call, while this much steady braking would still hold the gap
     promise_settled_s=.5,                # ...and in the asker's last half second the helper no longer withdraws
+    promise_firm_m_s2=3.0,               # v03: once the asker has committed, its helper holds the gap this firmly
+    yield_margin_m=2.0, yield_margin_s=.15,   # v03: room over the gap the asker's own test needs, fixed and per m/s
+    yield_gain_per_s2=.3,                # v03: how hard a shortfall of that room is braked for, per metre
 )
 MOVING_M_S = .5
 
@@ -141,6 +144,29 @@ def ghost(my_to_point_m, need, s=SETTINGS):
     return None if gap > s['ghost_range_m'] else dict(gap_m=gap, speed=speed)
 
 
+def accept_gap(speed, entry_speed, params, safe_m_s2):
+    """The gap behind the asker at which the rule driver's own gap test accepts this car as the car behind
+    (traffic/v15_rule_expert.select_gap): the car's SUMO following model, judged at its present speed with the asker
+    entering at `entry_speed`, must ask for no more than `safe_m_s2` of braking. `params` are the car's own
+    (accel, decel, tau, minimum gap). At its free speed that is: gap >= desired x sqrt(accel / safe)."""
+    accel, decel, tau, min_gap = params
+    desired = min_gap + max(0., speed * tau + speed * (speed - entry_speed) / (2. * math.sqrt(accel * decel)))
+    return desired * math.sqrt(accel / safe_m_s2)
+
+
+def yield_term(to_point_m, speed, need, params, safe_m_s2, s=SETTINGS, human_behind=False, firm=False):
+    """v03, a yield line: the helper's term for an asker with a timed arrival. It eases off, at no more than the
+    call's limit, until it would be `accept_gap` (and a margin) behind the asker at its present speed when the
+    asker crosses; then it holds that speed. So the asker's own test passes on what the asker can see, early
+    enough for the asker to keep its speed. Never positive: a helper does not speed up for a call.
+    `firm`: the asker has committed, and the limit is `promise_firm_m_s2`."""
+    limit = s['promise_firm_m_s2'] if firm else \
+        s['help_brake_human_behind_m_s2'] if human_behind else s['help_brake_m_s2']
+    behind = to_point_m - speed * max(0., need['arrive_s']) - need['length']
+    want = accept_gap(speed, need['entry_speed'], params, safe_m_s2) + s['yield_margin_m'] + s['yield_margin_s'] * speed
+    return max(-limit, min(0., s['yield_gain_per_s2'] * (behind - want)))
+
+
 def guard_gap(speed, leader_speed):
     """The gap at which the environment's own following limit lets a car keep `speed` behind a leader
     (environments/highway_stage1_env.acceleration_constraints: speed <= leader + 0.5 (gap - 2.5 - 1.5 speed))."""
@@ -169,12 +195,14 @@ def promise_brake(to_point_m, speed, arrive_s, entry_speed, length, most=3.):
     return high
 
 
-def ghost_term(speed, shadow, s=SETTINGS, human_behind=False):
+def ghost_term(speed, shadow, s=SETTINGS, human_behind=False, firm=False):
     """The acceleration that follows the ghost, by the rule driver's following formula, never below the call's
-    braking limit. None if there is no ghost to follow."""
+    braking limit. None if there is no ghost to follow. `firm` (v03): the asker has committed and is on its way
+    in, so the limit is `promise_firm_m_s2`: the helper holds the gap it promised."""
     if shadow is None:
         return None
-    limit = s['help_brake_human_behind_m_s2'] if human_behind else s['help_brake_m_s2']
+    limit = s['promise_firm_m_s2'] if firm else \
+        s['help_brake_human_behind_m_s2'] if human_behind else s['help_brake_m_s2']
     return max(-limit, idm_term(speed, shadow['speed'], shadow['gap_m'], s))
 
 

@@ -30,20 +30,24 @@ from experiments import run_highway_flow_rl_v14 as runner14
 from traffic import hivemind_scenarios as scenarios
 
 DRIVER = 'rule:hivemind-v01'
-V02 = 'rule:hivemind-v02'
+V03 = 'rule:hivemind-v03'
 # Driver v02 (Phase 2): v01, and at a yield line the helper holds a gap for the asker's planned arrival while the
 # asker counts on it. `-ahead` also asks before the car reaches the lane it will have to leave, and its asker keeps
 # room behind the car ahead of its gap. (Plumbing checks 6 and 7 dropped two first ideas for the lane end: asking
 # at the first refusal, and a helper that only holds the gap. Both missed the first moment the environment permits
 # the change, 4 s after the car's speed starts to match its target.)
-_V02 = dict(stream_calls=True, promise=True)
+# Driver v03: v02's yield-line promise made safe (v12's own gap test decides when the asker goes; the promise only
+# spares it the crawl), and the early ask at a lane end. `-t` approaches on the environment's own speed target
+# instead of the plan's steady speed. The v02 ids are gone: their results (step p2-01, code at c04d2f9) include a
+# collision, and results are keyed by driver id.
+_V03 = dict(stream_calls=True, promise=True, ahead_s=6.)
 DRIVERS = {
     DRIVER: {},
     f'{DRIVER}-nearest': dict(group_rule='nearest'),
     f'{DRIVER}-150m': dict(reach_m=150.),
     f'{DRIVER}-off': dict(calls=False),
-    V02: dict(_V02),
-    f'{V02}-ahead': dict(_V02, ahead_s=6., slot=True),
+    V03: dict(_V03),
+    f'{V03}-t': dict(_V03, promise_hold='target'),
 }
 ROW_SET = scenarios.ROW_SET
 
