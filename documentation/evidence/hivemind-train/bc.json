@@ -197,35 +197,41 @@
  "policies": {
   "1": {
    "agreement": 1.0,
-   "digest": "a9a7a2570d4fcae3",
+   "chance_where_rules_say_no": 0.15,
+   "chance_where_rules_say_yes": 0.85,
+   "digest": "7839e92fba7ff51b",
    "disagrees": {
     "rules_said_0": 0,
     "rules_said_1": 0
    },
-   "driver": "rule:hivemind-pol-g-a9a7a2570d4fcae3",
-   "loss": 0.12693,
+   "driver": "rule:hivemind-pol-g-7839e92fba7ff51b",
+   "loss": 0.42271,
    "samples": 1307
   },
   "2": {
    "agreement": 1.0,
-   "digest": "0431a0cb255571b4",
+   "chance_where_rules_say_no": 0.15,
+   "chance_where_rules_say_yes": 0.85,
+   "digest": "0c63a984602cfee7",
    "disagrees": {
     "rules_said_0": 0,
     "rules_said_1": 0
    },
-   "driver": "rule:hivemind-pol-g-0431a0cb255571b4",
-   "loss": 0.12694,
+   "driver": "rule:hivemind-pol-g-0c63a984602cfee7",
+   "loss": 0.42271,
    "samples": 1307
   },
   "3": {
    "agreement": 1.0,
-   "digest": "87925ddff397138e",
+   "chance_where_rules_say_no": 0.15,
+   "chance_where_rules_say_yes": 0.85,
+   "digest": "201ba7be9eb2c83e",
    "disagrees": {
     "rules_said_0": 0,
     "rules_said_1": 0
    },
-   "driver": "rule:hivemind-pol-g-87925ddff397138e",
-   "loss": 0.12693,
+   "driver": "rule:hivemind-pol-g-201ba7be9eb2c83e",
+   "loss": 0.42271,
    "samples": 1307
   }
  },
@@ -2425,6 +2431,7 @@
   "balanced": true,
   "epochs": 1500,
   "lr": 0.01,
+  "soft": 0.15,
   "weight_decay": 0.0
  },
  "teach_step": "p3-01"

@@ -237,6 +237,9 @@ def test_imitation_learns_the_rules_choices():
     data = samples()
     net, fit = T.fit_bc(data, seed=1)
     assert fit['agreement'] == 1. and fit['samples'] == 200
+    # soft targets: the chance sits near 0.85 and 0.15, off the squash's limit, where an update can still move it
+    assert fit['chance_where_rules_say_yes'] == pytest.approx(.85, abs=.02)
+    assert fit['chance_where_rules_say_no'] == pytest.approx(.15, abs=.02)
     policy = POL.Policy(T.export(net))
     assert all((policy.prob(s['x']) >= .5) == bool(s['teacher']) for s in data)
     other, _ = T.fit_bc(data, seed=2)
@@ -248,7 +251,7 @@ def state_for(net, seed=1):
     anchor.load_state_dict(net.state_dict())
     critic = T.make_net(seed + 1000, len(POL.LOCAL) + len(POL.GLOBAL), POL.SETTINGS['hidden'])
     return dict(net=net, anchor=anchor, critic=critic, returns=[],
-                optimizer=torch.optim.Adam(net.parameters(), lr=T.PPO['lr']),
+                optimizer=T.actor_optimizer(net),
                 value_optimizer=torch.optim.Adam(critic.parameters(), lr=T.PPO['value_lr']))
 
 
@@ -264,7 +267,8 @@ def test_an_update_moves_the_policy_toward_the_choice_that_paid_and_the_anchor_h
     state['returns'] = [b['ret'] for b in batch]
     log = T.ppo_update(state, batch, iteration=0)
     after = torch.sigmoid(net(x)).mean().item()
-    assert after < before and log['samples'] == len(batch) and log['kl_to_imitation'] > 0.
+    assert after < before - .02 and log['samples'] == len(batch) and log['kl_to_imitation'] > 0.   # it really moves
+    assert log['mean_change_in_p'] > .01
     assert log['anchor_weight'] == 1. and log['p_offer'] == pytest.approx(after, abs=1e-3) and log['p_ask'] is None
     held, _ = T.fit_bc(data, seed=1)                                    # the same update with a heavy anchor
     held_state = state_for(held)
@@ -277,3 +281,37 @@ def test_an_update_moves_the_policy_toward_the_choice_that_paid_and_the_anchor_h
         T.PPO['anchor'] = saved
     assert before - torch.sigmoid(held(x)).mean().item() < before - after
     assert T.ppo_update(state, [], iteration=1) == dict(samples=0)
+
+
+def test_a_batch_that_returned_exactly_what_the_rules_do_moves_nothing():
+    data = samples()
+    net, _ = T.fit_bc(data, seed=1)
+    x = torch.tensor([s['x'] for s in data], dtype=torch.float64)
+    before = torch.sigmoid(net(x)).clone()
+    state = state_for(net)
+    assert float(state['critic'](torch.zeros(3, len(POL.LOCAL) + len(POL.GLOBAL), dtype=torch.float64)).abs().max()) == 0.
+    batch = [dict(s, action=i % 2, ret=0.) for i, s in enumerate(data)]
+    state['returns'] = [0.] * 32
+    log = T.ppo_update(state, batch, iteration=0)
+    assert float((torch.sigmoid(net(x)) - before).abs().max()) < 1e-9 and log['mean_change_in_p'] == 0.
+
+
+def test_a_choice_that_followed_the_rules_is_not_blamed_for_a_different_choice_elsewhere():
+    data = samples()
+    net, _ = T.fit_bc(data, seed=1)
+    x = torch.tensor([s['x'] for s in data], dtype=torch.float64)
+    before = torch.sigmoid(net(x)).clone()
+    state = state_for(net)
+    # every choice here is the rules', in episodes that went 6 s worse than the rule driver's (someone else's doing)
+    batch = [dict(s, action=s['teacher'], ret=-6.) for s in data]
+    state['returns'] = [-6., 0., 0., 0.]
+    log = T.ppo_update(state, batch, iteration=0)
+    assert float((torch.sigmoid(net(x)) - before).abs().max()) < 1e-9
+    assert (log['differing'], log['differing_that_paid'], log['differing_that_cost']) == (0, 0, 0)
+    # and the critic has learned from them what following the rules returned there
+    xg = torch.tensor([s['x'] + s['g'] for s in data], dtype=torch.float64)
+    assert float(state['critic'](xg).mean()) < -.5
+    # one differing choice in such an episode is then judged against that, not against 0
+    one = [dict(data[1], action=1 - data[1]['teacher'], ret=-6.)] + batch[2:]
+    log = T.ppo_update(state, one, iteration=1)
+    assert log['differing'] == 1 and log['differing_that_cost'] <= 1

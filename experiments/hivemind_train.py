@@ -12,10 +12,22 @@ The steps, in order:
    starting point and the anchor. The rule driver's score on each training row is kept as that row's baseline.
 3. **Train** (`resolve` / `run`, a charged step on ledger phase `hivemind-3`): PPO with a central critic, for each
    seed. Each iteration every seed's policy drives a batch of training rows with its choices drawn at random; an
-   episode's return is its score less the rule driver's on the same row; the critic sees the choice's inputs and
-   the whole scene (`GLOBAL`), in training only; a term that fades slowly (KL to the imitation policy) keeps the
-   policy near the rules. The settings follow the MAPPO paper's advice as the plan lists it: normalised value
-   targets, at most 10 passes over a batch with no mini-batches, a clip under 0.2.
+   episode's return is its score less the rule driver's on the same row. A term that fades slowly (KL to the
+   imitation policy) keeps the policy near the rules. The settings follow the MAPPO paper's advice as the plan
+   lists it: normalised value targets, at most 10 passes over a batch with no mini-batches, a clip under 0.2.
+
+   **How a choice gets its credit.** The simulation is deterministic, so an episode in which every choice is the
+   rules' returns exactly 0, and a return other than 0 is the work of the choices that differed. The advantage of
+   a choice is therefore counted against the rule's choice at the same moment:
+   - a choice that is the rules' has advantage 0 by definition, so it is never blamed or praised for a different
+     choice made somewhere else in the episode;
+   - a choice that differs has the episode's return less the central critic's value. The critic sees the choice's
+     inputs and the whole scene (`GLOBAL`), in training only, and is fitted on the choices that followed the
+     rules: it estimates what the episode returns when the rule is followed here, which is the effect of the
+     other different choices in the same episode.
+   The first version used the usual advantage (return less value, for every choice). Replayed offline on the
+   rehearsal's batches (step p3-02) it lowered the chance of the rules' choice wherever an episode went badly,
+   whichever choice had caused it: about six of every seven choices in a batch follow the rules.
 4. **Compare** (a benchmark step on `hivemind-val`): each seed's policy, taking its likelier choice every time,
    against the rule driver and expert v12 on rows no policy was trained on.
 
@@ -60,10 +72,19 @@ REWARD = dict(crawl=.5, gate=10., cut_in=10., emergency=10., collision=50.)
 # The rules' two answers are far from equally common (in the teach step 15 of 1,307 choices were "decline"), so
 # each answer's samples weigh the same in the imitation loss. A first fit without that agreed on 98.9%: it had
 # learned to say yes to everything.
-BC = dict(epochs=1500, lr=1e-2, weight_decay=0., balanced=True)
+# The targets are soft: 0.85 where the rules say yes and 0.15 where they say no. Fitted to hard targets the
+# squashed logit sat at its limit, where its slope is zero, and the rehearsal (step p3-02) showed what that does:
+# an update changed the chance of a choice by 0.00004. At 0.85 the slope is a quarter of its largest, the likelier
+# choice is still the rules' every time, and a sampled policy departs from the rules about one time in seven.
+BC = dict(epochs=1500, lr=1e-2, weight_decay=0., balanced=True, soft=.15)
 GRADERS = 12                        # processes that grade a batch's episodes while the simulation workers idle
-PPO = dict(seeds=(1, 2, 3), iterations=30, episodes=32, epochs=10, clip=.1, lr=3e-3, value_lr=1e-2,
-           value_epochs=30, entropy=.01, anchor=1., anchor_decay=.97, canary_every=10, failures_allowed=2)
+# No entropy bonus and no batch-by-batch rescaling of advantages: most training episodes return exactly 0 (the
+# policy chose as the rules do, or its different choice changed nothing), and with either of those a batch of
+# zeros still moved the policy (the rehearsal's data, replayed offline). The critic starts at 0 for the same
+# reason. Exploration comes from the squash, which keeps both choices at 12% or more.
+PPO = dict(seeds=(1, 2, 3), iterations=30, episodes=32, epochs=10, clip=.15, lr=3e-3, value_lr=1e-2,
+           value_epochs=30, entropy=0., anchor=1., anchor_decay=.97, canary_every=10, failures_allowed=2,
+           advantage_limit=5.)
 KEEP_FOR_COMPARISON_S = 800.        # of the phase's time, left unreserved for the validation step
 AUTHORIZATION = B.AUTHORIZATION
 SOURCES = B.SOURCES + ('experiments/hivemind_train.py',)
@@ -174,6 +195,10 @@ def make_net(seed, inputs, hidden, clamp=None):
             linear.bias.copy_((torch.rand(size, generator=generator) * 2. - 1.) * bound)
         layers += [linear, torch.nn.Tanh()]
         width = size
+    if clamp is None:                                    # the critic's value starts at 0 everywhere
+        with torch.no_grad():
+            layers[-2].weight.zero_()
+            layers[-2].bias.zero_()
     body = torch.nn.Sequential(*layers[:-1])
 
     class Net(torch.nn.Module):
@@ -185,6 +210,13 @@ def make_net(seed, inputs, hidden, clamp=None):
             raw = self.body(x).squeeze(-1)
             return raw if self.clamp is None else self.clamp * torch.tanh(raw / self.clamp)
     return Net().double()
+
+
+def actor_optimizer(net, lr=None):
+    """The actor's optimizer. Adam divides a gradient by its own recent size, so with the usual eps of 1e-8 it
+    turned gradients at rounding level (the anchor's, at a policy that has not moved) into full steps: a batch
+    with no advantage anywhere moved the weights by 0.01. With eps 1e-5 such gradients move nothing."""
+    return _torch().optim.Adam(net.parameters(), lr=PPO['lr'] if lr is None else lr, eps=1e-5)
 
 
 def export(net):
@@ -206,25 +238,33 @@ def fit_bc(samples, seed):
     weight = torch.ones_like(y)
     if BC['balanced'] and 0. < ones < len(samples):
         weight = torch.where(y > .5, len(samples) / (2. * ones), len(samples) / (2. * (len(samples) - ones)))
+    soft = y * (1. - 2. * BC['soft']) + BC['soft']
     loss = None
     for _ in range(BC['epochs']):
         optimizer.zero_grad()
-        loss = torch.nn.functional.binary_cross_entropy_with_logits(net(x), y, weight=weight)
+        loss = torch.nn.functional.binary_cross_entropy_with_logits(net(x), soft, weight=weight)
         loss.backward()
         optimizer.step()
     with torch.no_grad():
         right = (net(x) > 0.) == (y > .5)
         agree = right.double().mean().item()
         wrong = dict(rules_said_1=int((~right & (y > .5)).sum()), rules_said_0=int((~right & (y < .5)).sum()))
-    return net, dict(samples=len(samples), loss=round(float(loss), 5), agreement=round(agree, 5), disagrees=wrong)
+        chance = torch.sigmoid(net(x))
+        where_yes = round(float(chance[y > .5].mean()), 4) if ones else None
+        where_no = round(float(chance[y < .5].mean()), 4) if ones < len(samples) else None
+    return net, dict(samples=len(samples), loss=round(float(loss), 5), agreement=round(agree, 5), disagrees=wrong,
+                     chance_where_rules_say_yes=where_yes, chance_where_rules_say_no=where_no)
 
 
 def ppo_update(state, batch, iteration):
-    """One PPO update of a seed's actor and critic from `batch` ([dict(x, g, action, ret)]); returns its log.
+    """One PPO update of a seed's actor and critic from `batch` ([dict(x, g, action, teacher, ret)]); returns its
+    log.
 
-    The value target is the return, normalised by the mean and spread of every return this seed has seen. The
-    advantage is that target less the critic's value. The actor's loss is the clipped surrogate, less a little
-    entropy, plus `anchor` x KL(policy || imitation policy), which fades by `anchor_decay` each iteration."""
+    The value target is the return divided by the spread of every return this seed has seen (not centred: a
+    return of 0 means "as the rules", and stays 0), kept within +-`advantage_limit`. A choice that is the rules'
+    has advantage 0; one that differs has the target less the critic's value. The critic is fitted on the choices
+    that followed the rules (see the module text). The actor's loss is the clipped surrogate plus `anchor` x
+    KL(policy || imitation policy), which fades by `anchor_decay` each iteration."""
     torch = _torch()
     if not batch:
         return dict(samples=0)
@@ -232,21 +272,21 @@ def ppo_update(state, batch, iteration):
     xg = torch.tensor([s['x'] + s['g'] for s in batch], dtype=torch.float64)
     a = torch.tensor([float(s['action']) for s in batch], dtype=torch.float64)
     returns = state['returns']
-    mean = statistics.fmean(returns) if returns else 0.
     spread = statistics.pstdev(returns) if len(returns) > 1 else 1.
-    target = torch.tensor([(s['ret'] - mean) / max(spread, 1e-3) for s in batch], dtype=torch.float64)
+    limit = PPO['advantage_limit']
+    target = torch.tensor([max(-limit, min(limit, s['ret'] / max(spread, .5))) for s in batch], dtype=torch.float64)
+    differs = torch.tensor([s['action'] != s['teacher'] for s in batch])
     net, critic, anchor = state['net'], state['critic'], state['anchor']
     logsig = torch.nn.functional.logsigmoid
     with torch.no_grad():
         old = net(x)
         old_logp = a * logsig(old) + (1. - a) * logsig(-old)
-        advantage = target - critic(xg)
-        if len(batch) > 1 and float(advantage.std()) > 1e-6:
-            advantage = (advantage - advantage.mean()) / advantage.std()
+        advantage = torch.where(differs, target - critic(xg), torch.zeros_like(target))
         anchor_p = torch.sigmoid(anchor(x)).clamp(1e-6, 1. - 1e-6)
     beta = PPO['anchor'] * PPO['anchor_decay'] ** iteration
     kl = entropy = surrogate = None
-    for _ in range(PPO['epochs']):
+    informative = float(advantage.abs().max()) > 1e-9     # a batch with no advantage anywhere teaches nothing
+    for epoch in range(PPO['epochs']):
         logit = net(x)
         logp = a * logsig(logit) + (1. - a) * logsig(-logit)
         ratio = torch.exp(logp - old_logp)
@@ -254,22 +294,29 @@ def ppo_update(state, batch, iteration):
         p = torch.sigmoid(logit).clamp(1e-6, 1. - 1e-6)
         kl = (p * torch.log(p / anchor_p) + (1. - p) * torch.log((1. - p) / (1. - anchor_p))).mean()
         entropy = -(p * torch.log(p) + (1. - p) * torch.log(1. - p)).mean()
+        if not informative:
+            break
         loss = -surrogate + beta * kl - PPO['entropy'] * entropy
         state['optimizer'].zero_grad()
         loss.backward()
         state['optimizer'].step()
     value_loss = None
-    for _ in range(PPO['value_epochs']):
-        value_loss = ((critic(xg) - target) ** 2).mean()
-        state['value_optimizer'].zero_grad()
-        value_loss.backward()
-        state['value_optimizer'].step()
+    followed = ~differs
+    if bool(followed.any()) and float(target[followed].abs().max()) > 1e-9:
+        for _ in range(PPO['value_epochs']):
+            value_loss = ((critic(xg[followed]) - target[followed]) ** 2).mean()
+            state['value_optimizer'].zero_grad()
+            value_loss.backward()
+            state['value_optimizer'].step()
     with torch.no_grad():
         new = torch.sigmoid(net(x))
         moved = (torch.sigmoid(old) - new).abs().mean().item()
+    credited = advantage[differs]
     return dict(samples=len(batch), anchor_weight=round(beta, 4), kl_to_imitation=round(float(kl), 5),
                 entropy=round(float(entropy), 4), surrogate=round(float(surrogate), 5),
-                value_loss=round(float(value_loss), 4), mean_change_in_p=round(moved, 5),
+                value_loss=None if value_loss is None else round(float(value_loss), 4),
+                mean_change_in_p=round(moved, 5), differing=int(differs.sum()),
+                differing_that_paid=int((credited > 1e-9).sum()), differing_that_cost=int((credited < -1e-9).sum()),
                 p_ask=_mean([float(v) for v, s in zip(new, batch) if s['kind'] == 'ask']),
                 p_offer=_mean([float(v) for v, s in zip(new, batch) if s['kind'] == 'offer']))
 
@@ -436,7 +483,7 @@ def run(step):
             parameter.requires_grad_(False)
         critic = make_net(seed + 1000, len(POL.LOCAL) + len(POL.GLOBAL), POL.SETTINGS['hidden'])
         seeds[seed] = dict(net=net, anchor=anchor, critic=critic, returns=[], rng=random.Random(7400000 + seed),
-                           optimizer=torch.optim.Adam(net.parameters(), lr=cfg['lr']),
+                           optimizer=actor_optimizer(net, cfg['lr']),
                            value_optimizer=torch.optim.Adam(critic.parameters(), lr=cfg['value_lr']),
                            digest=bc['policies'][str(seed)]['digest'], history=[])
     if P.set_priority(B.PRIORITY) != B.PRIORITY:
@@ -483,7 +530,8 @@ def run(step):
                         ret = r['score'] - rule[row]['score']
                         returns.append(ret)
                         for c in r['choices']:
-                            batch.append(dict(x=c['x'], g=c['g'], action=c['action'], kind=c['kind'], ret=ret))
+                            batch.append(dict(x=c['x'], g=c['g'], action=c['action'], teacher=c['teacher'],
+                                              kind=c['kind'], ret=ret))
                             flips += c['action'] != c['teacher']
                     state['returns'] += returns
                     entry = dict(step=step, iteration=iteration, seed=seed, policy=state['digest'],
