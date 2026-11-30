@@ -257,6 +257,9 @@ full report, with its caveats, is
   - Recorded results on the old roads stay as they were, labelled.
   - **Cost:** about 238 s of SUMO time, the side session's estimate from v15's 405,397 recorded
     decisions. The model work isn't sized yet.
+  - **Planned (November 30):** [the acceleration-lane plan](highway-merge-accel-lane-plan.md) replaces this with
+    steps: the lane in SUMO first, checked on 60 study rows (about 47 s), and the 3D model only if that shows a gain.
+    A full re-run is needed only if the new roads replace today's.
 
 ### Phase 2: rules (expert v5)
 
@@ -818,6 +821,10 @@ full report, with its caveats, is
   - If you're willing to change the model, B is the change most likely to fix the slow merges: the
     merge-speed method is already built for it. Otherwise A, and the waits on the short ramps stay.
   - You can decide now or after Phase 0d.
+  - **Option B planned** ("Yes, plan it"): [the acceleration-lane plan](highway-merge-accel-lane-plan.md). It tests
+    the lane in SUMO before any change to the model. A new lane-graph reading there: northbound has about 245 m of
+    room, not the 284 m Phase 0d found, because a connector runs alongside from about 240 m past the merge point.
+    Its steps wait on decisions v16-11 to v16-14.
 - **v16-3, gap-opening:** as a rule first, then imitated (recommended), or learned directly.
 - **v16-4, movement checks:** keep them as reported checks, or make them gates once Phase 0c shows
   that expert v3 can meet them where the road allows.
@@ -864,6 +871,9 @@ full report, with its caveats, is
   - **Yes (recommended, chosen):** the only way to measure v13. The four code-check rows show what it does, not how
     often.
   - **Not now:** v13 stays built and unmeasured, and nothing runs.
+- **v16-11 to v16-14, the acceleration lane (open):** in
+  [the acceleration-lane plan](highway-merge-accel-lane-plan.md#decisions-for-you). v16-11 is first: start its
+  offline steps (measure the decks, build the SUMO networks, a code check; nothing charged). Recommended: yes.
 
 **Separate from v16, each needing your approval:**
 - merging the v15 branch to main;
