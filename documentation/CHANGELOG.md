@@ -4,6 +4,27 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-30 - Hive-mind MAPPO plan v01, Phase 2: the cooperative rule driver against expert v12
+
+- **Asked:** "Yes, start Phase 2" (1,300 s of SUMO time), then "continue working through the phases without
+  needing my approval. stop when you get to the end of the planned phases. then make a new analysis of
+  performance, things to be improved, etc."
+- **Ran:** five charged steps on ledger phase `hivemind-2`, 607.8 s and 1,656,401 decisions, SUMO only, on the 70
+  development rows and this track's 90 `hivemind-p1` rows. No held-out row. Step p2-01 was charged 169.3 s and
+  failed (30 episodes had no road file); its 155 finished episodes were rebuilt from disk.
+- **Two collisions on the way, both fixed:** driver v02 let a ramp car set off on its helper's promise, and v03
+  let the helper speed up again once the ramp car crossed its stop line. Both ids are removed.
+- **Result, `rule:hivemind-v04`:** 67 of 70 development rows pass where v12 passes 66, with no safety event (v12:
+  2 cut-ins), and merging cars finish 99.6 s sooner in all. On `hivemind-p1` it passes 45 of 50 fault-free rows
+  (v12 46) and 33 of 40 radio-fault rows (v12 36): one piece of I-110 traffic is lost four times.
+- **A rule that asks nobody** (the car behind a committed merge holds its speed) gives about a third of the
+  earlier merging and two thirds of the saved crawling, at no cost to anyone.
+- **Close following at 0.6 s** holds steady and passed 28 hard-braking tests without contact, but it costs time
+  and six rows under its own gate, so it is not in the default driver. 0.4 s was not run.
+- **Files:** `experiments/hivemind_benchmark.py`, `traffic/hivemind_follow_gate.py`, driver v04 in
+  `traffic/hivemind_driver.py`, evidence in `documentation/evidence/hivemind-benchmark/`, results in
+  `documentation/hivemind-mappo-plan-v01.md` ("Phase 2 results").
+
 ## 2026-11-30 - Plan: an acceleration lane on the LA ramps (decision v16-2 option B)
 
 - **Asked:** "Yes, plan it". A plan only: nothing built, run or charged, and no network, model file or result

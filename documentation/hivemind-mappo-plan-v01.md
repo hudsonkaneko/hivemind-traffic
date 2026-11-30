@@ -1,13 +1,17 @@
 # Hive-mind MAPPO plan v01: cars that tell each other what they are about to do
 
 Written by Claude (the "hivemind mappo solver" session, forked from the main Claude session) on November 29, 2026,
-on the new branch `2026-11-29-claude-hivemind-mappo`, cut from `2026-11-17-claude-policy-candidate` at `d458faa`.
-The main session has since renamed its branch `2026-11-17-policy-candidate`.
+on a new branch cut from the main session's branch at `d458faa`. Both branches were renamed at your request
+("for the branch names, remove the claude prefix"): this one is `2026-11-29-hivemind-mappo` and the main session's
+is `2026-11-17-policy-candidate`.
 
-**Status: Phase 0 is done. Phase 1 is built and tested, and has run in SUMO as five uncharged code checks on
-three development rows.** Nothing has been trained or charged. Calls at a lane change run in the loop. Calls at a
-yield line are switched off until the asker's approach is timed to the gap. The gap table (close following) is
-switched off until you decide H-1 to H-3. Phases 2 to 4 are proposed and need your go-ahead and a budget.
+**Status: Phases 0, 1 and 2 are done.** Phase 2 ran in SUMO on 607.8 s of the 1,300 s you approved. The
+cooperative rule driver, `rule:hivemind-v04`, passes 67 of the 70 development rows where expert v12 passes 66,
+with no safety event, and its merging cars finish 99.6 s sooner in all. On this track's own harder rows it is one
+row behind v12 (45 of 50) and three behind with radio faults (33 of 40). Close following at 0.6 s works and passed
+its hard-braking tests without contact, but it costs time and rows, so it is not in the default driver. Phases 3
+and 4 follow under your instruction of November 30 ("continue working through the phases without needing my
+approval"). The results are in "Phase 2 results" below.
 
 **User request (November 29, 2026):**
 
@@ -795,6 +799,124 @@ checks' own outputs, with `tests/test_hivemind_phase1_report.py` (5).
   things to try there are asking before the ramp car slows, yield-line calls on top of a timed approach, and
   the limit on what a call may cost.
 
+### Phase 2 results
+
+**Asked:** "Yes, start Phase 2" (November 30, 2026), in answer to "Approve 1,300 s of SUMO time for Phase 2?".
+Then: "continue working through the phases without needing my approval. stop when you get to the end of the
+planned phases. then make a new analysis of performance, things to be improved, etc."
+
+**How I read the second message** (my reading, not confirmed by you):
+
+- Phases 2, 3 and 4 run without stopping for approval, each capped at the cost in the table above: Phase 2 at the
+  1,300 s you approved, Phase 3 at 6,500 s at most, Phase 4 at 600 s at most.
+- Decisions H-1 to H-3 are taken as recommended.
+- The work ends with a written analysis of performance and what to improve.
+- It still stops on a safety regression, and no held-out set is run twice.
+
+**What this is:** SUMO only, no physics. The 70 development rows and this track's own 90 `hivemind-p1` rows. No
+held-out row was run. Every comparison is with expert v12 on the same row and seed. Gates are under option-1
+grading (the grading held-out-7 was reported with) unless a line says otherwise.
+
+**Cost:**
+
+- **Charged:** 607.8 s of the 1,300 s and 1,656,401 decisions, in five steps on ledger phase `hivemind-2`.
+  692.2 s is unused.
+- **One step failed and was still charged.** Step p2-01 cost 169.3 s and ended without a results table: 30 of its
+  185 episodes had no road file in this worktree. Its 155 finished episodes were rebuilt from disk, not run
+  again. The runner now checks the road files before it starts.
+- **Not charged:** nine two-row plumbing checks (code checks 6 to 14), 48 episodes and 308.5 s of clock, on
+  development and `hivemind-p1` rows.
+
+**The driver changed three times, twice after a collision:**
+
+| Driver | What it added | What happened |
+|---|---|---|
+| v01 (Phase 1) | Calls at a lane change, asked after 1 s of refusals | Kept as the base |
+| v02 | At a yield line the ramp car set off on its helper's promise to hold a gap | One collision (`hivemind-p1` row 6, step p2-01): the helper withdrew, and the ramp car was too fast to stop |
+| v03 | Expert v12's own gap test alone decides when the ramp car goes. The helper slows early until that test passes. Only the first car at a yield line asks. A car asks up to 6 s before its lane ends | One collision (`hivemind-p1` row 26, step p2-02): the call ended at the stop line, the helper sped up again, and v12's cars don't follow a slower car that is still inside the junction |
+| v04 (current) | The car a committed merge names as the car behind its gap holds its speed, and follows the merging car, until that car is out of the junction | No collision in 293 episodes (steps p2-03 to p2-05) |
+
+The v02 and v03 driver ids are removed, so their results can't be mixed with v04's.
+
+**`rule:hivemind-v04` against expert v12:**
+
+| Rows | Gates passed (v12) | Safety events (v12) | Merges finished, all merging cars | Time below 5 m/s | Last decisions, all our cars | What helpers lost |
+|---|---|---|---|---|---|---|
+| 70 development rows | 67 (66): row 8 gained, none lost | None (2 cut-ins) | 99.6 s sooner (46 cars) | 73.7 s less | 63.5 s sooner | 3.9 s |
+| 50 `hivemind-p1` rows without faults | 45 (46): row 44 lost | None (none) | 81.9 s sooner (64 cars) | 29.6 s less | 17.1 s later | 19.6 s |
+| 40 `hivemind-p1` rows with radio faults | 33 (36): rows 64, 79 and 89 lost | None (none) | 39.6 s sooner (40 cars) | 1.8 s more | 5.1 s later | 19.2 s |
+
+- **Phase 2's exit check** (beat v12 on the new numbers, lose no row v12 passes, no new kind of safety event) is
+  met on the development rows. It is not met on `hivemind-p1`, where four rows are lost.
+- **The four lost rows are one piece of traffic.** Row 44 is I-110 with 8 of our cars at one seed, and rows 64,
+  79 and 89 are the same road and seed with a radio fault. The ramp car merges sooner, and a background car
+  beside that merge brakes at 4.5 m/s², which fails the merge gate's neighbour check. No safety event is
+  recorded.
+- **Under the other gradings** the picture is the same: 67 against 66 on the development rows with plan v16's
+  approved rule, 66 against 65 under v15's rules, 60 against 59 as recorded.
+- **The weak spot is I-110 with all 16 cars ours** (three ramp cars in a row): our cars spent 24.1 s more below
+  5 m/s there and made their last decisions 25.8 s later in all.
+- **Calls:** 20 asked on the development rows (8 confirmed, 4 done, 12 declined) and 142 on the fault-free
+  `hivemind-p1` rows (24 confirmed, 8 done, 114 declined). The hardest braking by a helper was 1.32 m/s².
+- **Radio faults:** with 30% of messages lost and 300 ms of delay no call completes, every ask is declined, and
+  the driving is expert v12's exactly. A helper that goes silent, or 3 s with no messages, ends the call as
+  "silent" and the cars drive on as v12 does.
+
+**How much of the gain needs a call?** The same 49 rows, three ways:
+
+| Driver | Gates passed | Safety events | Merges finished | Time below 5 m/s | What helpers lost |
+|---|---|---|---|---|---|
+| Expert v12 (no messages used) | 42 | 2 cut-ins | (baseline) | (baseline) | 0 |
+| `-notice`: no call is ever asked. Only the car behind a committed merge holds its speed | 43 (row 8 gained, none lost) | 1 cut-in | 67.2 s sooner | 72.1 s less | 0 |
+| `rule:hivemind-v04`: calls as well | 42 (row 8 gained, row 44 lost) | None | 184.3 s sooner | 105.0 s less | 23.5 s |
+
+So about a third of the earlier merging, and two thirds of the saved crawling, comes from one rule that asks
+nobody for anything. Calls add the rest, and they are what costs helpers time and what lost row 44.
+
+**Your group rule against the plan's (H-4), on the 22 rows where calls happen:**
+
+| Rule | Asks | Confirmed | Merges finished | Time below 5 m/s | Last decisions | What helpers lost |
+|---|---|---|---|---|---|---|
+| The plan's: the cars that matter to the maneuver, at most 5 | 65 | 18 | 68.6 s sooner | 8.6 s less | 13.0 s later | 17.9 s |
+| Yours: the 5 nearest cars of ours | 108 | 7 | 51.6 s sooner | 27.5 s less | 7.8 s sooner | 8.1 s |
+
+- Both pass 18 of the 22 rows (v12 passes 19).
+- In 72 of 186 asks, the 5 nearest cars left out a car the plan's rule named.
+- Neither rule is better on every number. Yours confirms fewer calls and costs helpers less.
+- **Reach (H-8):** 150 m and 250 m gave identical driving on all 22 rows.
+
+**Close following (H-1 to H-3 taken as recommended), `rule:hivemind-v04-gap06`:**
+
+- **How it drives:** a car of ours follows a talking car of ours at 2.5 m plus 0.6 s. The car ahead drives up to
+  2 m/s under its target while the car behind closes up, because two cars at the same speed limit never close a
+  gap. Behind a human driver, or with one close behind, nothing changes.
+- **B1, steady gaps:** on the 5 all-ours cruise rows the pairs held a mean headway of 0.75 s (lowest 0.69 s,
+  18.6 m) for 779 car-seconds, with no surging. On one of the five rows the easing of the car ahead was counted
+  as avoidable braking twice, which fails that row's cruise check.
+- **B2, hard braking:** the first car of each line braked as hard as the environment lets a car of ours brake
+  (down to 4.5 m/s², reached over 1.5 s) for 3 s. 28 such tests on 10 rows, half of them with 30% of status
+  messages lost. Nothing touched, and the smallest gap was 12.6 m. Without message loss the follower held the
+  arithmetic's smallest gap to within 2 mm. With loss it ran up to 4.8 m inside the larger gap the arithmetic
+  asks for behind a silent leader.
+- **A flaw the first braking test found:** the environment's bound acts one decision (0.1 s) after the state it
+  is computed from, so the follower ran 2.4 m inside the arithmetic's smallest gap. The bound between two of our
+  cars now allows for that decision.
+- **What it costs:** the cars ahead arrive later (our cars' last decisions were 139.5 s later in all over the
+  30 rows). Every row fails today's gate by construction, since today's gate fails any car under 1.5 s. With
+  H-3's check in its place, 21 of the 30 rows pass, where v12 passes 27. The six rows lost are five merge rows
+  and one cruise row: a merging car that follows by the gap table matches the merge gate's speed band worse.
+- **0.4 s was not run.** The bound's edge is 2.5 m plus 0.4 s of travel, which is the 0.4 s gap itself. A line
+  at 0.4 s would sit on the bound with no room, and the braking test at 0.6 s already used all of its margin.
+- **Not built:** a human driver braking at 9 m/s² ahead of a line (B2's second half) and a scripted cut-in (B4).
+- **So close following stays out of the default driver.** It is behind its own driver ids.
+
+**Evidence:** `documentation/evidence/hivemind-benchmark/p2-01` to `p2-05` (each step's rows and report). The
+runner is `experiments/hivemind_benchmark.py`, and the following gate is `traffic/hivemind_follow_gate.py`.
+
+**What Phase 2 leaves for Phase 3:** calls help where a car of ours is the one a ramp car waits for, and hurt
+where three ramp cars queue or a background car is beside the merge. The rules ask and agree whenever they can.
+Phase 3 trains a small policy to choose when to ask and when to agree.
+
 ## Decisions for you
 
 - **H-1, the following limit between two of our cars.** Today's guard keeps 1.5 s behind every car.
@@ -820,8 +942,12 @@ checks' own outputs, with `tests/test_hivemind_phase1_report.py` (5).
   messages keep 150 m.
 
 Taken as recommended unless you say otherwise, under "just do what you think" (November 28): H-4, H-5, H-6 and
-H-8, which are design choices. Waiting for your yes: H-1, H-2 and H-3 (a safety limit and a gate) and H-7 (a
-budget).
+H-8, which are design choices.
+
+Answered on November 30: H-7, by "Yes, start Phase 2" (1,300 s). H-1, H-2 and H-3 are taken as recommended under
+"continue working through the phases without needing my approval". That is my reading of the message, since it
+doesn't name them. They change nothing unless a driver id with close following is run, and the default driver has
+none.
 
 ## Risks and open questions
 
