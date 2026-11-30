@@ -1,0 +1,99 @@
+{
+ "schema": "hivemind_video_record_v01",
+ "kind": "Kinematic replay of two SUMO episodes, side by side. Not a physics drive: every car is placed at the pose SUMO recorded.",
+ "file": "outputs/hivemind-mappo/video-01/hivemind-call-adams-v12-vs-v05-kinematic-replay.mp4",
+ "file_sha256": "6238dce50ab5e47a8f3aedbda0c1366ca2a9d90a7d868715d173468c62e8861e",
+ "in_git": false,
+ "seconds": 27,
+ "frames_per_second": 10,
+ "size": [
+  1920,
+  620
+ ],
+ "row": {
+  "row_set": "hivemind-p1",
+  "row": 31,
+  "scenario": "A2-adams-8of16",
+  "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+  "seed": 7400002
+ },
+ "episodes": {
+  "v12-p1-row-31": {
+   "driver": "rule:expert-v12",
+   "trace_sha": "ff795c13c7e058e55f00a15db6f20ca39087d75bb9f370c8934914e3d123dfca",
+   "expected_trace_sha": "ff795c13c7e058e55f00a15db6f20ca39087d75bb9f370c8934914e3d123dfca",
+   "same_trace_as_benchmark": true,
+   "decisions": 2401,
+   "clock_seconds": 10.9,
+   "charged": false
+  },
+  "v05-p1-row-31": {
+   "driver": "rule:hivemind-v05",
+   "trace_sha": "24911a2b49047d93eca12f3ad6a3fe3a36434e7a4ff71e0e2dc634d4f1f66f6a",
+   "expected_trace_sha": "24911a2b49047d93eca12f3ad6a3fe3a36434e7a4ff71e0e2dc634d4f1f66f6a",
+   "same_trace_as_benchmark": true,
+   "decisions": 2329,
+   "clock_seconds": 12.8,
+   "charged": false
+  }
+ },
+ "renders": {
+  "v12b": {
+   "passed": true,
+   "controller": "rule:expert-v12",
+   "frames": 300,
+   "start_time": 0.1,
+   "end_time": 30.0,
+   "camera_mode": "follow",
+   "camera_offset": [
+    30.0,
+    -50.0,
+    55.0
+   ],
+   "focal_agent": "agent_0",
+   "highlighted_agents": [
+    "agent_0",
+    "agent_7"
+   ],
+   "road_model": "C:\\Users\\hudso\\Documents\\highwaysim\\outputs\\worktrees\\claude-mappo-2026-11-29\\highway_usd\\la_10_110\\la_10_110_flat.usdc",
+   "road_model_sha256": "6a6b3a96d9f5e087614645bb52b7e4dfebbc0e357f4b9e33056582f58e3d0558",
+   "renderer_source_sha256": "6519b8fda670a007ff8d9455f3c53a45c34c9fed5716bfa84c2a0f30585f04fb",
+   "limitation": "Kinematic visualization, not PhysX control validation or sensor capture. Road from the referenced model la_10_110_flat.usdc; lanes [] drawn from the SUMO network. Vehicle heights from the model's lane centerlines, not SUMO z; no pitch or roll."
+  },
+  "v05b": {
+   "passed": true,
+   "controller": "rule:hivemind-v05",
+   "frames": 300,
+   "start_time": 0.1,
+   "end_time": 30.0,
+   "camera_mode": "follow",
+   "camera_offset": [
+    30.0,
+    -50.0,
+    55.0
+   ],
+   "focal_agent": "agent_0",
+   "highlighted_agents": [
+    "agent_0",
+    "agent_7"
+   ],
+   "road_model": "C:\\Users\\hudso\\Documents\\highwaysim\\outputs\\worktrees\\claude-mappo-2026-11-29\\highway_usd\\la_10_110\\la_10_110_flat.usdc",
+   "road_model_sha256": "6a6b3a96d9f5e087614645bb52b7e4dfebbc0e357f4b9e33056582f58e3d0558",
+   "renderer_source_sha256": "6519b8fda670a007ff8d9455f3c53a45c34c9fed5716bfa84c2a0f30585f04fb",
+   "limitation": "Kinematic visualization, not PhysX control validation or sensor capture. Road from the referenced model la_10_110_flat.usdc; lanes [] drawn from the SUMO network. Vehicle heights from the model's lane centerlines, not SUMO z; no pitch or roll."
+  }
+ },
+ "what_it_shows": {
+  "v12": "The ramp car (agent_0) reaches the yield line at about 6 s and waits at about 1 m/s. The car it would have asked (agent_7) passes it at about 7.5 s. It merges at 24.0 s after 16.6 s below 5 m/s.",
+  "v05": "The ramp car asks at 0.6 s. agent_7 eases off (it falls back 7.3 m, loses 0.4 s, brakes at most 1.0 m/s^2) and stays behind it. The ramp car merges at 9.7 s and never goes under 6.4 m/s."
+ },
+ "colours": {
+  "ramp_car": "the prepared car model, white, which the camera follows",
+  "helper": "orange (agent_7)",
+  "our_other_cars": "blue",
+  "human_drivers": "grey boxes"
+ },
+ "watched": "Contact sheets of frames at 2, 5, 7.5, 10, 15 and 24 s of each render, and at 5, 7, 10 and 24 s of the composite, were looked at before the video was sent; the cars' relative positions were checked against the recordings.",
+ "first_render_discarded": "A first pair of renders (camera offset 30 22 32) hid the helper behind the camera; they were replaced by this pair (offset 30 -50 55).",
+ "note": "The focal car model is the local prepared asset in the canonical checkout (not in Git); the 3D road model is unchanged."
+}

@@ -4,6 +4,31 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-30 - Hive-mind MAPPO plan v01, Phases 3 and 4: MAPPO changed nothing; driver v05 beats v12 on held-out rows
+
+- **Asked:** "continue working through the phases without needing my approval. stop when you get to the end of
+  the planned phases. then make a new analysis of performance, things to be improved, etc."; then "Yes, continue"
+  after a usage-limit pause; then "if necessary, you can run multiple instances of tests to speed up performance
+  too. check my gpu and cpu to analyze how much you can push them".
+- **Phase 3 (4,846.2 s on ledger phase `hivemind-3`, SUMO only):** two choices inside a call (when a car asks,
+  when a car agrees) were handed to a shared policy, fitted to the rules, then trained with PPO and a central
+  critic at 3 seeds for 2,592 episodes. Every trained policy still makes the rules' choice at all 1,307 recorded
+  decision points and drives exactly as the rule driver on all 60 validation rows.
+- **A flaw in `rule:hivemind-v04`, found on the validation rows:** 46 of 60 pass where expert v12 passes 52, with
+  25 stops (v12: 1) and 3 emergency-braking events (v12: 1), all from one piece of Adams traffic. A mainline car
+  followed a committed ramp car that was standing in a queue. Driver v05 follows the merging car only inside the
+  junction (step p2-06, 250.8 s on `hivemind-2`): 51 of 60, with v12's level of safety events.
+- **Phase 4 (361.8 s on `hivemind-4`):** this track's held-out set, run once. On its 80 fault-free rows
+  `rule:hivemind-v05` passes 66, its no-calls variant 60 and expert v12 56. v12 records 4 collisions (one piece
+  of Adams traffic at four shares of our cars: a mainline car of ours does not see our ramp car inside the
+  junction); v05 records none.
+- **The video** is a kinematic replay of two SUMO episodes side by side (not physics), outside Git.
+- **Analysis:** `documentation/hivemind-mappo-analysis-v01.md`. Results are also in
+  `documentation/hivemind-mappo-plan-v01.md` ("Phase 3 results", "Phase 4 results").
+- **Files:** `traffic/hivemind_policy.py`, `experiments/hivemind_train.py`, `experiments/hivemind_offline.py`,
+  `experiments/hivemind_video.py`, driver v05 in `traffic/hivemind_driver.py`, evidence in
+  `documentation/evidence/hivemind-train/`, `hivemind-benchmark/` and `hivemind-video/`.
+
 ## 2026-11-30 - Acceleration lane: v11's code check on the new roads (A2)
 
 - **Asked:** "Yes, start A0–A2" (decision v16-11). Uncharged and outside the ledger, as v13's code checks were. One

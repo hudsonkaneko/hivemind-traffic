@@ -5,13 +5,21 @@ on a new branch cut from the main session's branch at `d458faa`. Both branches w
 ("for the branch names, remove the claude prefix"): this one is `2026-11-29-hivemind-mappo` and the main session's
 is `2026-11-17-policy-candidate`.
 
-**Status: Phases 0, 1 and 2 are done.** Phase 2 ran in SUMO on 607.8 s of the 1,300 s you approved. The
-cooperative rule driver, `rule:hivemind-v04`, passes 67 of the 70 development rows where expert v12 passes 66,
-with no safety event, and its merging cars finish 99.6 s sooner in all. On this track's own harder rows it is one
-row behind v12 (45 of 50) and three behind with radio faults (33 of 40). Close following at 0.6 s works and passed
-its hard-braking tests without contact, but it costs time and rows, so it is not in the default driver. Phases 3
-and 4 follow under your instruction of November 30 ("continue working through the phases without needing my
-approval"). The results are in "Phase 2 results" below.
+**Status: all four phases are done (November 30, 2026).** SUMO only, no physics. The analysis you asked for is
+[documentation/hivemind-mappo-analysis-v01.md](hivemind-mappo-analysis-v01.md).
+
+- **The result is a rule driver, `rule:hivemind-v05`.** On this track's held-out rows, run once, it passes 66 of
+  80 where expert v12 passes 56, with no collision where v12 has 4.
+- **MAPPO changed nothing.** Three seeds, 2,592 training episodes: every trained policy still makes the rules'
+  choice at every decision point.
+- **One flaw was found late.** The validation rows showed `rule:hivemind-v04` stopping cars on an open road in one
+  piece of traffic. v05 is the fix.
+- **Close following** at 0.6 s works and survived its hard-braking tests, but costs time and rows. It is off by
+  default.
+- **Cost:** 6,066.6 s of SUMO time charged in all, inside each phase's cap (Phase 2: 858.6 of 1,300 s; Phase 3:
+  4,846.2 of 6,500 s; Phase 4: 361.8 of 600 s).
+
+The results are in "Phase 2 results", "Phase 3 results" and "Phase 4 results" below.
 
 **User request (November 29, 2026):**
 
@@ -826,6 +834,8 @@ grading (the grading held-out-7 was reported with) unless a line says otherwise.
   again. The runner now checks the road files before it starts.
 - **Not charged:** nine two-row plumbing checks (code checks 6 to 14), 48 episodes and 308.5 s of clock, on
   development and `hivemind-p1` rows.
+- **Later:** step p2-06 (250.8 s) checked driver v05 from this phase's unused time, after the validation rows
+  showed a flaw in v04. It is described under "Phase 3 results". With it the phase's total is 858.6 s.
 
 **The driver changed three times, twice after a collision:**
 
@@ -917,8 +927,213 @@ runner is `experiments/hivemind_benchmark.py`, and the following gate is `traffi
 where three ramp cars queue or a background car is beside the merge. The rules ask and agree whenever they can.
 Phase 3 trains a small policy to choose when to ask and when to agree.
 
+### Phase 3 results
+
+**Asked:** "continue working through the phases without needing my approval" (November 30, 2026), and "Yes,
+continue" after the work paused at a usage limit.
+
+**What this is:** SUMO only, no physics. Three new row sets with their own seeds: 240 training rows, 60 validation
+rows and 100 held-out rows (the held-out rows belong to Phase 4). No held-out row was used here.
+
+**What was learned, and what wasn't.** Two choices inside a call were handed to one small network that every car
+of ours shares:
+
+- **The asker's:** ask now, or hold for 2 s and look again. The rules always ask.
+- **The helper's:** offer to be the car behind the gap, or decline. The rules offer, unless the car's own merge is
+  still pending.
+
+Every acceleration is still the rule driver's, behind the environment's guard. The network sees 24 numbers the
+deciding car has on board. A central critic sees 12 more about the whole scene, in training only.
+
+**Cost:** 4,846.2 s of the 6,500 s cap and 10,978,956 decisions, in four charged steps on ledger phase
+`hivemind-3`. 1,653.8 s is unused. One uncharged two-row plumbing check (40.1 s).
+
+| Step | What ran | Charged |
+|---|---|---|
+| p3-01 | The rule driver on the 240 training rows, every choice recorded | 265.7 s |
+| p3-02 | A rehearsal of the training loop: 2 iterations of 8 episodes a seed | 118.5 s |
+| p3-03 | Training: 3 seeds, 27 iterations of 32 episodes a seed (2,592 episodes) | 3,822.2 s |
+| p3-04 | The 60 validation rows under seven drivers | 639.8 s |
+
+**Imitation worked, after two fixes.** The rule driver made 1,307 choices on the training rows: 745 asks, all yes,
+and 562 offers, of which 15 were a decline. The three imitation policies (one a seed) agree with the rules on all
+1,307.
+
+- The first fit had learned to say yes to everything. The two answers now weigh the same.
+- The rehearsal then showed that a fitted network could not be moved: an update changed the chance of a choice by
+  0.00004. The fit now aims at 0.85 and 0.15 instead of 1 and 0.
+
+**MAPPO did not change a single choice.** After 2,592 training episodes, each seed's policy still makes the rules'
+choice at every one of the 1,307 decision points. On the 60 validation rows all three drive exactly as
+`rule:hivemind-v04` does: the same trace on every row. So Phase 3's exit check (the learned policy beats the rule
+driver across the 3 seeds) is not met, and the rule driver is the result, as the plan says for that case.
+
+| Seed | Mean return while training (s; above 0 is better than the rules) | Chance of asking at the end (start 0.85) | Chance of offering at the end, where the rules offer (start 0.85) |
+|---|---|---|---|
+| 1 | -0.21 | 0.88 | 0.88 |
+| 2 | +0.17 | 0.81 | 0.86 |
+| 3 | +0.13 | 0.87 | 0.87 |
+
+The chances are means over the rule driver's 1,307 decision points. A choice changes only when its chance crosses
+0.5, and none came near.
+
+**Why it didn't move, from the training data itself:**
+
+- **Most different choices change nothing.** About one choice in seven was drawn against the rules. In the 712
+  episodes with exactly one such choice, the outcome differed from the rule driver's in 178.
+- **Credit went to the wrong choices.** Nearly three quarters of the differing choices sat in episodes with two or
+  more of them. Each was credited with the whole episode's result, and those episodes went 0.2 s worse than the
+  rules on average. I corrected the estimator once before training (a choice that follows the rules is no longer
+  blamed for a different choice elsewhere), but not this part.
+- **What the car can see doesn't say which difference pays.** A model fitted offline to all 2,592 episodes
+  predicted the held-back training rows barely better than predicting no effect.
+
+**What the same data does show.** Each episode with one differing choice is a clean trial of that one difference
+against the rule driver on the same row. The score is in seconds: trip time, crawling, 10 s for a failed gate.
+
+| The one difference | Road | Trials | Outcome changed | Mean result | Gates gained | Gates lost |
+|---|---|---|---|---|---|---|
+| A helper declines at a yield line | Pasadena | 55 | 26 | +1.36 s | 13 | 3 |
+| A helper declines at a yield line | Adams | 50 | 27 | -0.78 s | 5 | 6 |
+| A helper declines beside a lane change | I-110 | 113 | 34 | +0.56 s | 7 | 0 |
+| A car holds its early ask before the lane end | I-110 | 44 | 26 | +0.82 s | 10 | 4 |
+| A car holds its ask at a yield line | Pasadena | 209 | 27 | +0.25 s | 7 | 1 |
+| A car holds its ask at a yield line | Adams | 195 | 22 | +0.14 s | 4 | 1 |
+| A car holds its ask after a refused lane change | I-110 | 45 | 16 | -0.12 s | 1 | 1 |
+
+- Above 0 means the rules' choice was the worse one there. So on Pasadena and on I-110, by this score, a call
+  costs more than it gives: the car merges sooner and crawls less, and the row fails its gate more often.
+- On the Adams ramp the call helps.
+- These trials ran on v04, before its flaw was found. They have not been repeated on v05.
+- These are training rows, and the score's weights are mine (10 s for a gate). The Pasadena and I-110 results
+  rest on the gate: with a weight under about 1 to 4 s, depending on the line, their signs flip, because the calls
+  there save trip time or crawling or change neither.
+
+**A policy fitted offline to that data** (not MAPPO) differs from the rules on 46 of 4,993 choices. On the
+validation rows it passes 47 where the rule driver passes 46, and drives identically on 56 of the 60 rows.
+
+**The validation rows found a flaw in the rule driver.** These 60 rows were new to every driver:
+
+| Driver | Gates passed | Stops | Emergency braking | Cut-ins | Merges finished, against v12 |
+|---|---|---|---|---|---|
+| Expert v12 | 52 | 1 | 1 | 1 | (baseline) |
+| `rule:hivemind-v04` (and the three trained policies) | 46 | 25 | 3 | 2 | 149.5 s sooner |
+| `rule:hivemind-v04-notice` | 48 | 24 | 3 | 1 | 77.4 s later |
+| `rule:hivemind-v05` | 51 | 2 | 1 | 2 | 218.6 s sooner |
+| `rule:hivemind-v05-notice` | 53 | 1 | 1 | 1 | 8.3 s later |
+
+- **The flaw:** on one piece of Adams traffic (one seed, at 4, 8 and 12 of 16 cars ours) a ramp car of ours
+  commits to a gap while it is still queued behind a background car. Under v04 the mainline car named as the car
+  behind that gap follows the ramp car by distance to the shared lane. It brakes for a car standing on the ramp
+  and stops on an open road, and the cars behind it stop too. 23 of v04's 24 added stops and both added
+  emergency-braking events are those three rows.
+- **Why Phase 2 missed it:** none of its 160 rows has that traffic. v04 recorded no safety event there.
+- **The fix, driver v05:** the car behind a committed merge keeps to the speed it was judged at, and follows the
+  merging car only once that car is inside the junction. Step p2-06 (250.8 s, charged to Phase 2's unused time)
+  ran it on the validation rows and on Phase 2's 49 comparison rows, after two uncharged two-row plumbing checks
+  (70.9 s).
+- **What the fix costs:** v04's following had also made mainline cars give way to a committed ramp car that was
+  moving. On Phase 2's 49 comparison rows v05's merging cars finish 148.5 s sooner than v12's in all, where v04's
+  finished 184.3 s sooner, and v05 loses development row 8, which v04 had gained (41 of 49 pass; v12 and v04 42).
+  v05 records no safety event on those rows.
+- **The validation rows have now been used twice**, once to find the flaw and once to check the fix. The fresh
+  number is Phase 4's.
+
+**What was not done, against the plan's list for this phase:**
+
+- Only the two choices are learned. The plan's comparisons without messages and with status messages only are
+  therefore rule drivers (expert v12 and the notice-only variant), not separately trained policies.
+- No DAgger round. The imitation policies already agreed with the rules on every recorded choice.
+- The critic is counted against the rule's choice at the same moment and is fitted on rule-following choices. The
+  plan's comparison of two critic sizes was not run.
+- Training rows with lost messages have 10% loss only (40 of the 240 rows).
+- The decision guard, not the time cap, set the size of the training step: 27 iterations.
+
+**Evidence:** `documentation/evidence/hivemind-train/` (the imitation step, the rehearsal, the training log, the
+single-difference trials, the offline policy) and `documentation/evidence/hivemind-benchmark/p3-01`, `p3-04` and
+`p2-06`. The learner is `experiments/hivemind_train.py`; the policy is `traffic/hivemind_policy.py`.
+
+### Phase 4 results
+
+**What ran:** this track's own held-out set, `hivemind-held-out`, once (step p4-01): the ten scenarios at 8 new
+seeds (80 rows without faults), and four message-loss scenarios at 5 of those seeds (20 rows). SUMO only.
+361.8 s of the 600 s cap and 814,905 decisions, on ledger phase `hivemind-4`. No held-out row of plan v15 or v16
+was run.
+
+**The 80 rows without faults:**
+
+| Driver | Gates passed, option 1 | Approved rule | v15 rules | Recorded | Collisions | Emergency braking | Cut-ins |
+|---|---|---|---|---|---|---|---|
+| Expert v12 | 56 | 53 | 48 | 46 | 4 | 5 | 3 |
+| `rule:hivemind-v05` | 66 | 64 | 59 | 57 | 0 | 0 | 4 |
+| `rule:hivemind-v05-notice` (no call is ever asked) | 60 | 58 | 53 | 51 | 0 | 0 | 3 |
+
+- **v05 gains 13 rows over v12 and loses 3.** The notice-only variant gains 5 and loses 1.
+- **Expert v12's four collisions are one piece of traffic:** the Adams ramp at one seed, at all four shares of our
+  cars (4, 8, 12 and 16 of 16). Our ramp car is inside the junction at 16 m/s. A mainline car of ours arrives at
+  26.8 m/s, does not treat it as a car ahead, and brakes at 9 m/s² too late. This is the gap Phase 2 found in
+  v12's rules. The rule that prevents it is v05's: the car behind a committed merge keeps to the speed it was
+  judged at and follows the merging car through the junction.
+- **Leaving those rows out** (the 75 rows with no collision or emergency braking under any driver): v05 passes
+  61 where v12 passes 56. Its 146 merging cars finish 321.0 s sooner in all, our cars spend 146.8 s less below
+  5 m/s, and make their last decisions 71.8 s sooner in all. The notice-only variant passes 55 where v12 passes
+  56, with merges 63.2 s sooner.
+
+**By scenario** (8 rows each; gates passed under option-1 grading):
+
+| Scenario | v12 | v05 | v05, no calls |
+|---|---|---|---|
+| Pasadena, 4 of 16 ours | 7 | 7 | 7 |
+| Pasadena, 8 of 16 | 6 | 7 | 6 |
+| Pasadena, 12 of 16 | 5 | 6 | 5 |
+| Pasadena, 16 of 16 | 4 | 5 | 4 |
+| Adams, 4 of 16 | 7 | 8 | 8 |
+| Adams, 8 of 16 | 7 | 8 | 8 |
+| Adams, 12 of 16 | 6 | 8 | 8 |
+| Adams, 16 of 16 | 6 | 6 | 6 |
+| I-110, 8 of 16 | 5 | 5 | 5 |
+| I-110, 16 of 16 | 3 | 6 | 3 |
+
+- **Calls:** 224 asked on the 80 rows, 61 confirmed, 29 done, 158 declined. Helpers lost 56.0 s in all. The
+  hardest braking by a helper was 1.6 m/s².
+- **With messages lost** (20 rows: 10% lost, and 30% lost with 300 ms of delay): v05 passes 14 of the 20, the
+  same number it passes on those rows' fault-free twins, and records no safety event. v12 passes 14 of the twins
+  as well.
+- **The trained policies were not run here.** On all 60 validation rows they drive exactly as the rule driver
+  they were trained on, v04, which has the flaw v05 fixes.
+
+**What this does not show:**
+
+- These are this track's own scenarios, with 4 to 16 of 16 cars ours. They are not plan v16's benchmark rows,
+  where expert v12 passed 189 of 210.
+- It is one run in SUMO. Nothing here has been driven with physics.
+- v05 was changed once after the validation rows, and only checked on them and on Phase 2's rows before this run.
+
+**The 3D video** is a kinematic replay, not a physics drive: two SUMO episodes of the same row (`hivemind-p1` row
+31: the Adams ramp, 8 of 16 cars ours, seed 7,400,002) side by side, placed on the 3D road at SUMO's recorded
+positions. Under expert v12 the ramp car waits at the line while the car it would have asked drives past, and
+merges at 24.0 s. Under v05 it asks at 0.6 s, that car falls back 7.3 m (0.4 s lost, braking at most
+1.0 m/s²), and the ramp car merges at 9.7 s without going under 6.4 m/s. Both episodes were run again with
+recording on and gave the benchmark's own traces. I watched the frames before sending it. The file is
+`outputs/hivemind-mappo/video-01/hivemind-call-adams-v12-vs-v05-kinematic-replay.mp4` (27 s, not in Git).
+
+**Evidence:** `documentation/evidence/hivemind-benchmark/p4-01` and
+`documentation/evidence/hivemind-video/video-01.json`.
+
 ## Decisions for you
 
+- **H-9, which driver to carry forward** (new). `rule:hivemind-v05` with calls, or its notice-only variant.
+  Recommended: v05 with calls. Over the validation and held-out rows together (140 rows) it passes 117, the
+  notice-only variant 113 and expert v12 108, and only the calls bring the earlier merges.
+- **H-10, expert v12's junction collision** (new). It is in the main session's driver, not this track's. I have
+  told the main session in the coordination file. Recommended: give v13 the same rule v05 uses.
+- **H-11, what to try next** (new). Recommended, in this order: let a mainline car give way to a committed ramp
+  car that is moving and first in its queue (v04 did this and gained rows with it, but also for a queued one);
+  ask earlier at the yield ramps, where every decline was "too late"; and only then a second learning attempt,
+  on when to ask and how early, with credit counted one difference at a time. The analysis has the reasons.
+- **H-12, a physics check** (new). Nothing here has been driven with physics. Recommended: one LA merge row under
+  v05 with the physics car, as plan v15 did for v3.
+- **H-13, merging this branch** (new). It is pushed and not merged. Merging to `main` needs your yes.
 - **H-1, the following limit between two of our cars.** Today's guard keeps 1.5 s behind every car.
   Recommended: behind one of ours with messages fresher than 0.2 s, replace it with the braking arithmetic
   above (both cars limited to 4.5 m/s², plus the message delay). Without this, nothing in group B can run.
