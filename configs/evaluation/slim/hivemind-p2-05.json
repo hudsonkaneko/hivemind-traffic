@@ -1,0 +1,350 @@
+{
+ "generated": [
+  "batches",
+  "parity",
+  "rows"
+ ],
+ "note": "Generated sections are rebuilt by the runner at run time; the full resolved configuration is written to the run's outputs/ folder (experiments/v15_runner.py).",
+ "resolved_sha256": "89094b497060d56b3451d5732d895aedbb95d60565ddddafcdcf1262506b994f",
+ "schema": "highway_merge_v15_slim_config_v01",
+ "settings": {
+  "allowance": {
+   "decisions": 2360000,
+   "seconds": 1300.0
+  },
+  "authorization": "The user, November 30, 2026: \"Yes, start Phase 2\", in answer to \"Approve 1,300 s of SUMO time for Phase 2?\" (hive-mind MAPPO plan v01, decision H-7); then \"continue working through the phases without needing my approval. stop when you get to the end of the planned phases. then make a new analysis of performance, things to be improved, etc.\". Development rows and this track's own rows only; no held-out row of plan v15 or v16 is run.",
+  "backend": "libsumo",
+  "backgrounds": [
+   "idm"
+  ],
+  "baseline_step": "p2-01,p2-02",
+  "blocks": [
+   {
+    "driver": "rule:hivemind-v04-gap06",
+    "row_set": "v15-development",
+    "rows": [
+     0,
+     3,
+     5,
+     8,
+     9,
+     12,
+     14,
+     17,
+     19,
+     22,
+     23,
+     26,
+     28,
+     31,
+     33,
+     36,
+     37,
+     40,
+     42,
+     45,
+     47,
+     50,
+     51,
+     54,
+     56,
+     59,
+     61,
+     64,
+     65,
+     68
+    ]
+   },
+   {
+    "driver": "rule:hivemind-v04-gap06-brake",
+    "row_set": "v15-development",
+    "rows": [
+     5,
+     19,
+     33,
+     47,
+     61
+    ]
+   },
+   {
+    "driver": "rule:hivemind-v04-gap06-brake-loss",
+    "row_set": "v15-development",
+    "rows": [
+     5,
+     19,
+     33,
+     47,
+     61
+    ]
+   }
+  ],
+  "charge": {
+   "canary": {
+    "row": 0,
+    "row_set": "v15-development",
+    "task": 0
+   },
+   "charged_outside_this_track": 65455.377,
+   "decisions_left": 880272,
+   "estimate_source": "plan v16 dev-06: each development case's mean decisions; on hivemind-p1 the road's mean per car of ours; 1,866.6 decisions per clock second",
+   "expected_clock_seconds": 116.8,
+   "expected_decisions": 171389,
+   "expected_episodes": 42,
+   "guard_margin": 0.05,
+   "measured_ratio": 1.0,
+   "phase_used": {
+    "decisions": 1479728,
+    "seconds": 535.5,
+    "segments": 4
+   },
+   "projected_decisions": 179958,
+   "reserve_seconds": 216.91,
+   "seconds_left": 764.5,
+   "study_cap_without_this_track": 65800.0,
+   "total_wall_seconds": 67100.0
+  },
+  "drivers": {
+   "rule:hivemind-v04-gap06": {
+    "call": {
+     "brake_weight_s": 1.0,
+     "closing_repeats": 3,
+     "group": 5,
+     "offer_wait_s": 0.4,
+     "preempt_margin_s": 2.0,
+     "recall_wait_s": 3.0,
+     "silent_s": 0.5,
+     "timeout_s": 15.0,
+     "worth": 0.0
+    },
+    "ghost": {
+     "a_max_m_s2": 1.8,
+     "b_comfort_m_s2": 2.0,
+     "beside_margin_m": 2.0,
+     "check_horizon_s": 3.1,
+     "floor_margin_m_s": 2.0,
+     "follower_gap_s": 3.0,
+     "ghost_range_m": 250.0,
+     "headway_s": 1.0,
+     "help_brake_human_behind_m_s2": 0.5,
+     "help_brake_m_s2": 1.0,
+     "match_gain_per_s": 1.0,
+     "min_gap_m": 3.0,
+     "min_speed_m_s": 5.0,
+     "promise_firm_m_s2": 3.0,
+     "promise_settled_s": 0.5,
+     "promise_trust_m_s2": 1.5,
+     "rear_hold_gain_per_s": 2.0,
+     "rear_hold_s": 30.0,
+     "time_gap_s": 1.2,
+     "yield_gain_per_s2": 0.3,
+     "yield_margin_m": 2.0,
+     "yield_margin_s": 0.15
+    },
+    "hive": {
+     "ahead_s": 6.0,
+     "beside_ahead_s": 8.0,
+     "beside_match": true,
+     "calls": true,
+     "delay_steps": 1,
+     "gaps": {
+      "enabled": true,
+      "join_slow_m_s": 2.0,
+      "short_gap_s": 0.6
+     },
+     "group": 5,
+     "group_rule": "relevant",
+     "human_close_s": 1.5,
+     "loss": 0.0,
+     "outage": null,
+     "promise": true,
+     "promise_hold": "plan",
+     "reach_m": 250.0,
+     "rear_holds": true,
+     "refused_s": 1.0,
+     "seed": 0,
+     "silence_helper_after_s": null,
+     "silent": [],
+     "slot": false,
+     "stream_calls": true
+    },
+    "parent": "rule:expert-v12"
+   },
+   "rule:hivemind-v04-gap06-brake": {
+    "call": {
+     "brake_weight_s": 1.0,
+     "closing_repeats": 3,
+     "group": 5,
+     "offer_wait_s": 0.4,
+     "preempt_margin_s": 2.0,
+     "recall_wait_s": 3.0,
+     "silent_s": 0.5,
+     "timeout_s": 15.0,
+     "worth": 0.0
+    },
+    "ghost": {
+     "a_max_m_s2": 1.8,
+     "b_comfort_m_s2": 2.0,
+     "beside_margin_m": 2.0,
+     "check_horizon_s": 3.1,
+     "floor_margin_m_s": 2.0,
+     "follower_gap_s": 3.0,
+     "ghost_range_m": 250.0,
+     "headway_s": 1.0,
+     "help_brake_human_behind_m_s2": 0.5,
+     "help_brake_m_s2": 1.0,
+     "match_gain_per_s": 1.0,
+     "min_gap_m": 3.0,
+     "min_speed_m_s": 5.0,
+     "promise_firm_m_s2": 3.0,
+     "promise_settled_s": 0.5,
+     "promise_trust_m_s2": 1.5,
+     "rear_hold_gain_per_s": 2.0,
+     "rear_hold_s": 30.0,
+     "time_gap_s": 1.2,
+     "yield_gain_per_s2": 0.3,
+     "yield_margin_m": 2.0,
+     "yield_margin_s": 0.15
+    },
+    "hive": {
+     "ahead_s": 6.0,
+     "beside_ahead_s": 8.0,
+     "beside_match": true,
+     "calls": true,
+     "delay_steps": 1,
+     "gaps": {
+      "brake_test": [
+       45.0,
+       3.0
+      ],
+      "enabled": true,
+      "join_slow_m_s": 2.0,
+      "short_gap_s": 0.6
+     },
+     "group": 5,
+     "group_rule": "relevant",
+     "human_close_s": 1.5,
+     "loss": 0.0,
+     "outage": null,
+     "promise": true,
+     "promise_hold": "plan",
+     "reach_m": 250.0,
+     "rear_holds": true,
+     "refused_s": 1.0,
+     "seed": 0,
+     "silence_helper_after_s": null,
+     "silent": [],
+     "slot": false,
+     "stream_calls": true
+    },
+    "parent": "rule:expert-v12"
+   },
+   "rule:hivemind-v04-gap06-brake-loss": {
+    "call": {
+     "brake_weight_s": 1.0,
+     "closing_repeats": 3,
+     "group": 5,
+     "offer_wait_s": 0.4,
+     "preempt_margin_s": 2.0,
+     "recall_wait_s": 3.0,
+     "silent_s": 0.5,
+     "timeout_s": 15.0,
+     "worth": 0.0
+    },
+    "ghost": {
+     "a_max_m_s2": 1.8,
+     "b_comfort_m_s2": 2.0,
+     "beside_margin_m": 2.0,
+     "check_horizon_s": 3.1,
+     "floor_margin_m_s": 2.0,
+     "follower_gap_s": 3.0,
+     "ghost_range_m": 250.0,
+     "headway_s": 1.0,
+     "help_brake_human_behind_m_s2": 0.5,
+     "help_brake_m_s2": 1.0,
+     "match_gain_per_s": 1.0,
+     "min_gap_m": 3.0,
+     "min_speed_m_s": 5.0,
+     "promise_firm_m_s2": 3.0,
+     "promise_settled_s": 0.5,
+     "promise_trust_m_s2": 1.5,
+     "rear_hold_gain_per_s": 2.0,
+     "rear_hold_s": 30.0,
+     "time_gap_s": 1.2,
+     "yield_gain_per_s2": 0.3,
+     "yield_margin_m": 2.0,
+     "yield_margin_s": 0.15
+    },
+    "hive": {
+     "ahead_s": 6.0,
+     "beside_ahead_s": 8.0,
+     "beside_match": true,
+     "calls": true,
+     "delay_steps": 1,
+     "gaps": {
+      "brake_test": [
+       45.0,
+       3.0
+      ],
+      "enabled": true,
+      "join_slow_m_s": 2.0,
+      "short_gap_s": 0.6,
+      "status_loss": 0.3
+     },
+     "group": 5,
+     "group_rule": "relevant",
+     "human_close_s": 1.5,
+     "loss": 0.0,
+     "outage": null,
+     "promise": true,
+     "promise_hold": "plan",
+     "reach_m": 250.0,
+     "rear_holds": true,
+     "refused_s": 1.0,
+     "seed": 0,
+     "silence_helper_after_s": null,
+     "silent": [],
+     "slot": false,
+     "stream_calls": true
+    },
+    "parent": "rule:expert-v12"
+   }
+  },
+  "grading": [
+   "option_1",
+   "approved_rule",
+   "v15_rules",
+   "recorded"
+  ],
+  "held_out": "none: development rows and this track's own hivemind-p1 rows",
+  "mode": "validate",
+  "phase": "hivemind-2",
+  "priority": "below_normal",
+  "round_index": 24,
+  "schema": "hivemind_benchmark_v01",
+  "simulator": "SUMO (libsumo); no physics",
+  "sources": {
+   "environments/hivemind_env.py": "317d355245dfc0d78e1edeb14ae254de57563ac346714c0590fbaa8985569ebd",
+   "experiments/hivemind_benchmark.py": "c156ec4705b98d9903d33efb7595e9f2275aeab13259aaafc2fa1c7c1c7e0c2e",
+   "experiments/hivemind_check.py": "853801b67f813d99b5e033d2ede5a556eccb244608aa3ee39fb605c947a7f2b6",
+   "experiments/hivemind_pool.py": "0859ca015362ac41f3cf175906d5c33d593b902672499be5d5c2ecd25d4e7945",
+   "experiments/v15_pool.py": "50b1168eec920540c0f8fc976400f1fb1fbe32bb1c3879cb0a56fd011ed465aa",
+   "experiments/v15_regrade.py": "515c3b7cccdf8598f18a9449341e7bf57dd12a4052d3e67ee42dfe3a86f0932d",
+   "experiments/v15_runner.py": "731c6d1a3eb36930043794247c171d1100b17417953146d81253baa6caadf509",
+   "experiments/v16_pool.py": "7c201a7cba5aa6819ea0489f0c94fe1e975eb6b22651557601ea8de176d002dc",
+   "experiments/v16_regrade.py": "b999086b549919d7f68be44f7c5dad1c7d898878d3b6a5a713765e39d63b6b96",
+   "traffic/hivemind_call.py": "c6ae16719186cf07c574e4d4bf28f7851c5c29fbbedfb0af0ca873a4691e2f6b",
+   "traffic/hivemind_channel.py": "949752714afe9aaf19ba3cc117a1408eb4336fc044eb3ffb931fbdd5f7a4b5bd",
+   "traffic/hivemind_driver.py": "9f71d9f1b25a0696dca94d7a90210698ba69f014ab3019051ce38dadc766e622",
+   "traffic/hivemind_gaps.py": "e469182820b628e11fcead5ccfde39c03bb1e7f7941f93bd805029103e37453c",
+   "traffic/hivemind_ghost.py": "a5227dd366665a8ffb9a1318040486101d90cb6d08636d9aabab36985197826b",
+   "traffic/hivemind_group.py": "521510782f297b02bc7150423bd7fadc277008451626c693e76d6f92f61cea28",
+   "traffic/hivemind_metrics.py": "9e226141119194ed79e481489c58c15938a9cb73cf78a14b6eafc5ae051be314",
+   "traffic/hivemind_scenarios.py": "9d1d595d2562029d10280c6fbeaa4448cd55144cee901c26326d18751e985b5b",
+   "traffic/v15_rule_expert.py": "9018ba3a239d6f2e79255f5a8f2ffacb2ce5c5f24f0b0ff1928f39d755eb6571",
+   "traffic/v16_rule_expert_v11.py": "f3612e6bc34dc7df710ec6407aae6ccbb23af3cb409b3c09fdedd2a00d618753",
+   "traffic/v16_rule_expert_v12.py": "92e8173e45ca73044919ba3125d3723e8a47b5c1696a7e48bae79aee3ff325cd"
+  },
+  "step": "p2-05",
+  "workers": 16
+ }
+}
