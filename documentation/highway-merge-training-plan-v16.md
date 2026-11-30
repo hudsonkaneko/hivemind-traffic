@@ -349,6 +349,7 @@ full report, with its caveats, is
 | held-out-6 | v11 | 210 | **188** | sixth check, graded with option 1 (187 with the approved rule alone, 181 under v15's rules); 189 needed, not met |
 | study-02 | v12 | study 60 passing | 52 | regression check (v11 51 of the same rows) |
 | held-out-7 | v12 | 210 | **189** | seventh check, graded as held-out-6 (185 with the approved rule alone, 180 under v15's rules); 189 needed, met |
+| study-03 | v13 | study 60 LA merge | 53 | driver-fix check (v11 52 of the same rows; 59 against 58 under the approved rule and option 1) |
 
 - **The raise:** after held-out-2 the user approved raising phase `v16-2`'s decision cap from 1,200,000 to 2,000,000
   ("Yes, raise it"). Its time cap and the study total were not raised. held-out-3 ran in phase `v16-5`, on what
@@ -707,7 +708,7 @@ full report, with its caveats, is
       - **Not recommended:** accepting harder braking from the freeway car (row 8 at 2.6 m/s²; SUMO's cars don't
         react until the ramp car crosses), or changing SUMO's traffic (a benchmark change).
 
-### The driver fix: expert v13 (built; its study check waits on you)
+### The driver fix: expert v13 (built and checked on study rows)
 
 - **Asked:** "how can thi sbe fixed", answered "Driver fix first" (November 29). Held-out-7 is spent, so v13 is
   built and checked on study rows only.
@@ -749,17 +750,50 @@ full report, with its caveats, is
     v11 crossed at 0.7 m/s and completed its merge 7.9 s later, so its window starts 0.1 s before the line and its
     12.2 s crawl falls outside it. The study set is graded with v15's rules alone, so a study check can count v13's
     sooner crossings as failures. Changing the gate is your call; no change is proposed here.
-- **The study check, not run:** 60 rows, 14k + c for k = 0–14 and the four LA merge cases c = 8–11, run once and
-  compared with v11's study-01 rows under all three gradings. It needs about 40 s of clock (study-02 charged 39.3 s for
-  60 rows), inside the 391.8 s left. But phase v16-7 has 16,303 of its 900,000 decisions left, and the check expects
-  about 83,000. The runner stops rather than trim a batch, and raising a cap is yours to decide: decision v16-10. The
-  I-110 merge rows (c = 0) aren't in it: their 36 ramp cars spent no time below 10 mph in study-01, so v13 is untested
-  there.
+- **The study check (step study-03; decision v16-10, "Yes, raise it", November 29):**
+  - **What ran:** 60 rows, 14k + c for k = 0–14 and the four LA merge cases c = 8–11, run once (47.2 s and 79,641
+    decisions charged; SUMO only, no physics). It is compared with v11's study-01 runs of the same rows.
+
+    | Grading | v13 | v11 | v13 gains | v13 loses |
+    |---|---|---|---|---|
+    | v15's rules (the study set's grading) | **53 of 60** | 52 | row 106 | none |
+    | The approved rule | 59 | 58 | row 106 | none |
+    | Option 1 | 59 | 58 | row 106 | none |
+    | Recorded gates | 52 | 52 | row 106 | row 191 |
+
+  - **What changed:** 55 of the 60 episodes are identical to v11's (the same report and trace hashes). Both drivers
+    have 3 stops, the same ones (rows 120, 121 and 122). Across the 68 ramp cars, the time below 10 mph before the line
+    is 688.3 s against v11's 701.9 s; 13.2 s of that 13.6 s gap is row 191's car. Each driver has 21 commit flips.
+  - **The approach rarely engaged:** it started on 6 of the 68 ramp cars, and each one ended within its braking phase
+    (0.2–2.2 s; 4.2 s in all). No car reached the crawl or the run-up. In row 190, the longest, the car braked toward
+    an approach for the gap ahead of a freeway car from 0.9 s. By 3.2 s that gap had failed v3's gap test, and the car
+    crawled as v11's did. Rows 78, 79 and 190 cross 0.1 s later than v11.
+  - **Row 191 (Adams, 8 of 16), the one merge that changes materially:** v11's first ramp car gave its gap up at 2.9 s
+    and crawled until 17.1 s (13.2 s below 10 mph). v13's kept the same run-up 0.7 s longer, at about 13 mph,
+    committed at 4.0 s and crossed at 5.2 s without dropping below 10 mph. The freeway car behind braked at most
+    0.65 m/s² (the rule allowed for up to 2.3). No approach ran. Worked out from the code (the decision itself isn't
+    logged): the approach v13 offers as a way to wait let v3's gap check, which v7's plan defers to, accept that gap,
+    so v7's steady run-up stayed in use. The row passes all three gradings, but fails the recorded merge gate, which
+    v11 passes.
+  - **Row 106 (Pasadena, 8 of 16), the row gained, at the gate's edge:** both cars brake to a 2.5 mph crawl by 3.5 s
+    and wait there until 9 s. v13 braked a little more gently for 0.3 s and is about 0.5 mph slower after the wait.
+    That lifts its speed match to 0.94 from 0.80: a change in the grade, not a different merge.
+  - **What it shows:**
+    - On these rows v13's approach never carried a car through a gap, and 55 of the 60 episodes are unchanged.
+    - The commit flips, row 10's kind in the five-run video, stay at 21 each.
+    - By design v13 can't help rows 8 and 9's kind (the stream leaves no sooner gap) or row 11's (SUMO's ramp car
+      ahead).
+    - The 7 rows failing v15's rules are Pasadena rows with identical episodes for both drivers (speed match
+      0.80–0.87).
+    - The road change (an acceleration lane, decision v16-2 option B) is still the untested alternative.
+    - The I-110 merge rows (c = 0) weren't run: their 36 ramp cars spent no time below 10 mph in study-01, so v13 is
+      untested there.
 
 ## Budget
 
-- **Left:** 391.8 s of study time after held-out-7, with the 300 s raise chosen under decision v16-8 (1,414.8 s when
-  this plan was written). Phase v16-7, the study set's, has 16,303 of its 900,000 decisions left (decision v16-10).
+- **Left:** 344.6 s of study time after study-03 (391.8 s after held-out-7, with the 300 s raise chosen under
+  decision v16-8; 1,414.8 s when this plan was written). Phase v16-7, the study set's, has 36,662 of its 1,000,000
+  decisions and 264.9 s of its 700 s left (decision v16-10 raised its decision cap).
 - **Rough total for Phases 1–5:**
 
   | Item | Cost |
@@ -823,11 +857,12 @@ full report, with its caveats, is
   benchmark here. A confirmation set isn't needed for the goal as recorded, and at the rate the two sets graded with
   option 1 show (377 of 420, 89.8%) it would reach 189 only about half the time. If you want one anyway, a fresh
   210-row set fits in the 391.8 s left without a raise. Nothing more is planned without you.
-- **v16-10, expert v13's study check (open):** raise phase v16-7's decision cap by 100,000, from 900,000 to 1,000,000,
-  so the 60-row check can run once. It expects about 83,000 decisions and about 40 s of the 391.8 s left; the runner
-  reserves 172.7 s, from expert v3's old rate. Study time isn't raised. See
-  [The driver fix](#the-driver-fix-expert-v13-built-its-study-check-waits-on-you).
-  - **Yes (recommended):** the only way to measure v13. The four code-check rows show what it does, not how often.
+- **v16-10, expert v13's study check:** answered "Yes, raise it" (November 29). Phase v16-7's decision cap rose by
+  100,000, from 900,000 to 1,000,000, and study-03 ran once (47.2 s and 79,641 decisions charged; study time wasn't
+  raised). v13 passed 53 of 60 to v11's 52; see
+  [The driver fix](#the-driver-fix-expert-v13-built-and-checked-on-study-rows).
+  - **Yes (recommended, chosen):** the only way to measure v13. The four code-check rows show what it does, not how
+    often.
   - **Not now:** v13 stays built and unmeasured, and nothing runs.
 
 **Separate from v16, each needing your approval:**
