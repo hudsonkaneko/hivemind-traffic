@@ -21,7 +21,8 @@ authority for historical measurements and failures.
   - the gap table for close following and its braking arithmetic, switched off until decisions H-1 to H-3;
   - the cooperative driver `rule:hivemind-v01` (expert v12 plus calls), the environment wrapper, the "who pays"
     measurements, 18 scenarios at 5 seeds as the row set `hivemind-p1`, and a runner for uncharged one-row checks.
-- **Tested:** 72 new tests pass, and expert v12's own still do. A worker process starts with the new registration
+- **Tested:** 77 new tests pass, and expert v12's own still do. Five of them walk whole calls through the driver on
+  a stand-in road. A worker process starts with the new registration
   and lists the 90 new rows.
 - **Not done:** nothing has run in SUMO. The one-row checks are queued behind the main session's SUMO runs, at its
   request. Until they pass, the driver is untested in the loop.

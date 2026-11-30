@@ -618,7 +618,7 @@ model) and `experiments/hivemind_phase0_report.py` (the tables), with `tests/tes
 **Asked:** "Yes, start Phase 1" (November 29, 2026), then "also work with the main branch so you arent stepping
 on each others toes".
 
-**Where it stands:** every piece is written and tested without SUMO. 72 new tests pass, and so do expert v12's
+**Where it stands:** every piece is written and tested without SUMO. 77 new tests pass, and so do expert v12's
 own. **None of it has run in SUMO yet.** The one-row checks are queued behind the main Claude session's own SUMO
 runs, at its request. Nothing was charged.
 
@@ -647,8 +647,9 @@ runs, at its request. Nothing was charged.
 | Scenarios | `traffic/hivemind_scenarios.py` | 18 scenarios at 5 seeds, as the row set `hivemind-p1` |
 | Runner | `experiments/hivemind_pool.py`, `experiments/hivemind_check.py` | Registers all of it with the benchmark's worker pool, and runs uncharged one-row checks |
 
-The tests are `tests/test_hivemind_call.py` (30), `tests/test_hivemind_gaps.py` (28) and
-`tests/test_hivemind_driver.py` (14).
+The tests are `tests/test_hivemind_call.py` (30), `tests/test_hivemind_gaps.py` (28),
+`tests/test_hivemind_driver.py` (14) and `tests/test_hivemind_loop.py` (5). The last walks whole calls through the
+driver on a stand-in road, with expert v12's own decision replaced by a script.
 
 **How the driver works (v01):**
 
