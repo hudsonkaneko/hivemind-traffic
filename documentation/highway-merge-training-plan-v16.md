@@ -676,6 +676,36 @@ full report, with its caveats, is
       that close). They reach 52–60 mph 8–13 s later. Rows 9 and 11 pass with this crawl.
     - In row 13 the followed car moves left at once (v12's early change) and speeds up from 45 to 60 mph. It passes
       the 22 mph slow car at 13.2 s, after two other v12 cars pass it at 9.9 and 11.5 s.
+  - **Why the ramp cars wait** (asked "why do some of them seen to pause before merging even if theres no other
+    cars?", then "how can thi sbe fixed"; offline, from these re-runs' records; post hoc, and held-out-7 is spent,
+    so nothing is tuned on it):
+    - **Who they wait for:** four SUMO cars in the right lane (main_11, main_8, main_5 and main_2), 120–370 m back
+      when the wait starts, so off camera. They pass the yield line 2.4–5.0 s apart at 42–51 mph. All four are
+      SUMO's, so our own cars can't open a gap here.
+    - **Best case under v3's gap test** (the functions of `experiments/v15_stream_gaps.py` on the recorded stream:
+      the earliest crossing each gap allows, at the highest speed the car could have at the line then, from its
+      first decision at 26 mph, 85–102 m from the line, and no sooner than 1.5 s after the ramp car ahead; open
+      loop, an upper bound):
+      - **Rows 8 and 9: the wait is forced.** No gap passes before the last of the four goes by (best 18.1 and
+        17.2 s; they crossed at 17.8 and 17.0 s). Even running up at once and crossing ahead of main_11 at 5.5 s
+        and 44 mph, main_11 would brake 2.6 and 7.0 m/s² by its own IDM, against the rule's 2.0. v12 first
+        committed to that gap on a constant-speed forecast while main_11 was speeding up, held 26 mph, and
+        dropped it at 1.5 and 0.4 s.
+      - **Row 10: a driver miss, the commit flip.** The gap ahead of main_8 passes at 8.1 s at up to 41 mph; the
+        car crossed at 19.9 s. v12 committed to it at 1.7 s while braking at 2.8 m/s² toward a crawl. Under the
+        3 m/s³ jerk limit the braking took about a second to end, the car slowed to 16 mph, the follower's
+        predicted braking neared 3 m/s², and v12 dropped the commit at 2.5 s.
+      - **Row 11: SUMO's ramp car.** ramp_0 stops at the yield line from about 12 to 18.5 s, waiting for the same
+        four cars. Ours queues behind it and crosses at 22.9 s, at most 2–3 s later than it could have.
+    - **Fixes (none made):**
+      - **The road:** an acceleration lane on the LA ramps (decision v16-2 option B), the only fix for rows like
+        8 and 9. It changes the 3D model, which is your call; that it removes the waits is an expectation, not
+        tested.
+      - **The driver:** plan the run-up from the car's current braking, and keep rolling rather than braking to a
+        crawl while a gap is seconds away (row 10's kind). A similar "go now" draft was dropped after
+        held-out-2, so this needs a SUMO check on study rows, then a fresh set.
+      - **Not recommended:** accepting harder braking from the freeway car (row 8 at 2.6 m/s²; SUMO's cars don't
+        react until the ramp car crosses), or changing SUMO's traffic (a benchmark change).
 
 ## Budget
 

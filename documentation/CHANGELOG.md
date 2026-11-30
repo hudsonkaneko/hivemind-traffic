@@ -4,6 +4,17 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-29 - Plan v16: why the five-run video's ramp cars wait (offline, no run)
+
+- **Asked:** "why do some of them seen to pause before merging even if theres no other cars?", then "how can thi
+  sbe fixed".
+- **Found** (offline, from the video re-runs' records; post hoc): the ramp cars wait for four SUMO cars in the
+  right lane, off camera. Under v3's gap test at its best case, rows 8 and 9 have no passing gap until the last of
+  the four goes by (the wait is forced), row 10 loses a passing gap to the commit flip (it could have crossed at
+  8.1 s, not 19.9 s), and row 11 queues behind SUMO's own ramp car, stopped at the yield line.
+- **Fixes named, none made:** an acceleration lane (decision v16-2 option B, the user's call), or a driver fix for
+  the commit flip, which would need a SUMO check. Nothing was run or charged; 391.8 s of study time are left.
+
 ## 2026-11-29 - Plan v16: a 3D view of five held-out-7 runs (video only)
 
 - **Asked:** "make a 3d viz of 5 simultaneuous runs."
