@@ -1,0 +1,771 @@
+{
+ "content_sha256": "b30d228316c199450f2b9f963802aa7c5fdd7bc930464f110b8d6661b8e5015a",
+ "entries": 241,
+ "gzip_sha256": "d3a517485a46dce4c2b36d648a513b983cba232acd564a3194199337012c8ab9",
+ "results": "rows.json.gz",
+ "schema": "highway_merge_v15_results_summary_v01",
+ "summary": {
+  "charge": {
+   "charged_seconds": 265.670999999973,
+   "decisions": 748849,
+   "evaluation_episodes": 242,
+   "status": "complete",
+   "workers": 16
+  },
+  "phase": "hivemind-3",
+  "step": "p3-01",
+  "summary": {
+   "rule:expert-v12": {
+    "all": {
+     "compared": 0,
+     "events": {
+      "cut_ins": 1
+     },
+     "gates": {
+      "approved_rule": 1,
+      "option_1": 1,
+      "recorded": 1,
+      "v15_rules": 1
+     },
+     "group": "all rows",
+     "rows": 1
+    },
+    "groups": [
+     {
+      "compared": 0,
+      "events": {
+       "cut_ins": 1
+      },
+      "gates": {
+       "approved_rule": 1,
+       "option_1": 1,
+       "recorded": 1,
+       "v15_rules": 1
+      },
+      "group": "v15-development: v05-validation-i110-merge",
+      "rows": 1
+     }
+    ],
+    "row_sets": [
+     {
+      "compared": 0,
+      "events": {
+       "cut_ins": 1
+      },
+      "gates": {
+       "approved_rule": 1,
+       "option_1": 1,
+       "recorded": 1,
+       "v15_rules": 1
+      },
+      "group": "v15-development",
+      "rows": 1
+     }
+    ]
+   },
+   "rule:hivemind-pol-teach": {
+    "all": {
+     "calls": {
+      "acked": 188,
+      "calls": 745,
+      "cancelled": 36,
+      "confirmed": 190,
+      "declined": 539,
+      "done": 88,
+      "helper_cannot": 20,
+      "not_worth": 0,
+      "open": 0,
+      "silent": 0,
+      "timed_out": 62
+     },
+     "choices": {
+      "ask": {
+       "choices": 745,
+       "chose_1": 745,
+       "differs": 0,
+       "teacher_1": 745
+      },
+      "offer": {
+       "choices": 562,
+       "chose_1": 547,
+       "differs": 0,
+       "teacher_1": 547
+      }
+     },
+     "compared": 0,
+     "events": {
+      "cut_ins": 9,
+      "free_road_stops": 2,
+      "override_episodes": 1,
+      "stops": 6
+     },
+     "gates": {
+      "approved_rule": 179,
+      "option_1": 184,
+      "recorded": 162,
+      "v15_rules": 166
+     },
+     "group": "all rows",
+     "rows": 240,
+     "who_pays": {
+      "background_lost_s": 2.3,
+      "behind_background": 26,
+      "behind_lost_s": 15.27,
+      "calls_measured": 188,
+      "hardest_behind_m_s2": -4.5,
+      "hardest_helper_m_s2": -4.336,
+      "helper_lost_s": 161.14
+     }
+    },
+    "groups": [
+     {
+      "calls": {
+       "acked": 6,
+       "calls": 84,
+       "cancelled": 8,
+       "confirmed": 6,
+       "declined": 74,
+       "done": 1,
+       "helper_cannot": 1,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "choices": {
+       "ask": {
+        "choices": 84,
+        "chose_1": 84,
+        "differs": 0,
+        "teacher_1": 84
+       },
+       "offer": {
+        "choices": 14,
+        "chose_1": 14,
+        "differs": 0,
+        "teacher_1": 14
+       }
+      },
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 17,
+       "option_1": 19,
+       "recorded": 17,
+       "v15_rules": 17
+      },
+      "group": "hivemind-train: A1-adams-16of16",
+      "rows": 20,
+      "who_pays": {
+       "background_lost_s": 0,
+       "behind_background": 0,
+       "behind_lost_s": 0.95,
+       "calls_measured": 6,
+       "hardest_behind_m_s2": -1.57,
+       "hardest_helper_m_s2": -1.983,
+       "helper_lost_s": 0.81
+      }
+     },
+     {
+      "calls": {
+       "acked": 6,
+       "calls": 84,
+       "cancelled": 7,
+       "confirmed": 7,
+       "declined": 74,
+       "done": 0,
+       "helper_cannot": 3,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "choices": {
+       "ask": {
+        "choices": 84,
+        "chose_1": 84,
+        "differs": 0,
+        "teacher_1": 84
+       },
+       "offer": {
+        "choices": 13,
+        "chose_1": 13,
+        "differs": 0,
+        "teacher_1": 13
+       }
+      },
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 10,
+       "option_1": 10,
+       "recorded": 5,
+       "v15_rules": 6
+      },
+      "group": "hivemind-train: A1-pasadena-16of16",
+      "rows": 20,
+      "who_pays": {
+       "background_lost_s": 0,
+       "behind_background": 0,
+       "behind_lost_s": 0.45,
+       "calls_measured": 6,
+       "hardest_behind_m_s2": -1.255,
+       "hardest_helper_m_s2": -1.0,
+       "helper_lost_s": 0.62
+      }
+     },
+     {
+      "calls": {
+       "acked": 7,
+       "calls": 55,
+       "cancelled": 5,
+       "confirmed": 7,
+       "declined": 47,
+       "done": 2,
+       "helper_cannot": 1,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "choices": {
+       "ask": {
+        "choices": 55,
+        "chose_1": 55,
+        "differs": 0,
+        "teacher_1": 55
+       },
+       "offer": {
+        "choices": 13,
+        "chose_1": 13,
+        "differs": 0,
+        "teacher_1": 13
+       }
+      },
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 19,
+       "option_1": 20,
+       "recorded": 19,
+       "v15_rules": 19
+      },
+      "group": "hivemind-train: A2-adams-12of16",
+      "rows": 20,
+      "who_pays": {
+       "background_lost_s": 0.05,
+       "behind_background": 2,
+       "behind_lost_s": 0.01,
+       "calls_measured": 7,
+       "hardest_behind_m_s2": -4.062,
+       "hardest_helper_m_s2": -2.26,
+       "helper_lost_s": 1.53
+      }
+     },
+     {
+      "calls": {
+       "acked": 5,
+       "calls": 17,
+       "cancelled": 2,
+       "confirmed": 5,
+       "declined": 11,
+       "done": 3,
+       "helper_cannot": 1,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "choices": {
+       "ask": {
+        "choices": 17,
+        "chose_1": 17,
+        "differs": 0,
+        "teacher_1": 17
+       },
+       "offer": {
+        "choices": 10,
+        "chose_1": 10,
+        "differs": 0,
+        "teacher_1": 10
+       }
+      },
+      "compared": 0,
+      "events": {
+       "stops": 2
+      },
+      "gates": {
+       "approved_rule": 17,
+       "option_1": 17,
+       "recorded": 17,
+       "v15_rules": 17
+      },
+      "group": "hivemind-train: A2-adams-4of16",
+      "rows": 20,
+      "who_pays": {
+       "background_lost_s": 0.21,
+       "behind_background": 2,
+       "behind_lost_s": 1.07,
+       "calls_measured": 5,
+       "hardest_behind_m_s2": -4.062,
+       "hardest_helper_m_s2": -2.26,
+       "helper_lost_s": 4.53
+      }
+     },
+     {
+      "calls": {
+       "acked": 8,
+       "calls": 35,
+       "cancelled": 3,
+       "confirmed": 8,
+       "declined": 26,
+       "done": 5,
+       "helper_cannot": 1,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "choices": {
+       "ask": {
+        "choices": 35,
+        "chose_1": 35,
+        "differs": 0,
+        "teacher_1": 35
+       },
+       "offer": {
+        "choices": 16,
+        "chose_1": 16,
+        "differs": 0,
+        "teacher_1": 16
+       }
+      },
+      "compared": 0,
+      "events": {
+       "cut_ins": 1
+      },
+      "gates": {
+       "approved_rule": 17,
+       "option_1": 18,
+       "recorded": 16,
+       "v15_rules": 17
+      },
+      "group": "hivemind-train: A2-adams-8of16",
+      "rows": 20,
+      "who_pays": {
+       "background_lost_s": 0.25,
+       "behind_background": 4,
+       "behind_lost_s": 0.73,
+       "calls_measured": 8,
+       "hardest_behind_m_s2": -4.5,
+       "hardest_helper_m_s2": -2.26,
+       "helper_lost_s": 5.32
+      }
+     },
+     {
+      "calls": {
+       "acked": 5,
+       "calls": 45,
+       "cancelled": 4,
+       "confirmed": 5,
+       "declined": 38,
+       "done": 3,
+       "helper_cannot": 0,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "choices": {
+       "ask": {
+        "choices": 45,
+        "chose_1": 45,
+        "differs": 0,
+        "teacher_1": 45
+       },
+       "offer": {
+        "choices": 9,
+        "chose_1": 9,
+        "differs": 0,
+        "teacher_1": 9
+       }
+      },
+      "compared": 0,
+      "events": {
+       "cut_ins": 1,
+       "free_road_stops": 2,
+       "override_episodes": 1,
+       "stops": 4
+      },
+      "gates": {
+       "approved_rule": 13,
+       "option_1": 13,
+       "recorded": 10,
+       "v15_rules": 10
+      },
+      "group": "hivemind-train: A2-pasadena-12of16",
+      "rows": 20,
+      "who_pays": {
+       "background_lost_s": 0,
+       "behind_background": 0,
+       "behind_lost_s": 4.61,
+       "calls_measured": 5,
+       "hardest_behind_m_s2": -3.052,
+       "hardest_helper_m_s2": -4.336,
+       "helper_lost_s": 7.56
+      }
+     },
+     {
+      "calls": {
+       "acked": 5,
+       "calls": 17,
+       "cancelled": 1,
+       "confirmed": 5,
+       "declined": 12,
+       "done": 4,
+       "helper_cannot": 0,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "choices": {
+       "ask": {
+        "choices": 17,
+        "chose_1": 17,
+        "differs": 0,
+        "teacher_1": 17
+       },
+       "offer": {
+        "choices": 9,
+        "chose_1": 9,
+        "differs": 0,
+        "teacher_1": 9
+       }
+      },
+      "compared": 0,
+      "events": {
+       "cut_ins": 1
+      },
+      "gates": {
+       "approved_rule": 17,
+       "option_1": 18,
+       "recorded": 15,
+       "v15_rules": 15
+      },
+      "group": "hivemind-train: A2-pasadena-4of16",
+      "rows": 20,
+      "who_pays": {
+       "background_lost_s": 0.31,
+       "behind_background": 2,
+       "behind_lost_s": 0.29,
+       "calls_measured": 5,
+       "hardest_behind_m_s2": -1.522,
+       "hardest_helper_m_s2": -4.336,
+       "helper_lost_s": 3.81
+      }
+     },
+     {
+      "calls": {
+       "acked": 5,
+       "calls": 26,
+       "cancelled": 3,
+       "confirmed": 5,
+       "declined": 19,
+       "done": 4,
+       "helper_cannot": 0,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "choices": {
+       "ask": {
+        "choices": 26,
+        "chose_1": 26,
+        "differs": 0,
+        "teacher_1": 26
+       },
+       "offer": {
+        "choices": 9,
+        "chose_1": 9,
+        "differs": 0,
+        "teacher_1": 9
+       }
+      },
+      "compared": 0,
+      "events": {
+       "cut_ins": 3
+      },
+      "gates": {
+       "approved_rule": 14,
+       "option_1": 14,
+       "recorded": 12,
+       "v15_rules": 12
+      },
+      "group": "hivemind-train: A2-pasadena-8of16",
+      "rows": 20,
+      "who_pays": {
+       "background_lost_s": 0.07,
+       "behind_background": 1,
+       "behind_lost_s": 0.22,
+       "calls_measured": 5,
+       "hardest_behind_m_s2": -3.052,
+       "hardest_helper_m_s2": -4.336,
+       "helper_lost_s": 3.74
+      }
+     },
+     {
+      "calls": {
+       "acked": 64,
+       "calls": 164,
+       "cancelled": 0,
+       "confirmed": 65,
+       "declined": 99,
+       "done": 32,
+       "helper_cannot": 5,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 28
+      },
+      "choices": {
+       "ask": {
+        "choices": 164,
+        "chose_1": 164,
+        "differs": 0,
+        "teacher_1": 164
+       },
+       "offer": {
+        "choices": 239,
+        "chose_1": 224,
+        "differs": 0,
+        "teacher_1": 224
+       }
+      },
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 15,
+       "option_1": 15,
+       "recorded": 15,
+       "v15_rules": 15
+      },
+      "group": "hivemind-train: A5-i110-16of16",
+      "rows": 20,
+      "who_pays": {
+       "background_lost_s": 0,
+       "behind_background": 0,
+       "behind_lost_s": 9.29,
+       "calls_measured": 64,
+       "hardest_behind_m_s2": -1.86,
+       "hardest_helper_m_s2": -2.391,
+       "helper_lost_s": 58.82
+      }
+     },
+     {
+      "calls": {
+       "acked": 36,
+       "calls": 96,
+       "cancelled": 0,
+       "confirmed": 36,
+       "declined": 60,
+       "done": 15,
+       "helper_cannot": 4,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 17
+      },
+      "choices": {
+       "ask": {
+        "choices": 96,
+        "chose_1": 96,
+        "differs": 0,
+        "teacher_1": 96
+       },
+       "offer": {
+        "choices": 110,
+        "chose_1": 110,
+        "differs": 0,
+        "teacher_1": 110
+       }
+      },
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 13,
+       "option_1": 13,
+       "recorded": 12,
+       "v15_rules": 13
+      },
+      "group": "hivemind-train: A5-i110-8of16",
+      "rows": 20,
+      "who_pays": {
+       "background_lost_s": 0.69,
+       "behind_background": 7,
+       "behind_lost_s": -1.41,
+       "calls_measured": 36,
+       "hardest_behind_m_s2": -4.5,
+       "hardest_helper_m_s2": -1.0,
+       "helper_lost_s": 34.95
+      }
+     },
+     {
+      "calls": {
+       "acked": 36,
+       "calls": 96,
+       "cancelled": 0,
+       "confirmed": 36,
+       "declined": 60,
+       "done": 15,
+       "helper_cannot": 4,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 17
+      },
+      "choices": {
+       "ask": {
+        "choices": 96,
+        "chose_1": 96,
+        "differs": 0,
+        "teacher_1": 96
+       },
+       "offer": {
+        "choices": 112,
+        "chose_1": 112,
+        "differs": 0,
+        "teacher_1": 112
+       }
+      },
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 13,
+       "option_1": 13,
+       "recorded": 12,
+       "v15_rules": 13
+      },
+      "group": "hivemind-train: C1-i110-8of16-loss-10",
+      "rows": 20,
+      "who_pays": {
+       "background_lost_s": 0.66,
+       "behind_background": 7,
+       "behind_lost_s": -1.17,
+       "calls_measured": 36,
+       "hardest_behind_m_s2": -4.5,
+       "hardest_helper_m_s2": -1.0,
+       "helper_lost_s": 35.71
+      }
+     },
+     {
+      "calls": {
+       "acked": 5,
+       "calls": 26,
+       "cancelled": 3,
+       "confirmed": 5,
+       "declined": 19,
+       "done": 4,
+       "helper_cannot": 0,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "choices": {
+       "ask": {
+        "choices": 26,
+        "chose_1": 26,
+        "differs": 0,
+        "teacher_1": 26
+       },
+       "offer": {
+        "choices": 8,
+        "chose_1": 8,
+        "differs": 0,
+        "teacher_1": 8
+       }
+      },
+      "compared": 0,
+      "events": {
+       "cut_ins": 3
+      },
+      "gates": {
+       "approved_rule": 14,
+       "option_1": 14,
+       "recorded": 12,
+       "v15_rules": 12
+      },
+      "group": "hivemind-train: C1-pasadena-8of16-loss-10",
+      "rows": 20,
+      "who_pays": {
+       "background_lost_s": 0.07,
+       "behind_background": 1,
+       "behind_lost_s": 0.22,
+       "calls_measured": 5,
+       "hardest_behind_m_s2": -3.052,
+       "hardest_helper_m_s2": -4.336,
+       "helper_lost_s": 3.74
+      }
+     }
+    ],
+    "row_sets": [
+     {
+      "calls": {
+       "acked": 188,
+       "calls": 745,
+       "cancelled": 36,
+       "confirmed": 190,
+       "declined": 539,
+       "done": 88,
+       "helper_cannot": 20,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 62
+      },
+      "choices": {
+       "ask": {
+        "choices": 745,
+        "chose_1": 745,
+        "differs": 0,
+        "teacher_1": 745
+       },
+       "offer": {
+        "choices": 562,
+        "chose_1": 547,
+        "differs": 0,
+        "teacher_1": 547
+       }
+      },
+      "compared": 0,
+      "events": {
+       "cut_ins": 9,
+       "free_road_stops": 2,
+       "override_episodes": 1,
+       "stops": 6
+      },
+      "gates": {
+       "approved_rule": 179,
+       "option_1": 184,
+       "recorded": 162,
+       "v15_rules": 166
+      },
+      "group": "hivemind-train",
+      "rows": 240,
+      "who_pays": {
+       "background_lost_s": 2.3,
+       "behind_background": 26,
+       "behind_lost_s": 15.27,
+       "calls_measured": 188,
+       "hardest_behind_m_s2": -4.5,
+       "hardest_helper_m_s2": -4.336,
+       "helper_lost_s": 161.14
+      }
+     }
+    ]
+   }
+  }
+ }
+}
