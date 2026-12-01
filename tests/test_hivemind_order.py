@@ -412,6 +412,29 @@ def test_a_car_with_a_helper_holding_approaches_able_to_stop_firmly():
         D._NOW.clear()
 
 
+def test_a_run_up_starts_only_if_the_car_would_cross_fast_enough():
+    order = HP.DRIVERS[HP.V06 + '-near-fast']['order']
+    assert order == dict(bond_m_s2=1.5, gate_slack_m_s=1.5, gate_window_s=None, bond_min_entry_m_s=11.)
+    assert O.SETTINGS['bond_min_entry_m_s'] is None
+    driver, env, entry, rears = later_car(order=dict(order), fronts={})
+    state = env.states['agent_1']
+    fast = driver._bond(env, 'agent_1', state, entry, rears, 'agent_6', firm=False)       # it would cross at 18 m/s
+    assert fast['bonded'] is True and fast['entry_m_s'] >= 11.
+    # 6 m from its line at 2 m/s it would cross at about 4.7 m/s: everything else holds, and it is refused for that
+    near, slow = dict(entry, distance_to_start_m=6.), dict(state, speed=2.)
+    driver._distances = lambda env, car: {'main_1_0': dict(agent_1=16., agent_5=1., agent_6=140., agent_7=220.)[car]}
+    late = [(0., 20., 140., 'agent_6', 'main_1_0'), (0., 20., 220., 'agent_7', 'main_1_0')]
+    refused = driver._bond(env, 'agent_1', slow, near, late, 'agent_6', firm=False)
+    assert refused == dict(refused='slow', entry_m_s=pytest.approx(4.69, abs=.05))
+    assert driver._bond(env, 'agent_1', slow, near, late, 'agent_6', firm=True)['bonded'] is True      # not once running up
+    driver._order['bond_min_entry_m_s'] = None
+    assert driver._bond(env, 'agent_1', slow, near, late, 'agent_6', firm=False)['bonded'] is True     # as in v06
+    # the first car in a line does not ask while a full run-up from where it is would cross slower than that
+    driver._order['bond_min_entry_m_s'] = 11.
+    assert driver._first_place(env, 'agent_1', slow, near, late) is None
+    assert driver._first_place(env, 'agent_1', dict(state, speed=10.), dict(entry, distance_to_start_m=33.), late) is not None
+
+
 def test_a_car_keeps_the_helper_it_is_already_asking():
     cars = stream(('s11', 70., 23.5), ('s15', 206., 23.7), ('s14', 308., 23.5), ('s9', 400., 23.5))
     ours, plan = {'s11', 's15', 's14', 's9'}, O.place(75., 10.3, cars)

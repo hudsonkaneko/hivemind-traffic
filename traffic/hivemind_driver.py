@@ -826,6 +826,11 @@ class RuleExpert(v12.RuleExpert):
             # are clear and its helper can be at the following gap behind it with gentle braking. Not behind a
             # helper with a human driver close behind it, who has agreed to nothing.
             kept = self._bond(env, agent, state, entry, rears, helper, firm=False)
+            if kept is not None and kept.get('refused'):
+                # (`bond_min_entry_m_s`) with no promise in its record the call ends, its helper drives on, and
+                # expert v12's own rules decide when this car goes
+                self._order_log['slow'] = self._order_log.get('slow', 0) + 1
+                return plan
             if kept is not None:
                 self._bonded[agent] = helper
                 self._order_log['bonded'] += 1
@@ -880,6 +885,9 @@ class RuleExpert(v12.RuleExpert):
         limit = G.SETTINGS['promise_firm_m_s2'] if firm else o['bond_m_s2']
         if brake is None or brake > limit:
             return None
+        if not firm and o['bond_min_entry_m_s'] is not None and u < o['bond_min_entry_m_s']:
+            return dict(refused='slow', entry_m_s=round(u, 2))       # everything else holds, but it would cross
+                                                                     # too slowly to be worth its helper's time
         return dict(committed=True, dilemma=False, bonded=True, kept=firm, rear=helper, waited_for=[],
                     gap_at_entry=None, response=None,    # v12's test did not judge this gap: the bond did
                     arrive_s=round(T, 2), go_s=round(go['go_s'], 2), entry_m_s=round(u, 2),
@@ -996,6 +1004,9 @@ class RuleExpert(v12.RuleExpert):
         if shared is None or stop is None:
             return None
         junction_lane = max(0., shared - stop)
+        minimum = self._order['bond_min_entry_m_s']
+        if minimum is not None and v3.run_up(state['speed'], stop, self._free_road(state))[1] < minimum:
+            return None                                  # a full run-up from here would cross too slowly: no ask
         stream = [(distance - junction_lane, v, vid, self._idm(env, vid))
                   for _, v, distance, vid, shared_lane in rears if shared_lane == lane]
         found = O.candidate(stop, state['speed'], stream, set(env.agents), self._no(agent, env.time),

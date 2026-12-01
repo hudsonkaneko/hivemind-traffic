@@ -96,6 +96,11 @@ SETTINGS = dict(
     firm_stop_gain_per_s=2.,  # 30 to 50 m out while the environment's planner said go, and failed the gate's speed
     firm_stop_for_s=3.,       # match. It lasts this long after the helper is lost, so the car is not thrown back
                               # onto the comfortable rule at a speed that rule would brake hard for
+    bond_min_entry_m_s=None,  # a ramp car starts a run-up on a bond only if it would cross its line at this speed or
+                              # more; otherwise it lets its helper go and waits as expert v12 would. The first car in
+                              # a line does not ask at all while a full run-up from where it is would be slower.
+                              # Round 1 and step d2-03: a car that ran up from 1 to 4 m/s within 8 m of its line
+                              # crossed at 2 to 5 m/s, and the helper behind it finished 9 to 13 s later
 )
 EPS = 1e-9
 

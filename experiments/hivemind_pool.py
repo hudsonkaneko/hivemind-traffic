@@ -108,6 +108,9 @@ DRIVERS = {
     # its helper could still be there with 2.5 m/s^2, and with a helper holding approaches its line able to stop at
     # 2.5 m/s^2 in place of expert v12's comfortable stop-line term.
     f'{V06}-near': dict(_V05, order=dict(_BOND, gate_window_s=None)),
+    # `-near-fast`: `-near`, and a run-up on a bond starts only if the car would cross its line at 11 m/s or more
+    # (round 1 and step d2-03: run-ups from 1 to 4 m/s within 8 m of the line cost the helper behind 9 to 13 s)
+    f'{V06}-near-fast': dict(_V05, order=dict(_BOND, gate_window_s=None, bond_min_entry_m_s=11.)),
     f'{V06}-firm': dict(_V05, order=dict(_BOND, gate_window_s=None, ask_again_s=3., bond_keep_m_s2=2.5,
                                          firm_stop_m_s2=2.5)),
     f'{V06}-brake': dict(_V05, order=dict(_BOND, brake_test_s=2.)),
