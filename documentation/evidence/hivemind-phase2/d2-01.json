@@ -1,0 +1,552 @@
+{
+ "baseline": "rule:hivemind-v05",
+ "charges": {
+  "d2-01": {
+   "charged_seconds": 70.70300000009593,
+   "decisions": 75767,
+   "evaluation_episodes": 23,
+   "status": "complete",
+   "workers": 16
+  }
+ },
+ "drivers": {
+  "rule:hivemind-v06": {
+   "baseline": "rule:hivemind-v05",
+   "baseline_calls": {
+    "background_lost_s": 0.7,
+    "behind_lost_s": 1.9,
+    "hardest_braking_m_s2": -1.039,
+    "helper_lost_s": 5.7,
+    "order": null,
+    "tally": {
+     "acked": 4,
+     "calls": 14,
+     "cancelled": 1,
+     "confirmed": 4,
+     "declined": 9,
+     "done": 2,
+     "helper_cannot": 0,
+     "not_worth": 0,
+     "open": 0,
+     "silent": 0,
+     "timed_out": 2
+    }
+   },
+   "baseline_events": {
+    "collisions": 0,
+    "controlled_emergencies": 0,
+    "cut_ins": 0,
+    "emergencies": 0,
+    "free_road_stops": 0,
+    "override_episodes": 0,
+    "stops": 0
+   },
+   "baseline_gates": {
+    "option_1": 10,
+    "recorded": 9,
+    "rows": 10
+   },
+   "by_road": {
+    "adams": {
+     "baseline_events": {
+      "collisions": 0,
+      "controlled_emergencies": 0,
+      "cut_ins": 0,
+      "emergencies": 0,
+      "free_road_stops": 0,
+      "override_episodes": 0,
+      "stops": 0
+     },
+     "baseline_gates": {
+      "option_1": 4,
+      "recorded": 4,
+      "rows": 4
+     },
+     "events": {
+      "collisions": 0,
+      "controlled_emergencies": 0,
+      "cut_ins": 0,
+      "emergencies": 0,
+      "free_road_stops": 0,
+      "override_episodes": 0,
+      "stops": 0
+     },
+     "gates": {
+      "option_1": 4,
+      "recorded": 4,
+      "rows": 4
+     },
+     "last_decisions": {
+      "all_s": 7.0,
+      "other_cars_s": 21.3,
+      "ramp_cars_s": -14.3
+     },
+     "movement": {
+      "baseline_crawl_s": 22.7,
+      "baseline_through_a_helpers_gap": 0,
+      "compared": 4,
+      "crawl_s": 22.0,
+      "entry_m_s": 5.52,
+      "later_cars": 4,
+      "merge_sooner_s": 0.12,
+      "merge_sooner_sum_s": 0.5,
+      "merged_under_baseline_only": 0,
+      "ramp_cars": 5,
+      "ran_up_on_a_commitment": 0,
+      "slow_entries": 5,
+      "through_a_helpers_gap": 0
+     },
+     "on_road": {
+      "all_s": 7.0,
+      "humans_s": 0.0,
+      "ours_s": 7.0,
+      "rows": 4,
+      "unfinished_rows": 0,
+      "worst_row_s": 7.0
+     }
+    },
+    "i110": {
+     "baseline_events": {
+      "collisions": 0,
+      "controlled_emergencies": 0,
+      "cut_ins": 0,
+      "emergencies": 0,
+      "free_road_stops": 0,
+      "override_episodes": 0,
+      "stops": 0
+     },
+     "baseline_gates": {
+      "option_1": 2,
+      "recorded": 2,
+      "rows": 2
+     },
+     "events": {
+      "collisions": 0,
+      "controlled_emergencies": 0,
+      "cut_ins": 0,
+      "emergencies": 0,
+      "free_road_stops": 0,
+      "override_episodes": 0,
+      "stops": 0
+     },
+     "gates": {
+      "option_1": 2,
+      "recorded": 2,
+      "rows": 2
+     },
+     "last_decisions": {
+      "all_s": 2.8,
+      "other_cars_s": 2.8,
+      "ramp_cars_s": 0.0
+     },
+     "movement": {
+      "baseline_crawl_s": 0,
+      "baseline_through_a_helpers_gap": 0,
+      "compared": 0,
+      "crawl_s": 0,
+      "entry_m_s": null,
+      "later_cars": 0,
+      "merge_sooner_s": null,
+      "merge_sooner_sum_s": 0,
+      "merged_under_baseline_only": 0,
+      "ramp_cars": 0,
+      "ran_up_on_a_commitment": 0,
+      "slow_entries": 0,
+      "through_a_helpers_gap": 0
+     },
+     "on_road": {
+      "all_s": 2.9,
+      "humans_s": 0.1,
+      "ours_s": 2.8,
+      "rows": 2,
+      "unfinished_rows": 0,
+      "worst_row_s": 2.8
+     }
+    },
+    "pasadena": {
+     "baseline_events": {
+      "collisions": 0,
+      "controlled_emergencies": 0,
+      "cut_ins": 0,
+      "emergencies": 0,
+      "free_road_stops": 0,
+      "override_episodes": 0,
+      "stops": 0
+     },
+     "baseline_gates": {
+      "option_1": 4,
+      "recorded": 3,
+      "rows": 4
+     },
+     "events": {
+      "collisions": 0,
+      "controlled_emergencies": 0,
+      "cut_ins": 0,
+      "emergencies": 0,
+      "free_road_stops": 0,
+      "override_episodes": 0,
+      "stops": 0
+     },
+     "gates": {
+      "option_1": 4,
+      "recorded": 4,
+      "rows": 4
+     },
+     "last_decisions": {
+      "all_s": 8.9,
+      "other_cars_s": 21.3,
+      "ramp_cars_s": -12.4
+     },
+     "movement": {
+      "baseline_crawl_s": 31.8,
+      "baseline_through_a_helpers_gap": 0,
+      "compared": 4,
+      "crawl_s": 29.6,
+      "entry_m_s": 4.91,
+      "later_cars": 4,
+      "merge_sooner_s": 0.0,
+      "merge_sooner_sum_s": 0.0,
+      "merged_under_baseline_only": 0,
+      "ramp_cars": 5,
+      "ran_up_on_a_commitment": 1,
+      "slow_entries": 5,
+      "through_a_helpers_gap": 0
+     },
+     "on_road": {
+      "all_s": 8.9,
+      "humans_s": 0.0,
+      "ours_s": 8.9,
+      "rows": 4,
+      "unfinished_rows": 0,
+      "worst_row_s": 8.9
+     }
+    }
+   },
+   "by_share": {
+    "12": {
+     "baseline_events": {
+      "collisions": 0,
+      "controlled_emergencies": 0,
+      "cut_ins": 0,
+      "emergencies": 0,
+      "free_road_stops": 0,
+      "override_episodes": 0,
+      "stops": 0
+     },
+     "baseline_gates": {
+      "option_1": 2,
+      "recorded": 2,
+      "rows": 2
+     },
+     "events": {
+      "collisions": 0,
+      "controlled_emergencies": 0,
+      "cut_ins": 0,
+      "emergencies": 0,
+      "free_road_stops": 0,
+      "override_episodes": 0,
+      "stops": 0
+     },
+     "gates": {
+      "option_1": 2,
+      "recorded": 2,
+      "rows": 2
+     },
+     "last_decisions": {
+      "all_s": 0.0,
+      "other_cars_s": 0.0,
+      "ramp_cars_s": 0.0
+     },
+     "movement": {
+      "baseline_crawl_s": 12.7,
+      "baseline_through_a_helpers_gap": 0,
+      "compared": 2,
+      "crawl_s": 12.7,
+      "entry_m_s": 5.09,
+      "later_cars": 2,
+      "merge_sooner_s": 0.0,
+      "merge_sooner_sum_s": 0.0,
+      "merged_under_baseline_only": 0,
+      "ramp_cars": 2,
+      "ran_up_on_a_commitment": 0,
+      "slow_entries": 2,
+      "through_a_helpers_gap": 0
+     },
+     "on_road": {
+      "all_s": 0.0,
+      "humans_s": 0.0,
+      "ours_s": 0.0,
+      "rows": 2,
+      "unfinished_rows": 0,
+      "worst_row_s": 0.0
+     }
+    },
+    "16": {
+     "baseline_events": {
+      "collisions": 0,
+      "controlled_emergencies": 0,
+      "cut_ins": 0,
+      "emergencies": 0,
+      "free_road_stops": 0,
+      "override_episodes": 0,
+      "stops": 0
+     },
+     "baseline_gates": {
+      "option_1": 3,
+      "recorded": 2,
+      "rows": 3
+     },
+     "events": {
+      "collisions": 0,
+      "controlled_emergencies": 0,
+      "cut_ins": 0,
+      "emergencies": 0,
+      "free_road_stops": 0,
+      "override_episodes": 0,
+      "stops": 0
+     },
+     "gates": {
+      "option_1": 3,
+      "recorded": 3,
+      "rows": 3
+     },
+     "last_decisions": {
+      "all_s": 18.7,
+      "other_cars_s": 45.4,
+      "ramp_cars_s": -26.7
+     },
+     "movement": {
+      "baseline_crawl_s": 2.9,
+      "baseline_through_a_helpers_gap": 0,
+      "compared": 2,
+      "crawl_s": 0.0,
+      "entry_m_s": 5.2,
+      "later_cars": 2,
+      "merge_sooner_s": 0.25,
+      "merge_sooner_sum_s": 0.5,
+      "merged_under_baseline_only": 0,
+      "ramp_cars": 4,
+      "ran_up_on_a_commitment": 1,
+      "slow_entries": 4,
+      "through_a_helpers_gap": 0
+     },
+     "on_road": {
+      "all_s": 18.7,
+      "humans_s": 0.0,
+      "ours_s": 18.7,
+      "rows": 3,
+      "unfinished_rows": 0,
+      "worst_row_s": 8.9
+     }
+    },
+    "4": {
+     "baseline_events": {
+      "collisions": 0,
+      "controlled_emergencies": 0,
+      "cut_ins": 0,
+      "emergencies": 0,
+      "free_road_stops": 0,
+      "override_episodes": 0,
+      "stops": 0
+     },
+     "baseline_gates": {
+      "option_1": 2,
+      "recorded": 2,
+      "rows": 2
+     },
+     "events": {
+      "collisions": 0,
+      "controlled_emergencies": 0,
+      "cut_ins": 0,
+      "emergencies": 0,
+      "free_road_stops": 0,
+      "override_episodes": 0,
+      "stops": 0
+     },
+     "gates": {
+      "option_1": 2,
+      "recorded": 2,
+      "rows": 2
+     },
+     "last_decisions": {
+      "all_s": 0.0,
+      "other_cars_s": 0.0,
+      "ramp_cars_s": 0.0
+     },
+     "movement": {
+      "baseline_crawl_s": 18.5,
+      "baseline_through_a_helpers_gap": 0,
+      "compared": 2,
+      "crawl_s": 18.5,
+      "entry_m_s": 5.41,
+      "later_cars": 2,
+      "merge_sooner_s": 0.0,
+      "merge_sooner_sum_s": 0.0,
+      "merged_under_baseline_only": 0,
+      "ramp_cars": 2,
+      "ran_up_on_a_commitment": 0,
+      "slow_entries": 2,
+      "through_a_helpers_gap": 0
+     },
+     "on_road": {
+      "all_s": 0.0,
+      "humans_s": 0.0,
+      "ours_s": 0.0,
+      "rows": 2,
+      "unfinished_rows": 0,
+      "worst_row_s": 0.0
+     }
+    },
+    "8": {
+     "baseline_events": {
+      "collisions": 0,
+      "controlled_emergencies": 0,
+      "cut_ins": 0,
+      "emergencies": 0,
+      "free_road_stops": 0,
+      "override_episodes": 0,
+      "stops": 0
+     },
+     "baseline_gates": {
+      "option_1": 3,
+      "recorded": 3,
+      "rows": 3
+     },
+     "events": {
+      "collisions": 0,
+      "controlled_emergencies": 0,
+      "cut_ins": 0,
+      "emergencies": 0,
+      "free_road_stops": 0,
+      "override_episodes": 0,
+      "stops": 0
+     },
+     "gates": {
+      "option_1": 3,
+      "recorded": 3,
+      "rows": 3
+     },
+     "last_decisions": {
+      "all_s": 0.0,
+      "other_cars_s": 0.0,
+      "ramp_cars_s": 0.0
+     },
+     "movement": {
+      "baseline_crawl_s": 20.4,
+      "baseline_through_a_helpers_gap": 0,
+      "compared": 2,
+      "crawl_s": 20.4,
+      "entry_m_s": 5.16,
+      "later_cars": 2,
+      "merge_sooner_s": 0.0,
+      "merge_sooner_sum_s": 0.0,
+      "merged_under_baseline_only": 0,
+      "ramp_cars": 2,
+      "ran_up_on_a_commitment": 0,
+      "slow_entries": 2,
+      "through_a_helpers_gap": 0
+     },
+     "on_road": {
+      "all_s": 0.1,
+      "humans_s": 0.1,
+      "ours_s": 0.0,
+      "rows": 3,
+      "unfinished_rows": 0,
+      "worst_row_s": 0.1
+     }
+    }
+   },
+   "calls": {
+    "background_lost_s": 0.8,
+    "behind_lost_s": 2.2,
+    "hardest_braking_m_s2": -1.81,
+    "helper_lost_s": 7.7,
+    "order": {
+     "bond_lost": 1,
+     "bonded": 3,
+     "bound_holds": 0,
+     "brake_tests": 0
+    },
+    "tally": {
+     "acked": 7,
+     "calls": 10,
+     "cancelled": 5,
+     "confirmed": 7,
+     "declined": 0,
+     "done": 5,
+     "helper_cannot": 0,
+     "not_worth": 0,
+     "open": 0,
+     "silent": 0,
+     "timed_out": 0
+    }
+   },
+   "different_traces": 4,
+   "driver": "rule:hivemind-v06",
+   "events": {
+    "collisions": 0,
+    "controlled_emergencies": 0,
+    "cut_ins": 0,
+    "emergencies": 0,
+    "free_road_stops": 0,
+    "override_episodes": 0,
+    "stops": 0
+   },
+   "gates": {
+    "option_1": 10,
+    "recorded": 10,
+    "rows": 10
+   },
+   "last_decisions": {
+    "all_s": 18.7,
+    "other_cars_s": 45.4,
+    "ramp_cars_s": -26.7
+   },
+   "movement": {
+    "baseline_crawl_s": 54.5,
+    "baseline_through_a_helpers_gap": 0,
+    "compared": 8,
+    "crawl_s": 51.6,
+    "entry_m_s": 5.21,
+    "later_cars": 8,
+    "merge_sooner_s": 0.06,
+    "merge_sooner_sum_s": 0.5,
+    "merged_under_baseline_only": 0,
+    "ramp_cars": 10,
+    "ran_up_on_a_commitment": 1,
+    "slow_entries": 10,
+    "through_a_helpers_gap": 0
+   },
+   "on_road": {
+    "all_s": 18.8,
+    "humans_s": 0.1,
+    "ours_s": 18.7,
+    "rows": 10,
+    "unfinished_rows": 0,
+    "worst_row_s": 8.9
+   },
+   "patterns": {
+    "baseline_passing": 3,
+    "better": [],
+    "passing": 3,
+    "patterns": 3,
+    "sign_test_p": 1.0,
+    "worse": []
+   },
+   "rows": 10,
+   "rule": {
+    "later_ramp_cars_move_better": true,
+    "no_collision": true,
+    "no_fewer_patterns_pass": true,
+    "no_more_emergency_braking_or_cut_ins": true,
+    "no_more_seconds_on_the_road": false,
+    "passed": false
+   }
+  }
+ },
+ "grading": "option_1",
+ "schema": "hivemind_phase2_v01",
+ "steps": [
+  "d2-01"
+ ]
+}
