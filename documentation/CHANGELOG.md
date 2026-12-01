@@ -4,6 +4,36 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-01 - Hive-mind plan v02: the call's time limit tested by itself; at I-110 the `-first` driver is v05 with a 30 s limit
+
+- **Asked:** "Yes, test it", in answer to "Test v05 with 30-second requests on the development rows (about
+  210 s): "Yes, test it" or "Stop and write up"?"
+- **Built:** `rule:hivemind-v05-30s`, driver v05 with an agreed call allowed 30 s in place of 15 s and nothing
+  else changed (the hive setting `call_timeout_s`), and `experiments/hivemind_time_limit.py`, which fixed the
+  rows, two code checks and the reading before the run. 241 of this track's tests pass.
+- **Ran (SUMO only, charged on ledger phase `hivemind-8`):** one step, `tl-01`, 125 episodes on the 120
+  development rows of Phase 2. No collision and no emergency braking.
+- **The charge was 281.6 s, over the 250 s cap I set and the 210 s quoted.** The machine was in use (a game on
+  about 9 of 16 cores); each episode took 29.7 s of worker time to step `d2-02`'s 21.1 s. A step's cap is
+  checked before it starts, not while it runs.
+- **Both code checks hold:** v05 gave its saved traces on three rows, and the new driver gave v05's exact trace
+  on all 99 rows where no call of v05's timed out.
+- **By the reading fixed beforehand:**
+  - At the two yield ramps the longer limit costs nothing: all 96 rows are driven exactly as v05 drives them,
+    because no call there lasts more than 12.4 s.
+  - At the I-110 lane end it accounts "in part" for v06's development gain: 19 of 24 rows pass, to v05's 18 and
+    v06's 20. Timed-out calls fall from 27 to 4. All vehicles spend 15.0 s more on the road.
+  - Phase 2's five-line rule is not met (the later ramp cars move the same, and road time is up).
+- **Read from the saved traces afterwards (leads, not results):**
+  - At I-110, `rule:hivemind-v06-first` gives the new driver's exact trace on all 16 rows both ran.
+  - On the fresh rows of Phase 3, no call of v05's timed out at the ramps, so the new driver would drive those
+    80 rows as v05 does (59 pass). If it matches `-first` at I-110 there too (15 of 20), it passes 74 of 100, to
+    v05's 68 and `-first`'s 70. It has not been run on those rows.
+- **Reading:** the simplest change, a longer time limit, may be the best driver plan v02 has found. It needs new
+  rows of its own before it is claimed, and 74% is still short of the end goal's 85%.
+- **Needs the user:** decision H-23 in `documentation/hivemind-mappo-plan-v02.md` (confirm on new I-110 rows,
+  use the fresh rows' last run, or stop and write up).
+
 ## 2026-12-01 - Hive-mind plan v02, Phase 3: on 100 fresh rows one variant meets the rule, and not through the cooperation the plan built
 
 - **Asked:** "Yes, start Phase 3", in answer to "Start Phase 3 on fresh rows (up to 600 s) with the two best
