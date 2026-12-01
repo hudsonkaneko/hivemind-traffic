@@ -4,6 +4,37 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-01 - Hive-mind plan v02, Phase 2: driver v06 and its variants against v05 on 120 development rows; one variant meets the rule for going on
+
+- **Asked:** "Yes, start Phase 2", in answer to "Start the charged Phase 2 (up to 1,300 s) to measure v06
+  against v05 on 120 development rows?"
+- **Ran (SUMO only, charged on ledger phase `hivemind-6`):** five steps (`d2-01` to `d2-05`), 720 episodes,
+  1,174.0 s of the 1,300 s. Every step completed. The rows are development rows, not fresh ones.
+- **Built:** the phase's report with its pass rule fixed beforehand (`experiments/hivemind_phase2.py`), and
+  five variants of v06 behind settings that are off in v06 (`-near`, `-near-fast`, `-first`, `-firm`, and the
+  settings behind them). 228 of this track's tests pass.
+- **Safety:** no collision and no emergency braking in any episode. No driver had more cut-ins than v05.
+  Driver v05 gave its saved traces on all 14 rows it re-ran.
+- **Against v05 on the 120 rows (98 rows pass, 23 of 36 traffic patterns):**
+  - `rule:hivemind-v06`: 96 rows and 22 patterns; later ramp cars finish their merges 3.4 s sooner each; all
+    vehicles spend 222 s less on the road.
+  - `rule:hivemind-v06-near`: 106 rows and 26 patterns; later ramp cars 2.1 s sooner but longer under 2 m/s;
+    road time level.
+  - `-early` and `-near-fast` are worse (90 rows; 8 stops).
+- **On the 80 rows round 3 ran (v05: 66 rows, 15 of 24 patterns):** `rule:hivemind-v06-first` passes 69 rows
+  and 15 patterns, with 135 s less road time and 6 other cars more than 5 s late where v06 has 24. It is the
+  only variant that meets all five lines of the rule. It was not run on the other 40 rows: the phase's guard on
+  decisions was reached before its seconds.
+- **Finding:** when every car is ours, the merge gate counts a ramp car that merges 4 to 17 s sooner through a
+  helper's gap as too slow, because its graded 8 s fall on the approach, where the environment's planner says
+  go. All 11 rows v06 loses fail this way.
+- **Finding:** a run-up pays when the car crosses at 11 m/s or more. One that starts from a crawl at the line
+  costs the helper behind it 9 to 13 s.
+- **Corrected:** I had written that Phase 2's rows have saved v05 traces. They don't; the check was made on
+  `hivemind-val` rows instead.
+- **Needs the user:** decision H-20 in `documentation/hivemind-mappo-plan-v02.md` (which drivers go to fresh
+  rows in Phase 3, 600 s, not approved), and H-21 (the gate's speed match for an early merge).
+
 ## 2026-11-30 - Hive-mind plan v02, Phase 1 second part: a helper's binding commitment; both check rows pass, and the other cars pay for most of the gain
 
 - **Asked:** "Yes, with commitment", in answer to decision H-19 (may a ramp car run up before its gap test
