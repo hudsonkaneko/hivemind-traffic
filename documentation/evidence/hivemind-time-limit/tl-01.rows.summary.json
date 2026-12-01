@@ -1,0 +1,16 @@
+{
+ "content_sha256": "dc7dfc8e6e8f15f6bcbd3095a215e230c9966db0afc989bb47e0e01460a16db1",
+ "entries": 360,
+ "gzip_sha256": "238b68461c1b7cd6ca35a02e5862c9c00cf05513822e731b44f52f0e566fe247",
+ "results": "tl-01.rows.json.gz",
+ "schema": "highway_merge_v15_results_summary_v01",
+ "summary": {
+  "drivers": [
+   "rule:hivemind-v05-30s",
+   "rule:hivemind-v06"
+  ],
+  "steps": [
+   "tl-01"
+  ]
+ }
+}

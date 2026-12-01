@@ -1,0 +1,4021 @@
+{
+ "code_check": {
+  "compared": 3,
+  "different": [],
+  "driver": "rule:hivemind-v05",
+  "same": 3,
+  "saved": "p2-06",
+  "step": "tl-01"
+ },
+ "driver": "rule:hivemind-v05-30s",
+ "i110": {
+  "against_v06": {
+   "rows": 24,
+   "same_trace": 12,
+   "same_verdict": 19
+  },
+  "calls": {
+   "rule:hivemind-v05": {
+    "longer_than_old_limit": 0,
+    "longest_s": 14.9,
+    "mean_s": 10.95,
+    "measured": 62,
+    "measured_by_outcome": {
+     "done": 28,
+     "helper_cannot": 7,
+     "timed_out": 27
+    },
+    "tally": {
+     "calls": 170,
+     "cancelled": 0,
+     "confirmed": 63,
+     "declined": 107,
+     "done": 28,
+     "helper_cannot": 8,
+     "not_worth": 0,
+     "open": 0,
+     "silent": 0,
+     "timed_out": 27
+    }
+   },
+   "rule:hivemind-v05-30s": {
+    "longer_than_old_limit": 24,
+    "longest_s": 29.9,
+    "mean_s": 18.9,
+    "measured": 39,
+    "measured_by_outcome": {
+     "done": 29,
+     "helper_cannot": 6,
+     "timed_out": 4
+    },
+    "tally": {
+     "calls": 151,
+     "cancelled": 0,
+     "confirmed": 39,
+     "declined": 112,
+     "done": 29,
+     "helper_cannot": 6,
+     "not_worth": 0,
+     "open": 0,
+     "silent": 0,
+     "timed_out": 4
+    }
+   },
+   "rule:hivemind-v06": {
+    "longer_than_old_limit": 24,
+    "longest_s": 29.9,
+    "mean_s": 20.72,
+    "measured": 33,
+    "measured_by_outcome": {
+     "done": 28,
+     "helper_cannot": 1,
+     "timed_out": 4
+    },
+    "tally": {
+     "calls": 168,
+     "cancelled": 0,
+     "confirmed": 33,
+     "declined": 135,
+     "done": 28,
+     "helper_cannot": 1,
+     "not_worth": 0,
+     "open": 0,
+     "silent": 0,
+     "timed_out": 4
+    }
+   }
+  },
+  "drivers": {
+   "rule:hivemind-v05-30s": {
+    "baseline": "rule:hivemind-v05",
+    "baseline_calls": {
+     "background_lost_s": 0.7,
+     "behind_lost_s": 6.9,
+     "hardest_braking_m_s2": -4.5,
+     "helper_lost_s": 56.4,
+     "order": null,
+     "tally": {
+      "acked": 62,
+      "calls": 170,
+      "cancelled": 0,
+      "confirmed": 63,
+      "declined": 107,
+      "done": 28,
+      "helper_cannot": 8,
+      "not_worth": 0,
+      "open": 0,
+      "silent": 0,
+      "timed_out": 27
+     }
+    },
+    "baseline_events": {
+     "collisions": 0,
+     "controlled_emergencies": 0,
+     "cut_ins": 0,
+     "emergencies": 0,
+     "free_road_stops": 0,
+     "override_episodes": 0,
+     "stops": 0
+    },
+    "baseline_gates": {
+     "option_1": 18,
+     "recorded": 18,
+     "rows": 24
+    },
+    "by_road": {
+     "i110": {
+      "baseline_events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "baseline_gates": {
+       "option_1": 18,
+       "recorded": 18,
+       "rows": 24
+      },
+      "events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "gates": {
+       "option_1": 19,
+       "recorded": 18,
+       "rows": 24
+      },
+      "last_decisions": {
+       "all_s": 22.4,
+       "other_cars_s": 22.4,
+       "ramp_cars_s": 0.0
+      },
+      "movement": {
+       "baseline_crawl_s": 0,
+       "baseline_through_a_helpers_gap": 0,
+       "compared": 0,
+       "crawl_s": 0,
+       "entry_m_s": null,
+       "later_cars": 0,
+       "merge_sooner_s": null,
+       "merge_sooner_sum_s": 0,
+       "merged_under_baseline_only": 0,
+       "ramp_cars": 0,
+       "ran_up_on_a_commitment": 0,
+       "slow_entries": 0,
+       "through_a_helpers_gap": 0
+      },
+      "on_road": {
+       "all_s": 15.0,
+       "humans_s": -7.4,
+       "ours_s": 22.4,
+       "rows": 24,
+       "unfinished_rows": 0,
+       "worst_row_s": 19.6
+      }
+     }
+    },
+    "by_share": {
+     "16": {
+      "baseline_events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "baseline_gates": {
+       "option_1": 10,
+       "recorded": 10,
+       "rows": 12
+      },
+      "events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "gates": {
+       "option_1": 11,
+       "recorded": 10,
+       "rows": 12
+      },
+      "last_decisions": {
+       "all_s": 0.9,
+       "other_cars_s": 0.9,
+       "ramp_cars_s": 0.0
+      },
+      "movement": {
+       "baseline_crawl_s": 0,
+       "baseline_through_a_helpers_gap": 0,
+       "compared": 0,
+       "crawl_s": 0,
+       "entry_m_s": null,
+       "later_cars": 0,
+       "merge_sooner_s": null,
+       "merge_sooner_sum_s": 0,
+       "merged_under_baseline_only": 0,
+       "ramp_cars": 0,
+       "ran_up_on_a_commitment": 0,
+       "slow_entries": 0,
+       "through_a_helpers_gap": 0
+      },
+      "on_road": {
+       "all_s": 0.9,
+       "humans_s": 0.0,
+       "ours_s": 0.9,
+       "rows": 12,
+       "unfinished_rows": 0,
+       "worst_row_s": 6.0
+      }
+     },
+     "8": {
+      "baseline_events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "baseline_gates": {
+       "option_1": 8,
+       "recorded": 8,
+       "rows": 12
+      },
+      "events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "gates": {
+       "option_1": 8,
+       "recorded": 8,
+       "rows": 12
+      },
+      "last_decisions": {
+       "all_s": 21.5,
+       "other_cars_s": 21.5,
+       "ramp_cars_s": 0.0
+      },
+      "movement": {
+       "baseline_crawl_s": 0,
+       "baseline_through_a_helpers_gap": 0,
+       "compared": 0,
+       "crawl_s": 0,
+       "entry_m_s": null,
+       "later_cars": 0,
+       "merge_sooner_s": null,
+       "merge_sooner_sum_s": 0,
+       "merged_under_baseline_only": 0,
+       "ramp_cars": 0,
+       "ran_up_on_a_commitment": 0,
+       "slow_entries": 0,
+       "through_a_helpers_gap": 0
+      },
+      "on_road": {
+       "all_s": 14.1,
+       "humans_s": -7.4,
+       "ours_s": 21.5,
+       "rows": 12,
+       "unfinished_rows": 0,
+       "worst_row_s": 19.6
+      }
+     }
+    },
+    "calls": {
+     "background_lost_s": 2.5,
+     "behind_lost_s": 12.4,
+     "hardest_braking_m_s2": -4.5,
+     "helper_lost_s": 47.8,
+     "order": null,
+     "tally": {
+      "acked": 39,
+      "calls": 151,
+      "cancelled": 0,
+      "confirmed": 39,
+      "declined": 112,
+      "done": 29,
+      "helper_cannot": 6,
+      "not_worth": 0,
+      "open": 0,
+      "silent": 0,
+      "timed_out": 4
+     }
+    },
+    "different_traces": 21,
+    "driver": "rule:hivemind-v05-30s",
+    "events": {
+     "collisions": 0,
+     "controlled_emergencies": 0,
+     "cut_ins": 0,
+     "emergencies": 0,
+     "free_road_stops": 0,
+     "override_episodes": 0,
+     "stops": 0
+    },
+    "gates": {
+     "option_1": 19,
+     "recorded": 18,
+     "rows": 24
+    },
+    "last_decisions": {
+     "all_s": 22.4,
+     "other_cars_s": 22.4,
+     "ramp_cars_s": 0.0
+    },
+    "movement": {
+     "baseline_crawl_s": 0,
+     "baseline_through_a_helpers_gap": 0,
+     "compared": 0,
+     "crawl_s": 0,
+     "entry_m_s": null,
+     "later_cars": 0,
+     "merge_sooner_s": null,
+     "merge_sooner_sum_s": 0,
+     "merged_under_baseline_only": 0,
+     "ramp_cars": 0,
+     "ran_up_on_a_commitment": 0,
+     "slow_entries": 0,
+     "through_a_helpers_gap": 0
+    },
+    "on_road": {
+     "all_s": 15.0,
+     "humans_s": -7.4,
+     "ours_s": 22.4,
+     "rows": 24,
+     "unfinished_rows": 0,
+     "worst_row_s": 19.6
+    },
+    "patterns": {
+     "baseline_passing": 7,
+     "better": [
+      [
+       "i110",
+       7400110
+      ]
+     ],
+     "passing": 8,
+     "patterns": 12,
+     "sign_test_p": 1.0,
+     "worse": []
+    },
+    "rows": 24,
+    "rule": {
+     "later_ramp_cars_move_better": false,
+     "no_collision": true,
+     "no_fewer_patterns_pass": true,
+     "no_more_emergency_braking_or_cut_ins": true,
+     "no_more_seconds_on_the_road": false,
+     "passed": false
+    }
+   },
+   "rule:hivemind-v06": {
+    "baseline": "rule:hivemind-v05",
+    "baseline_calls": {
+     "background_lost_s": 0.7,
+     "behind_lost_s": 6.9,
+     "hardest_braking_m_s2": -4.5,
+     "helper_lost_s": 56.4,
+     "order": null,
+     "tally": {
+      "acked": 62,
+      "calls": 170,
+      "cancelled": 0,
+      "confirmed": 63,
+      "declined": 107,
+      "done": 28,
+      "helper_cannot": 8,
+      "not_worth": 0,
+      "open": 0,
+      "silent": 0,
+      "timed_out": 27
+     }
+    },
+    "baseline_events": {
+     "collisions": 0,
+     "controlled_emergencies": 0,
+     "cut_ins": 0,
+     "emergencies": 0,
+     "free_road_stops": 0,
+     "override_episodes": 0,
+     "stops": 0
+    },
+    "baseline_gates": {
+     "option_1": 18,
+     "recorded": 18,
+     "rows": 24
+    },
+    "by_road": {
+     "i110": {
+      "baseline_events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "baseline_gates": {
+       "option_1": 18,
+       "recorded": 18,
+       "rows": 24
+      },
+      "events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "gates": {
+       "option_1": 20,
+       "recorded": 20,
+       "rows": 24
+      },
+      "last_decisions": {
+       "all_s": 7.4,
+       "other_cars_s": 7.4,
+       "ramp_cars_s": 0.0
+      },
+      "movement": {
+       "baseline_crawl_s": 0,
+       "baseline_through_a_helpers_gap": 0,
+       "compared": 0,
+       "crawl_s": 0,
+       "entry_m_s": null,
+       "later_cars": 0,
+       "merge_sooner_s": null,
+       "merge_sooner_sum_s": 0,
+       "merged_under_baseline_only": 0,
+       "ramp_cars": 0,
+       "ran_up_on_a_commitment": 0,
+       "slow_entries": 0,
+       "through_a_helpers_gap": 0
+      },
+      "on_road": {
+       "all_s": -2.0,
+       "humans_s": -9.4,
+       "ours_s": 7.4,
+       "rows": 24,
+       "unfinished_rows": 0,
+       "worst_row_s": 7.2
+      }
+     }
+    },
+    "by_share": {
+     "16": {
+      "baseline_events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "baseline_gates": {
+       "option_1": 10,
+       "recorded": 10,
+       "rows": 12
+      },
+      "events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "gates": {
+       "option_1": 10,
+       "recorded": 10,
+       "rows": 12
+      },
+      "last_decisions": {
+       "all_s": 3.4,
+       "other_cars_s": 3.4,
+       "ramp_cars_s": 0.0
+      },
+      "movement": {
+       "baseline_crawl_s": 0,
+       "baseline_through_a_helpers_gap": 0,
+       "compared": 0,
+       "crawl_s": 0,
+       "entry_m_s": null,
+       "later_cars": 0,
+       "merge_sooner_s": null,
+       "merge_sooner_sum_s": 0,
+       "merged_under_baseline_only": 0,
+       "ramp_cars": 0,
+       "ran_up_on_a_commitment": 0,
+       "slow_entries": 0,
+       "through_a_helpers_gap": 0
+      },
+      "on_road": {
+       "all_s": 3.4,
+       "humans_s": 0.0,
+       "ours_s": 3.4,
+       "rows": 12,
+       "unfinished_rows": 0,
+       "worst_row_s": 7.2
+      }
+     },
+     "8": {
+      "baseline_events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "baseline_gates": {
+       "option_1": 8,
+       "recorded": 8,
+       "rows": 12
+      },
+      "events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "gates": {
+       "option_1": 10,
+       "recorded": 10,
+       "rows": 12
+      },
+      "last_decisions": {
+       "all_s": 4.0,
+       "other_cars_s": 4.0,
+       "ramp_cars_s": 0.0
+      },
+      "movement": {
+       "baseline_crawl_s": 0,
+       "baseline_through_a_helpers_gap": 0,
+       "compared": 0,
+       "crawl_s": 0,
+       "entry_m_s": null,
+       "later_cars": 0,
+       "merge_sooner_s": null,
+       "merge_sooner_sum_s": 0,
+       "merged_under_baseline_only": 0,
+       "ramp_cars": 0,
+       "ran_up_on_a_commitment": 0,
+       "slow_entries": 0,
+       "through_a_helpers_gap": 0
+      },
+      "on_road": {
+       "all_s": -5.4,
+       "humans_s": -9.4,
+       "ours_s": 4.0,
+       "rows": 12,
+       "unfinished_rows": 0,
+       "worst_row_s": 6.0
+      }
+     }
+    },
+    "calls": {
+     "background_lost_s": 2.2,
+     "behind_lost_s": 6.1,
+     "hardest_braking_m_s2": -4.5,
+     "helper_lost_s": 34.0,
+     "order": {
+      "bond_lost": 0,
+      "bonded": 0,
+      "bound_holds": 0,
+      "brake_tests": 0
+     },
+     "tally": {
+      "acked": 33,
+      "calls": 168,
+      "cancelled": 0,
+      "confirmed": 33,
+      "declined": 135,
+      "done": 28,
+      "helper_cannot": 1,
+      "not_worth": 0,
+      "open": 0,
+      "silent": 0,
+      "timed_out": 4
+     }
+    },
+    "different_traces": 21,
+    "driver": "rule:hivemind-v06",
+    "events": {
+     "collisions": 0,
+     "controlled_emergencies": 0,
+     "cut_ins": 0,
+     "emergencies": 0,
+     "free_road_stops": 0,
+     "override_episodes": 0,
+     "stops": 0
+    },
+    "gates": {
+     "option_1": 20,
+     "recorded": 20,
+     "rows": 24
+    },
+    "last_decisions": {
+     "all_s": 7.4,
+     "other_cars_s": 7.4,
+     "ramp_cars_s": 0.0
+    },
+    "movement": {
+     "baseline_crawl_s": 0,
+     "baseline_through_a_helpers_gap": 0,
+     "compared": 0,
+     "crawl_s": 0,
+     "entry_m_s": null,
+     "later_cars": 0,
+     "merge_sooner_s": null,
+     "merge_sooner_sum_s": 0,
+     "merged_under_baseline_only": 0,
+     "ramp_cars": 0,
+     "ran_up_on_a_commitment": 0,
+     "slow_entries": 0,
+     "through_a_helpers_gap": 0
+    },
+    "on_road": {
+     "all_s": -2.0,
+     "humans_s": -9.4,
+     "ours_s": 7.4,
+     "rows": 24,
+     "unfinished_rows": 0,
+     "worst_row_s": 7.2
+    },
+    "patterns": {
+     "baseline_passing": 7,
+     "better": [
+      [
+       "i110",
+       7400108
+      ],
+      [
+       "i110",
+       7400112
+      ]
+     ],
+     "passing": 9,
+     "patterns": 12,
+     "sign_test_p": 1.0,
+     "worse": [
+      [
+       "i110",
+       7400102
+      ]
+     ]
+    },
+    "rows": 24,
+    "rule": {
+     "later_ramp_cars_move_better": false,
+     "no_collision": true,
+     "no_fewer_patterns_pass": true,
+     "no_more_emergency_braking_or_cut_ins": true,
+     "no_more_seconds_on_the_road": true,
+     "passed": false
+    }
+   }
+  },
+  "late": {
+   "rule:hivemind-v05-30s": {
+    "cars": 288,
+    "later": 2,
+    "sooner": 3,
+    "sum_s": 22.4,
+    "worst_s": 18.1
+   },
+   "rule:hivemind-v06": {
+    "cars": 288,
+    "later": 5,
+    "sooner": 3,
+    "sum_s": 7.4,
+    "worst_s": 11.8
+   }
+  },
+  "merges": {
+   "rule:hivemind-v05-30s": {
+    "below_5_s": -15.1,
+    "cars": 48,
+    "cars_later": 10,
+    "cars_sooner": 13,
+    "merged_under_baseline_only": 0,
+    "merged_under_this_driver_only": 0,
+    "sooner_s": 0.24,
+    "sooner_sum_s": 11.6
+   },
+   "rule:hivemind-v06": {
+    "below_5_s": -36.0,
+    "cars": 48,
+    "cars_later": 18,
+    "cars_sooner": 13,
+    "merged_under_baseline_only": 0,
+    "merged_under_this_driver_only": 0,
+    "sooner_s": -0.04,
+    "sooner_sum_s": -2.0
+   }
+  },
+  "rows": 24
+ },
+ "i110_table": [
+  {
+   "as_v05": false,
+   "as_v06": true,
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "on_road_s": 1.5,
+   "road": "i110",
+   "row": 160,
+   "seed": 7400101,
+   "share": 8,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_failures": [
+    "rolling_merge_quality"
+   ],
+   "v05_timed_out": 1,
+   "v06": false,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "as_v06": true,
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "on_road_s": 0.8,
+   "road": "i110",
+   "row": 161,
+   "seed": 7400102,
+   "share": 8,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_failures": [
+    "rolling_merge_quality"
+   ],
+   "v05_timed_out": 1,
+   "v06": false,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.7,
+   "road": "i110",
+   "row": 162,
+   "seed": 7400103,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 1,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 2.7,
+   "road": "i110",
+   "row": 163,
+   "seed": 7400104,
+   "share": 8,
+   "timed_out": 1,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 1,
+   "v06": true,
+   "v06_timed_out": 1
+  },
+  {
+   "as_v05": false,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "i110",
+   "row": 164,
+   "seed": 7400105,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 1,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 1.1,
+   "road": "i110",
+   "row": 165,
+   "seed": 7400106,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 1,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": -12.6,
+   "road": "i110",
+   "row": 166,
+   "seed": 7400107,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 1,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "as_v06": false,
+   "failures": [
+    "per_car_route_comfort_or_control",
+    "raw_request_jerk"
+   ],
+   "on_road_s": 19.6,
+   "road": "i110",
+   "row": 167,
+   "seed": 7400108,
+   "share": 8,
+   "timed_out": 1,
+   "v05": false,
+   "v05_30s": false,
+   "v05_failures": [
+    "rolling_merge_quality"
+   ],
+   "v05_timed_out": 1,
+   "v06": true,
+   "v06_timed_out": 1
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "i110",
+   "row": 168,
+   "seed": 7400109,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.3,
+   "road": "i110",
+   "row": 169,
+   "seed": 7400110,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 1,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "i110",
+   "row": 170,
+   "seed": 7400111,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "as_v06": false,
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "on_road_s": 0.0,
+   "road": "i110",
+   "row": 171,
+   "seed": 7400112,
+   "share": 8,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_failures": [
+    "rolling_merge_quality"
+   ],
+   "v05_timed_out": 1,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "i110",
+   "row": 180,
+   "seed": 7400101,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 1.2,
+   "road": "i110",
+   "row": 181,
+   "seed": 7400102,
+   "share": 16,
+   "timed_out": 1,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 2,
+   "v06": false,
+   "v06_timed_out": 1
+  },
+  {
+   "as_v05": false,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.8,
+   "road": "i110",
+   "row": 182,
+   "seed": 7400103,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 1,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": -1.3,
+   "road": "i110",
+   "row": 183,
+   "seed": 7400104,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 1,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 1.6,
+   "road": "i110",
+   "row": 184,
+   "seed": 7400105,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 1,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 4.2,
+   "road": "i110",
+   "row": 185,
+   "seed": 7400106,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 2,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": -14.7,
+   "road": "i110",
+   "row": 186,
+   "seed": 7400107,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 1,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 1.0,
+   "road": "i110",
+   "row": 187,
+   "seed": 7400108,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 2,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.1,
+   "road": "i110",
+   "row": 188,
+   "seed": 7400109,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 2,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 6.0,
+   "road": "i110",
+   "row": 189,
+   "seed": 7400110,
+   "share": 16,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": true,
+   "v05_failures": [
+    "rolling_merge_quality"
+   ],
+   "v05_timed_out": 1,
+   "v06": false,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.8,
+   "road": "i110",
+   "row": 190,
+   "seed": 7400111,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 1,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "as_v06": false,
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "on_road_s": 1.2,
+   "road": "i110",
+   "row": 191,
+   "seed": 7400112,
+   "share": 16,
+   "timed_out": 1,
+   "v05": false,
+   "v05_30s": false,
+   "v05_failures": [
+    "rolling_merge_quality"
+   ],
+   "v05_timed_out": 3,
+   "v06": true,
+   "v06_timed_out": 1
+  }
+ ],
+ "ramp_table": [
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 0,
+   "seed": 7400101,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 1,
+   "seed": 7400102,
+   "share": 16,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_failures": [
+    "rolling_merge_quality"
+   ],
+   "v05_timed_out": 0,
+   "v06": false,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 2,
+   "seed": 7400103,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 3,
+   "seed": 7400104,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": false,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 4,
+   "seed": 7400105,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": false,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 5,
+   "seed": 7400106,
+   "share": 16,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_failures": [
+    "rolling_merge_quality"
+   ],
+   "v05_timed_out": 0,
+   "v06": false,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 6,
+   "seed": 7400107,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 7,
+   "seed": 7400108,
+   "share": 16,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_failures": [
+    "rolling_merge_quality"
+   ],
+   "v05_timed_out": 0,
+   "v06": false,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 8,
+   "seed": 7400109,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": false,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 9,
+   "seed": 7400110,
+   "share": 16,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_failures": [
+    "rolling_merge_quality"
+   ],
+   "v05_timed_out": 0,
+   "v06": false,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 10,
+   "seed": 7400111,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 11,
+   "seed": 7400112,
+   "share": 16,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_failures": [
+    "rolling_merge_quality"
+   ],
+   "v05_timed_out": 0,
+   "v06": false,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 20,
+   "seed": 7400101,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 21,
+   "seed": 7400102,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": false,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 22,
+   "seed": 7400103,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 23,
+   "seed": 7400104,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 24,
+   "seed": 7400105,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 25,
+   "seed": 7400106,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 26,
+   "seed": 7400107,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 27,
+   "seed": 7400108,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 28,
+   "seed": 7400109,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 29,
+   "seed": 7400110,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": false,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 30,
+   "seed": 7400111,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 31,
+   "seed": 7400112,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": false,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 40,
+   "seed": 7400101,
+   "share": 4,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 41,
+   "seed": 7400102,
+   "share": 4,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 42,
+   "seed": 7400103,
+   "share": 4,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 43,
+   "seed": 7400104,
+   "share": 4,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 44,
+   "seed": 7400105,
+   "share": 4,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 45,
+   "seed": 7400106,
+   "share": 4,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 46,
+   "seed": 7400107,
+   "share": 4,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 47,
+   "seed": 7400108,
+   "share": 4,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": false,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 48,
+   "seed": 7400109,
+   "share": 4,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 49,
+   "seed": 7400110,
+   "share": 4,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 50,
+   "seed": 7400111,
+   "share": 4,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 51,
+   "seed": 7400112,
+   "share": 4,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_failures": [
+    "rolling_merge_quality"
+   ],
+   "v05_timed_out": 0,
+   "v06": false,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 60,
+   "seed": 7400101,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 61,
+   "seed": 7400102,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 62,
+   "seed": 7400103,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 63,
+   "seed": 7400104,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 64,
+   "seed": 7400105,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 65,
+   "seed": 7400106,
+   "share": 8,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_failures": [
+    "rolling_merge_quality"
+   ],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 66,
+   "seed": 7400107,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 67,
+   "seed": 7400108,
+   "share": 8,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_failures": [
+    "rolling_merge_quality"
+   ],
+   "v05_timed_out": 0,
+   "v06": false,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 68,
+   "seed": 7400109,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 69,
+   "seed": 7400110,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 70,
+   "seed": 7400111,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 71,
+   "seed": 7400112,
+   "share": 8,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_failures": [
+    "rolling_merge_quality"
+   ],
+   "v05_timed_out": 0,
+   "v06": false,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 80,
+   "seed": 7400101,
+   "share": 12,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 81,
+   "seed": 7400102,
+   "share": 12,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 82,
+   "seed": 7400103,
+   "share": 12,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 83,
+   "seed": 7400104,
+   "share": 12,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 84,
+   "seed": 7400105,
+   "share": 12,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 85,
+   "seed": 7400106,
+   "share": 12,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_failures": [
+    "rolling_merge_quality"
+   ],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 86,
+   "seed": 7400107,
+   "share": 12,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 87,
+   "seed": 7400108,
+   "share": 12,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_failures": [
+    "rolling_merge_quality"
+   ],
+   "v05_timed_out": 0,
+   "v06": false,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 88,
+   "seed": 7400109,
+   "share": 12,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": false,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 89,
+   "seed": 7400110,
+   "share": 12,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 90,
+   "seed": 7400111,
+   "share": 12,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "on_road_s": 0.0,
+   "road": "pasadena",
+   "row": 91,
+   "seed": 7400112,
+   "share": 12,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_failures": [
+    "rolling_merge_quality"
+   ],
+   "v05_timed_out": 0,
+   "v06": false,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 100,
+   "seed": 7400101,
+   "share": 4,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 101,
+   "seed": 7400102,
+   "share": 4,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 102,
+   "seed": 7400103,
+   "share": 4,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 103,
+   "seed": 7400104,
+   "share": 4,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 104,
+   "seed": 7400105,
+   "share": 4,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 105,
+   "seed": 7400106,
+   "share": 4,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 106,
+   "seed": 7400107,
+   "share": 4,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_failures": [
+    "rolling_merge_quality"
+   ],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 107,
+   "seed": 7400108,
+   "share": 4,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_failures": [
+    "rolling_merge_quality"
+   ],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 108,
+   "seed": 7400109,
+   "share": 4,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 109,
+   "seed": 7400110,
+   "share": 4,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 110,
+   "seed": 7400111,
+   "share": 4,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 111,
+   "seed": 7400112,
+   "share": 4,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 120,
+   "seed": 7400101,
+   "share": 8,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_failures": [
+    "rolling_merge_quality"
+   ],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 121,
+   "seed": 7400102,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 122,
+   "seed": 7400103,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 123,
+   "seed": 7400104,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 124,
+   "seed": 7400105,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 125,
+   "seed": 7400106,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 126,
+   "seed": 7400107,
+   "share": 8,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_failures": [
+    "rolling_merge_quality"
+   ],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 127,
+   "seed": 7400108,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 128,
+   "seed": 7400109,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 129,
+   "seed": 7400110,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 130,
+   "seed": 7400111,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 131,
+   "seed": 7400112,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": false,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 140,
+   "seed": 7400101,
+   "share": 12,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 141,
+   "seed": 7400102,
+   "share": 12,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 142,
+   "seed": 7400103,
+   "share": 12,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": true,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 143,
+   "seed": 7400104,
+   "share": 12,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 144,
+   "seed": 7400105,
+   "share": 12,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 145,
+   "seed": 7400106,
+   "share": 12,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 146,
+   "seed": 7400107,
+   "share": 12,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 147,
+   "seed": 7400108,
+   "share": 12,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 148,
+   "seed": 7400109,
+   "share": 12,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 149,
+   "seed": 7400110,
+   "share": 12,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 150,
+   "seed": 7400111,
+   "share": 12,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": true,
+   "v06_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "as_v06": false,
+   "failures": [],
+   "on_road_s": 0.0,
+   "road": "adams",
+   "row": 151,
+   "seed": 7400112,
+   "share": 12,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_failures": [],
+   "v05_timed_out": 0,
+   "v06": false,
+   "v06_timed_out": 0
+  }
+ ],
+ "ramps": {
+  "against_v06": {
+   "rows": 96,
+   "same_trace": 21,
+   "same_verdict": 80
+  },
+  "calls": {
+   "rule:hivemind-v05": {
+    "longer_than_old_limit": 0,
+    "longest_s": 12.4,
+    "mean_s": 3.96,
+    "measured": 28,
+    "measured_by_outcome": {
+     "cancelled": 14,
+     "done": 10,
+     "helper_cannot": 4
+    },
+    "tally": {
+     "calls": 237,
+     "cancelled": 22,
+     "confirmed": 28,
+     "declined": 201,
+     "done": 10,
+     "helper_cannot": 4,
+     "not_worth": 0,
+     "open": 0,
+     "silent": 0,
+     "timed_out": 0
+    }
+   },
+   "rule:hivemind-v05-30s": {
+    "longer_than_old_limit": 0,
+    "longest_s": 12.4,
+    "mean_s": 3.96,
+    "measured": 28,
+    "measured_by_outcome": {
+     "cancelled": 14,
+     "done": 10,
+     "helper_cannot": 4
+    },
+    "tally": {
+     "calls": 237,
+     "cancelled": 22,
+     "confirmed": 28,
+     "declined": 201,
+     "done": 10,
+     "helper_cannot": 4,
+     "not_worth": 0,
+     "open": 0,
+     "silent": 0,
+     "timed_out": 0
+    }
+   },
+   "rule:hivemind-v06": {
+    "longer_than_old_limit": 0,
+    "longest_s": 12.4,
+    "mean_s": 5.27,
+    "measured": 115,
+    "measured_by_outcome": {
+     "cancelled": 25,
+     "done": 90
+    },
+    "tally": {
+     "calls": 142,
+     "cancelled": 52,
+     "confirmed": 121,
+     "declined": 0,
+     "done": 90,
+     "helper_cannot": 0,
+     "not_worth": 0,
+     "open": 0,
+     "silent": 0,
+     "timed_out": 0
+    }
+   }
+  },
+  "drivers": {
+   "rule:hivemind-v05-30s": {
+    "baseline": "rule:hivemind-v05",
+    "baseline_calls": {
+     "background_lost_s": 0.4,
+     "behind_lost_s": 1.0,
+     "hardest_braking_m_s2": -4.5,
+     "helper_lost_s": 12.4,
+     "order": null,
+     "tally": {
+      "acked": 28,
+      "calls": 237,
+      "cancelled": 22,
+      "confirmed": 28,
+      "declined": 201,
+      "done": 10,
+      "helper_cannot": 4,
+      "not_worth": 0,
+      "open": 0,
+      "silent": 0,
+      "timed_out": 0
+     }
+    },
+    "baseline_events": {
+     "collisions": 0,
+     "controlled_emergencies": 0,
+     "cut_ins": 3,
+     "emergencies": 0,
+     "free_road_stops": 0,
+     "override_episodes": 0,
+     "stops": 1
+    },
+    "baseline_gates": {
+     "option_1": 80,
+     "recorded": 67,
+     "rows": 96
+    },
+    "by_road": {
+     "adams": {
+      "baseline_events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 1,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 1
+      },
+      "baseline_gates": {
+       "option_1": 44,
+       "recorded": 39,
+       "rows": 48
+      },
+      "events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 1,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 1
+      },
+      "gates": {
+       "option_1": 44,
+       "recorded": 39,
+       "rows": 48
+      },
+      "last_decisions": {
+       "all_s": 0.0,
+       "other_cars_s": 0.0,
+       "ramp_cars_s": 0.0
+      },
+      "movement": {
+       "baseline_crawl_s": 86.4,
+       "baseline_through_a_helpers_gap": 1,
+       "compared": 41,
+       "crawl_s": 86.4,
+       "entry_m_s": 5.54,
+       "later_cars": 41,
+       "merge_sooner_s": 0.0,
+       "merge_sooner_sum_s": 0.0,
+       "merged_under_baseline_only": 0,
+       "ramp_cars": 84,
+       "ran_up_on_a_commitment": 0,
+       "slow_entries": 75,
+       "through_a_helpers_gap": 1
+      },
+      "on_road": {
+       "all_s": 0.0,
+       "humans_s": 0.0,
+       "ours_s": 0.0,
+       "rows": 48,
+       "unfinished_rows": 0,
+       "worst_row_s": 0.0
+      }
+     },
+     "pasadena": {
+      "baseline_events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 2,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "baseline_gates": {
+       "option_1": 36,
+       "recorded": 28,
+       "rows": 48
+      },
+      "events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 2,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "gates": {
+       "option_1": 36,
+       "recorded": 28,
+       "rows": 48
+      },
+      "last_decisions": {
+       "all_s": 0.0,
+       "other_cars_s": 0.0,
+       "ramp_cars_s": 0.0
+      },
+      "movement": {
+       "baseline_crawl_s": 66.5,
+       "baseline_through_a_helpers_gap": 0,
+       "compared": 41,
+       "crawl_s": 66.5,
+       "entry_m_s": 8.16,
+       "later_cars": 41,
+       "merge_sooner_s": 0.0,
+       "merge_sooner_sum_s": 0.0,
+       "merged_under_baseline_only": 0,
+       "ramp_cars": 84,
+       "ran_up_on_a_commitment": 0,
+       "slow_entries": 52,
+       "through_a_helpers_gap": 0
+      },
+      "on_road": {
+       "all_s": 0.0,
+       "humans_s": 0.0,
+       "ours_s": 0.0,
+       "rows": 48,
+       "unfinished_rows": 0,
+       "worst_row_s": 0.0
+      }
+     }
+    },
+    "by_share": {
+     "12": {
+      "baseline_events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "baseline_gates": {
+       "option_1": 21,
+       "recorded": 18,
+       "rows": 24
+      },
+      "events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "gates": {
+       "option_1": 21,
+       "recorded": 18,
+       "rows": 24
+      },
+      "last_decisions": {
+       "all_s": 0.0,
+       "other_cars_s": 0.0,
+       "ramp_cars_s": 0.0
+      },
+      "movement": {
+       "baseline_crawl_s": 43.6,
+       "baseline_through_a_helpers_gap": 0,
+       "compared": 22,
+       "crawl_s": 43.6,
+       "entry_m_s": 6.72,
+       "later_cars": 22,
+       "merge_sooner_s": 0.0,
+       "merge_sooner_sum_s": 0.0,
+       "merged_under_baseline_only": 0,
+       "ramp_cars": 44,
+       "ran_up_on_a_commitment": 0,
+       "slow_entries": 34,
+       "through_a_helpers_gap": 0
+      },
+      "on_road": {
+       "all_s": 0.0,
+       "humans_s": 0.0,
+       "ours_s": 0.0,
+       "rows": 24,
+       "unfinished_rows": 0,
+       "worst_row_s": 0.0
+      }
+     },
+     "16": {
+      "baseline_events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "baseline_gates": {
+       "option_1": 19,
+       "recorded": 14,
+       "rows": 24
+      },
+      "events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "gates": {
+       "option_1": 19,
+       "recorded": 14,
+       "rows": 24
+      },
+      "last_decisions": {
+       "all_s": 0.0,
+       "other_cars_s": 0.0,
+       "ramp_cars_s": 0.0
+      },
+      "movement": {
+       "baseline_crawl_s": 29.1,
+       "baseline_through_a_helpers_gap": 0,
+       "compared": 36,
+       "crawl_s": 29.1,
+       "entry_m_s": 6.82,
+       "later_cars": 36,
+       "merge_sooner_s": 0.0,
+       "merge_sooner_sum_s": 0.0,
+       "merged_under_baseline_only": 0,
+       "ramp_cars": 60,
+       "ran_up_on_a_commitment": 0,
+       "slow_entries": 47,
+       "through_a_helpers_gap": 0
+      },
+      "on_road": {
+       "all_s": 0.0,
+       "humans_s": 0.0,
+       "ours_s": 0.0,
+       "rows": 24,
+       "unfinished_rows": 0,
+       "worst_row_s": 0.0
+      }
+     },
+     "4": {
+      "baseline_events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 1
+      },
+      "baseline_gates": {
+       "option_1": 21,
+       "recorded": 19,
+       "rows": 24
+      },
+      "events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 1
+      },
+      "gates": {
+       "option_1": 21,
+       "recorded": 19,
+       "rows": 24
+      },
+      "last_decisions": {
+       "all_s": 0.0,
+       "other_cars_s": 0.0,
+       "ramp_cars_s": 0.0
+      },
+      "movement": {
+       "baseline_crawl_s": 27.2,
+       "baseline_through_a_helpers_gap": 1,
+       "compared": 8,
+       "crawl_s": 27.2,
+       "entry_m_s": 6.61,
+       "later_cars": 8,
+       "merge_sooner_s": 0.0,
+       "merge_sooner_sum_s": 0.0,
+       "merged_under_baseline_only": 0,
+       "ramp_cars": 28,
+       "ran_up_on_a_commitment": 0,
+       "slow_entries": 19,
+       "through_a_helpers_gap": 1
+      },
+      "on_road": {
+       "all_s": 0.0,
+       "humans_s": 0.0,
+       "ours_s": 0.0,
+       "rows": 24,
+       "unfinished_rows": 0,
+       "worst_row_s": 0.0
+      }
+     },
+     "8": {
+      "baseline_events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 3,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "baseline_gates": {
+       "option_1": 19,
+       "recorded": 16,
+       "rows": 24
+      },
+      "events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 3,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "gates": {
+       "option_1": 19,
+       "recorded": 16,
+       "rows": 24
+      },
+      "last_decisions": {
+       "all_s": 0.0,
+       "other_cars_s": 0.0,
+       "ramp_cars_s": 0.0
+      },
+      "movement": {
+       "baseline_crawl_s": 53.0,
+       "baseline_through_a_helpers_gap": 0,
+       "compared": 16,
+       "crawl_s": 53.0,
+       "entry_m_s": 7.23,
+       "later_cars": 16,
+       "merge_sooner_s": 0.0,
+       "merge_sooner_sum_s": 0.0,
+       "merged_under_baseline_only": 0,
+       "ramp_cars": 36,
+       "ran_up_on_a_commitment": 0,
+       "slow_entries": 27,
+       "through_a_helpers_gap": 0
+      },
+      "on_road": {
+       "all_s": 0.0,
+       "humans_s": 0.0,
+       "ours_s": 0.0,
+       "rows": 24,
+       "unfinished_rows": 0,
+       "worst_row_s": 0.0
+      }
+     }
+    },
+    "calls": {
+     "background_lost_s": 0.4,
+     "behind_lost_s": 1.0,
+     "hardest_braking_m_s2": -4.5,
+     "helper_lost_s": 12.4,
+     "order": null,
+     "tally": {
+      "acked": 28,
+      "calls": 237,
+      "cancelled": 22,
+      "confirmed": 28,
+      "declined": 201,
+      "done": 10,
+      "helper_cannot": 4,
+      "not_worth": 0,
+      "open": 0,
+      "silent": 0,
+      "timed_out": 0
+     }
+    },
+    "different_traces": 0,
+    "driver": "rule:hivemind-v05-30s",
+    "events": {
+     "collisions": 0,
+     "controlled_emergencies": 0,
+     "cut_ins": 3,
+     "emergencies": 0,
+     "free_road_stops": 0,
+     "override_episodes": 0,
+     "stops": 1
+    },
+    "gates": {
+     "option_1": 80,
+     "recorded": 67,
+     "rows": 96
+    },
+    "last_decisions": {
+     "all_s": 0.0,
+     "other_cars_s": 0.0,
+     "ramp_cars_s": 0.0
+    },
+    "movement": {
+     "baseline_crawl_s": 152.9,
+     "baseline_through_a_helpers_gap": 1,
+     "compared": 82,
+     "crawl_s": 152.9,
+     "entry_m_s": 6.85,
+     "later_cars": 82,
+     "merge_sooner_s": 0.0,
+     "merge_sooner_sum_s": 0.0,
+     "merged_under_baseline_only": 0,
+     "ramp_cars": 168,
+     "ran_up_on_a_commitment": 0,
+     "slow_entries": 127,
+     "through_a_helpers_gap": 1
+    },
+    "on_road": {
+     "all_s": 0.0,
+     "humans_s": 0.0,
+     "ours_s": 0.0,
+     "rows": 96,
+     "unfinished_rows": 0,
+     "worst_row_s": 0.0
+    },
+    "patterns": {
+     "baseline_passing": 16,
+     "better": [],
+     "passing": 16,
+     "patterns": 24,
+     "sign_test_p": 1.0,
+     "worse": []
+    },
+    "rows": 96,
+    "rule": {
+     "later_ramp_cars_move_better": false,
+     "no_collision": true,
+     "no_fewer_patterns_pass": true,
+     "no_more_emergency_braking_or_cut_ins": true,
+     "no_more_seconds_on_the_road": true,
+     "passed": false
+    }
+   },
+   "rule:hivemind-v06": {
+    "baseline": "rule:hivemind-v05",
+    "baseline_calls": {
+     "background_lost_s": 0.4,
+     "behind_lost_s": 1.0,
+     "hardest_braking_m_s2": -4.5,
+     "helper_lost_s": 12.4,
+     "order": null,
+     "tally": {
+      "acked": 28,
+      "calls": 237,
+      "cancelled": 22,
+      "confirmed": 28,
+      "declined": 201,
+      "done": 10,
+      "helper_cannot": 4,
+      "not_worth": 0,
+      "open": 0,
+      "silent": 0,
+      "timed_out": 0
+     }
+    },
+    "baseline_events": {
+     "collisions": 0,
+     "controlled_emergencies": 0,
+     "cut_ins": 3,
+     "emergencies": 0,
+     "free_road_stops": 0,
+     "override_episodes": 0,
+     "stops": 1
+    },
+    "baseline_gates": {
+     "option_1": 80,
+     "recorded": 67,
+     "rows": 96
+    },
+    "by_road": {
+     "adams": {
+      "baseline_events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 1,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 1
+      },
+      "baseline_gates": {
+       "option_1": 44,
+       "recorded": 39,
+       "rows": 48
+      },
+      "events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "gates": {
+       "option_1": 43,
+       "recorded": 40,
+       "rows": 48
+      },
+      "last_decisions": {
+       "all_s": -159.0,
+       "other_cars_s": 378.1,
+       "ramp_cars_s": -537.1
+      },
+      "movement": {
+       "baseline_crawl_s": 86.4,
+       "baseline_through_a_helpers_gap": 1,
+       "compared": 41,
+       "crawl_s": 52.9,
+       "entry_m_s": 8.21,
+       "later_cars": 41,
+       "merge_sooner_s": 3.25,
+       "merge_sooner_sum_s": 133.2,
+       "merged_under_baseline_only": 0,
+       "ramp_cars": 84,
+       "ran_up_on_a_commitment": 11,
+       "slow_entries": 51,
+       "through_a_helpers_gap": 16
+      },
+      "on_road": {
+       "all_s": -172.1,
+       "humans_s": -13.1,
+       "ours_s": -159.0,
+       "rows": 48,
+       "unfinished_rows": 0,
+       "worst_row_s": 20.3
+      }
+     },
+     "pasadena": {
+      "baseline_events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 2,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "baseline_gates": {
+       "option_1": 36,
+       "recorded": 28,
+       "rows": 48
+      },
+      "events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 2,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "gates": {
+       "option_1": 33,
+       "recorded": 33,
+       "rows": 48
+      },
+      "last_decisions": {
+       "all_s": -82.2,
+       "other_cars_s": 339.7,
+       "ramp_cars_s": -421.9
+      },
+      "movement": {
+       "baseline_crawl_s": 66.5,
+       "baseline_through_a_helpers_gap": 0,
+       "compared": 41,
+       "crawl_s": 26.7,
+       "entry_m_s": 10.29,
+       "later_cars": 41,
+       "merge_sooner_s": 3.64,
+       "merge_sooner_sum_s": 149.2,
+       "merged_under_baseline_only": 0,
+       "ramp_cars": 84,
+       "ran_up_on_a_commitment": 19,
+       "slow_entries": 40,
+       "through_a_helpers_gap": 20
+      },
+      "on_road": {
+       "all_s": -48.0,
+       "humans_s": 34.2,
+       "ours_s": -82.2,
+       "rows": 48,
+       "unfinished_rows": 0,
+       "worst_row_s": 15.4
+      }
+     }
+    },
+    "by_share": {
+     "12": {
+      "baseline_events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "baseline_gates": {
+       "option_1": 21,
+       "recorded": 18,
+       "rows": 24
+      },
+      "events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 1,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "gates": {
+       "option_1": 20,
+       "recorded": 19,
+       "rows": 24
+      },
+      "last_decisions": {
+       "all_s": -75.0,
+       "other_cars_s": 191.3,
+       "ramp_cars_s": -266.3
+      },
+      "movement": {
+       "baseline_crawl_s": 43.6,
+       "baseline_through_a_helpers_gap": 0,
+       "compared": 22,
+       "crawl_s": 20.0,
+       "entry_m_s": 9.24,
+       "later_cars": 22,
+       "merge_sooner_s": 2.96,
+       "merge_sooner_sum_s": 65.1,
+       "merged_under_baseline_only": 0,
+       "ramp_cars": 44,
+       "ran_up_on_a_commitment": 7,
+       "slow_entries": 24,
+       "through_a_helpers_gap": 7
+      },
+      "on_road": {
+       "all_s": -44.3,
+       "humans_s": 30.7,
+       "ours_s": -75.0,
+       "rows": 24,
+       "unfinished_rows": 0,
+       "worst_row_s": 14.6
+      }
+     },
+     "16": {
+      "baseline_events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "baseline_gates": {
+       "option_1": 19,
+       "recorded": 14,
+       "rows": 24
+      },
+      "events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "gates": {
+       "option_1": 13,
+       "recorded": 11,
+       "rows": 24
+      },
+      "last_decisions": {
+       "all_s": -34.6,
+       "other_cars_s": 376.3,
+       "ramp_cars_s": -410.9
+      },
+      "movement": {
+       "baseline_crawl_s": 29.1,
+       "baseline_through_a_helpers_gap": 0,
+       "compared": 36,
+       "crawl_s": 7.9,
+       "entry_m_s": 9.74,
+       "later_cars": 36,
+       "merge_sooner_s": 4.24,
+       "merge_sooner_sum_s": 152.5,
+       "merged_under_baseline_only": 0,
+       "ramp_cars": 60,
+       "ran_up_on_a_commitment": 17,
+       "slow_entries": 28,
+       "through_a_helpers_gap": 21
+      },
+      "on_road": {
+       "all_s": -34.6,
+       "humans_s": 0.0,
+       "ours_s": -34.6,
+       "rows": 24,
+       "unfinished_rows": 0,
+       "worst_row_s": 20.3
+      }
+     },
+     "4": {
+      "baseline_events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 1
+      },
+      "baseline_gates": {
+       "option_1": 21,
+       "recorded": 19,
+       "rows": 24
+      },
+      "events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 0,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "gates": {
+       "option_1": 22,
+       "recorded": 22,
+       "rows": 24
+      },
+      "last_decisions": {
+       "all_s": -62.2,
+       "other_cars_s": 53.7,
+       "ramp_cars_s": -115.9
+      },
+      "movement": {
+       "baseline_crawl_s": 27.2,
+       "baseline_through_a_helpers_gap": 1,
+       "compared": 8,
+       "crawl_s": 18.2,
+       "entry_m_s": 8.51,
+       "later_cars": 8,
+       "merge_sooner_s": 1.17,
+       "merge_sooner_sum_s": 9.4,
+       "merged_under_baseline_only": 0,
+       "ramp_cars": 28,
+       "ran_up_on_a_commitment": 1,
+       "slow_entries": 17,
+       "through_a_helpers_gap": 2
+      },
+      "on_road": {
+       "all_s": -81.4,
+       "humans_s": -19.2,
+       "ours_s": -62.2,
+       "rows": 24,
+       "unfinished_rows": 0,
+       "worst_row_s": 4.9
+      }
+     },
+     "8": {
+      "baseline_events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 3,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "baseline_gates": {
+       "option_1": 19,
+       "recorded": 16,
+       "rows": 24
+      },
+      "events": {
+       "collisions": 0,
+       "controlled_emergencies": 0,
+       "cut_ins": 1,
+       "emergencies": 0,
+       "free_road_stops": 0,
+       "override_episodes": 0,
+       "stops": 0
+      },
+      "gates": {
+       "option_1": 21,
+       "recorded": 21,
+       "rows": 24
+      },
+      "last_decisions": {
+       "all_s": -69.4,
+       "other_cars_s": 96.5,
+       "ramp_cars_s": -165.9
+      },
+      "movement": {
+       "baseline_crawl_s": 53.0,
+       "baseline_through_a_helpers_gap": 0,
+       "compared": 16,
+       "crawl_s": 33.5,
+       "entry_m_s": 9.03,
+       "later_cars": 16,
+       "merge_sooner_s": 3.46,
+       "merge_sooner_sum_s": 55.4,
+       "merged_under_baseline_only": 0,
+       "ramp_cars": 36,
+       "ran_up_on_a_commitment": 5,
+       "slow_entries": 22,
+       "through_a_helpers_gap": 6
+      },
+      "on_road": {
+       "all_s": -59.8,
+       "humans_s": 9.6,
+       "ours_s": -69.4,
+       "rows": 24,
+       "unfinished_rows": 0,
+       "worst_row_s": 6.7
+      }
+     }
+    },
+    "calls": {
+     "background_lost_s": 0.1,
+     "behind_lost_s": 12.5,
+     "hardest_braking_m_s2": -4.5,
+     "helper_lost_s": 79.4,
+     "order": {
+      "bond_lost": 0,
+      "bonded": 73,
+      "bound_holds": 0,
+      "brake_tests": 0
+     },
+     "tally": {
+      "acked": 118,
+      "calls": 142,
+      "cancelled": 52,
+      "confirmed": 121,
+      "declined": 0,
+      "done": 90,
+      "helper_cannot": 0,
+      "not_worth": 0,
+      "open": 0,
+      "silent": 0,
+      "timed_out": 0
+     }
+    },
+    "different_traces": 75,
+    "driver": "rule:hivemind-v06",
+    "events": {
+     "collisions": 0,
+     "controlled_emergencies": 0,
+     "cut_ins": 2,
+     "emergencies": 0,
+     "free_road_stops": 0,
+     "override_episodes": 0,
+     "stops": 0
+    },
+    "gates": {
+     "option_1": 76,
+     "recorded": 73,
+     "rows": 96
+    },
+    "last_decisions": {
+     "all_s": -241.2,
+     "other_cars_s": 717.8,
+     "ramp_cars_s": -959.0
+    },
+    "movement": {
+     "baseline_crawl_s": 152.9,
+     "baseline_through_a_helpers_gap": 1,
+     "compared": 82,
+     "crawl_s": 79.6,
+     "entry_m_s": 9.25,
+     "later_cars": 82,
+     "merge_sooner_s": 3.44,
+     "merge_sooner_sum_s": 282.4,
+     "merged_under_baseline_only": 0,
+     "ramp_cars": 168,
+     "ran_up_on_a_commitment": 30,
+     "slow_entries": 91,
+     "through_a_helpers_gap": 36
+    },
+    "on_road": {
+     "all_s": -220.1,
+     "humans_s": 21.1,
+     "ours_s": -241.2,
+     "rows": 96,
+     "unfinished_rows": 0,
+     "worst_row_s": 20.3
+    },
+    "patterns": {
+     "baseline_passing": 16,
+     "better": [
+      [
+       "adams",
+       7400101
+      ],
+      [
+       "adams",
+       7400107
+      ],
+      [
+       "adams",
+       7400108
+      ],
+      [
+       "pasadena",
+       7400106
+      ]
+     ],
+     "passing": 13,
+     "patterns": 24,
+     "sign_test_p": 0.5488,
+     "worse": [
+      [
+       "adams",
+       7400102
+      ],
+      [
+       "adams",
+       7400110
+      ],
+      [
+       "adams",
+       7400112
+      ],
+      [
+       "pasadena",
+       7400104
+      ],
+      [
+       "pasadena",
+       7400105
+      ],
+      [
+       "pasadena",
+       7400108
+      ],
+      [
+       "pasadena",
+       7400109
+      ]
+     ]
+    },
+    "rows": 96,
+    "rule": {
+     "later_ramp_cars_move_better": true,
+     "no_collision": true,
+     "no_fewer_patterns_pass": false,
+     "no_more_emergency_braking_or_cut_ins": true,
+     "no_more_seconds_on_the_road": true,
+     "passed": false
+    }
+   }
+  },
+  "late": {
+   "rule:hivemind-v05-30s": {
+    "cars": 960,
+    "later": 0,
+    "sooner": 0,
+    "sum_s": 0.0,
+    "worst_s": 0.0
+   },
+   "rule:hivemind-v06": {
+    "cars": 960,
+    "later": 45,
+    "sooner": 71,
+    "sum_s": -241.2,
+    "worst_s": 12.8
+   }
+  },
+  "merges": {
+   "rule:hivemind-v05-30s": {
+    "below_5_s": 0.0,
+    "cars": 168,
+    "cars_later": 0,
+    "cars_sooner": 0,
+    "merged_under_baseline_only": 0,
+    "merged_under_this_driver_only": 0,
+    "sooner_s": 0.0,
+    "sooner_sum_s": 0.0
+   },
+   "rule:hivemind-v06": {
+    "below_5_s": -1034.2,
+    "cars": 168,
+    "cars_later": 20,
+    "cars_sooner": 98,
+    "merged_under_baseline_only": 0,
+    "merged_under_this_driver_only": 0,
+    "sooner_s": 5.05,
+    "sooner_sum_s": 847.6
+   }
+  },
+  "rows": 96
+ },
+ "reading": {
+  "i110": "in part",
+  "i110_rows": {
+   "v05": 18,
+   "v05_30s": 19,
+   "v06": 20
+  },
+  "ramps": {
+   "costs_nothing": true,
+   "no_collision": true,
+   "no_fewer_patterns_pass": true,
+   "no_fewer_rows_pass": true,
+   "no_more_emergency_braking_or_cut_ins": true,
+   "no_more_seconds_on_the_road": true
+  },
+  "void": false
+ },
+ "rule": {
+  "later_ramp_cars_move_better": false,
+  "no_collision": true,
+  "no_fewer_patterns_pass": true,
+  "no_more_emergency_braking_or_cut_ins": true,
+  "no_more_seconds_on_the_road": false,
+  "passed": false
+ },
+ "saved": "d2-02",
+ "schema": "hivemind_time_limit_v01",
+ "step": "tl-01",
+ "unchanged": {
+  "different": [],
+  "driven_differently": 21,
+  "no_call_timed_out": 99,
+  "rows": 120,
+  "same_trace": 99
+ }
+}
