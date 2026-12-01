@@ -197,6 +197,33 @@ def promise_brake(to_point_m, speed, arrive_s, entry_speed, length, most=3.):
     return high
 
 
+def bond_term(to_point_m, speed, need, limit, lead=1.2, s=SETTINGS):
+    """v06, a yield line: the term of a helper that is bound to its asker (plan v02, decision H-19: "Yes, with
+    commitment"). The gap is the one the helper commits to: the environment's own following gap behind the asker
+    when the asker crosses (`guard_gap`), plus yield_term's margin.
+
+    yield_term eases off until expert v12's gap test would accept the helper as it stands, which for a fast helper
+    behind a slow entry is 70 m or more (code check 20). A bound helper is not waiting for that test. Its asker may
+    run up once the helper can be at the following gap with gentle braking, and the helper holds that gap.
+
+    Two parts, the harder of them, never more than `limit` (the bond's own level until its asker has run up, the
+    firm one after):
+    - for the following gap itself, the steady rate that gets it there by the crossing (`promise_brake`), times
+      `lead` so that it is early; the limit when even that is not enough;
+    - yield_term's shape toward that gap and its margin (so much per metre it would be short at its present
+      speed), at no more than the call's gentle limit: so it eases early, and is where it should be at the speed
+      it has, which is what the environment's own gap planner looks at.
+    Never positive: a helper does not speed up for a call. (Code check 24 used yield_term's shape for all of it: a
+    helper that needed 1.4 m/s^2 braked at 3.0 for a second the moment its asker ran up.)"""
+    hard = promise_brake(to_point_m, speed, need['arrive_s'], need['entry_speed'], need['length'], most=limit)
+    if hard is None:
+        return -limit
+    behind = to_point_m - speed * max(0., need['arrive_s']) - need['length']
+    want = guard_gap(speed, need['entry_speed']) + s['yield_margin_m'] + s['yield_margin_s'] * speed
+    soft = min(s['help_brake_m_s2'], s['yield_gain_per_s2'] * max(0., want - behind))
+    return -min(limit, max(lead * hard, soft))
+
+
 def ghost_term(speed, shadow, s=SETTINGS, human_behind=False, firm=False):
     """The acceleration that follows the ghost, by the rule driver's following formula, never below the call's
     braking limit. None if there is no ghost to follow. `firm` (v03): the asker has committed and is on its way

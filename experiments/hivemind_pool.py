@@ -71,6 +71,20 @@ PROBE = V05 + '-probe'
 # `-order`; `rule:hivemind-v06` itself is kept for the driver with the timed approach as well.
 V06_ORDER = 'rule:hivemind-v06-order'
 _V06_ORDER = dict(_V05, order={})
+# Driver v06 (decision H-19, the user: "Yes, with commitment"): v06-order, and a helper that has agreed is bound. Its
+# ramp car may run up once the cars ahead of its place are clear and the helper can be at the environment's following
+# gap behind it with at most 1.5 m/s^2 of steady braking; the helper then may not withdraw and holds that gap, firmly
+# if it must (traffic/hivemind_driver._bond). In the 6.3 s before the crossing it expects, a car with a place drives no
+# more than 1.5 m/s under the environment's own target (code checks 24 and 25); `-early` is the same driver without
+# that, slowing early for its place throughout as v06-order does. The other ids are checks of the bond, not ways to
+# drive: the car that ran up brakes as hard as it can for 2 s once it has crossed its line; 30% of messages are lost
+# and the rest are 0.4 s late (`-loss30`), or 30% are lost at the usual 0.1 s (`-loss`); the first helper's radio
+# fails 1 s after it agrees (`-silent`) or 6.5 s after (`-silent-late`). Code check 27: with `-loss30` no call was
+# ever agreed and with `-silent` the radio failed before any car had run up, so neither tried the bond itself; the
+# two later ids are for that.
+V06 = 'rule:hivemind-v06'
+_BOND = dict(bond_m_s2=1.5, gate_slack_m_s=1.5)
+_V06 = dict(_V05, order=dict(_BOND))
 DRIVERS = {
     DRIVER: {},
     f'{DRIVER}-nearest': dict(group_rule='nearest'),
@@ -86,6 +100,13 @@ DRIVERS = {
     f'{V05}-notice': dict(_V05, stream_calls=False, ahead_s=None, refused_s=1e9),     # no call is ever asked
     PROBE: dict(_V05),
     V06_ORDER: dict(_V06_ORDER),
+    V06: dict(_V06),
+    f'{V06}-early': dict(_V05, order=dict(bond_m_s2=1.5)),
+    f'{V06}-brake': dict(_V05, order=dict(_BOND, brake_test_s=2.)),
+    f'{V06}-loss30': dict(_V06, loss=.3, delay_steps=4),
+    f'{V06}-loss': dict(_V06, loss=.3),
+    f'{V06}-silent': dict(_V06, silence_helper_after_s=1.),
+    f'{V06}-silent-late': dict(_V06, silence_helper_after_s=6.5),
     # close following (decisions H-1 to H-3, taken as recommended): 0.6 s behind one of ours that is talking. The
     # car ahead drives 2 m/s under its target while the car behind closes up: the cruise rows last about 85 s, and
     # at 1 m/s a 60 m gap takes half of that to close

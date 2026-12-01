@@ -23,8 +23,16 @@ Added from what the code checks showed (documentation/hivemind-mappo-plan-v02.md
 - the car behind the gap a plan would take anyway can be asked to keep that gap;
 - `approach`: a car with a place holds a little under its steady speed, so that its last 3 s are a run-up.
 
-Nothing here lets a car enter. A car with a place is still behind another car before its stop line, and once it is
+Nothing above lets a car enter. A car with a place is still behind another car before its stop line, and once it is
 first in its line expert v12's own gap test decides, as in v05.
+
+Added for the binding commitment (decision H-19, the user on November 30, 2026: "Yes, with commitment"; switched on
+by `bond_m_s2`, off in rule:hivemind-v06-order; the driver's side is traffic/hivemind_driver._bond):
+- `bondable`: a car of ours can be bound as the car behind a planned crossing if steady braking of no more than
+  `bond_m_s2` brings it to the environment's own following gap by then. That is far less than `ready` asks;
+- `front_time` and `timed`: a car that runs up on a bond crosses its line no nearer than `bond_headway_s` behind the
+  car ahead of its place, on a steady acceleration that arrives then;
+- `candidate` tries the car a ramp car is already asking first (`prefer`).
 
 Pure: no SUMO, no environment import.
 """
@@ -45,6 +53,33 @@ SETTINGS = dict(
     run_up_m_s2=1.2,          # ...and a car with a place holds a speed that makes that run-up this strong, under the
                               # environment's drive ceiling of about 1.3 m/s^2 (code check 22: at the steady speed
                               # the run-up was nothing, and cars with a held gap crossed at 6 to 8 m/s)
+    bond_m_s2=None,           # decision H-19 ("Yes, with commitment"): a helper that has agreed is bound, and its ramp
+                              # car may run up before expert v12's gap test has passed, once the helper can be at the
+                              # environment's following gap behind it with no more than this much steady braking.
+                              # None: off, and v12's test alone lets a ramp car speed up toward its line
+    brake_test_s=None,        # a check, not a way to drive: a car that ran up on a bond brakes as hard as it can
+                              # for this long from the decision it has crossed its stop line
+    # What code check 24 showed of the bond (documentation/hivemind-mappo-plan-v02.md, "Phase 1: the bond"):
+    bond_headway_s=1.7,       # a car that runs up on a bond crosses its line no nearer than this (and bond_front_m)
+    bond_front_m=2.0,         # behind the car ahead of its place. The gate's floor is 1.5 s; a helper that has
+                              # slowed for the ramp car before is a slow car ahead, and one car crossed 1.48 s
+                              # behind it. Expert v7's own rule is 1.0 s after that car's front passes
+    bond_on_time_m_s2=-.5,    # it starts its run-up only if a steady acceleration no lower than this reaches the
+                              # line at that time (expert v8's wait_on_time_m_s2)...
+    bond_late_m_s2=-2.0,      # ...and once running up it keeps the bond while that acceleration is no lower than this
+    bond_lead=1.2,            # a bound helper brakes this much more than the steady rate it needs, so that it is
+                              # early. The first rule braked at the firm limit for any shortfall over 10 m: 3.0 m/s^2
+                              # for a second where 1.4 was needed
+    gate_slack_m_s=None,      # a car with a place drives no more than this under the environment's own target on
+                              # account of its place. None: off (v06-order slows early and runs up). The merge gate
+                              # grades the 8 s before a merge against that target, and a car that slowed early for
+                              # its place was under it for 2.4 s of them...
+    gate_window_s=6.3,        # ...so that holds from this long before the crossing the car expects (the one agreed
+                              # with its helper, else its plan's): the gate's 8 s, less the 1.7 s from a car's line
+                              # to the end of its merge (code check 24: 8.3 to 10.0 s and 13.1 to 14.8 s). Before
+                              # that it may slow early for its place. (Code check 25 held it throughout: the third
+                              # and fourth cars closed up on the car ahead, reached the line with no room for a
+                              # run-up, and their helpers could no longer be bound.)
 )
 EPS = 1e-9
 
@@ -130,31 +165,72 @@ def ready(distance, speed, params, arrive_s, entry_m_s, length=5., ready_s=4., s
     return behind >= G.accept_gap(then, entry_m_s, params, safe) + g['yield_margin_m'] + g['yield_margin_s'] * then
 
 
+def bondable(distance, speed, arrive_s, entry_m_s, length=5., bond_m_s2=1.5):
+    """Whether a car of ours can be bound as the car behind a ramp car's planned crossing: it can be at the
+    environment's following gap behind the ramp car when it crosses, with no more than `bond_m_s2` of steady
+    braking from now (traffic/hivemind_ghost.promise_brake). This is what a bound helper commits to, and it is far
+    less than `ready` asks: `ready` waits for expert v12's gap test, which a bound helper's ramp car does not."""
+    brake = G.promise_brake(distance, speed, arrive_s, entry_m_s, length)
+    return brake is not None and brake <= bond_m_s2
+
+
+def front_time(stop, entry_m_s, stream=(), leaders=(), length=5., o=SETTINGS):
+    """The earliest time a car `stop` from its line may cross it at `entry_m_s` and be `bond_headway_s` and
+    `bond_front_m` behind every car ahead of its place. 0 with no car ahead.
+
+    `stream`: the cars that pass its stop-line point before it, [(distance to that point, speed, id, params)].
+    `leaders`: the cars already nearer the shared lane than it is, [(bumper gap in the shared projection, speed)].
+    Both at their present speeds. A car that passes the point `d / v` from now has its rear `v (T - d / v) - length`
+    past it at T; a car `gap` ahead now is `gap + v T - stop` ahead when this car has covered `stop`."""
+    room = o['bond_headway_s'] * entry_m_s + o['bond_front_m']
+    times = [(max(0., d) + length + room) / max(v, 1.) for d, v, _, _ in stream]
+    times += [(stop + room - gap) / max(v, 1.) for gap, v in leaders]
+    return max(times, default=0.)
+
+
+def timed(stop, speed, T):
+    """The steady acceleration that covers `stop` in T from `speed`, and the speed it arrives with."""
+    a = 2. * (stop - speed * T) / (T * T)
+    return a, speed + a * T
+
+
 def candidate(stop, speed, stream, ours, taken=(), length=5., cap=20., not_before=0., headway_s=1., plan=None,
-              ready_s=None, s=v7.SETTINGS):
+              ready_s=None, bond_m_s2=None, s=v7.SETTINGS, prefer=None):
     """The car to ask, with the plan the ramp car would then drive: dict(helper, arrive_s, entry_m_s, hold_m_s,
     keeps), or None.
 
     The cars that could be asked, in the order they pass: each car the ramp car's own plan waits for whose holding
     back would let it in sooner (the plan on the stream ahead of that car must arrive no more than `headway_s`
     after the car itself passes); then the car behind the gap the plan would take anyway, which is asked to keep
-    that gap (`keeps`). Only cars of `ours` that no ramp car ahead has `taken`. With `ready_s`, the first of them
-    that can be ready in time (`ready`); without it, the first."""
+    that gap (`keeps`). Only cars of `ours` that no ramp car ahead has `taken`. With `bond_m_s2`, the first of them
+    that can be bound (`bondable`); else with `ready_s`, the first that can be ready in time (`ready`); with
+    neither, the first.
+
+    `prefer`: the car this ramp car is already asking. It is tried first, also when the plan has moved on and no
+    longer names it, so a call lasts while its helper can still do it. (Code checks 24 and 25: a car asked at
+    3.2 s, another car was first by its plan one decision later, the call was cancelled, and the same helper was
+    asked again when the 3 s wait between calls had passed.)"""
     plan = plan or place(stop, speed, stream, length, cap, not_before, s=s)
     when, cars = passes(stream), {car[2]: car for car in stream}
     options = []
-    for helper in plan['waited_for']:
-        if helper not in ours or helper in taken:
+    for helper in ([prefer] if prefer in cars and prefer != plan['rear'] else []) + plan['waited_for']:
+        if helper not in ours or helper in taken or any(helper == h for h, _ in options):
             continue
         ahead = [car for car in stream if when[car[2]] < when[helper]]
         would = place(stop, speed, ahead, length, cap, not_before, s=s)
         if when[helper] >= would['T'] - headway_s:       # else it passes before this car could arrive anyway
             options.append((helper, would))
     if plan['rear'] in ours and plan['rear'] not in taken:
-        options.append((plan['rear'], plan))
+        keeps = (plan['rear'], plan)
+        options = [keeps] + options if plan['rear'] == prefer else options + [keeps]
     for helper, would in options:
         distance, their_speed, _, params = cars[helper]
-        if ready_s is None or ready(distance, their_speed, params, would['T'], would['u'], length, ready_s, s=s):
+        if bond_m_s2 is not None:
+            able = bondable(distance, their_speed, would['T'], would['u'], length, bond_m_s2)
+        else:
+            able = ready_s is None or ready(distance, their_speed, params, would['T'], would['u'], length, ready_s,
+                                            s=s)
+        if able:
             return dict(helper=helper, arrive_s=would['T'], entry_m_s=would['u'],
                         hold_m_s=approach(would, stop, cap), keeps=helper == plan['rear'])
     return None
