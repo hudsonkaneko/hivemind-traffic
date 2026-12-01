@@ -1,0 +1,928 @@
+{
+ "content_sha256": "6916f4baa87ea0528dee9bb00ac8d6e8d9fff56203fe51d7a2f1ab33afe05ca6",
+ "entries": 241,
+ "gzip_sha256": "d39019ea25f6a84ab5ac6bc1c416f9714361541af0e3bea77e9f7578ece304a9",
+ "results": "rows.json.gz",
+ "schema": "highway_merge_v15_results_summary_v01",
+ "summary": {
+  "charge": {
+   "charged_seconds": 361.9220000000205,
+   "decisions": 771867,
+   "evaluation_episodes": 242,
+   "status": "complete",
+   "workers": 16
+  },
+  "phase": "hivemind-6",
+  "step": "d2-04",
+  "summary": {
+   "rule:expert-v12": {
+    "all": {
+     "compared": 0,
+     "events": {
+      "cut_ins": 1
+     },
+     "gates": {
+      "approved_rule": 1,
+      "option_1": 1,
+      "recorded": 1,
+      "v15_rules": 1
+     },
+     "group": "all rows",
+     "rows": 1
+    },
+    "groups": [
+     {
+      "compared": 0,
+      "events": {
+       "cut_ins": 1
+      },
+      "gates": {
+       "approved_rule": 1,
+       "option_1": 1,
+       "recorded": 1,
+       "v15_rules": 1
+      },
+      "group": "v15-development: v05-validation-i110-merge",
+      "rows": 1
+     }
+    ],
+    "row_sets": [
+     {
+      "compared": 0,
+      "events": {
+       "cut_ins": 1
+      },
+      "gates": {
+       "approved_rule": 1,
+       "option_1": 1,
+       "recorded": 1,
+       "v15_rules": 1
+      },
+      "group": "v15-development",
+      "rows": 1
+     }
+    ]
+   },
+   "rule:hivemind-v06-near": {
+    "all": {
+     "calls": {
+      "acked": 149,
+      "calls": 309,
+      "cancelled": 58,
+      "confirmed": 151,
+      "declined": 135,
+      "done": 111,
+      "helper_cannot": 1,
+      "not_worth": 0,
+      "open": 0,
+      "silent": 0,
+      "timed_out": 4
+     },
+     "compared": 0,
+     "events": {
+      "cut_ins": 2
+     },
+     "gates": {
+      "approved_rule": 103,
+      "option_1": 106,
+      "recorded": 92,
+      "v15_rules": 96
+     },
+     "group": "all rows",
+     "rows": 120,
+     "who_pays": {
+      "background_lost_s": 2.55,
+      "behind_background": 25,
+      "behind_lost_s": 11.53,
+      "calls_measured": 146,
+      "hardest_behind_m_s2": -4.5,
+      "hardest_helper_m_s2": -4.5,
+      "helper_lost_s": 95.36
+     }
+    },
+    "groups": [
+     {
+      "calls": {
+       "acked": 31,
+       "calls": 35,
+       "cancelled": 19,
+       "confirmed": 31,
+       "declined": 0,
+       "done": 16,
+       "helper_cannot": 0,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 12,
+       "option_1": 12,
+       "recorded": 8,
+       "v15_rules": 11
+      },
+      "group": "hivemind-train: A1-adams-16of16",
+      "rows": 12,
+      "who_pays": {
+       "background_lost_s": 0,
+       "behind_background": 0,
+       "behind_lost_s": 0.07,
+       "calls_measured": 29,
+       "hardest_behind_m_s2": -1.823,
+       "hardest_helper_m_s2": -2.674,
+       "helper_lost_s": 12.17
+      }
+     },
+     {
+      "calls": {
+       "acked": 28,
+       "calls": 39,
+       "cancelled": 24,
+       "confirmed": 30,
+       "declined": 0,
+       "done": 15,
+       "helper_cannot": 0,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 4,
+       "option_1": 5,
+       "recorded": 4,
+       "v15_rules": 4
+      },
+      "group": "hivemind-train: A1-pasadena-16of16",
+      "rows": 12,
+      "who_pays": {
+       "background_lost_s": 0,
+       "behind_background": 0,
+       "behind_lost_s": 2.76,
+       "calls_measured": 28,
+       "hardest_behind_m_s2": -1.616,
+       "hardest_helper_m_s2": -1.707,
+       "helper_lost_s": 12.06
+      }
+     },
+     {
+      "calls": {
+       "acked": 15,
+       "calls": 17,
+       "cancelled": 5,
+       "confirmed": 15,
+       "declined": 0,
+       "done": 12,
+       "helper_cannot": 0,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 11,
+       "option_1": 12,
+       "recorded": 9,
+       "v15_rules": 10
+      },
+      "group": "hivemind-train: A2-adams-12of16",
+      "rows": 12,
+      "who_pays": {
+       "background_lost_s": -0.12,
+       "behind_background": 5,
+       "behind_lost_s": -0.37,
+       "calls_measured": 14,
+       "hardest_behind_m_s2": -4.062,
+       "hardest_helper_m_s2": -2.674,
+       "helper_lost_s": 8.18
+      }
+     },
+     {
+      "calls": {
+       "acked": 7,
+       "calls": 8,
+       "cancelled": 2,
+       "confirmed": 7,
+       "declined": 0,
+       "done": 6,
+       "helper_cannot": 0,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 12,
+       "option_1": 12,
+       "recorded": 11,
+       "v15_rules": 11
+      },
+      "group": "hivemind-train: A2-adams-4of16",
+      "rows": 12,
+      "who_pays": {
+       "background_lost_s": 0.17,
+       "behind_background": 3,
+       "behind_lost_s": 0.39,
+       "calls_measured": 7,
+       "hardest_behind_m_s2": -4.062,
+       "hardest_helper_m_s2": -2.674,
+       "helper_lost_s": 3.56
+      }
+     },
+     {
+      "calls": {
+       "acked": 11,
+       "calls": 13,
+       "cancelled": 3,
+       "confirmed": 11,
+       "declined": 0,
+       "done": 10,
+       "helper_cannot": 0,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 12,
+       "option_1": 12,
+       "recorded": 11,
+       "v15_rules": 11
+      },
+      "group": "hivemind-train: A2-adams-8of16",
+      "rows": 12,
+      "who_pays": {
+       "background_lost_s": 0.43,
+       "behind_background": 6,
+       "behind_lost_s": 0.9,
+       "calls_measured": 11,
+       "hardest_behind_m_s2": -4.5,
+       "hardest_helper_m_s2": -2.674,
+       "helper_lost_s": 7.51
+      }
+     },
+     {
+      "calls": {
+       "acked": 10,
+       "calls": 12,
+       "cancelled": 2,
+       "confirmed": 10,
+       "declined": 0,
+       "done": 10,
+       "helper_cannot": 0,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "compared": 0,
+      "events": {
+       "cut_ins": 1
+      },
+      "gates": {
+       "approved_rule": 10,
+       "option_1": 10,
+       "recorded": 9,
+       "v15_rules": 9
+      },
+      "group": "hivemind-train: A2-pasadena-12of16",
+      "rows": 12,
+      "who_pays": {
+       "background_lost_s": -0.38,
+       "behind_background": 2,
+       "behind_lost_s": 0.93,
+       "calls_measured": 10,
+       "hardest_behind_m_s2": -4.5,
+       "hardest_helper_m_s2": -1.622,
+       "helper_lost_s": 7.7
+      }
+     },
+     {
+      "calls": {
+       "acked": 6,
+       "calls": 7,
+       "cancelled": 1,
+       "confirmed": 6,
+       "declined": 0,
+       "done": 6,
+       "helper_cannot": 0,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 11,
+       "option_1": 12,
+       "recorded": 10,
+       "v15_rules": 10
+      },
+      "group": "hivemind-train: A2-pasadena-4of16",
+      "rows": 12,
+      "who_pays": {
+       "background_lost_s": 0.08,
+       "behind_background": 3,
+       "behind_lost_s": 0.04,
+       "calls_measured": 6,
+       "hardest_behind_m_s2": -2.073,
+       "hardest_helper_m_s2": -1.622,
+       "helper_lost_s": 2.67
+      }
+     },
+     {
+      "calls": {
+       "acked": 8,
+       "calls": 10,
+       "cancelled": 2,
+       "confirmed": 8,
+       "declined": 0,
+       "done": 8,
+       "helper_cannot": 0,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "compared": 0,
+      "events": {
+       "cut_ins": 1
+      },
+      "gates": {
+       "approved_rule": 11,
+       "option_1": 11,
+       "recorded": 10,
+       "v15_rules": 10
+      },
+      "group": "hivemind-train: A2-pasadena-8of16",
+      "rows": 12,
+      "who_pays": {
+       "background_lost_s": 0.21,
+       "behind_background": 3,
+       "behind_lost_s": 0.69,
+       "calls_measured": 8,
+       "hardest_behind_m_s2": -3.543,
+       "hardest_helper_m_s2": -4.5,
+       "helper_lost_s": 7.45
+      }
+     },
+     {
+      "calls": {
+       "acked": 21,
+       "calls": 102,
+       "cancelled": 0,
+       "confirmed": 21,
+       "declined": 81,
+       "done": 19,
+       "helper_cannot": 0,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 2
+      },
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 10,
+       "option_1": 10,
+       "recorded": 10,
+       "v15_rules": 10
+      },
+      "group": "hivemind-train: A5-i110-16of16",
+      "rows": 12,
+      "who_pays": {
+       "background_lost_s": 0,
+       "behind_background": 0,
+       "behind_lost_s": 10.8,
+       "calls_measured": 21,
+       "hardest_behind_m_s2": -1.213,
+       "hardest_helper_m_s2": -1.0,
+       "helper_lost_s": 25.23
+      }
+     },
+     {
+      "calls": {
+       "acked": 12,
+       "calls": 66,
+       "cancelled": 0,
+       "confirmed": 12,
+       "declined": 54,
+       "done": 9,
+       "helper_cannot": 1,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 2
+      },
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 10,
+       "option_1": 10,
+       "recorded": 10,
+       "v15_rules": 10
+      },
+      "group": "hivemind-train: A5-i110-8of16",
+      "rows": 12,
+      "who_pays": {
+       "background_lost_s": 2.17,
+       "behind_background": 3,
+       "behind_lost_s": -4.67,
+       "calls_measured": 12,
+       "hardest_behind_m_s2": -4.5,
+       "hardest_helper_m_s2": -1.0,
+       "helper_lost_s": 8.82
+      }
+     }
+    ],
+    "row_sets": [
+     {
+      "calls": {
+       "acked": 149,
+       "calls": 309,
+       "cancelled": 58,
+       "confirmed": 151,
+       "declined": 135,
+       "done": 111,
+       "helper_cannot": 1,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 4
+      },
+      "compared": 0,
+      "events": {
+       "cut_ins": 2
+      },
+      "gates": {
+       "approved_rule": 103,
+       "option_1": 106,
+       "recorded": 92,
+       "v15_rules": 96
+      },
+      "group": "hivemind-train",
+      "rows": 120,
+      "who_pays": {
+       "background_lost_s": 2.55,
+       "behind_background": 25,
+       "behind_lost_s": 11.53,
+       "calls_measured": 146,
+       "hardest_behind_m_s2": -4.5,
+       "hardest_helper_m_s2": -4.5,
+       "helper_lost_s": 95.36
+      }
+     }
+    ]
+   },
+   "rule:hivemind-v06-near-fast": {
+    "all": {
+     "calls": {
+      "acked": 133,
+      "calls": 292,
+      "cancelled": 84,
+      "confirmed": 135,
+      "declined": 135,
+      "done": 68,
+      "helper_cannot": 1,
+      "not_worth": 0,
+      "open": 0,
+      "silent": 0,
+      "timed_out": 4
+     },
+     "compared": 0,
+     "events": {
+      "cut_ins": 1,
+      "free_road_stops": 3,
+      "stops": 8
+     },
+     "gates": {
+      "approved_rule": 106,
+      "option_1": 106,
+      "recorded": 95,
+      "v15_rules": 96
+     },
+     "group": "all rows",
+     "rows": 120,
+     "who_pays": {
+      "background_lost_s": 1.85,
+      "behind_background": 24,
+      "behind_lost_s": 4.61,
+      "calls_measured": 129,
+      "hardest_behind_m_s2": -4.5,
+      "hardest_helper_m_s2": -4.5,
+      "helper_lost_s": 71.22
+     }
+    },
+    "groups": [
+     {
+      "calls": {
+       "acked": 25,
+       "calls": 28,
+       "cancelled": 20,
+       "confirmed": 25,
+       "declined": 0,
+       "done": 8,
+       "helper_cannot": 0,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "compared": 0,
+      "events": {
+       "free_road_stops": 1,
+       "stops": 2
+      },
+      "gates": {
+       "approved_rule": 10,
+       "option_1": 10,
+       "recorded": 10,
+       "v15_rules": 10
+      },
+      "group": "hivemind-train: A1-adams-16of16",
+      "rows": 12,
+      "who_pays": {
+       "background_lost_s": 0,
+       "behind_background": 0,
+       "behind_lost_s": -0.69,
+       "calls_measured": 23,
+       "hardest_behind_m_s2": -1.823,
+       "hardest_helper_m_s2": -2.674,
+       "helper_lost_s": 8.33
+      }
+     },
+     {
+      "calls": {
+       "acked": 22,
+       "calls": 32,
+       "cancelled": 26,
+       "confirmed": 24,
+       "declined": 0,
+       "done": 6,
+       "helper_cannot": 0,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 10,
+       "option_1": 10,
+       "recorded": 4,
+       "v15_rules": 4
+      },
+      "group": "hivemind-train: A1-pasadena-16of16",
+      "rows": 12,
+      "who_pays": {
+       "background_lost_s": 0,
+       "behind_background": 0,
+       "behind_lost_s": -0.25,
+       "calls_measured": 21,
+       "hardest_behind_m_s2": -1.345,
+       "hardest_helper_m_s2": -1.5,
+       "helper_lost_s": 4.47
+      }
+     },
+     {
+      "calls": {
+       "acked": 13,
+       "calls": 15,
+       "cancelled": 8,
+       "confirmed": 13,
+       "declined": 0,
+       "done": 7,
+       "helper_cannot": 0,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "compared": 0,
+      "events": {
+       "stops": 1
+      },
+      "gates": {
+       "approved_rule": 11,
+       "option_1": 11,
+       "recorded": 11,
+       "v15_rules": 11
+      },
+      "group": "hivemind-train: A2-adams-12of16",
+      "rows": 12,
+      "who_pays": {
+       "background_lost_s": -0.2,
+       "behind_background": 4,
+       "behind_lost_s": -0.75,
+       "calls_measured": 12,
+       "hardest_behind_m_s2": -4.062,
+       "hardest_helper_m_s2": -2.674,
+       "helper_lost_s": 4.71
+      }
+     },
+     {
+      "calls": {
+       "acked": 7,
+       "calls": 8,
+       "cancelled": 5,
+       "confirmed": 7,
+       "declined": 0,
+       "done": 3,
+       "helper_cannot": 0,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "compared": 0,
+      "events": {
+       "stops": 1
+      },
+      "gates": {
+       "approved_rule": 11,
+       "option_1": 11,
+       "recorded": 10,
+       "v15_rules": 11
+      },
+      "group": "hivemind-train: A2-adams-4of16",
+      "rows": 12,
+      "who_pays": {
+       "background_lost_s": 0.17,
+       "behind_background": 3,
+       "behind_lost_s": 0.3,
+       "calls_measured": 7,
+       "hardest_behind_m_s2": -4.062,
+       "hardest_helper_m_s2": -2.674,
+       "helper_lost_s": 2.85
+      }
+     },
+     {
+      "calls": {
+       "acked": 11,
+       "calls": 13,
+       "cancelled": 8,
+       "confirmed": 11,
+       "declined": 0,
+       "done": 5,
+       "helper_cannot": 0,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 12,
+       "option_1": 12,
+       "recorded": 12,
+       "v15_rules": 12
+      },
+      "group": "hivemind-train: A2-adams-8of16",
+      "rows": 12,
+      "who_pays": {
+       "background_lost_s": 0.15,
+       "behind_background": 6,
+       "behind_lost_s": 0.22,
+       "calls_measured": 11,
+       "hardest_behind_m_s2": -4.5,
+       "hardest_helper_m_s2": -2.674,
+       "helper_lost_s": 5.01
+      }
+     },
+     {
+      "calls": {
+       "acked": 10,
+       "calls": 12,
+       "cancelled": 7,
+       "confirmed": 10,
+       "declined": 0,
+       "done": 5,
+       "helper_cannot": 0,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "compared": 0,
+      "events": {
+       "free_road_stops": 1,
+       "stops": 1
+      },
+      "gates": {
+       "approved_rule": 11,
+       "option_1": 11,
+       "recorded": 9,
+       "v15_rules": 9
+      },
+      "group": "hivemind-train: A2-pasadena-12of16",
+      "rows": 12,
+      "who_pays": {
+       "background_lost_s": -0.38,
+       "behind_background": 2,
+       "behind_lost_s": -0.14,
+       "calls_measured": 10,
+       "hardest_behind_m_s2": -3.543,
+       "hardest_helper_m_s2": -1.5,
+       "helper_lost_s": 5.03
+      }
+     },
+     {
+      "calls": {
+       "acked": 4,
+       "calls": 6,
+       "cancelled": 4,
+       "confirmed": 4,
+       "declined": 0,
+       "done": 2,
+       "helper_cannot": 0,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "compared": 0,
+      "events": {
+       "stops": 1
+      },
+      "gates": {
+       "approved_rule": 12,
+       "option_1": 12,
+       "recorded": 10,
+       "v15_rules": 10
+      },
+      "group": "hivemind-train: A2-pasadena-4of16",
+      "rows": 12,
+      "who_pays": {
+       "background_lost_s": -0.08,
+       "behind_background": 3,
+       "behind_lost_s": -0.24,
+       "calls_measured": 4,
+       "hardest_behind_m_s2": -2.073,
+       "hardest_helper_m_s2": -1.5,
+       "helper_lost_s": 0.94
+      }
+     },
+     {
+      "calls": {
+       "acked": 8,
+       "calls": 10,
+       "cancelled": 6,
+       "confirmed": 8,
+       "declined": 0,
+       "done": 4,
+       "helper_cannot": 0,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 0
+      },
+      "compared": 0,
+      "events": {
+       "cut_ins": 1,
+       "free_road_stops": 1,
+       "stops": 2
+      },
+      "gates": {
+       "approved_rule": 9,
+       "option_1": 9,
+       "recorded": 9,
+       "v15_rules": 9
+      },
+      "group": "hivemind-train: A2-pasadena-8of16",
+      "rows": 12,
+      "who_pays": {
+       "background_lost_s": 0.02,
+       "behind_background": 3,
+       "behind_lost_s": 0.04,
+       "calls_measured": 8,
+       "hardest_behind_m_s2": -3.543,
+       "hardest_helper_m_s2": -4.5,
+       "helper_lost_s": 5.82
+      }
+     },
+     {
+      "calls": {
+       "acked": 21,
+       "calls": 102,
+       "cancelled": 0,
+       "confirmed": 21,
+       "declined": 81,
+       "done": 19,
+       "helper_cannot": 0,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 2
+      },
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 10,
+       "option_1": 10,
+       "recorded": 10,
+       "v15_rules": 10
+      },
+      "group": "hivemind-train: A5-i110-16of16",
+      "rows": 12,
+      "who_pays": {
+       "background_lost_s": 0,
+       "behind_background": 0,
+       "behind_lost_s": 10.8,
+       "calls_measured": 21,
+       "hardest_behind_m_s2": -1.213,
+       "hardest_helper_m_s2": -1.0,
+       "helper_lost_s": 25.23
+      }
+     },
+     {
+      "calls": {
+       "acked": 12,
+       "calls": 66,
+       "cancelled": 0,
+       "confirmed": 12,
+       "declined": 54,
+       "done": 9,
+       "helper_cannot": 1,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 2
+      },
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 10,
+       "option_1": 10,
+       "recorded": 10,
+       "v15_rules": 10
+      },
+      "group": "hivemind-train: A5-i110-8of16",
+      "rows": 12,
+      "who_pays": {
+       "background_lost_s": 2.17,
+       "behind_background": 3,
+       "behind_lost_s": -4.67,
+       "calls_measured": 12,
+       "hardest_behind_m_s2": -4.5,
+       "hardest_helper_m_s2": -1.0,
+       "helper_lost_s": 8.82
+      }
+     }
+    ],
+    "row_sets": [
+     {
+      "calls": {
+       "acked": 133,
+       "calls": 292,
+       "cancelled": 84,
+       "confirmed": 135,
+       "declined": 135,
+       "done": 68,
+       "helper_cannot": 1,
+       "not_worth": 0,
+       "open": 0,
+       "silent": 0,
+       "timed_out": 4
+      },
+      "compared": 0,
+      "events": {
+       "cut_ins": 1,
+       "free_road_stops": 3,
+       "stops": 8
+      },
+      "gates": {
+       "approved_rule": 106,
+       "option_1": 106,
+       "recorded": 95,
+       "v15_rules": 96
+      },
+      "group": "hivemind-train",
+      "rows": 120,
+      "who_pays": {
+       "background_lost_s": 1.85,
+       "behind_background": 24,
+       "behind_lost_s": 4.61,
+       "calls_measured": 129,
+       "hardest_behind_m_s2": -4.5,
+       "hardest_helper_m_s2": -4.5,
+       "helper_lost_s": 71.22
+      }
+     }
+    ]
+   }
+  }
+ }
+}

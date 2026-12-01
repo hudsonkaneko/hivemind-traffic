@@ -1,0 +1,19 @@
+{
+ "content_sha256": "8d1ac99669cb3704afd6cdaad43ec52f137369741aaa003bedfebb5b8dbaebb9",
+ "entries": 600,
+ "gzip_sha256": "964d5451bcbe4593ee4e7a04bd3a38f21473ae5135e6cd846e458ea8330641da",
+ "results": "d2-02+d2-04.rows.json.gz",
+ "schema": "highway_merge_v15_results_summary_v01",
+ "summary": {
+  "drivers": [
+   "rule:hivemind-v06",
+   "rule:hivemind-v06-early",
+   "rule:hivemind-v06-near",
+   "rule:hivemind-v06-near-fast"
+  ],
+  "steps": [
+   "d2-02",
+   "d2-04"
+  ]
+ }
+}
