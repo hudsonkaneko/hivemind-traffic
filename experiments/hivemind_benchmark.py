@@ -83,12 +83,15 @@ V12 = 'rule:expert-v12'
 WORKERS, PRIORITY, ROUND_INDEX, BACKGROUND = 16, 'below_normal', 24, 'idm'
 START_S, SETTLE_S, PER_WORKER_RATE = 15., 10., 140.        # experiments/v16_benchmark's clock estimate
 RATE = 1_866.6                                             # decisions per clock second: plan v16's dev-06 on 16 workers
-PHASES = dict(p2='hivemind-2', p3='hivemind-3', p4='hivemind-4')      # a step's prefix -> its ledger phase
+# a step's prefix -> its ledger phase. `p0` is plan v02's Phase 0b (documentation/hivemind-mappo-plan-v02.md)
+PHASES = dict(p2='hivemind-2', p3='hivemind-3', p4='hivemind-4', p0='hivemind-5')
 # This track's own allowances. Each is also a raise of the study's time cap, for that phase only.
 ALLOWANCE = {'hivemind-2': dict(decisions=2_360_000, seconds=1_300.),
              # Phases 3 and 4: the plan's caps, at Phase 2's ratio of decisions to seconds
              'hivemind-3': dict(decisions=11_800_000, seconds=6_500.),
-             'hivemind-4': dict(decisions=1_090_000, seconds=600.)}
+             'hivemind-4': dict(decisions=1_090_000, seconds=600.),
+             # plan v02, decision H-14 ("Start Phase 0"): 400 s, at the same ratio
+             'hivemind-5': dict(decisions=726_000, seconds=400.)}
 # Expert v11's decisions on the 70 development rows in plan v16's dev-06, as the mean of each case's five rows (the
 # row's index modulo 14), and per car of ours on the three merge roads (the 8-of-16 cases): estimates for sizing only.
 DEV_MEAN = {0: 3182, 1: 1648, 2: 1623, 3: 3080, 4: 779, 5: 6666, 6: 841, 7: 815, 8: 2216, 9: 2434, 10: 303, 11: 443,
@@ -109,6 +112,13 @@ AUTHORIZATION = ('The user, November 30, 2026: "Yes, start Phase 2", in answer t
                  'needing my approval. stop when you get to the end of the planned phases. then make a new analysis of '
                  'performance, things to be improved, etc.". Development rows and this track\'s own rows only; no held-'
                  'out row of plan v15 or v16 is run.')
+# A later phase's own approval, by ledger phase; a phase not named here was approved by AUTHORIZATION above.
+AUTHORIZATIONS = {
+    'hivemind-5': ('The user, November 30, 2026: "Start Phase 0", in answer to "Should I start Phase 0 (decision '
+                   'H-14)? It means committed analysis scripts and the 400 s of re-runs; no driver code." (hive-mind '
+                   'plan v02). Thirty rows of this track\'s validation set are run again under rule:hivemind-v05 with '
+                   'a log (rule:hivemind-v05-probe); each trace must equal the one step p2-06 saved. No held-out row '
+                   'is run.')}
 SOURCES = ('traffic/hivemind_channel.py', 'traffic/hivemind_call.py', 'traffic/hivemind_group.py',
            'traffic/hivemind_ghost.py', 'traffic/hivemind_gaps.py', 'traffic/hivemind_metrics.py',
            'traffic/hivemind_driver.py', 'traffic/hivemind_scenarios.py', 'environments/hivemind_env.py',
@@ -116,7 +126,7 @@ SOURCES = ('traffic/hivemind_channel.py', 'traffic/hivemind_call.py', 'traffic/h
            'traffic/v16_rule_expert_v12.py', 'traffic/v16_rule_expert_v11.py', 'traffic/v15_rule_expert.py',
            'experiments/v15_pool.py', 'experiments/v16_pool.py', 'experiments/v15_runner.py',
            'experiments/v15_regrade.py', 'experiments/v16_regrade.py', 'traffic/hivemind_policy.py',
-           'traffic/hivemind_follow_gate.py')
+           'traffic/hivemind_follow_gate.py', 'experiments/hivemind_room.py')
 
 
 class ParityMismatch(RuntimeError):
@@ -335,7 +345,8 @@ def resolve(step, blocks, baseline_step=None, measured_ratio=1.):
                            scenario=built[t['row_set']][t['row']].get('scenario')) for t in tasks],
                 batches=[dict(tasks=tasks, expected_decisions=expected)],
                 parity={k: PARITY[k] for k in ('row_set', 'row', 'driver', 'trace_sha', 'report_sha', 'source')},
-                charge=charge, authorization=AUTHORIZATION, simulator='SUMO (libsumo); no physics',
+                charge=charge, authorization=AUTHORIZATIONS.get(phase, AUTHORIZATION),
+                simulator='SUMO (libsumo); no physics',
                 grading=[name for name, _ in GRADINGS] + ['recorded'],
                 held_out='none: development rows and this track\'s own hivemind-p1 rows')
 

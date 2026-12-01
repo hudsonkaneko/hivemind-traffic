@@ -61,6 +61,10 @@ _GAP = dict(enabled=True, join_slow_m_s=2.)
 # validation rows (step p3-04).
 V05 = 'rule:hivemind-v05'
 _V05 = dict(_V04, rear_follow='inside')
+# Plan v02, Phase 0 (decision H-14): driver v05 with a log and nothing else (experiments/hivemind_room.Probe). Its
+# settings are v05's and every decision is v05's; it has its own id because results are keyed by driver id, and its
+# trace on a row must equal v05's.
+PROBE = V05 + '-probe'
 DRIVERS = {
     DRIVER: {},
     f'{DRIVER}-nearest': dict(group_rule='nearest'),
@@ -74,6 +78,7 @@ DRIVERS = {
     f'{V04}-150m': dict(_V04, reach_m=150.),                # calls reach 150 m, the status messages' range (H-8)
     V05: dict(_V05),
     f'{V05}-notice': dict(_V05, stream_calls=False, ahead_s=None, refused_s=1e9),     # no call is ever asked
+    PROBE: dict(_V05),
     # close following (decisions H-1 to H-3, taken as recommended): 0.6 s behind one of ours that is talking. The
     # car ahead drives 2 m/s under its target while the car behind closes up: the cruise rows last about 85 s, and
     # at 1 m/s a 60 m gap takes half of that to close
@@ -179,7 +184,10 @@ def _driver(driver, task=None, key=None):
     if driver in DRIVERS:
         from traffic import hivemind_driver
         row = P._W['rows'][task.row_set][task.row] if task is not None else {}
-        return hivemind_driver.RuleExpert(lambda: P._W.get('env'), hive=hive_settings(driver, row), name=driver)
+        make = hivemind_driver.RuleExpert
+        if driver == PROBE:
+            from experiments.hivemind_room import Probe as make
+        return make(lambda: P._W.get('env'), hive=hive_settings(driver, row), name=driver)
     return _ORIGINAL['driver'](driver, task, key)
 
 
