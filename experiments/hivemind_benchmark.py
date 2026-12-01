@@ -126,7 +126,7 @@ SOURCES = ('traffic/hivemind_channel.py', 'traffic/hivemind_call.py', 'traffic/h
            'traffic/v16_rule_expert_v12.py', 'traffic/v16_rule_expert_v11.py', 'traffic/v15_rule_expert.py',
            'experiments/v15_pool.py', 'experiments/v16_pool.py', 'experiments/v15_runner.py',
            'experiments/v15_regrade.py', 'experiments/v16_regrade.py', 'traffic/hivemind_policy.py',
-           'traffic/hivemind_follow_gate.py', 'experiments/hivemind_room.py')
+           'traffic/hivemind_follow_gate.py', 'experiments/hivemind_room.py', 'traffic/hivemind_order.py')
 
 
 class ParityMismatch(RuntimeError):
@@ -298,9 +298,12 @@ def driver_settings(driver):
                     ghost=dict(hivemind_ghost.SETTINGS), policy=dict(hivemind_policy.SETTINGS),
                     mode=H.parse_policy(driver)[0], weights_sha256=None if path is None else file_digest(path))
     if driver in H.DRIVERS:
-        from traffic import hivemind_call, hivemind_driver, hivemind_ghost
-        return dict(parent=V12, hive=dict(hivemind_driver.HIVE, **H.DRIVERS[driver]), call=dict(hivemind_call.SETTINGS),
-                    ghost=dict(hivemind_ghost.SETTINGS))
+        from traffic import hivemind_call, hivemind_driver, hivemind_ghost, hivemind_order
+        found = dict(parent=V12, hive=dict(hivemind_driver.HIVE, **H.DRIVERS[driver]),
+                     call=dict(hivemind_call.SETTINGS), ghost=dict(hivemind_ghost.SETTINGS))
+        if H.DRIVERS[driver].get('order') is not None:       # v06: the settings its places are planned with
+            found['order'] = dict(hivemind_order.SETTINGS, **H.DRIVERS[driver]['order'])
+        return found
     return {}
 
 

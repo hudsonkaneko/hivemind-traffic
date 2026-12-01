@@ -53,6 +53,7 @@ from traffic import hivemind_gaps as GAPS
 from traffic import hivemind_policy as POL
 from traffic import hivemind_ghost as G
 from traffic import hivemind_group as GR
+from traffic import hivemind_order as O
 from traffic import v15_rule_expert as v3
 from traffic import v16_rule_expert_v11 as v11
 from traffic import v16_rule_expert_v12 as v12
@@ -90,6 +91,9 @@ HIVE = dict(
     gaps=None,                 # close following: traffic/hivemind_gaps settings with enabled=True, or None (off)
     rear_follow='always',      # v04: the held car follows the merging car wherever that car is. v05: 'inside',
                                # only while the merging car is inside the junction (see `_rear_hold`)
+    order=None,                # v06 (plan v02): a ramp car behind another car of ours in its line plans its own place
+                               # and asks for it at once (traffic/hivemind_order settings, {} for its defaults). None:
+                               # off, and only the first car in a line asks, as in v05. Needs stream_calls and promise
 )
 _NOW = {}                      # the terms the cooperative layer adds for the car being decided (read by compose)
 
@@ -153,6 +157,10 @@ class RuleExpert(v12.RuleExpert):
             raise ValueError("group_rule: 'relevant' or 'nearest'")
         if self.hive['rear_follow'] not in ('always', 'inside'):
             raise ValueError("rear_follow: 'always' or 'inside'")
+        order = self.hive['order']
+        if order is not None and set(order) - set(O.SETTINGS):
+            raise ValueError(f'Unknown order settings {sorted(set(order) - set(O.SETTINGS))}')
+        self._order = None if order is None else dict(O.SETTINGS, **order)       # v06: places for queued ramp cars
         self._start()
 
     def _start(self):
@@ -164,6 +172,7 @@ class RuleExpert(v12.RuleExpert):
         self.managers, self.measure = {}, Measurements()
         self._refused, self._side, self._inbox, self._floor, self._wanted = {}, {}, {}, {}, {}
         self._candidate = {}                             # v02: at a yield line, the car of ours each car could ask
+        self._agreed = {}                                # v06: when each car with a place agreed to cross (env time)
         self._behind = {}                                # v04: the committed merge each car is the car behind
         gaps = self.hive['gaps']
         self._gaps = dict(GAPS.SETTINGS, **gaps) if gaps and gaps.get('enabled') else None
@@ -192,7 +201,10 @@ class RuleExpert(v12.RuleExpert):
         t = round(env.time, 3)
         m = self.managers.get(agent)
         if m is None:
-            m = self.managers[agent] = C.CallManager(agent, dict(group=self.hive['group']))
+            limits = dict(group=self.hive['group'])
+            if self._order is not None:                  # v06: a place is asked for up to 15 s before the merge
+                limits['timeout_s'] = self._order['timeout_s']
+            m = self.managers[agent] = C.CallManager(agent, limits)
         m.receive(t, self._inbox.get(agent, []))
         state = env.states[agent]
         shadow, term = self._follow(env, agent, m, t, state)
@@ -620,7 +632,12 @@ class RuleExpert(v12.RuleExpert):
         if self.hive['promise']:
             junction, call, plan = record['junction'], m.call if m else None, self._candidate.get(agent)
             front = env._context(agent)['neighbors']['own']['front']
-            if front and front['bumper_gap_m'] < junction['stop_line']:
+            # v06: a car with a place of its own asks before its turn (`_turn`), and keeps the call it has while the
+            # car ahead of it is crossing the line (code check 19: for those few decisions it is neither behind that
+            # car nor clear of it, and its call was cancelled)
+            holds_a_call = self._order is not None and call is not None and call['need'].get('helper') is not None
+            if front and front['bumper_gap_m'] < junction['stop_line'] and not junction.get('turn') \
+                    and not holds_a_call:
                 return None                              # another car is between it and its stop line: not its turn
             if call is not None and call['need'].get('helper') is not None:
                 helper, offset = call['need']['helper'], call['need']['offset_m']
@@ -708,12 +725,18 @@ class RuleExpert(v12.RuleExpert):
         if not (self.hive['calls'] and self.hive['stream_calls'] and self.hive['promise']):
             return super()._junction(env, agent, state, entry, rears, in_maneuver)
         self._candidate.pop(agent, None)
+        if self._order is not None:                      # v06: a car behind another car of ours in its line
+            turn = self._turn(env, agent, state, entry, rears, in_maneuver)
+            if turn is not None:
+                return turn
         plan = super()._junction(env, agent, state, entry, rears, in_maneuver)
         if plan is None or plan['committed']:
             return plan
         helper = self._promised(agent)
         if helper is None:
-            found = self._whom_to_ask(env, agent, state, entry, rears, in_maneuver, plan)
+            self._agreed.pop(agent, None)                # v06: no call, so no agreed crossing time to keep
+            found = self._whom_to_ask(env, agent, state, entry, rears, in_maneuver, plan) \
+                if self._order is None else self._first_place(env, agent, state, entry, rears)
             if found is not None:
                 self._candidate[agent] = found
             return plan
@@ -725,6 +748,107 @@ class RuleExpert(v12.RuleExpert):
         return dict(plan, hold_m_s=max(plan['hold_m_s'] or 0., hold), promised=helper,
                     coop_arrive_s=would['arrive_s'], coop_entry_m_s=would['entry_m_s'],
                     promise_brake=would['promise_brake'])
+
+    def _first_place(self, env, agent, state, entry, rears):
+        """v06: whom the first car in a line asks, with the plan it would then drive (as `_whom_to_ask` returns it):
+        the first car of ours that can be ready in time (traffic/hivemind_order.candidate), not simply the first it
+        waits for. v05 asked that first car 4 to 5 s before arriving, and every answer was "too late"."""
+        lane = entry.get('target_lane')
+        shared, stop = self._distances(env, agent).get(lane) if lane else None, entry.get('distance_to_start_m')
+        if shared is None or stop is None:
+            return None
+        junction_lane = max(0., shared - stop)
+        stream = [(distance - junction_lane, v, vid, self._idm(env, vid))
+                  for _, v, distance, vid, shared_lane in rears if shared_lane == lane]
+        found = O.candidate(stop, state['speed'], stream, set(env.agents), (), state.get('length', 5.),
+                            self._free_road(state), 0., G.SETTINGS['headway_s'], None, self._order['ready_s'])
+        if found is None:
+            return None
+        self._agreed[agent] = env.time + found['arrive_s']       # the crossing time it asks its helper to be ready for
+        return dict(helper=found['helper'], arrive_s=found['arrive_s'], entry_m_s=found['entry_m_s'],
+                    offset_m=junction_lane)
+
+    def _turn(self, env, agent, state, entry, rears, in_maneuver):
+        """v06: the junction record of a ramp car that has another car of ours between it and its stop line, or None
+        for any other car (the first in its line, a car behind a human driver, a car away from a yield entry), which
+        v05's rules above then handle.
+
+        Such a car cannot enter yet, so its record always says wait. What it gets is a place (traffic/hivemind_order):
+        a planned crossing no sooner than `turn_headway_s` after the car ahead of it plans to cross, the speed that
+        keeps to that plan, and the car of ours to ask for the gap, which it asks at once (`_stream_need`). Expert
+        v12's own choice would plan it as if the car ahead were not there. Once the car ahead has crossed, this car
+        is first in its line: v12's gap test decides when it goes, and the call it already has carries over."""
+        s, o = SETTINGS, self._order
+        lane = entry.get('target_lane')
+        if not (entry.get('known') and entry.get('entry_active') and lane) or in_maneuver:
+            return None
+        shared, stop = self._distances(env, agent).get(lane), entry.get('distance_to_start_m')
+        if shared is None or stop is None:
+            return None
+        front = env._context(agent)['neighbors']['own']['front']
+        if not front or front['bumper_gap_m'] >= stop:
+            return None                                  # first in its line
+        ahead = front.get('id')
+        if ahead not in env.agents or ahead not in env.states:
+            return None                                  # behind a human driver
+        speed, length, cap = state['speed'], state.get('length', 5.), self._free_road(state)
+        theirs = self._commit.get(ahead)
+        if theirs is not None:
+            their_time = theirs['coop_arrive_s'] if theirs.get('promised') else theirs['arrive_s']
+        else:
+            # The car ahead has no record: it decides after this car at a row's first decision, or its front has
+            # crossed the line. Its own run-up from where it is stands in for its plan (code check 18: the third car
+            # of a line planned as if it were first for one decision, asked, and cancelled).
+            other = env.states[ahead]
+            theirs, their_stop = {}, stop - front['bumper_gap_m'] - other.get('length', 5.)
+            if their_stop <= 0.:
+                return None                              # it is crossing now: this car is first in its line
+            their_time = v3.run_up(other['speed'], their_stop, cap)[0]
+        junction_lane = max(0., shared - stop)
+        stream = [(distance - junction_lane, v, vid, self._idm(env, vid))
+                  for _, v, distance, vid, shared_lane in rears if shared_lane == lane]
+        not_before = max(0., their_time) + o['turn_headway_s']
+        plan = O.place(stop, speed, stream, length, cap, not_before)
+        # The car the car ahead is using: its helper once that helper is holding its gap, else the car it is asking
+        # and the car behind the gap it would take unhelped. (Code check 21: a promised car's own fallback plan
+        # named a different car behind it, and the third car in the line dropped the helper it had just agreed.)
+        using = {theirs['promised']} if theirs.get('promised') else \
+            {theirs.get('rear'), (self._candidate.get(ahead) or {}).get('helper')}
+        taken = set(theirs.get('takes') or ()) | using
+        taken.discard(None)
+        found = O.candidate(stop, speed, stream, set(env.agents), taken, length, cap, not_before,
+                            G.SETTINGS['headway_s'], plan, o['ready_s'])
+        # It holds a little under the steady speed to its planned crossing, so that its last 3 s are a run-up
+        # (traffic/hivemind_order.approach). v12's other way of waiting, a 0.5 m/s crawl and a run-up, is for a car
+        # at its stop line; this one is a car's length or more behind another car.
+        decision = dict(committed=False, dilemma=False, arrive_s=round(plan['T'], 2), go_s=round(plan['go_s'], 2),
+                        entry_m_s=round(plan['u'], 2), hold_m_s=round(O.approach(plan, stop, cap, o), 3),
+                        stop_need=round(speed * speed / (2. * max(stop - s['stop_line_margin_m'], .1)), 3),
+                        rear=plan['rear'],
+                        gap_at_entry=None if plan['gap_at_entry'] is None else round(plan['gap_at_entry'], 2),
+                        response=None if plan['response'] is None else round(max(plan['response'], -99.), 3),
+                        waited_for=[ahead] + plan['waited_for'], kept=False, stop_line=round(stop, 2),
+                        turn=dict(behind=ahead, not_before_s=round(not_before, 2)))
+        if found is not None:
+            self._candidate[agent] = dict(helper=found['helper'], arrive_s=found['arrive_s'],
+                                          entry_m_s=found['entry_m_s'], offset_m=junction_lane)
+            helper = self._promised(agent)
+            mine = self._distances(env, helper).get(lane) if helper == found['helper'] and helper in env.states \
+                else None
+            brake = None if mine is None else G.promise_brake(
+                mine - junction_lane, env.states[helper]['speed'], found['arrive_s'], found['entry_m_s'], length)
+            if brake is not None and brake <= G.SETTINGS['promise_trust_m_s2']:      # its helper is holding the gap
+                decision.update(hold_m_s=round(max(decision['hold_m_s'], found['hold_m_s']), 3), promised=helper,
+                                coop_arrive_s=round(found['arrive_s'], 2),
+                                coop_entry_m_s=round(found['entry_m_s'], 2), promise_brake=round(brake, 3))
+                self._agreed[agent] = env.time + found['arrive_s']       # kept when it becomes first in its line
+        if 'promised' not in decision:
+            self._agreed.pop(agent, None)                # nobody is holding a gap for it (any more)
+        mine_too = {found['helper']} if found else {plan['rear']}
+        mine_too.discard(None)
+        decision['takes'] = sorted(taken | mine_too)     # for the car behind this one: one helper serves one ramp car
+        self._commit[agent] = decision
+        return decision
 
     def _promised(self, agent):
         """The helper this car's acknowledged yield-line call names, or None."""
@@ -767,7 +891,20 @@ class RuleExpert(v12.RuleExpert):
         found = self._before(env, agent, entry, rears, helper)
         if found is None or helper not in env.states:
             return None
-        would = self._what_if(env, agent, state, entry, found[0], in_maneuver, keep=False)
+        agreed = self._agreed.get(agent) if self._order is not None else None
+        if agreed is not None:
+            # v06: this car agreed its place while it was behind another car. It keeps that crossing time now that it
+            # is first in its line. v12's plan would be the run-up from where it is, sooner than its helper was asked
+            # to be ready for (code check 18: the call ended the decision the car ahead crossed).
+            lane, stop = entry.get('target_lane'), entry.get('distance_to_start_m')
+            stream = [(distance - found[1], v, vid, self._idm(env, vid))
+                      for _, v, distance, vid, shared_lane in found[0] if shared_lane == lane]
+            cap = self._free_road(state)
+            place = O.place(stop, state['speed'], stream, state.get('length', 5.), cap, max(0., agreed - env.time))
+            would = dict(arrive_s=round(place['T'], 2), entry_m_s=round(place['u'], 2),
+                         hold_m_s=round(O.approach(place, stop, cap, self._order), 3))
+        else:
+            would = self._what_if(env, agent, state, entry, found[0], in_maneuver, keep=False)
         mine = self._distances(env, helper).get(entry.get('target_lane'))
         brake = None if would is None or mine is None else G.promise_brake(
             mine - found[1], env.states[helper]['speed'], would['arrive_s'], would['entry_m_s'],
