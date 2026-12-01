@@ -1,0 +1,844 @@
+{
+ "all": {
+  "baseline_events": {
+   "collisions": 0,
+   "controlled_emergencies": 0,
+   "cut_ins": 3,
+   "emergencies": 0,
+   "free_road_stops": 0,
+   "override_episodes": 0,
+   "stops": 1
+  },
+  "baseline_gates": {
+   "option_1": 29,
+   "recorded": 28,
+   "rows": 40
+  },
+  "events": {
+   "collisions": 0,
+   "controlled_emergencies": 0,
+   "cut_ins": 3,
+   "emergencies": 0,
+   "free_road_stops": 0,
+   "override_episodes": 0,
+   "stops": 0
+  },
+  "gates": {
+   "option_1": 30,
+   "recorded": 29,
+   "rows": 40
+  },
+  "on_road": {
+   "all_s": -45.1,
+   "humans_s": -0.1,
+   "ours_s": -45.0,
+   "rows": 40,
+   "unfinished_rows": 0,
+   "worst_row_s": 4.1
+  }
+ },
+ "baseline": "rule:hivemind-v05",
+ "by_share": {
+  "16": {
+   "baseline_events": {
+    "collisions": 0,
+    "controlled_emergencies": 0,
+    "cut_ins": 0,
+    "emergencies": 0,
+    "free_road_stops": 0,
+    "override_episodes": 0,
+    "stops": 1
+   },
+   "baseline_gates": {
+    "option_1": 17,
+    "recorded": 17,
+    "rows": 20
+   },
+   "events": {
+    "collisions": 0,
+    "controlled_emergencies": 0,
+    "cut_ins": 0,
+    "emergencies": 0,
+    "free_road_stops": 0,
+    "override_episodes": 0,
+    "stops": 0
+   },
+   "gates": {
+    "option_1": 18,
+    "recorded": 18,
+    "rows": 20
+   },
+   "on_road": {
+    "all_s": -35.0,
+    "humans_s": 0.0,
+    "ours_s": -35.0,
+    "rows": 20,
+    "unfinished_rows": 0,
+    "worst_row_s": 4.1
+   }
+  },
+  "8": {
+   "baseline_events": {
+    "collisions": 0,
+    "controlled_emergencies": 0,
+    "cut_ins": 3,
+    "emergencies": 0,
+    "free_road_stops": 0,
+    "override_episodes": 0,
+    "stops": 0
+   },
+   "baseline_gates": {
+    "option_1": 12,
+    "recorded": 11,
+    "rows": 20
+   },
+   "events": {
+    "collisions": 0,
+    "controlled_emergencies": 0,
+    "cut_ins": 3,
+    "emergencies": 0,
+    "free_road_stops": 0,
+    "override_episodes": 0,
+    "stops": 0
+   },
+   "gates": {
+    "option_1": 12,
+    "recorded": 11,
+    "rows": 20
+   },
+   "on_road": {
+    "all_s": -10.1,
+    "humans_s": -0.1,
+    "ours_s": -10.0,
+    "rows": 20,
+    "unfinished_rows": 0,
+    "worst_row_s": 1.0
+   }
+  }
+ },
+ "calls": {
+  "rule:hivemind-v05": {
+   "longer_than_old_limit": 0,
+   "longest_s": 14.9,
+   "mean_s": 10.96,
+   "measured": 89,
+   "measured_by_outcome": {
+    "done": 44,
+    "helper_cannot": 13,
+    "timed_out": 32
+   },
+   "tally": {
+    "calls": 296,
+    "cancelled": 0,
+    "confirmed": 90,
+    "declined": 206,
+    "done": 44,
+    "helper_cannot": 14,
+    "not_worth": 0,
+    "open": 0,
+    "silent": 0,
+    "timed_out": 32
+   }
+  },
+  "rule:hivemind-v05-30s": {
+   "longer_than_old_limit": 32,
+   "longest_s": 29.9,
+   "mean_s": 19.39,
+   "measured": 55,
+   "measured_by_outcome": {
+    "done": 47,
+    "helper_cannot": 2,
+    "timed_out": 6
+   },
+   "tally": {
+    "calls": 255,
+    "cancelled": 0,
+    "confirmed": 55,
+    "declined": 200,
+    "done": 47,
+    "helper_cannot": 2,
+    "not_worth": 0,
+    "open": 0,
+    "silent": 0,
+    "timed_out": 6
+   }
+  }
+ },
+ "code_check": {
+  "different": [],
+  "driven_differently": 24,
+  "no_call_timed_out": 16,
+  "rows": 40,
+  "same_trace": 16
+ },
+ "driver": "rule:hivemind-v05-30s",
+ "driver_files": {
+  "changed_for_this_step": [
+   "traffic/hivemind_scenarios.py",
+   "experiments/hivemind_check.py",
+   "experiments/hivemind_benchmark.py"
+  ],
+  "compared": 21,
+  "different": [],
+  "earlier": "tl-01"
+ },
+ "failing": {
+  "baseline_failing": 11,
+  "baseline_passing": 29,
+  "broken": [
+   {
+    "now": "speed match",
+    "row": 34
+   }
+  ],
+  "by_kind": {
+   "a neighbour braking hard": {
+    "fixed": 0,
+    "rows": 2
+   },
+   "speed match": {
+    "fixed": 2,
+    "rows": 8
+   },
+   "speed match and a neighbour braking hard": {
+    "fixed": 0,
+    "rows": 1
+   }
+  },
+  "fixed": [
+   {
+    "row": 20,
+    "was": "speed match"
+   },
+   {
+    "row": 32,
+    "was": "speed match"
+   }
+  ],
+  "still": [
+   {
+    "now": "speed match and a neighbour braking hard",
+    "row": 0,
+    "was": "speed match and a neighbour braking hard"
+   },
+   {
+    "now": "a neighbour braking hard",
+    "row": 1,
+    "was": "a neighbour braking hard"
+   },
+   {
+    "now": "speed match",
+    "row": 4,
+    "was": "speed match"
+   },
+   {
+    "now": "speed match",
+    "row": 7,
+    "was": "speed match"
+   },
+   {
+    "now": "speed match",
+    "row": 8,
+    "was": "speed match"
+   },
+   {
+    "now": "a neighbour braking hard",
+    "row": 11,
+    "was": "a neighbour braking hard"
+   },
+   {
+    "now": "speed match",
+    "row": 13,
+    "was": "speed match"
+   },
+   {
+    "now": "speed match",
+    "row": 19,
+    "was": "speed match"
+   },
+   {
+    "now": "speed match",
+    "row": 31,
+    "was": "speed match"
+   }
+  ]
+ },
+ "late": {
+  "cars": 480,
+  "later": 0,
+  "sooner": 7,
+  "sum_s": -45.0,
+  "worst_s": 4.2
+ },
+ "merges": {
+  "below_5_s": -49.0,
+  "cars": 85,
+  "cars_later": 17,
+  "cars_sooner": 10,
+  "merged_under_baseline_only": 0,
+  "merged_under_this_driver_only": 0,
+  "sooner_s": 0.87,
+  "sooner_sum_s": 73.7
+ },
+ "patterns": {
+  "baseline_passing": 11,
+  "better": [
+   [
+    "i110",
+    7405001
+   ],
+   [
+    "i110",
+    7405013
+   ]
+  ],
+  "passing": 11,
+  "patterns": 20,
+  "sign_test_p": 1.0,
+  "worse": [
+   [
+    "i110",
+    7405015
+   ]
+  ]
+ },
+ "rows": 40,
+ "schema": "hivemind_confirm_v01",
+ "step": "tc-01",
+ "table": [
+  {
+   "as_v05": true,
+   "kind": "speed match and a neighbour braking hard",
+   "on_road_s": 0.0,
+   "row": 0,
+   "seed": 7405001,
+   "share": 8,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_kind": "speed match and a neighbour braking hard",
+   "v05_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "kind": "a neighbour braking hard",
+   "on_road_s": 0.2,
+   "row": 1,
+   "seed": 7405002,
+   "share": 8,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_kind": "a neighbour braking hard",
+   "v05_timed_out": 1
+  },
+  {
+   "as_v05": true,
+   "kind": null,
+   "on_road_s": 0.0,
+   "row": 2,
+   "seed": 7405003,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "kind": null,
+   "on_road_s": 0.0,
+   "row": 3,
+   "seed": 7405004,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "kind": "speed match",
+   "on_road_s": 0.0,
+   "row": 4,
+   "seed": 7405005,
+   "share": 8,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_kind": "speed match",
+   "v05_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "kind": null,
+   "on_road_s": -8.4,
+   "row": 5,
+   "seed": 7405006,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 1
+  },
+  {
+   "as_v05": true,
+   "kind": null,
+   "on_road_s": 0.0,
+   "row": 6,
+   "seed": 7405007,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "kind": "speed match",
+   "on_road_s": -2.2,
+   "row": 7,
+   "seed": 7405008,
+   "share": 8,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_kind": "speed match",
+   "v05_timed_out": 1
+  },
+  {
+   "as_v05": true,
+   "kind": "speed match",
+   "on_road_s": 0.0,
+   "row": 8,
+   "seed": 7405009,
+   "share": 8,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_kind": "speed match",
+   "v05_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "kind": null,
+   "on_road_s": 1.0,
+   "row": 9,
+   "seed": 7405010,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 1
+  },
+  {
+   "as_v05": true,
+   "kind": null,
+   "on_road_s": 0.0,
+   "row": 10,
+   "seed": 7405011,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "kind": "a neighbour braking hard",
+   "on_road_s": 0.0,
+   "row": 11,
+   "seed": 7405012,
+   "share": 8,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_kind": "a neighbour braking hard",
+   "v05_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "kind": null,
+   "on_road_s": 0.0,
+   "row": 12,
+   "seed": 7405013,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "kind": "speed match",
+   "on_road_s": 0.0,
+   "row": 13,
+   "seed": 7405014,
+   "share": 8,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_kind": "speed match",
+   "v05_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "kind": null,
+   "on_road_s": 0.0,
+   "row": 14,
+   "seed": 7405015,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "kind": null,
+   "on_road_s": 0.0,
+   "row": 15,
+   "seed": 7405016,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "kind": null,
+   "on_road_s": 0.0,
+   "row": 16,
+   "seed": 7405017,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 0
+  },
+  {
+   "as_v05": true,
+   "kind": null,
+   "on_road_s": 0.0,
+   "row": 17,
+   "seed": 7405018,
+   "share": 8,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "kind": null,
+   "on_road_s": -0.7,
+   "row": 18,
+   "seed": 7405019,
+   "share": 8,
+   "timed_out": 1,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 1
+  },
+  {
+   "as_v05": true,
+   "kind": "speed match",
+   "on_road_s": 0.0,
+   "row": 19,
+   "seed": 7405020,
+   "share": 8,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_kind": "speed match",
+   "v05_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "kind": null,
+   "on_road_s": -24.6,
+   "row": 20,
+   "seed": 7405001,
+   "share": 16,
+   "timed_out": 1,
+   "v05": false,
+   "v05_30s": true,
+   "v05_kind": "speed match",
+   "v05_timed_out": 2
+  },
+  {
+   "as_v05": false,
+   "kind": null,
+   "on_road_s": 1.8,
+   "row": 21,
+   "seed": 7405002,
+   "share": 16,
+   "timed_out": 1,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 2
+  },
+  {
+   "as_v05": false,
+   "kind": null,
+   "on_road_s": 0.5,
+   "row": 22,
+   "seed": 7405003,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 1
+  },
+  {
+   "as_v05": false,
+   "kind": null,
+   "on_road_s": 0.3,
+   "row": 23,
+   "seed": 7405004,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 1
+  },
+  {
+   "as_v05": false,
+   "kind": null,
+   "on_road_s": 0.3,
+   "row": 24,
+   "seed": 7405005,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 2
+  },
+  {
+   "as_v05": false,
+   "kind": null,
+   "on_road_s": -9.2,
+   "row": 25,
+   "seed": 7405006,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 1
+  },
+  {
+   "as_v05": false,
+   "kind": null,
+   "on_road_s": 0.2,
+   "row": 26,
+   "seed": 7405007,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 1
+  },
+  {
+   "as_v05": false,
+   "kind": null,
+   "on_road_s": -7.2,
+   "row": 27,
+   "seed": 7405008,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 2
+  },
+  {
+   "as_v05": false,
+   "kind": null,
+   "on_road_s": 4.1,
+   "row": 28,
+   "seed": 7405009,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 1
+  },
+  {
+   "as_v05": false,
+   "kind": null,
+   "on_road_s": 0.8,
+   "row": 29,
+   "seed": 7405010,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 1
+  },
+  {
+   "as_v05": true,
+   "kind": null,
+   "on_road_s": 0.0,
+   "row": 30,
+   "seed": 7405011,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 0
+  },
+  {
+   "as_v05": false,
+   "kind": "speed match",
+   "on_road_s": 3.1,
+   "row": 31,
+   "seed": 7405012,
+   "share": 16,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": false,
+   "v05_kind": "speed match",
+   "v05_timed_out": 1
+  },
+  {
+   "as_v05": false,
+   "kind": null,
+   "on_road_s": -7.4,
+   "row": 32,
+   "seed": 7405013,
+   "share": 16,
+   "timed_out": 0,
+   "v05": false,
+   "v05_30s": true,
+   "v05_kind": "speed match",
+   "v05_timed_out": 2
+  },
+  {
+   "as_v05": false,
+   "kind": null,
+   "on_road_s": 3.8,
+   "row": 33,
+   "seed": 7405014,
+   "share": 16,
+   "timed_out": 1,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 2
+  },
+  {
+   "as_v05": false,
+   "kind": "speed match",
+   "on_road_s": 0.0,
+   "row": 34,
+   "seed": 7405015,
+   "share": 16,
+   "timed_out": 1,
+   "v05": true,
+   "v05_30s": false,
+   "v05_kind": null,
+   "v05_timed_out": 2
+  },
+  {
+   "as_v05": false,
+   "kind": null,
+   "on_road_s": -10.6,
+   "row": 35,
+   "seed": 7405016,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 1
+  },
+  {
+   "as_v05": false,
+   "kind": null,
+   "on_road_s": 3.2,
+   "row": 36,
+   "seed": 7405017,
+   "share": 16,
+   "timed_out": 1,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 2
+  },
+  {
+   "as_v05": false,
+   "kind": null,
+   "on_road_s": 0.3,
+   "row": 37,
+   "seed": 7405018,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 1
+  },
+  {
+   "as_v05": false,
+   "kind": null,
+   "on_road_s": 2.5,
+   "row": 38,
+   "seed": 7405019,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 1
+  },
+  {
+   "as_v05": false,
+   "kind": null,
+   "on_road_s": 3.1,
+   "row": 39,
+   "seed": 7405020,
+   "share": 16,
+   "timed_out": 0,
+   "v05": true,
+   "v05_30s": true,
+   "v05_kind": null,
+   "v05_timed_out": 1
+  }
+ ],
+ "verdict": {
+  "alpha": 0.05,
+  "better": 2,
+  "confirmed": false,
+  "more_better_than_worse": true,
+  "no_collision": true,
+  "no_more_cut_ins": true,
+  "no_more_emergency_braking": true,
+  "patterns": 20,
+  "reading": "not confirmed",
+  "sign_test_p": 1.0,
+  "void": false,
+  "worse": 1
+ }
+}
