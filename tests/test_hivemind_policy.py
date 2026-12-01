@@ -195,7 +195,8 @@ def test_the_new_row_sets_share_no_seed_and_stay_inside_the_reserved_range():
     cfg = contract.build_config(24)
     sets = {name: S.build(cfg, name) for name in S.ROW_SETS}
     assert {name: len(rows) for name, rows in sets.items()} == {
-        'hivemind-p1': 90, 'hivemind-train': 240, 'hivemind-val': 60, 'hivemind-held-out': 100}
+        'hivemind-p1': 90, 'hivemind-train': 240, 'hivemind-val': 60, 'hivemind-held-out': 100,
+        'hivemind-val2': 100}                            # plan v02's fresh validation set (Phase 3)
     seeds = {name: {row['seed'] for row in rows} for name, rows in sets.items()}
     names = list(seeds)
     assert all(not (seeds[a] & seeds[b]) for i, a in enumerate(names) for b in names[i + 1:])

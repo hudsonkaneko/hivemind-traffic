@@ -100,6 +100,8 @@ def run(row_set, rows, drivers, out, workers=1, baseline=None):
         raise SystemExit(f'A code check is one or two rows, not {len(set(rows))}')
     if 'held-out' in row_set:
         raise SystemExit('Held-out rows are run once, as benchmark steps, never as code checks')
+    if row_set == 'hivemind-val2':
+        raise SystemExit("hivemind-val2 is plan v02's fresh validation set: Phase 3's steps only, never a code check")
     if not 1 <= workers <= MAX_WORKERS:
         raise SystemExit(f'workers: 1 to {MAX_WORKERS}')
     lock = lock_path()

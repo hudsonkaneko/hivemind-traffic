@@ -131,7 +131,7 @@ def read(steps, processes=None):
                 extras = dict(pool.map(_extra_job, jobs, chunksize=4))
         for slot, item in found.items():
             driver, row_set, row = slot
-            if row_set not in (TRAIN, VAL):
+            if not row_set.startswith('hivemind-'):
                 continue                                 # the step's parity row
             if slot in rows:
                 raise ValueError(f'{slot} is in two of the steps {list(steps)}')
@@ -339,11 +339,11 @@ def _line(found):
 
 
 def _markdown(result):
-    lines = [f'# Hive-mind plan v02, Phase 2: steps {", ".join(result["steps"])}'
+    lines = [f'# Hive-mind plan v02, {result.get("phase", "Phase 2")}: steps {", ".join(result["steps"])}'
              + (f' (the first {result["seeds"]} seeds only)' if result.get('seeds') else ''), '',
-             'Development rows, SUMO only, no physics. Every driver is set against `rule:hivemind-v05` on the same '
-             'rows and seeds. Rows pass under the grading the fresh rows are reported with (option 1). Negative '
-             'seconds on the road, and negative last decisions, are less time than v05.', '']
+             f'{result.get("rows_are", "Development rows")}, SUMO only, no physics. Every driver is set against '
+             '`rule:hivemind-v05` on the same rows and seeds. Rows pass under the grading the fresh rows are reported '
+             'with (option 1). Negative seconds on the road, and negative last decisions, are less time than v05.', '']
     if result.get('charges'):
         for step, c in result['charges'].items():
             lines.append(f'- **{step} charged:** {c["charged_seconds"]:.1f} s and {c["decisions"]:,} decisions, '
@@ -360,7 +360,8 @@ def _markdown(result):
                          f'{c["order"]}; hardest braking for a call {c["hardest_braking_m_s2"]} m/s²; while calls were '
                          f'live the helpers lost {c["helper_lost_s"]} s, the cars behind them {c["behind_lost_s"]} s '
                          f'({c["background_lost_s"]} s of it human drivers).')
-        lines += ['', '**The rule for going on to Phase 3:** ' + ('met' if r['passed'] else 'not met') + '. '
+        lines += ['', f'**{result.get("rule_is", "The rule for going on to Phase 3")}:** '
+                  + ('met' if r['passed'] else 'not met') + '. '
                   + '; '.join(f'{k.replace("_", " ")}: {"yes" if v else "NO"}' for k, v in r.items() if k != 'passed')
                   + '.', '']
         for title, parts in (('By share of our cars', found['by_share']), ('By road', found['by_road'])):
@@ -370,18 +371,20 @@ def _markdown(result):
     return '\n'.join(lines) + '\n'
 
 
-def report(steps, processes=None, seeds=None):
+def report(steps, processes=None, seeds=None, evidence=None, words=None, rows=None):
     """Every driver in the steps against v05, written to documentation/evidence/hivemind-phase2. With `seeds`, on
     the rows of the phase's first `seeds` seeds only, so that a step run on fewer seeds is set beside the others on
-    the same rows."""
+    the same rows. A later phase gives its own `evidence` folder and the `words` of its heading (phase, rows_are,
+    rule_is), and may pass the `rows` it has read and chosen."""
     from experiments import hivemind_benchmark as B
     from experiments import v15_runner as R
-    rows = read(steps, processes)
+    EVIDENCE = Path(evidence) if evidence is not None else globals()['EVIDENCE']
+    rows = read(steps, processes) if rows is None else rows
     if seeds is not None:
         rows = first_seeds(rows, seeds)
     drivers = sorted({k[0] for k in rows} - {BASELINE})
     result = dict(schema=SCHEMA, steps=list(steps), baseline=BASELINE, grading=GRADING, seeds=seeds,
-                  drivers={d: compare(rows, d) for d in drivers}, charges={})
+                  drivers={d: compare(rows, d) for d in drivers}, charges={}, **(words or {}))
     for step in steps:
         path = B.out_dir(step) / 'charge.json'
         if path.exists():
