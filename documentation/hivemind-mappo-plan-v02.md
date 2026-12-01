@@ -4,9 +4,15 @@ Written by Claude (the "hivemind mappo solver" session) on November 30, 2026, on
 `2026-11-29-hivemind-mappo`. It follows [plan v01](hivemind-mappo-plan-v01.md), whose four phases are done, and
 the [analysis](hivemind-mappo-analysis-v01.md) written after them.
 
-**Status: Phase 0 is done (November 30, 2026). Driver v06 is not built.** The count passed this plan's rule: 19
-of the 36 later ramp cars have room for an early ask (53%, where the rule needs 40%). All 19 are in the rows
-where every car is ours. The numbers are in "Phase 0 results" below, and decision H-15 (build v06) is yours.
+**Status: Phase 0 is done and the first part of driver v06 is built (November 30, 2026). It is not a candidate
+yet.**
+
+- **Phase 0:** the count passed this plan's rule. 19 of the 36 later ramp cars have room for an early ask (53%,
+  where the rule needs 40%), all of them in the rows where every car is ours.
+- **Phase 1, first part:** `rule:hivemind-v06-order` gives every ramp car a place and an early ask. In six
+  two-row code checks it completed requests where v05 completes none and halved the crawling, but the cars
+  still cross their stop line at about 7 m/s and it loses a gate row on that pair. See "Phase 1 results so far".
+- **Waiting for you:** decision H-19, on what evidence a ramp car may run up before its gap test has passed.
 The end goal this work is judged against is [hivemind-end-goal-v01.md](hivemind-end-goal-v01.md).
 
 The plan itself was written before Phase 0 and is kept as written. Two scratch scripts read saved decision
@@ -469,12 +475,102 @@ a form this count can use.
    says the later car can take the next car back. Sending both into one gap stays left out.
 4. **The lane end stays second.** Its count has to be done again, with a proper log, in Phase 1's code checks.
 
+### Phase 1 results so far: the order and the early ask
+
+Run on November 30, 2026, after your "ok lets continuie while continually looking at the tests and metrics",
+which I read as decision H-15. SUMO only. These are two-row code checks, uncharged: **a look, not a benchmark
+result.**
+
+**What is built**
+
+- **`rule:hivemind-v06-order`:** driver v05, with these behind a switch (`order`) that is off in every other
+  driver id:
+  - a ramp car behind another car of ours in its line gets a place and asks for it at the first decision;
+  - it never commits ahead of its turn;
+  - the car asked is the first that can be ready in time, which is often one car further back, and the car
+    behind the gap it would take anyway can be asked to keep that gap;
+  - the first car in a line asks the same way;
+  - a car keeps its agreed crossing time, and its call, when it becomes first in its line;
+  - a car with a place holds a little under its steady speed, so its last 3 s are a run-up.
+- **A scoreboard:** `experiments/hivemind_marks.py` prints the end goal's marks for any finished run.
+- **Tests:** all 207 of this track's tests pass, 33 of them new.
+- **Not built:** the lane end, and the timed approach as this plan described it.
+
+**The checks**
+
+Rows 1 and 7 of `hivemind-val`: the Pasadena and Adams ramps with all 16 cars ours and four ramp cars in a line.
+Six checks (18 to 23), 24 episodes, 365 s of clock, of the 12 checks and 600 s this phase allows. In every check
+v05's trace equalled its saved one. No check recorded a collision, emergency braking, a cut-in or a stop.
+
+| Check | What changed | Requests completed | Later cars through a helper's gap | Mean speed at the stop line | Under 2 m/s | Merge time per ramp car, against v05 | Rows passing the gates |
+|---|---|---|---|---|---|---|---|
+| v05, every check | | 0 of 9 | 0 of 6 | 7.4 m/s | 13.6 s | | 1 of 2 |
+| 18 | First build | 0 of 11 | 0 of 6 | 7.1 m/s | 10.1 s | 0.2 s later | 1 of 2 |
+| 19 | The agreed time is kept at the hand-over | 0 of 12 | 0 of 6 | 7.2 m/s | 10.1 s | Level | 1 of 2 |
+| 20 | The call is kept while the car ahead crosses | 0 of 11 | 0 of 6 | 6.7 m/s | 17.3 s | 0.7 s later | 2 of 2 |
+| 21 | The car asked is one that can be ready | 1 of 11 | 1 of 6 | 7.5 m/s | 10.1 s | 0.7 s sooner | 1 of 2 |
+| 22 | One helper to a car, counted right; the first car asks the same way | 2 of 6 | 1 of 6 | 6.5 m/s | 10.6 s | 0.3 s sooner | 0 of 2 |
+| 23 | Slow early, then run up | 2 of 6 | 1 of 6 | 7.0 m/s | 7.2 s | 0.5 s sooner | 0 of 2 |
+
+Seven of the eight ramp cars crossed their stop line under 10 m/s in every row of the table.
+
+**What the checks showed**
+
+1. **Asking early works as plumbing.** The second car in a line asked at 0.1 s and had its helper at 0.3 s. In
+   v05 that car may not ask.
+2. **The hand-over needed three fixes.** When a car became first in its line it lost its call: the old rules
+   asked its helper for an earlier arrival, and for the half second the car ahead straddles the line they said
+   it was "not its turn". A promised car's fallback plan also "took" the next car's helper.
+3. **The first-come place is usually too tight.** In check 20 a helper at 23.5 m/s braked at 1.0 m/s² for 7 s
+   behind a ramp car that would cross at 9 m/s. Expert v12's gap test never passed, because it judges the car
+   behind at the speed it has now and wanted about 70 m. The ramp car began braking for its line 38 m out,
+   slowed to 5 m/s, and then needed a larger gap still.
+4. **Phase 0's count was too kind here.** It assumed the ramp car crosses at its run-up speed, 15 to 18 m/s. In
+   these rows the ramp cars cross at 7 to 10 m/s.
+5. **A place one car further back works.** In check 21 the second car asked the car behind its natural gap to
+   keep it, which cost that car 0.08 m/s² of braking. It crossed at 10.4 s, where it had crawled until 15.1 s.
+6. **The "too late" answers are gone.** In checks 22 and 23 no ask was refused (v05: 9 of 9).
+7. **The cars still cross slowly, and the gate count is worse.** At about 7 m/s the merge gate's speed match
+   fails on both rows, where v05 passes one. Less crawling and sooner merges did not move the gate.
+
+**Against the end goal's marks.** Two rows are a look, not the exam.
+
+| Mark | v05 | v06-order (check 23) | Pass mark |
+|---|---|---|---|
+| C1, later ramp cars through a helper's gap | 0 of 6 | 1 of 6 | At least half |
+| C2, time to merge against v12 | Not compared | 0.5 s sooner than v05 | 2.0 s sooner than v12 |
+| C3, entries under 10 m/s | 7 of 8 | 7 of 8 | A third fewer |
+| M1 to M3, safety events | None | None | None, or no more than v12 |
+| M5, rows passing with all 16 ours | 1 of 2 | 0 of 2 | 80% |
+
+**What this says about the design**
+
+- **The speed difference is under everything.** The stream runs at 21 to 24 m/s and ramp cars cross at 7 to
+  10 m/s. A gap v12's test accepts at that difference is 70 to 90 m.
+- **The lever left is the crossing speed.** A ramp car that crossed at 13 m/s or more would need a far smaller
+  gap and would match the gate's reference. To do that it has to run up before v12's test has passed, and no
+  rule in v05 or v06-order allows that. Driver v02 did it on a helper's promise and collided when the helper
+  withdrew.
+- **So part 3 turns on one safety question** (decision H-19 below): on what evidence may a car run up to its
+  line before v12's gap test has passed?
+- **`rule:hivemind-v06-order` is not a candidate as it stands.** It completes requests and halves the crawling,
+  and it loses a gate row on this pair.
+
+**Left in this phase:** 6 checks and 235 s.
+
 ## Decisions for you
 
 - **H-14, start Phase 0** (answered on November 30: "Start Phase 0"). Done; see "Phase 0 results".
-- **H-15, build driver v06** (new). Code in this track's own files, tests, and at most 12 uncharged two-row code
-  checks (600 s in all). Phase 0's rule passed, so by the plan this is a yes. Recommended: build, with the four
-  changes listed under "Phase 0 results", knowing the gain can only show in the rows where all 16 cars are ours.
+- **H-15, build driver v06** (taken as yes on November 30: "ok lets continuie while continually looking at the
+  tests and metrics"; that is my reading of the message). The first part is built; see "Phase 1 results so
+  far".
+- **H-19, running up before the gap test passes** (new). Faster entries need it. Two ways:
+  - Keep v12's gap test as the only thing that lets a ramp car speed up toward its line. It is the safe choice,
+    and the gain stays at less crawling.
+  - Let a ramp car run up on a helper's binding commitment: once the helper has agreed, it may not withdraw, and
+    it holds the gap with firm braking if it must. It is what v02 lacked. It needs its own hard-braking code
+    checks, with lost messages, before any charged run.
+  - Recommended: the second, built and checked in that order.
 - **H-16, the budget for Phases 2 to 4** (new). 1,300 s, 600 s and 1,100 s: 3,000 s in all, each on its own
   ledger phase. It can wait until Phase 1 is built.
 - **H-17, the order of work** (new). The yield ramps first and the lane end second (recommended), or both

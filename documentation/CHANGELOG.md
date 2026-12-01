@@ -4,6 +4,28 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-30 - Hive-mind plan v02, Phase 1 first part: every ramp car gets a place and asks early; requests complete, entries stay slow
+
+- **Asked:** "ok lets continuie while continually looking at the tests and metrics", which I read as decision
+  H-15 (build driver v06).
+- **Built:** `rule:hivemind-v06-order`, behind a switch that is off in every other driver id
+  (`traffic/hivemind_order.py`, `_turn` and `_first_place` in `traffic/hivemind_driver.py`), and
+  `experiments/hivemind_marks.py`, a scoreboard of the end goal's marks for any finished run. All 207 of this
+  track's tests pass, 33 of them new.
+- **Ran (SUMO only, uncharged, not a benchmark result):** six two-row code checks (18 to 23) on `hivemind-val`
+  rows 1 and 7, 24 episodes, 365 s of clock, of the 12 checks and 600 s the plan allows. Driver v05's trace
+  equalled its saved one in every check, and no check recorded a safety event.
+- **On those two rows, v06-order against v05:** requests completed 2 of 6 against 0 of 9; "too late" answers 0
+  against 9; time under 2 m/s 7.2 s against 13.6 s; each ramp car merged 0.5 s sooner. But the mean speed at
+  the stop line is 7.0 m/s against 7.4, seven of eight entries are under 10 m/s for both, and v06-order passes
+  0 of the 2 rows where v05 passes 1.
+- **What it showed:** the first-come place is usually too tight. A helper at 23.5 m/s braking at 1.0 m/s² for
+  7 s was still not accepted behind a ramp car crossing at 9 m/s. A place one car further back works. The lever
+  left is the crossing speed, which needs a ramp car to run up before expert v12's gap test has passed.
+- **Phase 0's count was too kind:** it assumed ramp cars cross at 15 to 18 m/s. In these rows they cross at 7
+  to 10 m/s.
+- **Needs the user:** decision H-19 in `documentation/hivemind-mappo-plan-v02.md`.
+
 ## 2026-11-30 - Hive-mind end goal v01: what "done" means for the cooperative-driving experiment (a document only)
 
 - **Asked:** "what would be a good end goal for this whole experiment. include things like final metrics and test
