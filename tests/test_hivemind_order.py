@@ -435,6 +435,22 @@ def test_a_run_up_starts_only_if_the_car_would_cross_fast_enough():
     assert driver._first_place(env, 'agent_1', dict(state, speed=10.), dict(entry, distance_to_start_m=33.), late) is not None
 
 
+def test_round_three_lets_only_the_first_car_in_a_line_cooperate():
+    order = HP.DRIVERS[HP.V06 + '-first']['order']
+    assert order == dict(bond_m_s2=1.5, gate_slack_m_s=1.5, gate_window_s=None, bond_min_entry_m_s=11., places=False,
+                         bond_drop_early=True)
+    assert O.SETTINGS['places'] is True and O.SETTINGS['bond_drop_early'] is False        # v06 as it was
+    # a car behind another car of ours gets a place under v06; under -first it is left to v05's rules
+    for places in (True, False):
+        driver, env, entry, rears = later_car(order=dict(order, places=places))
+        driver._target = lambda env, agent, state: (12., 'v14')
+        asked = []
+        driver._turn = lambda *a, asked=asked: asked.append('turn') or dict(committed=False, turn=dict(behind='agent_0'))
+        driver._first_in_line = lambda *a, asked=asked: asked.append('first') or dict(committed=True)
+        record = driver._junction(env, 'agent_1', env.states['agent_1'], entry, rears, False)
+        assert asked == (['turn'] if places else ['first']) and bool(record.get('turn')) is places
+
+
 def test_a_car_keeps_the_helper_it_is_already_asking():
     cars = stream(('s11', 70., 23.5), ('s15', 206., 23.7), ('s14', 308., 23.5), ('s9', 400., 23.5))
     ours, plan = {'s11', 's15', 's14', 's9'}, O.place(75., 10.3, cars)

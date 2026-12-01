@@ -33,6 +33,20 @@ def test_the_development_rows_are_ten_fault_free_scenarios_at_twelve_seeds():
     assert sorted(found[('pasadena', 7400101)]) == [4, 8, 12, 16] and sorted(found[('i110', 7400112)]) == [8, 16]
 
 
+def test_a_step_on_fewer_seeds_keeps_whole_patterns():
+    spec = P2.development_rows(8)
+    assert spec.startswith('0-7,20-27,') and spec.endswith(',180-187')
+    built = B._built_rows()[P2.TRAIN]
+    rows = [built[i] for i in B.rows_of(spec, built)]
+    assert len(rows) == 80 and sorted({r['seed'] for r in rows}) == list(range(7400101, 7400109))
+    assert len({P2.pattern(dict(case=r['case']['id'], seed=r['seed'])) for r in rows}) == 24
+    with pytest.raises(ValueError):
+        P2.development_rows(13)
+    some = {('d', P2.TRAIN, 7): 1, ('d', P2.TRAIN, 8): 2, ('d', P2.TRAIN, 27): 3, ('d', P2.TRAIN, 191): 4,
+            ('d', P2.VAL, 59): 5}
+    assert P2.first_seeds(some, 8) == {('d', P2.TRAIN, 7): 1, ('d', P2.TRAIN, 27): 3, ('d', P2.VAL, 59): 5}
+
+
 def test_the_sign_test_is_exact_and_two_sided():
     assert P2.sign_test(0, 0) == 1. and P2.sign_test(3, 3) == 1.
     assert P2.sign_test(5, 0) == pytest.approx(2 / 32) and P2.sign_test(0, 5) == pytest.approx(2 / 32)

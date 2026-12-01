@@ -62,10 +62,18 @@ EVENTS = ('collisions', 'emergencies', 'controlled_emergencies', 'cut_ins', 'sto
           'override_episodes')
 
 
-def development_rows():
+def development_rows(seeds=SEEDS):
     """The phase's 120 rows of `hivemind-train`, as a block's rows: each of the ten fault-free scenarios (the row
-    set's first ten blocks of 20 seeds) at its first 12 seeds."""
-    return ','.join(f'{SEEDS_PER_SCENARIO * s}-{SEEDS_PER_SCENARIO * s + SEEDS - 1}' for s in range(SCENARIOS))
+    set's first ten blocks of 20 seeds) at its first 12 seeds. With fewer `seeds`, the same scenarios at the first
+    of those seeds: whole patterns, for a step that has to fit what the phase has left."""
+    if not 1 <= seeds <= SEEDS:
+        raise ValueError(f'seeds: 1 to {SEEDS}')
+    return ','.join(f'{SEEDS_PER_SCENARIO * s}-{SEEDS_PER_SCENARIO * s + seeds - 1}' for s in range(SCENARIOS))
+
+
+def first_seeds(rows, seeds):
+    """`read`'s rows at the phase's first `seeds` seeds only (rows of other row sets are kept)."""
+    return {k: r for k, r in rows.items() if k[1] != TRAIN or k[2] % SEEDS_PER_SCENARIO < seeds}
 
 
 def road(case):
@@ -331,7 +339,8 @@ def _line(found):
 
 
 def _markdown(result):
-    lines = [f'# Hive-mind plan v02, Phase 2: steps {", ".join(result["steps"])}', '',
+    lines = [f'# Hive-mind plan v02, Phase 2: steps {", ".join(result["steps"])}'
+             + (f' (the first {result["seeds"]} seeds only)' if result.get('seeds') else ''), '',
              'Development rows, SUMO only, no physics. Every driver is set against `rule:hivemind-v05` on the same '
              'rows and seeds. Rows pass under the grading the fresh rows are reported with (option 1). Negative '
              'seconds on the road, and negative last decisions, are less time than v05.', '']
@@ -361,13 +370,17 @@ def _markdown(result):
     return '\n'.join(lines) + '\n'
 
 
-def report(steps, processes=None):
-    """Every driver in the steps against v05, written to documentation/evidence/hivemind-phase2."""
+def report(steps, processes=None, seeds=None):
+    """Every driver in the steps against v05, written to documentation/evidence/hivemind-phase2. With `seeds`, on
+    the rows of the phase's first `seeds` seeds only, so that a step run on fewer seeds is set beside the others on
+    the same rows."""
     from experiments import hivemind_benchmark as B
     from experiments import v15_runner as R
     rows = read(steps, processes)
+    if seeds is not None:
+        rows = first_seeds(rows, seeds)
     drivers = sorted({k[0] for k in rows} - {BASELINE})
-    result = dict(schema=SCHEMA, steps=list(steps), baseline=BASELINE, grading=GRADING,
+    result = dict(schema=SCHEMA, steps=list(steps), baseline=BASELINE, grading=GRADING, seeds=seeds,
                   drivers={d: compare(rows, d) for d in drivers}, charges={})
     for step in steps:
         path = B.out_dir(step) / 'charge.json'
@@ -375,7 +388,7 @@ def report(steps, processes=None):
             charge = json.loads(path.read_text())
             result['charges'][step] = {k: charge.get(k) for k in ('status', 'charged_seconds', 'decisions',
                                                                   'evaluation_episodes', 'workers')}
-    name = '+'.join(steps)
+    name = '+'.join(steps) + ('' if seeds is None else f'.first-{seeds}-seeds')
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     flat = {'|'.join(str(part) for part in k): {key: v for key, v in r.items() if key != 'movement'}
             for k, r in rows.items()}
@@ -390,14 +403,15 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('command', choices=('rows', 'traces', 'report'))
     parser.add_argument('steps', nargs='*')
+    parser.add_argument('--seeds', type=int, help='the first so many of the phase\'s 12 seeds only')
     args = parser.parse_args(argv)
     if args.command == 'rows':
-        print(development_rows())
+        print(development_rows(SEEDS if args.seeds is None else args.seeds))
     elif args.command == 'traces':
         for step in args.steps:
             print(json.dumps(traces(step)))
     else:
-        result = report(args.steps)
+        result = report(args.steps, seeds=args.seeds)
         print(_markdown(result))
 
 

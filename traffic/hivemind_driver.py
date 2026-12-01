@@ -791,7 +791,7 @@ class RuleExpert(v12.RuleExpert):
         if not (self.hive['calls'] and self.hive['stream_calls'] and self.hive['promise']):
             return super()._junction(env, agent, state, entry, rears, in_maneuver)
         self._candidate.pop(agent, None)
-        if self._order is not None:                      # v06: a car behind another car of ours in its line
+        if self._order is not None and self._order['places']:    # v06: a car behind another car of ours in its line
             turn = self._turn(env, agent, state, entry, rears, in_maneuver)
             if turn is not None:
                 return self._firm_stop(env, agent, state, turn)
@@ -820,6 +820,12 @@ class RuleExpert(v12.RuleExpert):
         would = self._counting_on(env, agent, state, entry, rears, in_maneuver, helper)
         if would is None:
             return plan
+        if self._order is not None and self._order['bond_drop_early'] \
+                and self._order['bond_min_entry_m_s'] is not None and entry.get('distance_to_start_m') is not None \
+                and v3.run_up(state['speed'], entry['distance_to_start_m'], self._free_road(state))[1] \
+                < self._order['bond_min_entry_m_s']:
+            self._order_log['slow'] = self._order_log.get('slow', 0) + 1
+            return plan                                  # it can no longer cross fast enough: the call ends now
         if self._order is not None and self._order['bond_m_s2'] is not None \
                 and not self._human_behind(env, helper):
             # v06, decision H-19: the helper is bound, so this car may run up now if the cars ahead of its place

@@ -101,6 +101,14 @@ SETTINGS = dict(
                               # a line does not ask at all while a full run-up from where it is would be slower.
                               # Round 1 and step d2-03: a car that ran up from 1 to 4 m/s within 8 m of its line
                               # crossed at 2 to 5 m/s, and the helper behind it finished 9 to 13 s later
+    # What round 2 showed (step d2-04). Each keeps v06's behaviour at its default:
+    places=True,              # False: only the first car in a line cooperates. A car behind another car of ours gets
+                              # no place and asks nobody; it drives as v05 does until it is first. Round 2: the
+                              # later cars' run-ups started from a crawl at the line (crossing at 2 to 8 m/s), and
+                              # with the minimum crossing speed they were refused at the last moment, crawled 8 to
+                              # 10 s more and crossed at 0.7 m/s
+    bond_drop_early=False,    # with `bond_min_entry_m_s`: a car lets its helper go as soon as a full run-up from
+                              # where it is would cross slower than that, not only when everything else is ready
 )
 EPS = 1e-9
 

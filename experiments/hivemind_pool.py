@@ -111,6 +111,11 @@ DRIVERS = {
     # `-near-fast`: `-near`, and a run-up on a bond starts only if the car would cross its line at 11 m/s or more
     # (round 1 and step d2-03: run-ups from 1 to 4 m/s within 8 m of the line cost the helper behind 9 to 13 s)
     f'{V06}-near-fast': dict(_V05, order=dict(_BOND, gate_window_s=None, bond_min_entry_m_s=11.)),
+    # Phase 2, round 3 (after step d2-04). `-first`: only the first car in a line cooperates, and only while it could
+    # still cross at 11 m/s or more; every other ramp car drives as v05 does. Round 2's run-ups that paid were the
+    # first cars' (crossing at 11 to 15 m/s); the later cars' started from a crawl at the line.
+    f'{V06}-first': dict(_V05, order=dict(_BOND, gate_window_s=None, bond_min_entry_m_s=11., places=False,
+                                          bond_drop_early=True)),
     f'{V06}-firm': dict(_V05, order=dict(_BOND, gate_window_s=None, ask_again_s=3., bond_keep_m_s2=2.5,
                                          firm_stop_m_s2=2.5)),
     f'{V06}-brake': dict(_V05, order=dict(_BOND, brake_test_s=2.)),
