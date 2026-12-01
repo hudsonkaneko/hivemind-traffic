@@ -74,6 +74,7 @@ EVIDENCE = ROOT / 'documentation/evidence/hivemind-benchmark'
 DEV, P1 = 'v15-development', 'hivemind-p1'
 TRAIN, VAL, HELD_OUT = 'hivemind-train', 'hivemind-val', 'hivemind-held-out'
 VAL2, VAL2_USES = 'hivemind-val2', 2           # plan v02's fresh validation rows: Phase 3 only, at most twice
+CONFIRM, CONFIRM_USES = 'hivemind-confirm-i110', 1      # decision H-23's confirmation rows: their own step, once
 REGISTRY = ROOT / 'outputs/hivemind-mappo/policies'     # every published call policy's weights, by digest
 # Processes that read a finished step's episodes for its report, when no simulation is running. The user, November
 # 30, 2026: "if necessary, you can run multiple instances of tests to speed up performance too. check my gpu and
@@ -87,9 +88,10 @@ RATE = 1_866.6                                             # decisions per clock
 # a step's prefix -> its ledger phase. `p0` is plan v02's Phase 0b and `d2` its Phase 2, the development comparison
 # (documentation/hivemind-mappo-plan-v02.md; experiments/hivemind_phase2.py names that phase's rows and its report)
 # `d3` is plan v02's Phase 3, the fresh validation (experiments/hivemind_phase3.py). `tl` is the test of the call's
-# time limit by itself on development rows (decision H-22; experiments/hivemind_time_limit.py)
+# time limit by itself on development rows (decision H-22; experiments/hivemind_time_limit.py), and `tc` its
+# confirmation on new I-110 rows (decision H-23; experiments/hivemind_confirm.py)
 PHASES = dict(p2='hivemind-2', p3='hivemind-3', p4='hivemind-4', p0='hivemind-5', d2='hivemind-6', d3='hivemind-7',
-              tl='hivemind-8')
+              tl='hivemind-8', tc='hivemind-9')
 # This track's own allowances. Each is also a raise of the study's time cap, for that phase only.
 ALLOWANCE = {'hivemind-2': dict(decisions=2_360_000, seconds=1_300.),
              # Phases 3 and 4: the plan's caps, at Phase 2's ratio of decisions to seconds
@@ -105,7 +107,11 @@ ALLOWANCE = {'hivemind-2': dict(decisions=2_360_000, seconds=1_300.),
              # expected near 210 s (1.5 to 1.7 s an episode in steps d2-02, d2-05 and d3-01). The cap is 250 s
              # because `check_fit` sizes a step by the estimate below (1,866.6 decisions a second), which for
              # these rows is about 247 s; earlier steps were charged 0.75 to 0.93 of theirs. Same ratio
-             'hivemind-8': dict(decisions=454_000, seconds=250.)}
+             'hivemind-8': dict(decisions=454_000, seconds=250.),
+             # plan v02, decision H-23 ("Yes, confirm it", to "up to 300 s"): 300 s, at the same ratio. Step tl-01
+             # ran over its cap on a machine in use, so this step is sized from measured task times: about 205 s
+             # on a quiet machine and about 265 s under the load tl-01 had
+             'hivemind-9': dict(decisions=545_000, seconds=300.)}
 # Expert v11's decisions on the 70 development rows in plan v16's dev-06, as the mean of each case's five rows (the
 # row's index modulo 14), and per car of ours on the three merge roads (the 8-of-16 cases): estimates for sizing only.
 DEV_MEAN = {0: 3182, 1: 1648, 2: 1623, 3: 3080, 4: 779, 5: 6666, 6: 841, 7: 815, 8: 2216, 9: 2434, 10: 303, 11: 443,
@@ -147,7 +153,12 @@ AUTHORIZATIONS = {
                    '15 s and nothing else changed, is run once on the 120 development rows of Phase 2, where driver '
                    'v05\'s own rows are saved (step d2-02). The allowance is 250 s: the size estimate for these rows, '
                    'with the charge expected near the 210 s quoted. No fresh validation row and no held-out row is '
-                   'run.')}
+                   'run.'),
+    'hivemind-9': ('The user, December 1, 2026: "Yes, confirm it", in answer to "Confirm the 30-second limit on new '
+                   'I-110 rows (up to 300 s): "Yes, confirm it" or "Stop and write up"?" (hive-mind plan v02, '
+                   'decision H-23). rule:hivemind-v05 and rule:hivemind-v05-30s are each run once on the 40 rows of '
+                   'hivemind-confirm-i110 (the I-110 lane end at 20 seeds no driver has been run on, with 8 and 16 '
+                   'of the 16 cars ours). The rows run once. No fresh validation row and no held-out row is run.')}
 SOURCES = ('traffic/hivemind_channel.py', 'traffic/hivemind_call.py', 'traffic/hivemind_group.py',
            'traffic/hivemind_ghost.py', 'traffic/hivemind_gaps.py', 'traffic/hivemind_metrics.py',
            'traffic/hivemind_driver.py', 'traffic/hivemind_scenarios.py', 'environments/hivemind_env.py',
@@ -233,6 +244,8 @@ def tasks_of(blocks, built, phase=None):
             raise ValueError('Held-out rows run once, in Phase 4, as their own step')
         if block['row_set'] == VAL2 and phase != PHASES['d3']:
             raise ValueError(f"{VAL2} is plan v02's fresh validation set: it runs in Phase 3's steps (d3-) only")
+        if block['row_set'] == CONFIRM and phase != PHASES['tc']:
+            raise ValueError(f"{CONFIRM} is decision H-23's confirmation set: it runs in its own step (tc-) only")
         for r in rows_of(block['rows'], built[block['row_set']]):
             slot = (block['row_set'], r, block['driver'])
             if slot in seen:
@@ -304,7 +317,7 @@ def _built_rows():
     from experiments import v15_pool as P
     from traffic import highway_flow_rl_v14_contract as contract
     cfg = contract.build_config(ROUND_INDEX)
-    return {name: P._row_set(cfg, name) for name in (DEV, P1, TRAIN, VAL, HELD_OUT, VAL2)}
+    return {name: P._row_set(cfg, name) for name in (DEV, P1, TRAIN, VAL, HELD_OUT, VAL2, CONFIRM)}
 
 
 def policy_file(driver):
@@ -338,16 +351,21 @@ def driver_settings(driver):
     return {}
 
 
-def fresh_uses(step=None):
-    """The finished steps, other than `step`, that ran rows of the fresh validation set."""
+def uses(row_set, prefix, step=None):
+    """The finished steps with this prefix, other than `step`, that ran rows of a row set with a limit on its uses."""
     used = []
-    for out in sorted(OUT_ROOT.glob('d3-*')) if OUT_ROOT.is_dir() else []:
+    for out in sorted(OUT_ROOT.glob(f'{prefix}-*')) if OUT_ROOT.is_dir() else []:
         saved = out / 'resolved-config.json'
         if out.name == step or not (out / 'results.jsonl').exists() or not saved.exists():
             continue
-        if any(b['row_set'] == VAL2 for b in json.loads(saved.read_text(encoding='utf-8'))['blocks']):
+        if any(b['row_set'] == row_set for b in json.loads(saved.read_text(encoding='utf-8'))['blocks']):
             used.append(out.name)
     return used
+
+
+def fresh_uses(step=None):
+    """The finished steps, other than `step`, that ran rows of the fresh validation set."""
+    return uses(VAL2, 'd3', step)
 
 
 def resolve(step, blocks, baseline_step=None, measured_ratio=1.):
@@ -357,6 +375,8 @@ def resolve(step, blocks, baseline_step=None, measured_ratio=1.):
     built = _built_rows()
     if any(b['row_set'] == VAL2 for b in blocks) and len(fresh_uses(step)) >= VAL2_USES:
         raise ValueError(f'{VAL2} has been used {VAL2_USES} times ({fresh_uses(step)}): it is not run again')
+    if any(b['row_set'] == CONFIRM for b in blocks) and len(uses(CONFIRM, 'tc', step)) >= CONFIRM_USES:
+        raise ValueError(f'{CONFIRM} has been run ({uses(CONFIRM, "tc", step)}): it is not run again')
     blocks = [dict(driver=b['driver'], row_set=b['row_set'], rows=rows_of(b['rows'], built[b['row_set']]))
               for b in blocks]
     tasks, decisions = tasks_of(blocks, built, phase)

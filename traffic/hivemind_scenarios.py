@@ -103,6 +103,12 @@ TRAIN_SET, VAL_SET, HELD_OUT_SET = 'hivemind-train', 'hivemind-val', 'hivemind-h
 # at 10 seeds no driver of this track has been run or shaped on. 100 rows, 30 traffic patterns. It runs in Phase 3's
 # steps only and is used at most twice (experiments/hivemind_benchmark.py holds both guards).
 VAL2_SET = 'hivemind-val2'
+# Plan v02, decision H-23: the confirmation rows for the call's time limit. The I-110 lane end only, with 8 and 16
+# of the 16 cars ours, at 20 seeds no driver of this track has been run or shaped on: 40 rows, 20 traffic patterns
+# (rows 0 to 19 at 8 of 16, rows 20 to 39 at 16 of 16). They run once, in their own step
+# (experiments/hivemind_benchmark.py holds the guards; experiments/hivemind_confirm.py fixes the test beforehand).
+# Seeds 7,404,001 to 7,404,020 are left for the held-out set plan v02 names for its Phase 4.
+CONFIRM_SET = 'hivemind-confirm-i110'
 _CLEAN = tuple(s for s in SCENARIOS if not s[3])
 _LOSS_10 = tuple(s for s in SCENARIOS if s[3] == dict(loss=.1))
 _LOSS = tuple(s for s in SCENARIOS if 'loss' in s[3])
@@ -112,6 +118,7 @@ MORE = {
     # the message-loss rows reuse five of the fault-free seeds, so each has its fault-free twin for expert v12
     HELD_OUT_SET: ((_CLEAN, tuple(range(7402001, 7402009))), (_LOSS, tuple(range(7402001, 7402006)))),
     VAL2_SET: ((_CLEAN, tuple(range(7403001, 7403011))),),
+    CONFIRM_SET: ((tuple(s for s in _CLEAN if s[1] == I110), tuple(range(7405001, 7405021))),),
 }
 ROW_SETS = (ROW_SET,) + tuple(MORE)
 

@@ -25,7 +25,7 @@ def test_the_fresh_rows_are_ten_scenarios_at_ten_seeds_nobody_has_used():
               for r in built[name]}
     assert not others & {r['seed'] for r in rows}        # no seed is shared with a set a driver has seen
     assert all(7400001 <= r['seed'] <= 7499999 for r in rows)                  # inside this track's reserved seeds
-    assert S.ROW_SETS[-1] == P3.ROW_SET == S.VAL2_SET
+    assert P3.ROW_SET == S.VAL2_SET and P3.ROW_SET in S.ROW_SETS
 
 
 def test_the_fresh_rows_run_in_phase_three_only_and_never_as_a_code_check(tmp_path):
