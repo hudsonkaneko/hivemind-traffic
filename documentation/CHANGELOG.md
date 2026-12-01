@@ -4,6 +4,30 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-30 - Hive-mind plan v02, Phase 0: the room for an early ask is there when every car is ours, and nowhere else
+
+- **Asked:** "Start Phase 0", in answer to "Should I start Phase 0 (decision H-14)? It means committed analysis
+  scripts and the 400 s of re-runs; no driver code."
+- **Built:** `experiments/hivemind_room.py`, committed with its exit rule before any row ran, and
+  `rule:hivemind-v05-probe`: driver v05 with a log and nothing else. `traffic/hivemind_driver.py` is unchanged.
+- **Ran (SUMO only):** step `p0-01`, once: 30 validation rows under the probe, 73.7 s charged on the new ledger
+  phase `hivemind-5` (cap 400 s). All 30 traces equal the ones v05 saved in step `p2-06`.
+- **The rule passed:** 19 of the 36 ramp cars of ours that are second or later in their line have a car of ours
+  behind their first-come place that would open the gap with gentle braking from the first decision (53%; the
+  rule needs 40%).
+  - With all 16 cars ours it is 19 of 20, and the braking asked of the helper has a median of 0.14 m/s².
+  - With 12 of 16 ours it is 0 of 16: each of those cars stands behind a human driver in its ramp line, and the
+    plan gives such a car no place.
+- **From v05's saved records on the 140 fresh rows (no simulation):** v05 already asks at the first decision when
+  it is first in line; ramp cars spent 962 s not first in line; 124 of the 134 switches from go to wait are a car
+  ahead on the ramp.
+- **One reading is void:** the probe's lane-end field was empty (the environment's lane-change context has no
+  entry for the car behind), so nothing was learned about I-110. The count rebuilt from logged positions says
+  little.
+- **Evidence:** `documentation/evidence/hivemind-room/` and `documentation/evidence/hivemind-benchmark/p0-01/`.
+  "Phase 0 results" in `documentation/hivemind-mappo-plan-v02.md` has the numbers and what they change.
+- **Needs the user:** decision H-15, whether to build driver v06.
+
 ## 2026-11-30 - Hive-mind plan v02 proposed: give every ramp car a place before it reaches the line (a document only)
 
 - **Asked:** "is it possible to make any more changes to things like the controller setup? or would that even have

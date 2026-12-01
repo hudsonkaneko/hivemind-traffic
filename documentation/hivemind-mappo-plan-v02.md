@@ -4,9 +4,13 @@ Written by Claude (the "hivemind mappo solver" session) on November 30, 2026, on
 `2026-11-29-hivemind-mappo`. It follows [plan v01](hivemind-mappo-plan-v01.md), whose four phases are done, and
 the [analysis](hivemind-mappo-analysis-v01.md) written after them.
 
-**Status: proposed. Nothing in this plan is built, and no simulation was run to write it.** Two scratch scripts
-read saved decision records; their numbers are marked "measured for this plan" below. The scripts are not in the
-repository, so Phase 0 derives those numbers again with committed scripts before anything rests on them.
+**Status: Phase 0 is done (November 30, 2026). Driver v06 is not built.** The count passed this plan's rule: 19
+of the 36 later ramp cars have room for an early ask (53%, where the rule needs 40%). All 19 are in the rows
+where every car is ours. The numbers are in "Phase 0 results" below, and decision H-15 (build v06) is yours.
+
+The plan itself was written before Phase 0 and is kept as written. Two scratch scripts read saved decision
+records for it; their numbers are marked "measured for this plan" below, and Phase 0 derived them again with a
+committed script.
 
 **User requests (November 30, 2026):**
 
@@ -27,6 +31,9 @@ directly behind it once it is in. All results quoted from this project are SUMO 
 
 ## The short version
 
+- **Phase 0 result (added November 30).** The room is there when every car is ours: 19 of 20 later ramp cars
+  have a car of ours behind their place that could open the gap with gentle braking from the first decision. At
+  12 of 16 it is 0 of 16, because a human driver stands in each of those ramp lines. The rule passed at 53%.
 - **Today a ramp car asks for room only when it is first in line and already waiting.** In `rule:hivemind-v05`
   it asks the one car of ours it would otherwise wait for, and a ramp car with another car between it and its
   stop line may not ask at all. On the fresh rows it asked about 13 m from the line at 2 to 4 m/s, and all 391
@@ -339,8 +346,8 @@ simulation unless it says real cars.
 
 | Phase | Work | Simulation | Cap | Needs |
 |---|---|---|---|---|
-| 0a. Count the room, from records | With committed scripts: repeat this plan's numbers; sort the late asks and the 95 go-to-wait switches by cause; find how long the simulator's planner said go while v12's test said wait | None | 0 s | H-14 |
-| 0b. Count the room, with positions | Re-run 30 of the validation rows under v05 with every car's position recorded (the same traces): both yield ramps at 12 and 16 of 16 cars ours, and I-110 at 16 of 16. For each second and later ramp car: who is behind its first-come place, and could gentle braking from the first decision have opened its gap? | SUMO, repeating saved rows | 400 s | H-14 |
+| 0a. Count the room, from records | With committed scripts: repeat this plan's numbers; sort the late asks and the 95 go-to-wait switches by cause; find how long the simulator's planner said go while v12's test said wait | None | 0 s | Done on November 30 |
+| 0b. Count the room, with positions | Re-run 30 of the validation rows under v05 with every car's position recorded (the same traces): both yield ramps at 12 and 16 of 16 cars ours, and I-110 at 16 of 16. For each second and later ramp car: who is behind its first-come place, and could gentle braking from the first decision have opened its gap? | SUMO, repeating saved rows | 400 s | Done on November 30: 73.7 s charged |
 | 1. Build | The order, the notices, the early ask, the timed approach and the kept place, each behind its switch, with tests | Uncharged two-row code checks: at most 12, and 600 s in all | 0 s charged | H-15 |
 | 2. Development | v06 and its variants against v05 on development rows, in at most 3 rounds | SUMO | 1,300 s | H-16 |
 | 3. Fresh validation | v06 against v05 on a new validation set, used at most twice | SUMO | 600 s | H-16 |
@@ -377,14 +384,96 @@ simulation unless it says real cars.
   - **Phase 4.** The main comparison is v06 against v05 by pattern, with an exact two-sided sign test. A
     collision under v06 means v06 is not the result.
 
+### Phase 0 results
+
+Run on November 30, 2026, after your "Start Phase 0" (decision H-14). SUMO only, no physics.
+
+**What ran**
+
+- **The code and the rule came first.** `experiments/hivemind_room.py` was committed with the exit rule and every
+  class written out before any row ran (`8aa67ca`).
+- **0a read saved records** (no simulation): v05 on the 140 fresh rows, 207 ramp cars, 16 of them failing.
+- **0b ran step `p0-01` once.** 30 validation rows under `rule:hivemind-v05-probe`, which is v05 with a log and
+  nothing else. All 30 traces equal the ones v05 saved, so the log changed nothing. `traffic/hivemind_driver.py`
+  is untouched.
+- **Cost:** 73.7 s charged on the new ledger phase `hivemind-5`, of the 400 s cap.
+- **Evidence:** `documentation/evidence/hivemind-room/` (`records.json`, `room.json`) and
+  `documentation/evidence/hivemind-benchmark/p0-01/`.
+
+**The rule passed, in the rows where every car is ours**
+
+A ramp car "has room" when the car behind its first-come place is ours and would agree, at the first decision, to
+open the gap with gentle braking.
+
+| Rows | Later ramp cars of ours | With room | The others |
+|---|---|---|---|
+| 16 of 16 cars ours (12 rows) | 20 | 19 | 1: the car behind could not open the gap in time |
+| 12 of 16 cars ours (12 rows) | 16 | 0 | All 16 stand behind a human driver in their ramp line |
+| Both (the rule) | 36 | 19, or 53% | The rule needs 40% |
+
+- **None of the room is at 12 of 16.** In every one of those lines with later cars of ours, one of the first
+  two cars is a human driver. This plan gives a car behind a human driver no place, because nobody can know when
+  that driver will go.
+- **The braking asked of a helper is small.** Of the 19, 5 would need none, the median is 0.14 m/s², and the
+  most is 0.93 m/s².
+- **Two ramp cars usually arrive in one gap of the stream.** At 16 of 16, 17 of the 20 share the car behind
+  their place with the ramp car ahead. Ramp cars would arrive about 2 s apart, and in the row opened the
+  stream's cars pass 2.5 to 3.7 s apart.
+- **There is still room with one helper to a ramp car.** Giving each helper to one ramp car only, down the
+  whole line, leaves all 20 with room. That count was added after the first one and is not part of the rule.
+- **A firmer helper changes little.** At 1.5 m/s² the count is 20 of 20.
+- **How long they have.** Running up from where they stand, the cars in places 1 to 4 would reach the merge
+  point a median 4.8, 7.0, 9.5 and 11.2 s after the first decision.
+- **First cars in a line** (not in the rule): 10 of 20 have room, 6 are too late, and 4 have a human driver
+  behind their place.
+
+**What "room" does not show.** It is necessary, not enough. It says a helper could open the gap for a ramp car
+that runs up without waiting. Whether the ramp car can keep that run-up depends on v12's gap test passing before
+the car must brake for the line. Phase 1's first code check tests exactly that.
+
+**What the saved records add (0a)**
+
+- **The plan's numbers hold on all 140 rows.** Ramp cars are first on record 36 to 146 m from their stop line
+  (median 81 m), 3.5 to 13.4 s away at their speed (median 7.5 s). All 207 have a junction plan from their first
+  record.
+- **v05 asks as soon as its rule lets it.** 66 of the 207 ramp cars asked at least once, and more than half of
+  those asked at the very first decision. No car that never asked spent a decision waiting for a car of ours
+  without asking it.
+- **The line is what holds asks back.** Ramp cars spent 962 s not first in line: 105 s by cars before their
+  first ask, and 857 s by the 141 cars that never asked.
+- **v05's own asks fail for lack of time.** On the 16-of-16 yield-ramp validation rows it made 55 asks and got
+  110 answers, 106 of them "too late".
+- **Almost every switch from go to wait is a car ahead on the ramp:** 124 of the 134 switches, in 95 cars. 7 had
+  no car behind and 3 began while the car was braking.
+- **Where the gate's misses fall.** The 16 failing cars missed the speed match in 552 of their 2,555 graded
+  samples: 341 while first in line with v12's test saying wait, 206 after committing, and 5 later. None fell
+  while a car was not first in line, because the gate's reference is capped by the car ahead.
+- **I-110.** Over all 140 rows the free-road term is the lowest limit in 82% of decisions before the lane that
+  ends and 84% on it, and the target comes from the simulator in 97% and 95%.
+
+**The lane end (I-110): nothing learned.** The probe's lane-end field came back empty. That was my error: the
+environment's lane-change context has no entry for the car behind. Rebuilt from the logged positions, 13 of the
+16 cars had no car behind them on the same stretch of the lane they wanted, at their first logged decision on the
+lane that ends. Of the other three, two had a car alongside and one had room. Cars further back were not logged in
+a form this count can use.
+
+**What this changes in the plan**
+
+1. **Part 4 (keep the place) has almost nothing to fix.** The switches it aimed at are a car ahead on the ramp,
+   and part 1 removes those: a car plans behind the car ahead and does not commit ahead of its turn. I'd fold
+   part 4 into part 1 and drop its switch.
+2. **Expect the gain at 16 of 16 only.** A line with a human driver in it gets nothing from this design. Giving
+   it something is a separate design that this plan doesn't contain.
+3. **Two ramp cars to a gap is the normal case, so v06 needs a rule for it from the start.** The strict count
+   says the later car can take the next car back. Sending both into one gap stays left out.
+4. **The lane end stays second.** Its count has to be done again, with a proper log, in Phase 1's code checks.
+
 ## Decisions for you
 
-- **H-14, start Phase 0** (new). Committed analysis scripts, saved records, and a re-run of 30 validation rows
-  with positions recorded, capped at 400 s on a new ledger phase. Recommended: yes. It decides whether anything
-  is built.
-- **H-15, build if Phase 0 passes its rule** (new). Code in this track's own files, tests, and at most 12
-  uncharged two-row code checks (600 s in all). Recommended: let Phase 0's rule decide. I report the count
-  either way before building.
+- **H-14, start Phase 0** (answered on November 30: "Start Phase 0"). Done; see "Phase 0 results".
+- **H-15, build driver v06** (new). Code in this track's own files, tests, and at most 12 uncharged two-row code
+  checks (600 s in all). Phase 0's rule passed, so by the plan this is a yes. Recommended: build, with the four
+  changes listed under "Phase 0 results", knowing the gain can only show in the rows where all 16 cars are ours.
 - **H-16, the budget for Phases 2 to 4** (new). 1,300 s, 600 s and 1,100 s: 3,000 s in all, each on its own
   ledger phase. It can wait until Phase 1 is built.
 - **H-17, the order of work** (new). The yield ramps first and the lane end second (recommended), or both
