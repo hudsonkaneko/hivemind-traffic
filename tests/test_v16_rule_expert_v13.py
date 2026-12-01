@@ -20,7 +20,8 @@ from traffic import v16_rule_expert_v12 as v12
 from traffic import v16_rule_expert_v13 as v13
 
 ANSWER = 'Driver fix first'
-_PATCHED = ('RULE_DRIVERS', 'ROW_SETS', '_row_set', '_driver', '_worker_main', '_v16_installed')
+_PATCHED = ('RULE_DRIVERS', 'ROW_SETS', '_row_set', '_driver', '_worker_main', '_worker_setup',
+            '_v16_installed')
 S = v13.SETTINGS
 
 

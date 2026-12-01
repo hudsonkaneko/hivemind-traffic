@@ -6,7 +6,8 @@ import pytest
 from experiments import v16_regrade as G16
 
 ANSWER = 'Option 1: widen, run'
-_PATCHED = ('RULE_DRIVERS', 'ROW_SETS', '_row_set', '_driver', '_worker_main', '_v16_installed')
+_PATCHED = ('RULE_DRIVERS', 'ROW_SETS', '_row_set', '_driver', '_worker_main', '_worker_setup',
+            '_v16_installed')
 
 
 @pytest.fixture(autouse=True, scope='module')

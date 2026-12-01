@@ -14,7 +14,8 @@ from traffic import v16_rule_expert_v5 as v5
 from traffic import v16_rule_expert_v6 as v6
 
 ROOT = Path(__file__).resolve().parents[1]
-_PATCHED = ('RULE_DRIVERS', 'ROW_SETS', '_row_set', '_driver', '_worker_main', '_v16_installed')
+_PATCHED = ('RULE_DRIVERS', 'ROW_SETS', '_row_set', '_driver', '_worker_main', '_worker_setup',
+            '_v16_installed')
 
 
 @pytest.fixture(autouse=True, scope='module')

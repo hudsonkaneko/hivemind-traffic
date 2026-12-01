@@ -10,7 +10,9 @@ and v16's development and held-out row sets.
   and **'rule:expert-v12'** (traffic/v16_rule_expert_v12.py: v11 with an earlier passing lane change on passing
   tasks, added after held-out-6) and **'rule:expert-v13'** (traffic/v16_rule_expert_v13.py: v12 with a timed
   slow-down and run-up while a ramp car waits at a yield entry, added after held-out-7 and the user's "Driver fix
-  first") drive through the pool exactly as v15's rule drivers do (validate only).
+  first") and **'rule:expert-v14'** (traffic/v16_rule_expert_v14.py: v11 with a lane mode on plan v16's
+  acceleration-lane roads, v11 unchanged elsewhere; step A2b, decision v16-15, "Yes, make it fair") drive through
+  the pool exactly as v15's rule drivers do (validate only).
 - **'v16-held-out'**: the 14 benchmark cases (traffic/v15_benchmark.cases) at 3 seeds never used before
   (HELD_OUT_SEEDS), ordered as v15's rows are (row 14 * k + c is case c at the k-th seed). The user's goal of
   November 28, 2026 ("using test benchmarks, keep going until the vehicle can pass atleast 90%") is checked on them
@@ -56,6 +58,12 @@ and v16's development and held-out row sets.
   same case and seed as in 'v16-study' and the road is the only difference. Rows with c = 0-7 are the 'v16-study' rows
   themselves (those roads have no acceleration lane). Results here are a separate series, never pooled with today's
   roads.
+- **'v16-study-accel-b'** (added with plan v16's decision v16-15, "Yes, make it fair", November 30, 2026, step A2b):
+  the 'v16-study-accel' rows with every car of an LA case starting at its world start point on today's road
+  (traffic/v16_accel_lane.write_same_start: today's traffic, written by the environment's own writer on today's
+  road, each start moved onto the new road's lane of the same kind). A2 found that 'v16-study-accel' starts some
+  mainline cars 15-62 m away from their start on today's road in 11 of the 60 LA-merge rows, and every ramp car 1.84
+  or 1.93 m further along the ramp. Row 14 * k + c is the same case and seed again; results are a separate series.
 
 Importing this module patches the pool module in this process (`install`). Workers start through this module's
 `_worker_main`, so a spawned worker imports this module, and so the patch, before it takes a task. Nothing in
@@ -81,7 +89,8 @@ V10 = 'rule:expert-v10'
 V11 = 'rule:expert-v11'
 V12 = 'rule:expert-v12'
 V13 = 'rule:expert-v13'
-DRIVERS = (V5, V6, V7, V8, V9, V10, V11, V12, V13)
+V14 = 'rule:expert-v14'
+DRIVERS = (V5, V6, V7, V8, V9, V10, V11, V12, V13, V14)
 HELD_OUT_ROW_SET = 'v16-held-out'
 # Disjoint from the v15 development seeds (6,952,001-6,952,005), the v15 held-out seeds (6,953,001-6,953,003), the v14
 # diagnosis seeds (6,951,001-6,951,011), the v02 held-out rows (8,500,000-8,500,005) and the training seeds (9,100,000
@@ -122,8 +131,9 @@ HELD_OUT_7_ROW_SET = 'v16-held-out-7'
 # holds them); chosen on November 28, 2026 after held-out-6, before any run on them.
 HELD_OUT_7_SEEDS = tuple(range(6962001, 6962016))
 STUDY_ACCEL_ROW_SET = 'v16-study-accel'       # the study seeds, LA cases on the acceleration-lane roads
+STUDY_ACCEL_B_ROW_SET = 'v16-study-accel-b'   # the same, every car starting where it does on today's road
 
-_ORIGINAL = dict(row_set=P._row_set, driver=P._driver, worker_main=P._worker_main)
+_ORIGINAL = dict(row_set=P._row_set, driver=P._driver, worker_main=P._worker_main, worker_setup=P._worker_setup)
 
 
 def held_out_rows(cfg):
@@ -198,6 +208,39 @@ def study_accel_rows(cfg):
     return v16_accel_lane.on_accel_roads(study_rows(cfg))
 
 
+def study_accel_b_rows(cfg):
+    """'v16-study-accel' with every car of an LA case starting at its world start point on today's road."""
+    from traffic import v16_accel_lane
+    return v16_accel_lane.on_accel_roads(study_rows(cfg), same_start=True)
+
+
+def _same_start_env_for(env_for):
+    """The runner's env_for, with a row whose case names `start_points` writing its demand through
+    traffic/v16_accel_lane.write_same_start. Every other row's environment is unchanged."""
+    def wrapped(cfg, row, *args, **kwargs):
+        env = env_for(cfg, row, *args, **kwargs)
+        start_points = (row.get('case') or {}).get('start_points')
+        if start_points:
+            from traffic import v16_accel_lane
+            write = env._write_demand
+
+            def write_same_start(path, seed):
+                return v16_accel_lane.write_same_start(env, write, path, seed, start_points)
+            env._write_demand = write_same_start
+        return env
+    wrapped.same_start = True
+    return wrapped
+
+
+def _worker_setup(*args, **kwargs):
+    """The pool's worker setup, then the same-start wrapper around the runner's env_for (once)."""
+    result = _ORIGINAL['worker_setup'](*args, **kwargs)
+    base = P._W['base']
+    if not getattr(base.env_for, 'same_start', False):
+        base.env_for = _same_start_env_for(base.env_for)
+    return result
+
+
 def _row_set(cfg, name):
     if name == HELD_OUT_ROW_SET:
         return held_out_rows(cfg)
@@ -223,6 +266,8 @@ def _row_set(cfg, name):
         return held_out_7_rows(cfg)
     if name == STUDY_ACCEL_ROW_SET:
         return study_accel_rows(cfg)
+    if name == STUDY_ACCEL_B_ROW_SET:
+        return study_accel_b_rows(cfg)
     return _ORIGINAL['row_set'](cfg, name)
 
 
@@ -254,6 +299,9 @@ def _driver(driver, task=None, key=None):
     if driver == V13:
         from traffic import v16_rule_expert_v13 as v13
         return v13.RuleExpert(lambda: P._W.get('env'))
+    if driver == V14:
+        from traffic import v16_rule_expert_v14 as v14
+        return v14.RuleExpert(lambda: P._W.get('env'))
     return _ORIGINAL['driver'](driver, task, key)
 
 
@@ -270,8 +318,8 @@ def install():
     P.ROW_SETS = tuple(P.ROW_SETS) + (HELD_OUT_ROW_SET, DEV_B_ROW_SET, DEV_C_ROW_SET, HELD_OUT_2_ROW_SET,
                                        DEV_D_ROW_SET, HELD_OUT_3_ROW_SET, HELD_OUT_4_ROW_SET,
                                        STUDY_ROW_SET, HELD_OUT_5_ROW_SET, HELD_OUT_6_ROW_SET,
-                                       HELD_OUT_7_ROW_SET, STUDY_ACCEL_ROW_SET)
-    P._row_set, P._driver, P._worker_main = _row_set, _driver, _worker_main
+                                       HELD_OUT_7_ROW_SET, STUDY_ACCEL_ROW_SET, STUDY_ACCEL_B_ROW_SET)
+    P._row_set, P._driver, P._worker_main, P._worker_setup = _row_set, _driver, _worker_main, _worker_setup
     P._v16_installed = True
 
 

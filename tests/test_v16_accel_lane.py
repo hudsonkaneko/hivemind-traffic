@@ -1,9 +1,12 @@
 """Plan v16's acceleration-lane roads (step A1): the builder's layout, a rebuild against the pinned checksums (skips
-without netconvert), the six case ids and the 'v16-study-accel' row set. No traffic is run."""
+without netconvert), the six case ids and the 'v16-study-accel' row set; and step A2b's same start points (the
+'v16-study-accel-b' row set, the pool's worker wrapper, moving a start onto the new road). No traffic is run."""
 import json
+import math
 import shutil
 import uuid
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -15,7 +18,8 @@ from traffic import highway_flow_rl_v12_contract as v12
 from traffic import v16_accel_lane as A
 
 ROOT = Path(__file__).resolve().parents[1]
-_PATCHED = ('RULE_DRIVERS', 'ROW_SETS', '_row_set', '_driver', '_worker_main', '_v16_installed')
+_PATCHED = ('RULE_DRIVERS', 'ROW_SETS', '_row_set', '_driver', '_worker_main', '_worker_setup',
+            '_v16_installed')
 NEW_IDS = ['v16-val-la-nb-pasadena-accel-merge-8of16-medium', 'v16-val-la-sb-adams-accel-merge-8of16-medium',
            'v16-val-la-nb-pasadena-accel-merge-focused-1of16-medium',
            'v16-val-la-sb-adams-accel-merge-focused-1of16-medium',
@@ -140,3 +144,96 @@ def test_study_accel_rows_are_the_study_rows_on_the_new_roads(cfg):
         else:
             assert new['case']['id'] == NEW_IDS[index % 14 - 8]
     assert P._row_set(cfg, V.STUDY_ACCEL_ROW_SET) == moved and P._row_set(cfg, V.STUDY_ROW_SET) == study
+
+
+# --------------------------------------------------------------------------- the same start points (step A2b)
+
+def test_point_at_and_project_follow_sumos_position_scaling():
+    lane = dict(shape=[(0., 0.), (10., 0.), (10., 10.)], length=20.)
+    assert A.point_at(lane, 15.) == pytest.approx((10., 5.))
+    position, distance, outside = A.project(lane, (10., 5.))
+    assert position == pytest.approx(15.) and distance == pytest.approx(0.) and outside is False
+    position, distance, outside = A.project(lane, (-3., 0.))
+    assert position == 0. and distance == pytest.approx(3.) and outside is True
+    position, distance, outside = A.project(lane, (4., 1.))
+    assert position == pytest.approx(4.) and distance == pytest.approx(1.) and outside is False
+    scaled = dict(lane, length=40.)                 # SUMO spreads a lane's 40 m of positions over its 20 m shape
+    assert A.point_at(scaled, 30.) == pytest.approx((10., 5.)) and A.project(scaled, (10., 5.))[0] == pytest.approx(30.)
+
+
+def test_accel_b_rows_name_todays_road_for_every_start(cfg):
+    from experiments import v15_pool as P
+    from experiments import v16_pool as V
+    assert V.STUDY_ACCEL_B_ROW_SET in P.ROW_SETS
+    study, accel, moved = V.study_rows(cfg), V.study_accel_rows(cfg), V.study_accel_b_rows(cfg)
+    assert len(moved) == 420
+    for index, (old, plain, new) in enumerate(zip(study, accel, moved)):
+        if index % 14 < 8:                                            # not an LA model road: unchanged
+            assert new == old and 'start_points' not in new['case']
+            continue
+        assert {k: v for k, v in new.items() if k != 'case'} == {k: v for k, v in plain.items() if k != 'case'}
+        assert {k: v for k, v in new['case'].items() if k != 'start_points'} == plain['case']
+        assert new['case']['start_points'] == dict(method=A.START_METHOD, network=old['case']['network'],
+                                                   network_sha256=old['case']['network_sha256'])
+    assert P._row_set(cfg, V.STUDY_ACCEL_B_ROW_SET) == moved
+
+
+def test_the_worker_setup_wraps_the_runners_env_for_once(monkeypatch):
+    from experiments import v15_pool as P
+    from experiments import v16_pool as V
+    written, moved = [], []
+
+    class Env:
+        def _write_demand(self, path, seed):
+            written.append((path, seed))
+            return 'manifest'
+
+    def env_for(cfg, row, *args, **kwargs):
+        return Env()
+    base = SimpleNamespace(env_for=env_for)
+    monkeypatch.setattr(P, '_W', dict(base=base))
+    monkeypatch.setitem(V._ORIGINAL, 'worker_setup', lambda *args, **kwargs: 'set up')
+    assert V._worker_setup('libsumo', 24, 'policies') == 'set up'
+    wrapped = base.env_for
+    assert wrapped is not env_for and wrapped.same_start
+    assert V._worker_setup('libsumo', 24, 'policies') == 'set up' and base.env_for is wrapped         # only once
+    assert wrapped(None, dict(case=dict(id='today')))._write_demand('p', 1) == 'manifest' and written == [('p', 1)]
+
+    def same_start(env, write, path, seed, start_points):
+        moved.append((write('q', seed), path, seed, start_points))
+        return 'moved'
+    monkeypatch.setattr(A, 'write_same_start', same_start)
+    points = dict(network='n', network_sha256='s')
+    env = wrapped(None, dict(case=dict(id='accel-b', start_points=points)))
+    assert env._write_demand('r', 2) == 'moved' and moved == [('manifest', 'r', 2, points)]
+
+
+@pytest.mark.parametrize('ident', sorted(A.CORRIDORS))
+def test_a_start_on_todays_road_moves_to_the_same_world_point(ident):
+    from environments.highway_environment_v05 import ContinuousMotionLaneGraph
+    road_path, today_path = ROOT / A.CORRIDORS[ident]['network'], ROOT / v12.LA_CORRIDORS_EXACT[ident]['network']
+    if not road_path.is_file() or not today_path.is_file():
+        pytest.skip('The networks are not built in this checkout (outputs stay out of Git)')
+    today, road = ContinuousMotionLaneGraph(today_path, 3), ContinuousMotionLaneGraph(road_path, 3)
+    today_lanes, road_lanes = A.lane_table(today_path), A.lane_table(road_path)
+    same = 0
+    for lid, lane in sorted(today_lanes.items()):
+        kind = today.identity(lid).get('kind')
+        if lane['internal'] or kind not in ('through', 'ramp'):
+            continue
+        for fraction in (.25, .5, .75):
+            row = dict(route='ramp' if kind == 'ramp' else 'main', lane_id=lid, position=fraction * lane['length'],
+                       slot=f'{lid} at {fraction}')
+            try:
+                new, edge, index, position, shift, how = A.move_start(row, today, road, today_lanes, road_lanes)
+            except ValueError as error:                   # only beyond the new road's lanes, never beside them
+                assert 'starts' in str(error) and 'to the side' not in str(error)
+                continue
+            assert road.identity(new) == today.identity(lid) and road.lanes[new]['edge'] == road.lanes[new]['edge']
+            if how == 'same':
+                same += 1
+                assert math.dist(A.point_at(today_lanes[lid], row['position']),
+                                 A.point_at(road_lanes[new], position)) <= A.SAME_POINT_M + 1e-9
+            else:
+                assert how == 'junction' and shift <= A.JUNCTION_LIMIT_M
+    assert same >= 20

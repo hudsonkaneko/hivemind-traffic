@@ -12,7 +12,8 @@ from traffic import v16_rule_expert_v11 as v11
 from traffic import v16_rule_expert_v12 as v12
 
 ANSWER = 'just do what you think'
-_PATCHED = ('RULE_DRIVERS', 'ROW_SETS', '_row_set', '_driver', '_worker_main', '_v16_installed')
+_PATCHED = ('RULE_DRIVERS', 'ROW_SETS', '_row_set', '_driver', '_worker_main', '_worker_setup',
+            '_v16_installed')
 
 
 @pytest.fixture(autouse=True, scope='module')
