@@ -4,15 +4,19 @@ Written by Claude (the "hivemind mappo solver" session) on November 30, 2026, on
 `2026-11-29-hivemind-mappo`. It follows [plan v01](hivemind-mappo-plan-v01.md), whose four phases are done, and
 the [analysis](hivemind-mappo-analysis-v01.md) written after them.
 
-**Status: Phase 0 is done and the first part of driver v06 is built (November 30, 2026). It is not a candidate
-yet.**
+**Status: Phases 0 and 1 are done (November 30, 2026). Driver v06 is built and has passed its code checks on two
+rows. It has not been benchmarked.**
 
 - **Phase 0:** the count passed this plan's rule. 19 of the 36 later ramp cars have room for an early ask (53%,
   where the rule needs 40%), all of them in the rows where every car is ours.
 - **Phase 1, first part:** `rule:hivemind-v06-order` gives every ramp car a place and an early ask. In six
   two-row code checks it completed requests where v05 completes none and halved the crawling, but the cars
   still cross their stop line at about 7 m/s and it loses a gate row on that pair. See "Phase 1 results so far".
-- **Waiting for you:** decision H-19, on what evidence a ramp car may run up before its gap test has passed.
+- **Phase 1, second part:** `rule:hivemind-v06` adds the binding commitment you approved (decision H-19: "Yes,
+  with commitment"). On the same two rows it passes both where v05 passes one, with no safety event, and its ramp
+  cars merge 3.9 s sooner each. The other cars pay for most of that: all 16 together gain 4.5 s over the two
+  rows. See "Phase 1 results: the binding commitment".
+- **Waiting for you:** decision H-16, the charged budget for Phase 2.
 The end goal this work is judged against is [hivemind-end-goal-v01.md](hivemind-end-goal-v01.md).
 
 The plan itself was written before Phase 0 and is kept as written. Two scratch scripts read saved decision
@@ -385,7 +389,10 @@ simulation unless it says real cars.
   - **Phase 1 to 2.** With every switch off v06 makes v05's decisions exactly. No collision and no emergency
     braking in any code check. The timed approach reaches its run-up with a helper, or that part is dropped.
   - **Phase 2 to 3.** v06 is better than v05 on the movement numbers for second and later ramp cars, with no
-    collision, no more emergency braking or cut-ins than v05, and no fewer patterns passing the gates.
+    collision, no more emergency braking or cut-ins than v05, and no fewer patterns passing the gates. Added
+    after Phase 1, before any of Phase 2 is run: and all 16 cars together make their last decisions no later
+    under v06 than under v05, summed over the rows. (On Phase 1's two rows the ramp cars gained 33.6 s and the
+    other cars lost 29.1 s.)
   - **Phase 3 to 4.** The same on fresh rows. A flaw found there is fixed and checked once more on those rows,
     which is their second and last use.
   - **Phase 4.** The main comparison is v06 against v05 by pattern, with an exact two-sided sign test. A
@@ -556,7 +563,154 @@ Seven of the eight ramp cars crossed their stop line under 10 m/s in every row o
 - **`rule:hivemind-v06-order` is not a candidate as it stands.** It completes requests and halves the crawling,
   and it loses a gate row on this pair.
 
-**Left in this phase:** 6 checks and 235 s.
+**Left in this phase after these six checks:** 6 checks and 235 s.
+
+### Phase 1 results: the binding commitment
+
+Run on November 30, 2026, after your "Yes, with commitment" (decision H-19). My question was: "May a ramp car
+run up before its gap test passes, on a helper's binding commitment?" I had said I would test it with
+hard-braking and lost-message checks before any charged run. SUMO only. These are code checks on two rows,
+uncharged: **a look, not a benchmark result.**
+
+**What is built**
+
+`rule:hivemind-v06` is `rule:hivemind-v06-order` with these, behind a switch that is off in every other driver
+id (`traffic/hivemind_driver.py`, `traffic/hivemind_order.py`, `traffic/hivemind_ghost.py`):
+
+- **The helper is bound.** Once it has agreed it does not withdraw; only its ramp car ends the call. It holds
+  the environment's own following gap behind the ramp car's crossing: 2.5 m, plus 1.5 s of its speed, plus twice
+  the speed difference, plus a small margin. It is judged at the speed it will have when the ramp car crosses.
+  Expert v12's gap test judges the car behind at the speed it has now, as if it would not slow.
+  - It brakes at the steady rate that gets it there, and a fifth more so it is early.
+  - It brakes at no more than 1.5 m/s² until its ramp car is on its way in, and at no more than 3.0 m/s² after.
+- **The ramp car may run up before v12's test passes** when all of these hold:
+  - it is first in its line;
+  - every car ahead of its helper will have cleared;
+  - its helper can be at that gap with at most 1.5 m/s² of steady braking;
+  - no human driver is close behind the helper.
+- **Once running up it stays committed** while its helper can still be there with at most 3.0 m/s². If not, or
+  if a car ahead is no longer clear, expert v12's own rules decide: stop if it can, else v12's dilemma rule.
+- **The run-up is timed behind the car ahead of the place:** no nearer than 1.7 s and 2 m. Expert v7's own rule
+  is 1.0 s after that car's front has passed.
+- **A car behind a bound helper does not brake for the ramp car.** The helper stands between them.
+- **A helper's answer is judged by what the bond asks of it,** and a car keeps the helper it has already asked
+  while that helper can still do it.
+- **Inside the gate's window a car keeps near the environment's target.** In the 6.3 s before the crossing it
+  expects, a car with a place drives no more than 1.5 m/s under that target. Before that it may still slow
+  early for its place. `rule:hivemind-v06-early` is the same driver without this rule.
+- **Five fault variants,** which are checks and not ways to drive: `-brake`, `-loss30`, `-loss`, `-silent` and
+  `-silent-late`.
+- **Tests:** all 217 of this track's tests pass, 43 of them on the order and the bond.
+
+**The checks**
+
+Rows 1 and 7 of `hivemind-val`, as before. Five checks (24 to 28), 14 episodes, 206.2 s of clock. With checks 18
+to 23 that is 11 checks and 571.2 s of the 12 checks and 600 s this phase allows.
+
+| Check | Drivers | Rows | What changed | Clock |
+|---|---|---|---|---|
+| 24 | v06 | 1, 7 | First build of the bond | 30.3 s |
+| 25 | v06 | 1, 7 | A steady hold for the helper; cars behind a bound helper; the timed run-up; near the environment's target all the way | 30.6 s |
+| 26 | v06, v06-early | 1, 7 | A car keeps the helper it asked; near the environment's target only inside the gate's window (v06), or never (v06-early) | 58.2 s |
+| 27 | v05, `-brake`, `-loss30`, `-silent` | 1 | Fault checks | 58.9 s |
+| 28 | `-silent-late`, `-loss` | 1 | Fault checks that land during a run-up | 28.2 s |
+
+**The marks on rows 1 and 7.** Two rows are a look, not the exam. "v06" is check 26's driver, which is the code
+as committed.
+
+| | v05 | v06-order (check 23) | First bond (check 24) | Check 25 | v06 | v06-early |
+|---|---|---|---|---|---|---|
+| Rows passing the gates, as recorded | 1 of 2 | 0 of 2 | 1 of 2 | 1 of 2 | 2 of 2 | 1 of 2 |
+| Rows passing, as the fresh rows are graded | 1 of 2 | 0 of 2 | 1 of 2 | 2 of 2 | 2 of 2 | 1 of 2 |
+| Collisions, emergency braking, cut-ins, stops | None | None | None | None | None | None |
+| Requests completed | 0 of 9 | 2 of 6 | 4 of 8 | 2 of 8 | 3 of 8 | 3 of 8 |
+| Later cars through a helper's gap (mark C1) | 0 of 6 | 1 of 6 | 3 of 6 | 1 of 6 | 2 of 6 | 2 of 6 |
+| Ramp cars that ran up on a commitment | | | 4 | 2 | 4 | 4 |
+| Mean speed at the stop line | 7.4 m/s | 7.0 m/s | 9.5 m/s | 7.2 m/s | 8.6 m/s | 9.0 m/s |
+| Entries under 10 m/s (mark C3) | 7 of 8 | 7 of 8 | 4 of 8 | 6 of 8 | 5 of 8 | 4 of 8 |
+| Under 2 m/s, all ramp cars | 13.6 s | 7.2 s | 0.0 s | 11.5 s | 6.6 s | 6.6 s |
+| Merge finished, per ramp car, against v05 (mark C2) | | 0.5 s sooner | 4.8 s sooner | 3.0 s sooner | 3.9 s sooner | 4.0 s sooner |
+| Hardest braking of a helper or the car behind one | None measured | 1.0 m/s² | 4.4 m/s² | 1.6 m/s² | 1.9 m/s² | 1.7 m/s² |
+| All 16 cars' last decisions together, against v05 | | 22.5 s later | 7.2 s sooner | Not counted | 4.5 s sooner | 7.5 s sooner |
+
+**Who pays.** The last row adds up when each of the 16 cars made its last decision, over both rows.
+
+| Against v05, both rows | v06 | v06-early |
+|---|---|---|
+| The 8 ramp cars | 33.6 s sooner | 34.9 s sooner |
+| The 24 other cars | 29.1 s later (the worst car 7.0 s) | 27.4 s later (the worst car 6.3 s) |
+| All 32 | 4.5 s sooner | 7.5 s sooner |
+| Row 1 alone | 4.7 s later | 1.6 s later |
+| Row 7 alone | 9.2 s sooner | 9.1 s sooner |
+
+A ramp car that enters at 9 m/s in front of a stream at 21 m/s slows the cars behind it until it is up to
+speed. Under v05 it waits for the stream to pass instead, and the stream loses nothing. The end goal's mark C4
+asks that the gain be three times the helpers' loss; on these two rows, counted this way, it is about 1.2 times.
+The driver's own "who pays" figure counts only the time a call is live (5.7 s for the helpers and 1.0 s for the
+cars behind them in check 26) and misses the rest.
+
+**The fault checks, on row 1 only**
+
+| Fault | What happened | Result |
+|---|---|---|
+| The car that ran up brakes as hard as it can for 2 s after its line (`-brake`) | Two cars did: one reached 3.6 m/s² and slowed from 9.4 to 7.5 m/s, the other 4.45 m/s² and from 8.4 to 5.0 m/s | No collision and no emergency braking. Least time to collision 6.2 s, least headway 2.0 s. The helpers braked at up to 3.25 m/s², by the environment's own following limit. Two later run-ups were given up and those cars waited as v12 would. The row failed its merge gate, as a row with this test in it must. |
+| 30% of messages lost, the rest 0.4 s late (`-loss30`) | No call was ever agreed | The cars drove as v05 does, within 1 s. No event. It did not try the bond. |
+| 30% of messages lost at the usual 0.1 s (`-loss`) | Three calls agreed and two cars ran up. One helper's side of a call timed out once (at 6.3 s); its ramp car's side lasted to the crossing | Merge times within 0.1 s of the run without loss. The row passed. No event. |
+| The helper's radio fails 1 s after it agrees (`-silent`) | That was before any run-up. The call ended | The cars drove on as v12 would, about 1 s later than v05. No event. It did not try the bond. |
+| The helper's radio fails 6.5 s after it agrees (`-silent-late`) | That was 1.5 s into its ramp car's run-up. The call ended on both sides, and the helper held the gap for 8 more decisions until the ramp car had crossed | The same merge times as without the fault. The row passed. No event. |
+
+In `-silent-late` the helper knows its ramp car is still running up because it reads that car's commit record
+directly, as every driver in this family reads the simulator's state. Only a call's own messages go over the
+modelled radio. So that check shows the hold does not depend on the call staying alive. It does not show that a
+real helper would know.
+
+**What the checks showed**
+
+1. **The bond does what it was built for.** In check 24 four ramp cars ran up on a commitment, none crawled, and
+   three of the six later cars went through a helper's gap.
+2. **It needed four repairs after check 24.**
+   - A car two back in the stream braked at 4.4 m/s² for a ramp car that had just run up. Expert v3 projects
+     every committed ramp car as a leader for every mainline car in range, 25 m ahead in that case.
+   - A helper braked at 3.0 m/s² for a second where 1.4 was needed, because its rule jumped to the firm limit
+     the moment its ramp car ran up.
+   - One car crossed 1.48 s behind the car ahead of its place, under the gate's 1.5 s. That car was a helper
+     that had slowed for the ramp car before.
+   - The second car in a line slowed early for its place and was more than 2 m/s under the gate's reference for
+     2.4 s of its window (a speed match of 0.876, where 0.9 passes).
+3. **Keeping near the environment's target all the way loses the run-ups** (check 25). The third and fourth cars
+   closed up on the car ahead, reached the line with no room, and their helpers could no longer be bound within
+   1.5 m/s². They crawled again.
+4. **Keeping near it only inside the gate's window keeps both** (check 26). The time a car agreed with its helper
+   told it when the window starts: the second car's agreed time was 7.5 to 8.3 s and it crossed at 8.3 s.
+5. **The environment's planner decides how fast a committed car goes.** At a yield entry it looks only at the
+   nearest car ahead and behind, at constant speed. Expert v12 aims a committed car at the gate's reference,
+   which follows the planner's target at no more than 1.5 m/s² up. In check 24 the fourth car was committed for
+   5 s and still crossed at 7 m/s: the planner's target had dropped to 1.3 m/s behind a car 3 to 10 m ahead of
+   it in the shared projection, came back to 11 m/s and more, and the reference was still under the car's own
+   speed at the line.
+   - **Not tried, and the first thing I would try next:** the gate accepts any speed between its reference and
+     the planner's target. A car running up on a bond could aim at the planner's target and still match.
+6. **The later cars still wait on these rows.** On row 7 one run-up was given up, and three ramp cars spent 6 to
+   11 s under 5 m/s (11 to 15 s under v05). On row 1 the fourth car's helper was given up at the hand-over, when
+   it needed just over 1.5 m/s², and that car crossed at 5.8 m/s.
+
+**Against this plan's rule for going on to Phase 2**
+
+| The rule | Where it stands |
+|---|---|
+| With every switch off v06 makes v05's decisions exactly | v05 gave its saved trace on row 1 after the last code change (check 27). Row 7 was not run again after check 23, which was before the bond's code. Phase 2 runs v05 on 120 rows whose traces are saved, which settles it. |
+| No collision and no emergency braking in any code check | Met in all 11 checks |
+| The timed approach reaches its run-up with a helper | Met: four ramp cars on the two rows |
+
+**Not verified**
+
+- **Two rows.** Both are yield ramps with all 16 cars ours. Nothing here has run with human drivers on the road,
+  so the rule against running up on a helper with a human driver close behind it has not been exercised.
+- **The fault checks ran on one row.**
+- **The lane end (I-110)** has not been run under v06.
+- **SUMO only,** with no physics.
+
+**Left in this phase:** 1 check and 28.8 s. A two-row check takes about 30 s, so I stopped there.
 
 ## Decisions for you
 
@@ -564,15 +718,20 @@ Seven of the eight ramp cars crossed their stop line under 10 m/s in every row o
 - **H-15, build driver v06** (taken as yes on November 30: "ok lets continuie while continually looking at the
   tests and metrics"; that is my reading of the message). The first part is built; see "Phase 1 results so
   far".
-- **H-19, running up before the gap test passes** (new). Faster entries need it. Two ways:
+- **H-19, running up before the gap test passes** (answered on November 30: "Yes, with commitment"). Built and
+  checked; see "Phase 1 results: the binding commitment". The two ways were:
   - Keep v12's gap test as the only thing that lets a ramp car speed up toward its line. It is the safe choice,
     and the gain stays at less crawling.
   - Let a ramp car run up on a helper's binding commitment: once the helper has agreed, it may not withdraw, and
     it holds the gap with firm braking if it must. It is what v02 lacked. It needs its own hard-braking code
     checks, with lost messages, before any charged run.
-  - Recommended: the second, built and checked in that order.
-- **H-16, the budget for Phases 2 to 4** (new). 1,300 s, 600 s and 1,100 s: 3,000 s in all, each on its own
-  ledger phase. It can wait until Phase 1 is built.
+- **H-16, the budget for Phases 2 to 4** (due now for Phase 2). 1,300 s, 600 s and 1,100 s: 3,000 s in all, each
+  on its own ledger phase. Phase 2 alone is 1,300 s: v05 once on the 120 development rows, then up to three
+  rounds of two v06 variants. The first round would be `rule:hivemind-v06` and `rule:hivemind-v06-early`.
+  - What Phase 2 has to answer, on more than two rows: whether the gate count holds, whether the other cars'
+    loss stays under the ramp cars' gain, and whether anything changes with human drivers on the road.
+  - I have added one line to the rule for going from Phase 2 to Phase 3, which is my choice: all 16 cars
+    together finish no later under v06 than under v05.
 - **H-17, the order of work** (new). The yield ramps first and the lane end second (recommended), or both
   together.
 - **H-18, the timed approach** (new). Import expert v13's arithmetic unchanged (recommended), or write this

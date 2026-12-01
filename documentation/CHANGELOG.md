@@ -4,6 +4,42 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-30 - Hive-mind plan v02, Phase 1 second part: a helper's binding commitment; both check rows pass, and the other cars pay for most of the gain
+
+- **Asked:** "Yes, with commitment", in answer to decision H-19 (may a ramp car run up before its gap test
+  passes, on a helper's binding commitment). I had said I would test it with hard-braking and lost-message
+  checks before any charged run.
+- **Built:** `rule:hivemind-v06`, behind a switch that is off in every other driver id
+  (`traffic/hivemind_driver.py`, `traffic/hivemind_order.py`, `traffic/hivemind_ghost.py`).
+  - A helper that has agreed does not withdraw and holds the environment's own following gap behind its ramp
+    car's crossing.
+  - The ramp car may run up before expert v12's gap test passes, once the cars ahead of its helper will have
+    cleared and the helper can be there with at most 1.5 m/s² of steady braking.
+  - With it: `-early` (a variant of the approach) and five fault variants. All 217 of this track's tests pass.
+- **Ran (SUMO only, uncharged, not a benchmark result):** five code checks (24 to 28) on `hivemind-val` rows 1
+  and 7, 14 episodes, 206.2 s of clock. Phase 1 has now used 11 checks and 571.2 s of its 12 checks and 600 s.
+- **On those two rows, v06 against v05:**
+  - rows passing the gates: 2 of 2 against 1 of 2;
+  - no collision, emergency braking, cut-in or stop under either;
+  - each ramp car finished its merge 3.9 s sooner;
+  - four ramp cars ran up on a commitment, and 2 of the 6 later cars went through a helper's gap (v05: none);
+  - mean speed at the stop line 8.6 m/s against 7.4, with 5 of 8 entries under 10 m/s against 7 of 8;
+  - the hardest braking of a helper, or of the car behind one, was 1.9 m/s².
+- **Who pays:** the 8 ramp cars made their last decisions 33.6 s sooner in total and the 24 other cars 29.1 s
+  later, so all cars together gained 4.5 s over the two rows and lost 4.7 s on row 1.
+- **Fault checks, on row 1 only:** a ramp car that ran up and then braked as hard as it could for 2 s (twice),
+  30% of messages lost, and a helper's radio failing 1.5 s into a run-up. None gave a collision or emergency
+  braking. In the hard-braking run the least time to collision was 6.2 s and the helpers braked at up to
+  3.25 m/s².
+- **Not verified:** driver v05 gave its saved trace on row 1 after the last code change, and row 7 was not run
+  again. Nothing has run with human drivers on the road, on the lane end, or with physics.
+- **One test outside this track failed, cause not found:** the project's whole test suite, run once from this
+  worktree, stopped at `tests/test_v15_parallel.py::test_serial_traci_serial_libsumo_and_workers_give_identical_rows`.
+  That test is the main session's; it runs two rows in SUMO three ways and compares them, and it imports nothing
+  from this track. I did not run it again, because it starts SUMO.
+- **Needs the user:** decision H-16 in `documentation/hivemind-mappo-plan-v02.md` (the charged budget for
+  Phase 2, 1,300 s).
+
 ## 2026-11-30 - Hive-mind plan v02, Phase 1 first part: every ramp car gets a place and asks early; requests complete, entries stay slow
 
 - **Asked:** "ok lets continuie while continually looking at the tests and metrics", which I read as decision
