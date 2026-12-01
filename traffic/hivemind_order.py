@@ -79,7 +79,23 @@ SETTINGS = dict(
                               # to the end of its merge (code check 24: 8.3 to 10.0 s and 13.1 to 14.8 s). Before
                               # that it may slow early for its place. (Code check 25 held it throughout: the third
                               # and fourth cars closed up on the car ahead, reached the line with no room for a
-                              # run-up, and their helpers could no longer be bound.)
+                              # run-up, and their helpers could no longer be bound.) None: throughout
+    # What Phase 2's round 1 showed (step d2-02, 120 development rows; documentation/hivemind-mappo-plan-v02.md,
+    # "Phase 2 results"). Each is off (None) in rule:hivemind-v06:
+    ask_again_s=None,         # a yield-line call that ends before any helper has agreed (the car asked is busy or
+                              # merging itself, or the plan has moved to another car) does not make the car wait the
+                              # call's 3 s before asking again: it asks its next choice at once, and leaves the car
+                              # that said no alone for this long. Round 1: 135 of 310 asks were declined, 286 of the
+                              # answers "busy", and 134 cars asked again exactly 3.0 s later
+    bond_keep_m_s2=None,      # a ramp car keeps its call while its helper could still be there with this much steady
+                              # braking, and runs up only at `bond_m_s2` or less. With None it gives the call up at
+                              # the call's own 1.5 m/s^2 (code check 25: given up at 1.49 and rising)
+    firm_stop_m_s2=None,      # a car whose helper is holding a gap approaches its line able to stop this firmly,
+    firm_stop_lag_s=.6,       # after this much lag, in place of expert v12's comfortable stop-line term (which holds a
+    firm_stop_margin_m=2.0,   # car to 9 m/s at 40 m; at 2.5 m/s^2 this allows 12.4). Round 1: cars were kept to 8 to 10 m/s
+    firm_stop_gain_per_s=2.,  # 30 to 50 m out while the environment's planner said go, and failed the gate's speed
+    firm_stop_for_s=3.,       # match. It lasts this long after the helper is lost, so the car is not thrown back
+                              # onto the comfortable rule at a speed that rule would brake hard for
 )
 EPS = 1e-9
 
@@ -192,6 +208,20 @@ def timed(stop, speed, T):
     """The steady acceleration that covers `stop` in T from `speed`, and the speed it arrives with."""
     a = 2. * (stop - speed * T) / (T * T)
     return a, speed + a * T
+
+
+def firm_stop_speed(stop, o=SETTINGS):
+    """The fastest a car may be `stop` from its line and still stop `firm_stop_margin_m` short of it, braking at
+    `firm_stop_m_s2` after `firm_stop_lag_s`: v^2 / 2b + v lag = room."""
+    b, lag = o['firm_stop_m_s2'], o['firm_stop_lag_s']
+    room = max(0., stop - o['firm_stop_margin_m'])
+    return -b * lag + (b * b * lag * lag + 2. * b * room) ** .5
+
+
+def firm_stop_term(stop, speed, o=SETTINGS):
+    """The term that keeps a car under `firm_stop_speed`: so much per m/s over it, never harder than the firm
+    braking itself by more than a fifth. Positive (no limit) while the car is under it."""
+    return max(-1.2 * o['firm_stop_m_s2'], o['firm_stop_gain_per_s'] * (firm_stop_speed(stop, o) - speed))
 
 
 def candidate(stop, speed, stream, ours, taken=(), length=5., cap=20., not_before=0., headway_s=1., plan=None,

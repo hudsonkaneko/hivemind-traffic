@@ -55,6 +55,7 @@ from traffic import hivemind_ghost as G
 from traffic import hivemind_group as GR
 from traffic import hivemind_order as O
 from traffic import v15_rule_expert as v3
+from traffic import v16_rule_expert_v8 as v8
 from traffic import v16_rule_expert_v11 as v11
 from traffic import v16_rule_expert_v12 as v12
 from traffic.hivemind_channel import Channel
@@ -177,6 +178,9 @@ class RuleExpert(v12.RuleExpert):
         self._bound = {}                                 # v06: the call each helper last held a gap for
         self._braking = {}                               # v06, a check: until when a car brakes as hard as it can
         self._order_log = dict(bonded=0, bond_lost=0, bound_holds=0, brake_tests=0)
+        self._said_no = {}                               # v06 (`ask_again_s`): {asker: {car: not asked again before}}
+        self._last_asked, self._outcomes_seen = {}, {}   # ...the car each call named, and the outcomes dealt with
+        self._firm_until = {}                            # v06 (`firm_stop_m_s2`): until when a car stops firmly
         self._behind = {}                                # v04: the committed merge each car is the car behind
         gaps = self.hive['gaps']
         self._gaps = dict(GAPS.SETTINGS, **gaps) if gaps and gaps.get('enabled') else None
@@ -243,6 +247,7 @@ class RuleExpert(v12.RuleExpert):
         m.offering(t, lambda ask: self._offer(env, agent, ask, t))
         for message, to in m.step(t):
             self.channel.send(self._tick, agent, message, to)
+        self._after_calls(agent, m, t)
         if m.role is not None or term is not None:
             call = m.call['id'] if m.call else m.helping['call'] if m.helping else None
             record = dict(record, hivemind=dict(
@@ -675,6 +680,7 @@ class RuleExpert(v12.RuleExpert):
                 self._hold[agent] = t + self.chooser.hold_s
                 return
         if group and m.ask(t, need, self._urgency(env, state, need), group):
+            self._last_asked[agent] = need.get('helper') if need.get('mode') == 'stream' else None
             self.measure.grouped(t, agent, both)
 
     def _stream_need(self, env, agent, state, record, m=None):
@@ -788,7 +794,11 @@ class RuleExpert(v12.RuleExpert):
         if self._order is not None:                      # v06: a car behind another car of ours in its line
             turn = self._turn(env, agent, state, entry, rears, in_maneuver)
             if turn is not None:
-                return turn
+                return self._firm_stop(env, agent, state, turn)
+        return self._firm_stop(env, agent, state, self._first_in_line(env, agent, state, entry, rears, in_maneuver))
+
+    def _first_in_line(self, env, agent, state, entry, rears, in_maneuver):
+        """`_junction` for a car that is first in its line (or is no car with a place): v05's rules, and v06's bond."""
         plan = super()._junction(env, agent, state, entry, rears, in_maneuver)
         bonded = self._bonded.get(agent) if plan is not None else None
         if bonded is not None:                           # v06: it has run up on its helper's commitment. That
@@ -889,10 +899,59 @@ class RuleExpert(v12.RuleExpert):
         target (code check 24: a car that slowed early for its place was more than 2 m/s under it for 2.4 s of
         them). Its stop-line term and the cars ahead still slow it."""
         o = self._order
-        if o is None or o['gate_slack_m_s'] is None or hold is None or expected_s is None \
-                or expected_s > o['gate_window_s']:
+        if o is None or o['gate_slack_m_s'] is None or hold is None:
             return hold
+        if o['gate_window_s'] is not None and (expected_s is None or expected_s > o['gate_window_s']):
+            return hold                                  # (with no window it holds throughout the approach)
         return max(hold, self._target(env, agent, state)[0] - o['gate_slack_m_s'])
+
+    def _after_calls(self, agent, m, t):
+        """v06 (`ask_again_s`): a yield-line call of this car's that ended before any helper had agreed does not
+        make it wait the call's own `recall_wait_s`. It may ask again at once; the car it named, and any car that
+        answered, is left alone for `ask_again_s`."""
+        o, seen = self._order, self._outcomes_seen.get(agent, 0)
+        self._outcomes_seen[agent] = len(m.outcomes)
+        if o is None or o['ask_again_s'] is None:
+            return
+        for record in m.outcomes[seen:]:
+            named = self._last_asked.get(agent)
+            if named is None or record['confirm_t'] is not None or record['outcome'] not in ('declined', 'cancelled'):
+                continue
+            refused = self._said_no.setdefault(agent, {})
+            for car in [named] + sorted(record.get('offers') or {}):
+                refused[car] = t + o['ask_again_s']
+            m.last_end_t = None
+
+    def _no(self, agent, t):
+        """v06 (`ask_again_s`): the cars this car does not ask again yet."""
+        return {car for car, until in (self._said_no.get(agent) or {}).items() if until > t + 1e-9}
+
+    def _trust(self):
+        """The steady braking up to which a ramp car goes on counting on its helper: the call's own level, or with
+        the bond `bond_keep_m_s2` when that is set (it still runs up only at `bond_m_s2` or less)."""
+        o = self._order
+        if o is not None and o['bond_m_s2'] is not None and o['bond_keep_m_s2'] is not None:
+            return o['bond_keep_m_s2']
+        return G.SETTINGS['promise_trust_m_s2']
+
+    def _firm_stop(self, env, agent, state, record):
+        """v06 (`firm_stop_m_s2`): a waiting car whose helper is holding a gap for it approaches its line able to
+        stop firmly, not comfortably. While expert v12 would add its stop-line term (the car is in the holding
+        phase of expert v8's waiting profile), this term takes that one's place for the decision. It goes on for
+        `firm_stop_for_s` after the helper is lost. Returns the record, unchanged."""
+        o = self._order
+        if o is None or o['firm_stop_m_s2'] is None or record is None or record.get('committed'):
+            return record
+        if record.get('promised'):
+            self._firm_until[agent] = env.time + o['firm_stop_for_s']
+        if env.time > self._firm_until.get(agent, -math.inf) + 1e-9 or _NOW.get('agent') != agent:
+            return record
+        waiting = v8.wait_profile(state['speed'], record['stop_line'], record['arrive_s'], record['hold_m_s'],
+                                  SETTINGS)
+        if waiting['phase'] == 'hold':
+            _NOW['extra'] = dict(_NOW.get('extra') or {},
+                                 stop_line=O.firm_stop_term(record['stop_line'], state['speed'], o))
+        return record
 
     def _asking(self, agent):
         """v06: the car this car's own yield-line call names (asked or agreed), or None. With the bond a call is
@@ -939,9 +998,9 @@ class RuleExpert(v12.RuleExpert):
         junction_lane = max(0., shared - stop)
         stream = [(distance - junction_lane, v, vid, self._idm(env, vid))
                   for _, v, distance, vid, shared_lane in rears if shared_lane == lane]
-        found = O.candidate(stop, state['speed'], stream, set(env.agents), (), state.get('length', 5.),
-                            self._free_road(state), 0., G.SETTINGS['headway_s'], None, self._order['ready_s'],
-                            self._order['bond_m_s2'], prefer=self._asking(agent))
+        found = O.candidate(stop, state['speed'], stream, set(env.agents), self._no(agent, env.time),
+                            state.get('length', 5.), self._free_road(state), 0., G.SETTINGS['headway_s'], None,
+                            self._order['ready_s'], self._order['bond_m_s2'], prefer=self._asking(agent))
         if found is None:
             return None
         self._agreed[agent] = env.time + found['arrive_s']       # the crossing time it asks its helper to be ready for
@@ -994,7 +1053,7 @@ class RuleExpert(v12.RuleExpert):
         # named a different car behind it, and the third car in the line dropped the helper it had just agreed.)
         using = {theirs['promised']} if theirs.get('promised') else \
             {theirs.get('rear'), (self._candidate.get(ahead) or {}).get('helper')}
-        taken = set(theirs.get('takes') or ()) | using
+        taken = set(theirs.get('takes') or ()) | using | self._no(agent, env.time)
         taken.discard(None)
         found = O.candidate(stop, speed, stream, set(env.agents), taken, length, cap, not_before,
                             G.SETTINGS['headway_s'], plan, o['ready_s'], o['bond_m_s2'], prefer=self._asking(agent))
@@ -1017,7 +1076,7 @@ class RuleExpert(v12.RuleExpert):
                 else None
             brake = None if mine is None else G.promise_brake(
                 mine - junction_lane, env.states[helper]['speed'], found['arrive_s'], found['entry_m_s'], length)
-            if brake is not None and brake <= G.SETTINGS['promise_trust_m_s2']:      # its helper is holding the gap
+            if brake is not None and brake <= self._trust():                 # its helper is holding the gap
                 decision.update(hold_m_s=round(max(decision['hold_m_s'], found['hold_m_s']), 3), promised=helper,
                                 coop_arrive_s=round(found['arrive_s'], 2),
                                 coop_entry_m_s=round(found['entry_m_s'], 2), promise_brake=round(brake, 3))
@@ -1091,7 +1150,7 @@ class RuleExpert(v12.RuleExpert):
         brake = None if would is None or mine is None else G.promise_brake(
             mine - found[1], env.states[helper]['speed'], would['arrive_s'], would['entry_m_s'],
             state.get('length', 5.))
-        if brake is None or brake > G.SETTINGS['promise_trust_m_s2']:
+        if brake is None or brake > self._trust():
             return None
         return dict(would, promise_brake=round(brake, 3))
 

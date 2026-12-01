@@ -102,6 +102,14 @@ DRIVERS = {
     V06_ORDER: dict(_V06_ORDER),
     V06: dict(_V06),
     f'{V06}-early': dict(_V05, order=dict(bond_m_s2=1.5)),
+    # Phase 2, round 2 (after step d2-02; documentation/hivemind-mappo-plan-v02.md, "Phase 2 results"). `-near`: a car
+    # with a place keeps within 1.5 m/s of the environment's own target throughout its approach, not only in the last
+    # 6.3 s. `-firm`: that, and a car asks its next choice at once when the car it asked is busy, keeps its call while
+    # its helper could still be there with 2.5 m/s^2, and with a helper holding approaches its line able to stop at
+    # 2.5 m/s^2 in place of expert v12's comfortable stop-line term.
+    f'{V06}-near': dict(_V05, order=dict(_BOND, gate_window_s=None)),
+    f'{V06}-firm': dict(_V05, order=dict(_BOND, gate_window_s=None, ask_again_s=3., bond_keep_m_s2=2.5,
+                                         firm_stop_m_s2=2.5)),
     f'{V06}-brake': dict(_V05, order=dict(_BOND, brake_test_s=2.)),
     f'{V06}-loss30': dict(_V06, loss=.3, delay_steps=4),
     f'{V06}-loss': dict(_V06, loss=.3),

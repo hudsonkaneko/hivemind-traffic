@@ -331,6 +331,87 @@ def test_a_car_with_a_place_keeps_near_the_environments_own_target():
     assert slow_early._turn(env, 'agent_1', state, entry, rears, False)['hold_m_s'] < 10.5
 
 
+def test_round_two_keeps_near_the_target_throughout_and_asks_again_at_once():
+    near, firm = HP.DRIVERS[HP.V06 + '-near']['order'], HP.DRIVERS[HP.V06 + '-firm']['order']
+    assert near == dict(bond_m_s2=1.5, gate_slack_m_s=1.5, gate_window_s=None)
+    assert firm == dict(near, ask_again_s=3., bond_keep_m_s2=2.5, firm_stop_m_s2=2.5)
+    assert all(O.SETTINGS[k] is None for k in ('ask_again_s', 'bond_keep_m_s2', 'firm_stop_m_s2'))    # off in v06
+    driver, env, entry, rears = later_car(order=dict(firm))
+    driver._target = lambda env, agent, state: (12., 'v14')
+    state = env.states['agent_1']
+    # no window: the floor holds however far away the crossing is, and with no expected time at all
+    assert driver._gate_floor(env, 'agent_1', state, 6., 30.) == 10.5 and driver._gate_floor(env, 'agent_1', state, 6., None) == 10.5
+    assert driver._turn(env, 'agent_1', state, entry, rears, False)['hold_m_s'] >= 10.5
+    # a call that ended before any helper agreed: ask again at once, and not the car that said no for 3 s
+    calls = type('M', (), dict(outcomes=[], last_end_t=7.))()
+    driver._last_asked['agent_1'] = 'agent_6'
+    calls.outcomes.append(dict(outcome='declined', confirm_t=None, offers=dict(agent_6='decline')))
+    driver._after_calls('agent_1', calls, 7.)
+    assert calls.last_end_t is None and driver._no('agent_1', 7.) == {'agent_6'} and driver._no('agent_1', 9.9) == {'agent_6'}
+    assert driver._no('agent_1', 10.) == set() and driver._no('agent_5', 7.) == set()
+    env.time = 7.
+    assert driver._turn(env, 'agent_1', state, entry, rears, False)['takes'].count('agent_6') == 1     # not its choice now
+    assert (driver._candidate.get('agent_1') or {}).get('helper') != 'agent_6'
+    # a call that was agreed and then ended, or one that is done, keeps the call's own wait
+    calls.last_end_t = 8.
+    calls.outcomes += [dict(outcome='cancelled', confirm_t=7.5, offers=dict(agent_7='rear')),
+                       dict(outcome='done', confirm_t=None, offers={})]
+    driver._after_calls('agent_1', calls, 8.)
+    assert calls.last_end_t == 8. and 'agent_7' not in driver._no('agent_1', 8.)
+    # a lane-change call (no car named) is not touched, and v06 itself changes nothing
+    driver._last_asked['agent_1'] = None
+    calls.outcomes.append(dict(outcome='declined', confirm_t=None, offers=dict(agent_5='decline')))
+    driver._after_calls('agent_1', calls, 8.)
+    assert calls.last_end_t == 8.
+    plain, _, _, _ = later_car(order=dict(bond_m_s2=1.5))
+    plain._last_asked['agent_1'] = 'agent_6'
+    plain._after_calls('agent_1', type('M', (), dict(outcomes=[dict(outcome='declined', confirm_t=None, offers={})],
+                                                     last_end_t=7.))(), 7.)
+    assert plain._no('agent_1', 7.) == set() and plain._trust() == G.SETTINGS['promise_trust_m_s2'] == 1.5
+    assert driver._trust() == 2.5 and later_car()[0]._trust() == 1.5
+
+
+def test_a_car_with_a_helper_holding_approaches_able_to_stop_firmly():
+    o = dict(O.SETTINGS, firm_stop_m_s2=2.5)
+    # 40 m out it may do 12.4 m/s where expert v12's comfortable stop-line term holds a car to about 9
+    assert O.firm_stop_speed(40., o) == pytest.approx(12.36, abs=.02) and O.firm_stop_speed(2., o) == 0.
+    for stop in (60., 40., 20., 10.):                    # from that speed, 0.6 s of lag and then 2.5 m/s^2 stop 2 m short
+        v = O.firm_stop_speed(stop, o)
+        assert v * .6 + v * v / 5. == pytest.approx(stop - 2.)
+    assert D.v3.idm_interaction(9., 0., 40. + 3.) == pytest.approx(0., abs=.3)      # v12's term is at rest near 9 m/s
+    assert O.firm_stop_term(40., 10., o) > 0. and O.firm_stop_term(40., 13.36, o) == pytest.approx(-2., abs=.02)
+    assert O.firm_stop_term(10., 20., o) == -3.          # never harder than a fifth over the firm braking
+    driver, env, entry, rears = later_car(order=dict(HP.DRIVERS[HP.V06 + '-firm']['order']))
+    state = dict(env.states['agent_1'], speed=13.)
+    waiting = dict(committed=False, stop_line=40., arrive_s=9., hold_m_s=12., promised='agent_6')
+    D._NOW.update(agent='agent_1', extra=dict(ghost=-.1))
+    try:
+        assert driver._firm_stop(env, 'agent_1', state, waiting) is waiting
+        assert D._NOW['extra'] == dict(ghost=-.1, stop_line=pytest.approx(O.firm_stop_term(40., 13., driver._order)))
+        # for 3 s after the helper is lost it still stops firmly; then expert v12's own term is left alone
+        D._NOW['extra'], env.time = None, 3.
+        driver._firm_stop(env, 'agent_1', state, dict(waiting, promised=None))
+        assert 'stop_line' in D._NOW['extra']
+        D._NOW['extra'], env.time = None, 3.2
+        driver._firm_stop(env, 'agent_1', state, dict(waiting, promised=None))
+        assert D._NOW['extra'] is None
+        # not in its last 3 s, when expert v8 runs it up to the line with no stop-line term at all
+        env.time = .1
+        driver._firm_stop(env, 'agent_1', dict(state, speed=10.), dict(waiting, arrive_s=3., stop_line=33.))
+        assert D._NOW['extra'] is None
+        # never for a car that has committed, another car's decision, or a driver without the setting
+        driver._firm_stop(env, 'agent_1', state, dict(waiting, committed=True))
+        D._NOW['agent'] = 'agent_5'
+        driver._firm_stop(env, 'agent_1', state, waiting)
+        assert D._NOW['extra'] is None
+        D._NOW['agent'] = 'agent_1'
+        plain, env2, _, _ = later_car(order=dict(bond_m_s2=1.5))
+        plain._firm_stop(env2, 'agent_1', state, waiting)
+        assert D._NOW['extra'] is None
+    finally:
+        D._NOW.clear()
+
+
 def test_a_car_keeps_the_helper_it_is_already_asking():
     cars = stream(('s11', 70., 23.5), ('s15', 206., 23.7), ('s14', 308., 23.5), ('s9', 400., 23.5))
     ours, plan = {'s11', 's15', 's14', 's9'}, O.place(75., 10.3, cars)
