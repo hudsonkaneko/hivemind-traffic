@@ -1,0 +1,1626 @@
+{
+ "schema": "hivemind_room_v01",
+ "step": "p0-01",
+ "parent": "rule:hivemind-v05",
+ "parent_step": "p2-06",
+ "episodes": 30,
+ "same_traces_as_parent": 30,
+ "rule": {
+  "cars": 36,
+  "with_room": 19,
+  "share": 0.5278,
+  "threshold": 0.4,
+  "passes": true,
+  "rows": 24
+ },
+ "second_and_later": {
+  "cars": 36,
+  "room": {
+   "room": 19,
+   "behind a human driver in its line": 16,
+   "refuses: too_late": 1
+  },
+  "by_share": {
+   "12": {
+    "behind a human driver in its line": 16
+   },
+   "16": {
+    "room": 19,
+    "refuses: too_late": 1
+   }
+  },
+  "by_road": {
+   "adams": {
+    "room": 10,
+    "behind a human driver in its line": 8
+   },
+   "pasadena": {
+    "room": 9,
+    "behind a human driver in its line": 8,
+    "refuses: too_late": 1
+   }
+  },
+  "by_position": {
+   "2": {
+    "room": 7,
+    "behind a human driver in its line": 4,
+    "refuses: too_late": 1
+   },
+   "3": {
+    "room": 6,
+    "behind a human driver in its line": 6
+   },
+   "4": {
+    "room": 6,
+    "behind a human driver in its line": 6
+   }
+  },
+  "one_place_a_helper": {
+   "room": 20,
+   "null": 16
+  },
+  "one_place_a_helper_strictly": {
+   "room": 20,
+   "behind a human driver in its line": 16
+  },
+  "strictly_by_share": {
+   "12": {
+    "behind a human driver in its line": 16
+   },
+   "16": {
+    "room": 20
+   }
+  },
+  "firmer_limit": {
+   "room": 20
+  },
+  "shared_helper": 17
+ },
+ "first_in_line": {
+  "cars": 20,
+  "room": {
+   "room": 10,
+   "refuses: too_late": 6,
+   "the car behind is a human driver": 4
+  },
+  "by_share": {
+   "12": {
+    "the car behind is a human driver": 4,
+    "room": 4
+   },
+   "16": {
+    "refuses: too_late": 6,
+    "room": 6
+   }
+  }
+ },
+ "seconds_to_arrival": {
+  "1": [
+   4.21,
+   4.84,
+   5.54,
+   20
+  ],
+  "2": [
+   6.28,
+   6.96,
+   8.15,
+   12
+  ],
+  "3": [
+   8.36,
+   9.47,
+   11.27,
+   12
+  ],
+  "4": [
+   10.34,
+   11.24,
+   12.3,
+   12
+  ]
+ },
+ "brake_with_room_m_s2": [
+  0.0,
+  0.14,
+  0.74,
+  19
+ ],
+ "lane_end": {
+  "cars": 16,
+  "room": {
+   "nobody behind on the same stretch of the lane it wants": 13,
+   "refuses: front": 2,
+   "room": 1
+  }
+ },
+ "rows": [
+  {
+   "row": 0,
+   "case": "v12-val-la-nb-pasadena-model-merge-16of16-medium",
+   "share": 16,
+   "seed": 7401001,
+   "ramp": [
+    {
+     "car": "agent_0",
+     "position": 1,
+     "to_point_m": 63.12,
+     "speed": 11.695,
+     "eta_s": 4.243,
+     "behind": "agent_12",
+     "brake_m_s2": null,
+     "shared": false,
+     "room": "refuses: too_late",
+     "firmer": "refuses: too_late",
+     "one_each": "refuses: too_late",
+     "lane": "sb2_0",
+     "zipper": "refuses: too_late"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 1,
+   "case": "v12-val-la-nb-pasadena-model-merge-16of16-medium",
+   "share": 16,
+   "seed": 7401002,
+   "ramp": [
+    {
+     "car": "agent_2",
+     "position": 1,
+     "to_point_m": 56.91,
+     "speed": 10.329,
+     "eta_s": 4.218,
+     "behind": "agent_11",
+     "brake_m_s2": 0.326,
+     "shared": false,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    },
+    {
+     "car": "agent_13",
+     "position": 2,
+     "to_point_m": 96.22,
+     "speed": 10.329,
+     "eta_s": 6.369,
+     "behind": "agent_11",
+     "brake_m_s2": 0.692,
+     "shared": true,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    },
+    {
+     "car": "agent_0",
+     "position": 3,
+     "to_point_m": 135.52,
+     "speed": 10.329,
+     "eta_s": 8.355,
+     "behind": "agent_15",
+     "brake_m_s2": 0.124,
+     "shared": true,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    },
+    {
+     "car": "agent_4",
+     "position": 4,
+     "to_point_m": 174.83,
+     "speed": 10.329,
+     "eta_s": 10.34,
+     "behind": "agent_15",
+     "brake_m_s2": 0.468,
+     "shared": true,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 2,
+   "case": "v12-val-la-nb-pasadena-model-merge-16of16-medium",
+   "share": 16,
+   "seed": 7401003,
+   "ramp": [
+    {
+     "car": "agent_15",
+     "position": 1,
+     "to_point_m": 53.68,
+     "speed": 9.581,
+     "eta_s": 4.213,
+     "behind": "agent_11",
+     "brake_m_s2": null,
+     "shared": false,
+     "room": "refuses: too_late",
+     "firmer": "room",
+     "one_each": "refuses: too_late",
+     "lane": "sb2_0",
+     "zipper": "refuses: too_late"
+    },
+    {
+     "car": "agent_0",
+     "position": 2,
+     "to_point_m": 89.68,
+     "speed": 9.581,
+     "eta_s": 6.276,
+     "behind": "agent_12",
+     "brake_m_s2": 0.0,
+     "shared": false,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 3,
+   "case": "v12-val-la-nb-pasadena-model-merge-16of16-medium",
+   "share": 16,
+   "seed": 7401004,
+   "ramp": [
+    {
+     "car": "agent_0",
+     "position": 1,
+     "to_point_m": 66.01,
+     "speed": 12.302,
+     "eta_s": 4.26,
+     "behind": "agent_4",
+     "brake_m_s2": 0.614,
+     "shared": false,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    },
+    {
+     "car": "agent_12",
+     "position": 2,
+     "to_point_m": 103.84,
+     "speed": 12.302,
+     "eta_s": 6.191,
+     "behind": "agent_4",
+     "brake_m_s2": null,
+     "shared": true,
+     "room": "refuses: too_late",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    },
+    {
+     "car": "agent_3",
+     "position": 3,
+     "to_point_m": 141.67,
+     "speed": 12.302,
+     "eta_s": 8.102,
+     "behind": "agent_13",
+     "brake_m_s2": 0.428,
+     "shared": true,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    },
+    {
+     "car": "agent_11",
+     "position": 4,
+     "to_point_m": 179.5,
+     "speed": 12.302,
+     "eta_s": 10.012,
+     "behind": "agent_13",
+     "brake_m_s2": 0.74,
+     "shared": true,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 4,
+   "case": "v12-val-la-nb-pasadena-model-merge-16of16-medium",
+   "share": 16,
+   "seed": 7401005,
+   "ramp": [
+    {
+     "car": "agent_0",
+     "position": 1,
+     "to_point_m": 53.61,
+     "speed": 9.564,
+     "eta_s": 4.213,
+     "behind": "agent_13",
+     "brake_m_s2": null,
+     "shared": false,
+     "room": "refuses: too_late",
+     "firmer": "refuses: too_late",
+     "one_each": "refuses: too_late",
+     "lane": "sb2_0",
+     "zipper": "refuses: too_late"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 5,
+   "case": "v12-val-la-nb-pasadena-model-merge-16of16-medium",
+   "share": 16,
+   "seed": 7401006,
+   "ramp": [
+    {
+     "car": "agent_12",
+     "position": 1,
+     "to_point_m": 67.08,
+     "speed": 12.522,
+     "eta_s": 4.267,
+     "behind": "agent_15",
+     "brake_m_s2": 0.0,
+     "shared": false,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    },
+    {
+     "car": "agent_9",
+     "position": 2,
+     "to_point_m": 112.52,
+     "speed": 12.522,
+     "eta_s": 6.575,
+     "behind": "agent_15",
+     "brake_m_s2": 0.0,
+     "shared": true,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    },
+    {
+     "car": "agent_0",
+     "position": 3,
+     "to_point_m": 157.97,
+     "speed": 12.522,
+     "eta_s": 8.87,
+     "behind": "agent_15",
+     "brake_m_s2": 0.0,
+     "shared": true,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    },
+    {
+     "car": "agent_10",
+     "position": 4,
+     "to_point_m": 203.41,
+     "speed": 12.522,
+     "eta_s": 11.165,
+     "behind": "agent_15",
+     "brake_m_s2": 0.337,
+     "shared": true,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 6,
+   "case": "v12-val-la-sb-adams-model-merge-16of16-medium",
+   "share": 16,
+   "seed": 7401001,
+   "ramp": [
+    {
+     "car": "agent_0",
+     "position": 1,
+     "to_point_m": 85.59,
+     "speed": 11.695,
+     "eta_s": 5.428,
+     "behind": "agent_12",
+     "brake_m_s2": null,
+     "shared": false,
+     "room": "refuses: too_late",
+     "firmer": "refuses: too_late",
+     "one_each": "refuses: too_late",
+     "lane": "sb2_0",
+     "zipper": "refuses: too_late"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 7,
+   "case": "v12-val-la-sb-adams-model-merge-16of16-medium",
+   "share": 16,
+   "seed": 7401002,
+   "ramp": [
+    {
+     "car": "agent_2",
+     "position": 1,
+     "to_point_m": 79.38,
+     "speed": 10.329,
+     "eta_s": 5.493,
+     "behind": "agent_11",
+     "brake_m_s2": 0.553,
+     "shared": false,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    },
+    {
+     "car": "agent_13",
+     "position": 2,
+     "to_point_m": 118.69,
+     "speed": 10.329,
+     "eta_s": 7.504,
+     "behind": "agent_11",
+     "brake_m_s2": 0.926,
+     "shared": true,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    },
+    {
+     "car": "agent_0",
+     "position": 3,
+     "to_point_m": 157.99,
+     "speed": 10.329,
+     "eta_s": 9.49,
+     "behind": "agent_15",
+     "brake_m_s2": 0.331,
+     "shared": true,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    },
+    {
+     "car": "agent_4",
+     "position": 4,
+     "to_point_m": 197.3,
+     "speed": 10.329,
+     "eta_s": 11.475,
+     "behind": "agent_14",
+     "brake_m_s2": 0.0,
+     "shared": true,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 8,
+   "case": "v12-val-la-sb-adams-model-merge-16of16-medium",
+   "share": 16,
+   "seed": 7401003,
+   "ramp": [
+    {
+     "car": "agent_15",
+     "position": 1,
+     "to_point_m": 76.15,
+     "speed": 9.581,
+     "eta_s": 5.543,
+     "behind": "agent_11",
+     "brake_m_s2": null,
+     "shared": false,
+     "room": "refuses: too_late",
+     "firmer": "room",
+     "one_each": "refuses: too_late",
+     "lane": "sb2_0",
+     "zipper": "refuses: too_late"
+    },
+    {
+     "car": "agent_0",
+     "position": 2,
+     "to_point_m": 112.15,
+     "speed": 9.581,
+     "eta_s": 7.422,
+     "behind": "agent_12",
+     "brake_m_s2": 0.032,
+     "shared": false,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 9,
+   "case": "v12-val-la-sb-adams-model-merge-16of16-medium",
+   "share": 16,
+   "seed": 7401004,
+   "ramp": [
+    {
+     "car": "agent_0",
+     "position": 1,
+     "to_point_m": 88.48,
+     "speed": 12.302,
+     "eta_s": 5.415,
+     "behind": "agent_4",
+     "brake_m_s2": 0.874,
+     "shared": false,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    },
+    {
+     "car": "agent_12",
+     "position": 2,
+     "to_point_m": 126.31,
+     "speed": 12.302,
+     "eta_s": 7.326,
+     "behind": "agent_13",
+     "brake_m_s2": 0.248,
+     "shared": false,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    },
+    {
+     "car": "agent_3",
+     "position": 3,
+     "to_point_m": 164.14,
+     "speed": 12.302,
+     "eta_s": 9.237,
+     "behind": "agent_13",
+     "brake_m_s2": 0.621,
+     "shared": true,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    },
+    {
+     "car": "agent_11",
+     "position": 4,
+     "to_point_m": 201.97,
+     "speed": 12.302,
+     "eta_s": 11.147,
+     "behind": "agent_7",
+     "brake_m_s2": 0.138,
+     "shared": true,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 10,
+   "case": "v12-val-la-sb-adams-model-merge-16of16-medium",
+   "share": 16,
+   "seed": 7401005,
+   "ramp": [
+    {
+     "car": "agent_0",
+     "position": 1,
+     "to_point_m": 76.08,
+     "speed": 9.564,
+     "eta_s": 5.544,
+     "behind": "agent_13",
+     "brake_m_s2": null,
+     "shared": false,
+     "room": "refuses: too_late",
+     "firmer": "refuses: too_late",
+     "one_each": "refuses: too_late",
+     "lane": "sb2_0",
+     "zipper": "refuses: too_late"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 11,
+   "case": "v12-val-la-sb-adams-model-merge-16of16-medium",
+   "share": 16,
+   "seed": 7401006,
+   "ramp": [
+    {
+     "car": "agent_12",
+     "position": 1,
+     "to_point_m": 89.55,
+     "speed": 12.522,
+     "eta_s": 5.414,
+     "behind": "agent_15",
+     "brake_m_s2": 0.0,
+     "shared": false,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    },
+    {
+     "car": "agent_9",
+     "position": 2,
+     "to_point_m": 134.99,
+     "speed": 12.522,
+     "eta_s": 7.709,
+     "behind": "agent_15",
+     "brake_m_s2": 0.0,
+     "shared": true,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    },
+    {
+     "car": "agent_0",
+     "position": 3,
+     "to_point_m": 180.44,
+     "speed": 12.522,
+     "eta_s": 10.005,
+     "behind": "agent_15",
+     "brake_m_s2": 0.104,
+     "shared": true,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    },
+    {
+     "car": "agent_10",
+     "position": 4,
+     "to_point_m": 225.88,
+     "speed": 12.522,
+     "eta_s": 12.3,
+     "behind": "agent_3",
+     "brake_m_s2": 0.025,
+     "shared": true,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 24,
+   "case": "v12-val-la-nb-pasadena-model-merge-12of16-medium",
+   "share": 12,
+   "seed": 7401001,
+   "ramp": [
+    {
+     "car": "agent_0",
+     "position": 1,
+     "to_point_m": 63.12,
+     "speed": 11.695,
+     "eta_s": 4.243,
+     "behind": "main_14",
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "the car behind is a human driver",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "the car behind is a human driver"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 25,
+   "case": "v12-val-la-nb-pasadena-model-merge-12of16-medium",
+   "share": 12,
+   "seed": 7401002,
+   "ramp": [
+    {
+     "car": "agent_2",
+     "position": 1,
+     "to_point_m": 56.91,
+     "speed": 10.329,
+     "eta_s": 4.218,
+     "behind": "agent_11",
+     "brake_m_s2": 0.326,
+     "shared": false,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    },
+    {
+     "car": "agent_0",
+     "position": 3,
+     "to_point_m": 135.52,
+     "speed": 10.329,
+     "eta_s": 10.316,
+     "behind": "main_6",
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "behind a human driver in its line",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "behind a human driver in its line"
+    },
+    {
+     "car": "agent_4",
+     "position": 4,
+     "to_point_m": 174.83,
+     "speed": 10.329,
+     "eta_s": 11.316,
+     "behind": "main_6",
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "behind a human driver in its line",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "behind a human driver in its line"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 26,
+   "case": "v12-val-la-nb-pasadena-model-merge-12of16-medium",
+   "share": 12,
+   "seed": 7401003,
+   "ramp": [
+    {
+     "car": "agent_0",
+     "position": 2,
+     "to_point_m": 89.68,
+     "speed": 9.581,
+     "eta_s": 6.603,
+     "behind": "main_10",
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "behind a human driver in its line",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "behind a human driver in its line"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 27,
+   "case": "v12-val-la-nb-pasadena-model-merge-12of16-medium",
+   "share": 12,
+   "seed": 7401004,
+   "ramp": [
+    {
+     "car": "agent_0",
+     "position": 1,
+     "to_point_m": 66.01,
+     "speed": 12.302,
+     "eta_s": 4.26,
+     "behind": "agent_4",
+     "brake_m_s2": 0.614,
+     "shared": false,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    },
+    {
+     "car": "agent_3",
+     "position": 3,
+     "to_point_m": 141.67,
+     "speed": 12.302,
+     "eta_s": 9.441,
+     "behind": "main_6",
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "behind a human driver in its line",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "behind a human driver in its line"
+    },
+    {
+     "car": "agent_11",
+     "position": 4,
+     "to_point_m": 179.5,
+     "speed": 12.302,
+     "eta_s": 10.441,
+     "behind": "agent_7",
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "behind a human driver in its line",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "behind a human driver in its line"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 28,
+   "case": "v12-val-la-nb-pasadena-model-merge-12of16-medium",
+   "share": 12,
+   "seed": 7401005,
+   "ramp": [
+    {
+     "car": "agent_0",
+     "position": 1,
+     "to_point_m": 53.61,
+     "speed": 9.564,
+     "eta_s": 4.213,
+     "behind": "main_12",
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "the car behind is a human driver",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "the car behind is a human driver"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 29,
+   "case": "v12-val-la-nb-pasadena-model-merge-12of16-medium",
+   "share": 12,
+   "seed": 7401006,
+   "ramp": [
+    {
+     "car": "agent_9",
+     "position": 2,
+     "to_point_m": 112.52,
+     "speed": 12.522,
+     "eta_s": 6.575,
+     "behind": "main_11",
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "behind a human driver in its line",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "behind a human driver in its line"
+    },
+    {
+     "car": "agent_0",
+     "position": 3,
+     "to_point_m": 157.97,
+     "speed": 12.522,
+     "eta_s": 8.87,
+     "behind": "main_11",
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "behind a human driver in its line",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "behind a human driver in its line"
+    },
+    {
+     "car": "agent_10",
+     "position": 4,
+     "to_point_m": 203.41,
+     "speed": 12.522,
+     "eta_s": 11.165,
+     "behind": "main_11",
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "behind a human driver in its line",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "behind a human driver in its line"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 42,
+   "case": "v12-val-la-sb-adams-model-merge-12of16-medium",
+   "share": 12,
+   "seed": 7401001,
+   "ramp": [
+    {
+     "car": "agent_0",
+     "position": 1,
+     "to_point_m": 85.59,
+     "speed": 11.695,
+     "eta_s": 5.428,
+     "behind": "main_14",
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "the car behind is a human driver",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "the car behind is a human driver"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 43,
+   "case": "v12-val-la-sb-adams-model-merge-12of16-medium",
+   "share": 12,
+   "seed": 7401002,
+   "ramp": [
+    {
+     "car": "agent_2",
+     "position": 1,
+     "to_point_m": 79.38,
+     "speed": 10.329,
+     "eta_s": 5.493,
+     "behind": "agent_11",
+     "brake_m_s2": 0.553,
+     "shared": false,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    },
+    {
+     "car": "agent_0",
+     "position": 3,
+     "to_point_m": 157.99,
+     "speed": 10.329,
+     "eta_s": 12.491,
+     "behind": "main_3",
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "behind a human driver in its line",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "behind a human driver in its line"
+    },
+    {
+     "car": "agent_4",
+     "position": 4,
+     "to_point_m": 197.3,
+     "speed": 10.329,
+     "eta_s": 13.491,
+     "behind": "main_3",
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "behind a human driver in its line",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "behind a human driver in its line"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 44,
+   "case": "v12-val-la-sb-adams-model-merge-12of16-medium",
+   "share": 12,
+   "seed": 7401003,
+   "ramp": [
+    {
+     "car": "agent_0",
+     "position": 2,
+     "to_point_m": 112.15,
+     "speed": 9.581,
+     "eta_s": 8.948,
+     "behind": "main_10",
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "behind a human driver in its line",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "behind a human driver in its line"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 45,
+   "case": "v12-val-la-sb-adams-model-merge-12of16-medium",
+   "share": 12,
+   "seed": 7401004,
+   "ramp": [
+    {
+     "car": "agent_0",
+     "position": 1,
+     "to_point_m": 88.48,
+     "speed": 12.302,
+     "eta_s": 5.415,
+     "behind": "agent_4",
+     "brake_m_s2": 0.874,
+     "shared": false,
+     "room": "room",
+     "firmer": "room",
+     "one_each": "room",
+     "lane": "sb2_0",
+     "zipper": "room"
+    },
+    {
+     "car": "agent_3",
+     "position": 3,
+     "to_point_m": 164.14,
+     "speed": 12.302,
+     "eta_s": 11.267,
+     "behind": "agent_7",
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "behind a human driver in its line",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "behind a human driver in its line"
+    },
+    {
+     "car": "agent_11",
+     "position": 4,
+     "to_point_m": 201.97,
+     "speed": 12.302,
+     "eta_s": 12.267,
+     "behind": "agent_7",
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "behind a human driver in its line",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "behind a human driver in its line"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 46,
+   "case": "v12-val-la-sb-adams-model-merge-12of16-medium",
+   "share": 12,
+   "seed": 7401005,
+   "ramp": [
+    {
+     "car": "agent_0",
+     "position": 1,
+     "to_point_m": 76.08,
+     "speed": 9.564,
+     "eta_s": 5.544,
+     "behind": "main_12",
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "the car behind is a human driver",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "the car behind is a human driver"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 47,
+   "case": "v12-val-la-sb-adams-model-merge-12of16-medium",
+   "share": 12,
+   "seed": 7401006,
+   "ramp": [
+    {
+     "car": "agent_9",
+     "position": 2,
+     "to_point_m": 134.99,
+     "speed": 12.522,
+     "eta_s": 8.151,
+     "behind": "main_11",
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "behind a human driver in its line",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "behind a human driver in its line"
+    },
+    {
+     "car": "agent_0",
+     "position": 3,
+     "to_point_m": 180.44,
+     "speed": 12.522,
+     "eta_s": 10.005,
+     "behind": "main_11",
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "behind a human driver in its line",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "behind a human driver in its line"
+    },
+    {
+     "car": "agent_10",
+     "position": 4,
+     "to_point_m": 225.88,
+     "speed": 12.522,
+     "eta_s": 12.3,
+     "behind": "agent_3",
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "behind a human driver in its line",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "behind a human driver in its line"
+    }
+   ],
+   "lane_end": []
+  },
+  {
+   "row": 54,
+   "case": "v05-validation-i110-merge-16of16",
+   "share": 16,
+   "seed": 7401001,
+   "ramp": [
+    {
+     "car": "agent_0",
+     "position": 1,
+     "to_point_m": 36.19,
+     "speed": 8.508,
+     "eta_s": 3.299,
+     "behind": null,
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "nobody behind its place",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "nobody behind its place"
+    }
+   ],
+   "lane_end": [
+    {
+     "car": "agent_0",
+     "speed": 13.396,
+     "behind": "agent_10",
+     "gap_m": 0.83,
+     "room": "refuses: front",
+     "brake_m_s2": 0.0,
+     "t": 4.1
+    }
+   ]
+  },
+  {
+   "row": 55,
+   "case": "v05-validation-i110-merge-16of16",
+   "share": 16,
+   "seed": 7401002,
+   "ramp": [
+    {
+     "car": "agent_2",
+     "position": 1,
+     "to_point_m": 32.61,
+     "speed": 7.863,
+     "eta_s": 3.182,
+     "behind": null,
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "nobody behind its place",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "nobody behind its place"
+    },
+    {
+     "car": "agent_13",
+     "position": 2,
+     "to_point_m": 64.08,
+     "speed": 7.863,
+     "eta_s": 5.588,
+     "behind": null,
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "nobody behind its place",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "nobody behind its place"
+    },
+    {
+     "car": "agent_0",
+     "position": 3,
+     "to_point_m": 95.54,
+     "speed": 7.863,
+     "eta_s": 7.988,
+     "behind": null,
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "nobody behind its place",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "nobody behind its place"
+    },
+    {
+     "car": "agent_4",
+     "position": 4,
+     "to_point_m": 127.01,
+     "speed": 7.863,
+     "eta_s": 10.388,
+     "behind": null,
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "nobody behind its place",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "nobody behind its place"
+    }
+   ],
+   "lane_end": [
+    {
+     "car": "agent_2",
+     "speed": 12.031,
+     "behind": null,
+     "gap_m": null,
+     "room": "nobody behind on the same stretch of the lane it wants",
+     "t": 3.6
+    },
+    {
+     "car": "agent_13",
+     "speed": 13.48,
+     "behind": null,
+     "gap_m": null,
+     "room": "nobody behind on the same stretch of the lane it wants",
+     "t": 6.1
+    },
+    {
+     "car": "agent_0",
+     "speed": 13.45,
+     "behind": null,
+     "gap_m": null,
+     "room": "nobody behind on the same stretch of the lane it wants",
+     "t": 8.6
+    },
+    {
+     "car": "agent_4",
+     "speed": 13.525,
+     "behind": null,
+     "gap_m": null,
+     "room": "nobody behind on the same stretch of the lane it wants",
+     "t": 11.1
+    }
+   ]
+  },
+  {
+   "row": 56,
+   "case": "v05-validation-i110-merge-16of16",
+   "share": 16,
+   "seed": 7401003,
+   "ramp": [
+    {
+     "car": "agent_15",
+     "position": 1,
+     "to_point_m": 29.13,
+     "speed": 7.928,
+     "eta_s": 2.886,
+     "behind": null,
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "nobody behind its place",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "nobody behind its place"
+    },
+    {
+     "car": "agent_0",
+     "position": 2,
+     "to_point_m": 57.22,
+     "speed": 7.928,
+     "eta_s": 5.047,
+     "behind": null,
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "nobody behind its place",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "nobody behind its place"
+    }
+   ],
+   "lane_end": [
+    {
+     "car": "agent_15",
+     "speed": 12.076,
+     "behind": null,
+     "gap_m": null,
+     "room": "nobody behind on the same stretch of the lane it wants",
+     "t": 3.6
+    },
+    {
+     "car": "agent_0",
+     "speed": 13.316,
+     "behind": null,
+     "gap_m": null,
+     "room": "nobody behind on the same stretch of the lane it wants",
+     "t": 5.6
+    }
+   ]
+  },
+  {
+   "row": 57,
+   "case": "v05-validation-i110-merge-16of16",
+   "share": 16,
+   "seed": 7401004,
+   "ramp": [
+    {
+     "car": "agent_0",
+     "position": 1,
+     "to_point_m": 39.04,
+     "speed": 8.517,
+     "eta_s": 3.514,
+     "behind": null,
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "nobody behind its place",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "nobody behind its place"
+    },
+    {
+     "car": "agent_12",
+     "position": 2,
+     "to_point_m": 68.38,
+     "speed": 8.517,
+     "eta_s": 5.752,
+     "behind": null,
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "nobody behind its place",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "nobody behind its place"
+    },
+    {
+     "car": "agent_3",
+     "position": 3,
+     "to_point_m": 97.71,
+     "speed": 8.517,
+     "eta_s": 7.989,
+     "behind": null,
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "nobody behind its place",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "nobody behind its place"
+    },
+    {
+     "car": "agent_11",
+     "position": 4,
+     "to_point_m": 127.04,
+     "speed": 8.517,
+     "eta_s": 10.227,
+     "behind": null,
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "nobody behind its place",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "nobody behind its place"
+    }
+   ],
+   "lane_end": [
+    {
+     "car": "agent_0",
+     "speed": 13.368,
+     "behind": null,
+     "gap_m": null,
+     "room": "nobody behind on the same stretch of the lane it wants",
+     "t": 4.1
+    },
+    {
+     "car": "agent_12",
+     "speed": 13.284,
+     "behind": "agent_7",
+     "gap_m": -3.71,
+     "room": "room",
+     "brake_m_s2": 0.498,
+     "t": 6.6
+    },
+    {
+     "car": "agent_3",
+     "speed": 11.881,
+     "behind": null,
+     "gap_m": null,
+     "room": "nobody behind on the same stretch of the lane it wants",
+     "t": 9.1
+    },
+    {
+     "car": "agent_11",
+     "speed": 12.832,
+     "behind": null,
+     "gap_m": null,
+     "room": "nobody behind on the same stretch of the lane it wants",
+     "t": 11.1
+    }
+   ]
+  },
+  {
+   "row": 58,
+   "case": "v05-validation-i110-merge-16of16",
+   "share": 16,
+   "seed": 7401005,
+   "ramp": [
+    {
+     "car": "agent_0",
+     "position": 1,
+     "to_point_m": 28.23,
+     "speed": 7.953,
+     "eta_s": 2.807,
+     "behind": null,
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "nobody behind its place",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "nobody behind its place"
+    }
+   ],
+   "lane_end": [
+    {
+     "car": "agent_0",
+     "speed": 12.097,
+     "behind": null,
+     "gap_m": null,
+     "room": "nobody behind on the same stretch of the lane it wants",
+     "t": 3.6
+    }
+   ]
+  },
+  {
+   "row": 59,
+   "case": "v05-validation-i110-merge-16of16",
+   "share": 16,
+   "seed": 7401006,
+   "ramp": [
+    {
+     "car": "agent_12",
+     "position": 1,
+     "to_point_m": 34.61,
+     "speed": 9.532,
+     "eta_s": 2.966,
+     "behind": null,
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "nobody behind its place",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "nobody behind its place"
+    },
+    {
+     "car": "agent_9",
+     "position": 2,
+     "to_point_m": 70.17,
+     "speed": 9.532,
+     "eta_s": 5.678,
+     "behind": null,
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "nobody behind its place",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "nobody behind its place"
+    },
+    {
+     "car": "agent_0",
+     "position": 3,
+     "to_point_m": 105.72,
+     "speed": 9.532,
+     "eta_s": 8.39,
+     "behind": null,
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "nobody behind its place",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "nobody behind its place"
+    },
+    {
+     "car": "agent_10",
+     "position": 4,
+     "to_point_m": 141.28,
+     "speed": 9.532,
+     "eta_s": 11.102,
+     "behind": null,
+     "brake_m_s2": null,
+     "shared": null,
+     "room": "nobody behind its place",
+     "firmer": null,
+     "one_each": null,
+     "lane": "sb2_0",
+     "zipper": "nobody behind its place"
+    }
+   ],
+   "lane_end": [
+    {
+     "car": "agent_12",
+     "speed": 13.572,
+     "behind": null,
+     "gap_m": null,
+     "room": "nobody behind on the same stretch of the lane it wants",
+     "t": 3.6
+    },
+    {
+     "car": "agent_9",
+     "speed": 13.525,
+     "behind": null,
+     "gap_m": null,
+     "room": "nobody behind on the same stretch of the lane it wants",
+     "t": 6.1
+    },
+    {
+     "car": "agent_0",
+     "speed": 13.692,
+     "behind": null,
+     "gap_m": null,
+     "room": "nobody behind on the same stretch of the lane it wants",
+     "t": 9.1
+    },
+    {
+     "car": "agent_10",
+     "speed": 13.228,
+     "behind": "agent_2",
+     "gap_m": -3.96,
+     "room": "refuses: front",
+     "brake_m_s2": 0.0,
+     "t": 11.6
+    }
+   ]
+  }
+ ]
+}
