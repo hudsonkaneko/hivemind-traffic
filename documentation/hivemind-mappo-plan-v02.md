@@ -7,6 +7,7 @@ the [analysis](hivemind-mappo-analysis-v01.md) written after them.
 **Status: Phase 0 is done (November 30, 2026). Driver v06 is not built.** The count passed this plan's rule: 19
 of the 36 later ramp cars have room for an early ask (53%, where the rule needs 40%). All 19 are in the rows
 where every car is ours. The numbers are in "Phase 0 results" below, and decision H-15 (build v06) is yours.
+The end goal this work is judged against is [hivemind-end-goal-v01.md](hivemind-end-goal-v01.md).
 
 The plan itself was written before Phase 0 and is kept as written. Two scratch scripts read saved decision
 records for it; their numbers are marked "measured for this plan" below, and Phase 0 derived them again with a

@@ -4,6 +4,22 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-11-30 - Hive-mind end goal v01: what "done" means for the cooperative-driving experiment (a document only)
+
+- **Asked:** "what would be a good end goal for this whole experiment. include things like final metrics and test
+  caases with passing numbers etc."; then "Yes, write it".
+- **Written:** `documentation/hivemind-end-goal-v01.md`. Nothing was run for it.
+- **The goal:** one final exam on fresh rows, run once, with the pass marks fixed beforehand.
+  - Five test sets: 200 merge rows (60 traffic patterns), 40 radio-fault rows, 30 close-following rows, the
+    project's 14 cases on 210 new rows, and 6 physics runs.
+  - Nine must-pass marks. Among them: no collision; 170 of 200 merge rows (85%); 48 of 60 with all 16 cars ours
+    (80%); better than expert v12 by traffic pattern at p under 0.05; 189 of 210 on the project benchmark.
+  - Five marks for the cooperation itself, and three stretch goals (close following, learning, physics).
+- **Where driver v05 stands on the older held-out rows:** it meets the safety marks except cut-ins (4 against
+  v12's 3), and misses the gate marks (82.5% against 85%; 71% against 80% at 16 of 16) and the cooperation marks
+  at 16 of 16.
+- **The pass marks are proposals.** They can be changed until the exam's rows are built.
+
 ## 2026-11-30 - Hive-mind plan v02, Phase 0: the room for an early ask is there when every car is ours, and nowhere else
 
 - **Asked:** "Start Phase 0", in answer to "Should I start Phase 0 (decision H-14)? It means committed analysis
