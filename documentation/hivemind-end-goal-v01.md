@@ -8,6 +8,10 @@ Written by Claude (the "hivemind mappo solver" session) on November 30, 2026, on
 my proposals, set against numbers already measured. You can change any of them until the exam's rows are built.
 After that they are fixed.
 
+**Added on December 1, 2026:** plan v02 is closed. Driver v06 did not hold up, so `rule:hivemind-v05` is the
+final driver as things stand. [Analysis v02](hivemind-mappo-analysis-v02.md) sets the work against the marks
+below: the goal performance has not been reached, and the exam has still not been run.
+
 **User requests (November 30, 2026):**
 
 > what would be a good end goal for this whole experiment. include things like final metrics and test caases with

@@ -49,7 +49,9 @@ stays this track's driver. Phase 4, the last unseen rows, has not been run and I
     needed at least 6 better with none worse). 30 rows pass to v05's 29.
   - The fresh rows were unusual: with every car ours v05 failed 7 of 10 I-110 rows there, against 3 of 20 here and
     2 of 12 on development rows.
-- **Waiting for you:** decision H-24, how to close plan v02.
+- **Closed** on December 1 with [analysis v02](hivemind-mappo-analysis-v02.md), which scores the work against the
+  end goal: the goal performance was not reached.
+- **Waiting for you:** decision H-25 in that analysis, the next step.
 The end goal this work is judged against is [hivemind-end-goal-v01.md](hivemind-end-goal-v01.md).
 
 The plan itself was written before Phase 0 and is kept as written. Two scratch scripts read saved decision
@@ -1219,8 +1221,11 @@ p = 1.0). The bar was p < 0.05, which needed at least 6 better with none worse. 
 - **H-22, what comes next after Phase 3** (answered on December 1: "Yes, test it", to "Test v05 with 30-second
   requests on the development rows (about 210 s)"). Done, at 281.6 s; see "The call's time limit by itself". The
   other two ways were to stop and write up, or to run Phase 4 with `rule:hivemind-v06-first`.
-- **H-24, closing plan v02** (new). The plan's idea and its one lead have both been tested on rows they had not
-  seen, and neither beats v05.
+- **H-24, closing plan v02** (answered on December 1: "Yes, write it"). The closing analysis is
+  [hivemind-mappo-analysis-v02.md](hivemind-mappo-analysis-v02.md). It also answers your question of the same
+  message, "did you achieve the goal performance?": no. Its decision H-25 is the next step. What I proposed, as
+  written before: the plan's idea and its one lead have both been tested on rows they had not seen, and neither
+  beats v05.
   - **Write the closing analysis** (recommended). A document like the one written after plan v01, with no runs:
     what plan v02 tried, what the fresh rows and the confirmation showed, the findings that hold, and what a next
     plan would have to change. The findings that hold are:

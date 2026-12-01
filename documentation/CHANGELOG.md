@@ -4,6 +4,25 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-01 - Hive-mind plan v02 closed: the end goal's performance was not reached; analysis v02 written
+
+- **Asked:** "Yes, write it", in answer to "Write the closing analysis of plan v02 (a document, no runs)?", and
+  "did you achieve the goal performance?"
+- **Written:** `documentation/hivemind-mappo-analysis-v02.md`. No row was simulated for it.
+- **The answer: no.** The end goal asks that 85% of merge rows pass, and 80% of the rows with all 16 cars ours,
+  on rows nobody tuned on. `rule:hivemind-v05` passes 82.5% and 71% on its first held-out set and 68% and 50% on
+  the newer fresh set. No driver of plan v02 closes the gap, and the exam itself has not been run.
+- **Met so far:** no collision and no emergency braking in the 1,216 rows this track's drivers ran in Phases 2
+  and 3 and the two later steps.
+- **What plan v02 showed:** its idea (a place and a helper's commitment for every ramp car) works as a mechanism
+  and does not beat v05 on fresh rows at the two ramps; its one lead (a longer time limit) did not repeat on new
+  rows. v05 stays the track's driver.
+- **What holds across the row sets:** the merge gate grades an early cooperative merge as too slow; a slow entry
+  is paid for by the cars behind; with half the cars ours v05 fails about 4 in 10 I-110 rows.
+- **Cost of plan v02:** 2,305.3 s charged over 1,264 episodes, and 571.2 s of uncharged code checks.
+- **Needs the user:** decision H-25 in the analysis (size the gate question offline, prepare the exam with v05,
+  or stop the track here).
+
 ## 2026-12-01 - Hive-mind plan v02: the 30 s call limit is not confirmed on 40 new I-110 rows; v05 stays the track's driver
 
 - **Asked:** "Yes, confirm it", in answer to "Confirm the 30-second limit on new I-110 rows (up to 300 s): "Yes,
