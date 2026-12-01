@@ -4,15 +4,17 @@
 [plan v16](highway-merge-training-plan-v16.md#decisions-for-you): an acceleration lane on the two LA on-ramps, in
 SUMO's networks and in the 3D model. Asked with "Yes, plan it"; written November 30, 2026.
 
-**Status:** decision v16-11 answered "Yes, start A0–A2" (November 30). A0 to A2 are done, and nothing is charged
-([Results](#results)):
+**Status: stopped.** Decision v16-12 was answered "Stop the lane track" (December 1, 2026), after A2b made the test
+fair. A0 to A2b are done, and nothing was charged ([Results](#results)):
 - **A0 and A1:** the lane's lengths are fixed from the model's decks, and SUMO networks with the lane are built and
   checked.
 - **A2:** v11 on 10 rows of the new roads. It drives the lane but merges late and slowly, and passes 5 of the 10 rows
   against 9 on today's roads (v15's rules).
-- **Three changes before A3 can test the lane fairly:** a driver that uses the lane, the same start points for every
-  car, and a merge grade for lane merges. The grade is your call.
-- **Open:** decision v16-15 (continue with those changes, or stop). A3 to A5 wait on it and on v16-12 to v16-14.
+- **A2b:** a driver that uses the lane (expert v14), the same start points for every car, and a drafted grade for
+  lane merges. With all three the lane still doesn't help: v14 passes 4 of the 10 rows under v15's rules and 1 under
+  the drafted grade. The environment's lane-change gap acceptance is the binding limit.
+- **Not run:** A3 to A5. Today's roads stay. The new networks, case ids, row sets, v14 and the drafted grade stay
+  built and unused.
 
 No existing network, model file or recorded result changed.
 
@@ -229,6 +231,41 @@ JSON record beside it.
   - a merge grade that doesn't measure lane merges against the fall-in-behind plan. That one is a gate change, your
     call.
 
+### A2b, a fair test (done November 30, uncharged)
+
+Evidence: [`documentation/evidence/v16-accel-lane/a2b-code-check.md`](evidence/v16-accel-lane/a2b-code-check.md), with
+the JSON record beside it. Code: commit `d0f7862`.
+
+- **What was built:**
+  - **Expert v14** (`rule:expert-v14`): v11 plus a lane mode. It drives toward the left lane's speed and takes a gap
+    the environment's mask and v3's safety test accept. On today's roads it reproduced study-01's v11 runs exactly
+    (18 rows, identical traces and reports).
+  - **The same start points:** row set `v16-study-accel-b`. Every car starts within 0.010 m of its start on today's
+    road (all 180 LA rows of the study seeds, checked offline).
+  - **A drafted grading rule,** `lane_merge_traffic`: the speed match measured against the target lane's traffic.
+    Not approved; it grades nothing.
+- **What ran:** 503.6 s of episodes, one worker, outside the ledger:
+  - v14 (two drafts) and v11 on A2's 10 rows with the fair start points;
+  - v14 on 18 of today's rows;
+  - one variant with a later lane-end brake (not adopted).
+- **The lane still doesn't help:**
+
+  | Rows passed, of 10 | Recorded gate | v15's rules | Drafted rule |
+  |---|---|---|---|
+  | v11, A1's start points (A2) | 1 | 5 | 2 |
+  | v11, today's start points | 1 | 4 | 1 |
+  | v14 | 1 | 4 | 1 |
+  | Today's roads (v11, study-01) | 9 | 9 | 9 |
+
+  - v14 merges at a median 4.6 m/s (v11: 3.5 m/s), with 7 cut-ins and 3 stops before merging.
+- **Why:** the environment's lane-change gap acceptance.
+  - 33 gaps passed A2's ramp cars on the lane. Matching the speed of the car behind, the mask would accept 9 of
+    them, and the mask and v3's safety test together 5.
+  - A later lane-end brake changed nothing measurable, and fair start points didn't help v11.
+- **Corrected on the way:** the environment's neighbour search has no blind spot behind the lane's start. Its gaps
+  equalled v14's own check on every lane decision.
+- **Decision v16-12 was answered "Stop the lane track"** (December 1, 2026). A3 to A5 don't run.
+
 ## What stays as it is
 
 - **Today's networks, the 3D model and every recorded result,** labelled "the model's roads". The 90% goal (expert
@@ -264,8 +301,9 @@ JSON record beside it.
 - **Plan v16's 238 s for option B** (re-running every baseline) is replaced by these steps. A full re-run is needed
   only if the new roads replace today's.
 - **A4 and A5:** sized after A3.
-- **A0 to A2 charged nothing.** A2's 57.1 s of episodes ran outside the ledger, as v13's code checks did; A2b would
-  too.
+- **A0 to A2b charged nothing.** A2's 57.1 s and A2b's 503.6 s of episodes ran outside the ledger, as v13's code
+  checks did.
+- **A3 to A5 didn't run** (decision v16-12, "Stop the lane track"). Plan v16's 344.6 s are untouched.
 
 ## Decisions for you
 
@@ -273,9 +311,9 @@ JSON record beside it.
   nothing charged and no existing network, model file or result changed ([Results](#results)).
   - **Yes (recommended).**
   - **Not now:** the plan stays a plan.
-- **v16-15, after A2: make the test fair, or stop?** Asked November 30. A2 shows v11 merging late and slowly on the
-  new lane, graded against the same plan that slows it, with different start points for some cars in 11 of A3's
-  rows.
+- **v16-15, after A2: make the test fair, or stop?** Answered "Yes, make it fair" (November 30). A2b is done
+  ([Results](#results)). It was asked because A2 showed v11 merging late and slowly on the new lane, graded against
+  the same plan that slows it, with different start points for some cars in 11 of A3's rows.
   - **Make it fair first (recommended):** A2b, uncharged and outside the ledger:
     - **expert v14:** v11 plus a lane mode. On an acceleration lane it drives toward the left lane's speed and takes
       a gap the safety test accepts. It brakes for the lane's end as v11 does. It must drive today's roads exactly as
@@ -288,8 +326,9 @@ JSON record beside it.
       146–166 m of full-width lane.
   - **Stop the lane track:** today's roads stay, and A3 to A5 don't run. The networks, case ids and row set stay built
     and unused.
-- **v16-12, the SUMO study check (A3):** a ledger phase of up to 100,000 decisions, with time from the study total
-  (about 47 s of the 344.6 s left). Not asked yet: it waits on v16-15.
-- **v16-13, the 3D model (A4):** asked only if A3 shows a gain. The recommended route is the derived copy. You've ruled
-  out changing the model so far (v15 decision 18); the original stays untouched either way.
-- **v16-14, physics drives and a held-out check on the new roads (A5):** sized after A3 and A4.
+- **v16-12, the SUMO study check (A3):** answered "Stop the lane track" (December 1, 2026).
+  - Asked after A2b, with stopping recommended: with a fair test the lane still didn't help.
+  - A3 would have been a ledger phase of up to 100,000 decisions and about 47 s of the 344.6 s left. Nothing was
+    charged.
+- **v16-13, the 3D model (A4), and v16-14, physics drives and a held-out check on the new roads (A5):** these fall
+  away with the stop. The 3D model was never touched.

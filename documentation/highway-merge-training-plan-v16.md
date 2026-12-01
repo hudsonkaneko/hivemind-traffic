@@ -828,7 +828,11 @@ full report, with its caveats, is
   - **Offline steps done** ("Yes, start A0–A2", November 30): the decks allow 166.1 m of full-width lane northbound
     and 145.7 m southbound, and the SUMO networks are built and checked. In A2's code check, v11 drives the new lane
     late and slowly. It passed 5 of 10 rows against 9 on today's roads (v15's rules), and the merge grade measures it
-    against the same plan that slows it. Decision v16-15 asks whether to make the test fair first or stop.
+    against the same plan that slows it.
+  - **A fair test, then stopped:** decision v16-15 made the test fair (A2b: a lane mode for the driver, the same
+    start points and a drafted grade). The lane still didn't help: expert v14 passed 4 of 10 rows under v15's rules
+    and 1 under the drafted grade. Decision v16-12 was answered "Stop the lane track" (December 1, 2026), so today's
+    roads stay.
 - **v16-3, gap-opening:** as a rule first, then imitated (recommended), or learned directly.
 - **v16-4, movement checks:** keep them as reported checks, or make them gates once Phase 0c shows
   that expert v3 can meet them where the road allows.
@@ -888,9 +892,15 @@ full report, with its caveats, is
     - **A1 missed a start-point difference:** in 11 of A3's 60 rows, some mainline cars start 15–62 m from their start
       on today's roads.
     - See [the results](highway-merge-accel-lane-plan.md#results).
-  - **v16-15 (new, open):** make the test fair first (a lane mode for the driver, the same start points, and a
-    drafted grade rule for lane merges, all uncharged; the rule is your call), or stop the lane track.
-  - **v16-12 to v16-14 are open.** v16-12 (A3) waits on v16-15.
+  - **v16-15 answered "Yes, make it fair"** (November 30). A2b was uncharged. It built:
+    - expert v14 (v11 plus a lane mode), which drives today's roads exactly as v11;
+    - the same start points for every car;
+    - a drafted grade rule for lane merges.
+  - **The result:** on the new roads v14 passed 4 of 10 rows under v15's rules and 1 under the drafted rule, against
+    9 on today's roads. The environment's lane-change gap acceptance binds. See
+    [the A2b evidence](evidence/v16-accel-lane/a2b-code-check.md).
+  - **v16-12 answered "Stop the lane track"** (December 1, 2026). A3 to A5 don't run, and v16-13 and v16-14 fall
+    away.
 
 **Separate from v16, each needing your approval:**
 - merging the v15 branch to main;

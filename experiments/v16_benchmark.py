@@ -316,7 +316,11 @@ def resolve(step, driver, row_set=DEV, rows=None):
     clock = START_S + max(expected / rate, max(decisions) / PER_WORKER_RATE) + SETTLE_S
     ledger = json.loads((L.study_directory() / 'cost-ledger.json').read_text())
     totals = L.totals(ledger)
-    total_wall = cfg['budget']['total_wall_seconds'] + STUDY_RAISE_S       # the raises after held-out-4 and -6
+    # The hive-mind track charges the shared ledger on phases of its own ('hivemind-*'), each under a cap the user
+    # approved for that phase alone, so the study cap rises by what they charged and plan v16's remainder is unchanged
+    # by them (coordination master, November 30, 2026).
+    hivemind = sum(v['seconds'] for k, v in totals['v15'].items() if str(k).startswith('hivemind-'))
+    total_wall = cfg['budget']['total_wall_seconds'] + STUDY_RAISE_S + hivemind  # and the raises after held-out-4, -6
     phase = PHASES[row_set]
     used = totals['v15'].get(phase, dict(segments=0, decisions=0, seconds=0.))
     if row_set in HELD_SETS and used['segments']:

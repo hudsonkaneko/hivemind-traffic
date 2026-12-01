@@ -4,6 +4,30 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-01 - Acceleration lane: a fair test (A2b), then the lane track stopped (v16-12)
+
+- **Asked:** "Yes, make it fair" (decision v16-15), then "Stop the lane track" (decision v16-12). A2b was uncharged
+  and outside the ledger: 503.6 s of episodes on one worker, with start and done lines in the coordination master.
+- **Built** (commit `d0f7862`):
+  - expert v14 (`traffic/v16_rule_expert_v14.py`): v11 plus a lane mode, on the acceleration-lane roads only. It
+    reproduced study-01's v11 runs exactly on 18 of today's rows.
+  - row set `v16-study-accel-b`: every car starts at its world start point on today's road (180 rows checked
+    offline, worst 0.010 m).
+  - a drafted grade rule for lane merges (`experiments/v16_lane_merge_draft.py`), not approved and grading nothing.
+- **Result:** on A2's 10 rows with fair start points:
+  - v14 passed 4 under v15's rules and 1 under the drafted rule (v11: 4 and 1), against 9 on today's roads.
+  - It merges at a median 4.6 m/s (v11: 3.5 m/s).
+  - The binding limit is the environment's lane-change gap acceptance. A later lane-end brake changed nothing
+    measurable.
+- **Correction:** v14's first notes said the environment's neighbour search had a blind spot behind the lane's start.
+  It has none: its gaps equalled v14's own check on all 3,453 lane-change tests.
+- **Stopped:** A3, A4 and A5 don't run. Today's roads stay. The new networks, case ids, row sets, v14 and the
+  drafted rule stay built and unused.
+- **Budget count:** `experiments/v16_benchmark.resolve` now adds the hive-mind track's `hivemind-*` seconds back to
+  plan v16's study cap, as the coordination master records. Plan v16's remainder reads 344.6 s again, and the test
+  that failed on it passes.
+- **Evidence:** `documentation/evidence/v16-accel-lane/a2b-code-check.md` and `.json`.
+
 ## 2026-11-30 - Acceleration lane: v11's code check on the new roads (A2)
 
 - **Asked:** "Yes, start A0–A2" (decision v16-11). Uncharged and outside the ledger, as v13's code checks were. One

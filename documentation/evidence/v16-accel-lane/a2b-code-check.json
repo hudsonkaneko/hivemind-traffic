@@ -1,0 +1,6374 @@
+{
+ "schema": "v16_accel_lane_a2b_code_check_v01",
+ "step": "A2b",
+ "decision": "v16-15",
+ "approved": "\"Yes, make it fair\" (November 30, 2026)",
+ "outcome": "decision v16-12 answered \"Stop the lane track\" (December 1, 2026): A3, A4 and A5 do not run",
+ "terms": "uncharged, outside the ledger, no held-out row; in-process, one worker, below-normal priority; SUMO only",
+ "code": {
+  "commit": "d0f7862",
+  "driver": "rule:expert-v14 (traffic/v16_rule_expert_v14.py)",
+  "row_set": "v16-study-accel-b (experiments/v16_pool.py, traffic/v16_accel_lane.py)",
+  "draft_rule": "lane_merge_traffic (experiments/v16_lane_merge_draft.py), not approved, grades nothing"
+ },
+ "runs": {
+  "smoke": {
+   "what": "v14 first draft, one row: does the lane mode run",
+   "folder": "outputs/highway-merge-v16/code-check-accel-a2b/smoke",
+   "drivers": [
+    "rule:expert-v14"
+   ],
+   "row_set": [
+    "v16-study-accel-b"
+   ],
+   "rows": [
+    {
+     "row": 22,
+     "case": "v16-val-la-nb-pasadena-accel-merge-8of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "events": {
+      "cut_ins": 1
+     },
+     "decisions": 2281,
+     "episode_seconds": 9.4,
+     "sim_s": 80.1,
+     "merges": 2,
+     "lane_changes": 2,
+     "trace_sha": "a6cfe245451fc2a0c48e5e13a0faca17130e9d1e52f178c612ebe3c5299ada30",
+     "report_sha": "222bcfe754bc32ae41b151c9c71dca3a1ec71bb153267b550f9f7ac748d21273",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/smoke/episodes/9c2b64a8f6646c06/first/episode-6959002-12643b67",
+     "ramp_cars": {
+      "agent_6": {
+       "depart_pos": 280.4,
+       "depart_speed": 10.94,
+       "merge_t": 20.8,
+       "merge_v": "7.60",
+       "merge_pos": "42.13",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 5.9,
+       "lane_end_stop_records": 134,
+       "slow_s_before": 3.7,
+       "min_v_before": 3.23,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.2360248447204969,
+       "entry_time_s": 20.9
+      },
+      "agent_0": {
+       "depart_pos": 199.97,
+       "depart_speed": 10.94,
+       "merge_t": 18.3,
+       "merge_v": "5.21",
+       "merge_pos": "60.96",
+       "merge_lanes": "sb2_0->sb2_1",
+       "lane_end_first_t": 11.5,
+       "lane_end_stop_records": 53,
+       "slow_s_before": 0.0,
+       "min_v_before": 5.34,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.453416149068323,
+       "entry_time_s": 18.4
+      }
+     }
+    }
+   ],
+   "episode_seconds": 9.4,
+   "decisions": 2281,
+   "passed_recorded": 0,
+   "cars_stopped_before_merging": 0,
+   "events": {
+    "cut_ins": 1
+   },
+   "rows_failing_on_jerk_or_comfort": [],
+   "merge_speeds_m_s": {
+    "n": 2,
+    "median": 6.4,
+    "mean": 6.4,
+    "min": 5.21,
+    "max": 7.6
+   }
+  },
+  "accel-b v14 first draft": {
+   "what": "v14 first draft on the 10 accel-b rows",
+   "folder": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b",
+   "drivers": [
+    "rule:expert-v14"
+   ],
+   "row_set": [
+    "v16-study-accel-b"
+   ],
+   "rows": [
+    {
+     "row": 8,
+     "case": "v16-val-la-nb-pasadena-accel-merge-8of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "events": {
+      "cut_ins": 1
+     },
+     "decisions": 2074,
+     "episode_seconds": 8.5,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "d9de43eb28269d734677197e92e67232731b6e29fe050fe1d5ee545a7dd2e3e3",
+     "report_sha": "a6aa003680c7d0330d89d332988f00c383dda54959492a5e8264c3acd2ac56ab",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b/episodes/bfaeefc72c5b75c0/first/episode-6959001-dfda8bfd",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 307.47,
+       "depart_speed": 13.66,
+       "merge_t": 18.4,
+       "merge_v": "5.37",
+       "merge_pos": "16.34",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 3.8,
+       "lane_end_stop_records": 131,
+       "slow_s_before": 7.5,
+       "min_v_before": 2.07,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.024844720496894408,
+       "entry_time_s": 18.5
+      }
+     }
+    },
+    {
+     "row": 9,
+     "case": "v16-val-la-sb-adams-accel-merge-8of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "events": {
+      "cut_ins": 2
+     },
+     "decisions": 2150,
+     "episode_seconds": 8.8,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "49ca2c61dd6a8fbd259bfe936a5c56fdc1c3af1cab0fc33ec00fbce11bbd06b4",
+     "report_sha": "2d843ad18b07a54186d3236d834bcbbf6f794645fe193f7ce0e851f4fc5ca0b7",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b/episodes/b1596a99f9cb25d3/first/episode-6959001-c1773b84",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 140.66,
+       "depart_speed": 13.66,
+       "merge_t": 17.2,
+       "merge_v": "4.82",
+       "merge_pos": "35.93",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 3.8,
+       "lane_end_stop_records": 119,
+       "slow_s_before": 5.5,
+       "min_v_before": 2.02,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.36645962732919257,
+       "entry_time_s": 17.3
+      }
+     }
+    },
+    {
+     "row": 10,
+     "case": "v16-val-la-nb-pasadena-accel-merge-focused-1of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "events": {},
+     "decisions": 317,
+     "episode_seconds": 2.2,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "40bff61fc59d023bec8c5b6abc526b3e239111a62853ba9e8a7dce7f1fdb2710",
+     "report_sha": "8f1971add606c140075b61885d3e1b4c7c784e0e7f844f3ad3f2e25798364be8",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b/episodes/dfddb92c92a0b9de/first/episode-6959001-d35523ae",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 307.47,
+       "depart_speed": 13.66,
+       "merge_t": 16.4,
+       "merge_v": "5.80",
+       "merge_pos": "13.10",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 3.8,
+       "lane_end_stop_records": 111,
+       "slow_s_before": 5.2,
+       "min_v_before": 2.05,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.055900621118012424,
+       "entry_time_s": 16.5
+      }
+     }
+    },
+    {
+     "row": 11,
+     "case": "v16-val-la-sb-adams-accel-merge-focused-1of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "events": {
+      "cut_ins": 2
+     },
+     "decisions": 346,
+     "episode_seconds": 2.2,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "bb2e68dd4758a57080a95434dab1a5de0660cbd84adda9d4143cd33f54d019f4",
+     "report_sha": "b7baf36ae51975233d4afec5581d93c96c1c0625661091b97a2bed7c1d40ccb1",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b/episodes/010324a50cde557c/first/episode-6959001-87fa4158",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 140.66,
+       "depart_speed": 13.66,
+       "merge_t": 13.1,
+       "merge_v": "3.04",
+       "merge_pos": "59.66",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 3.8,
+       "lane_end_stop_records": 78,
+       "slow_s_before": 0.4,
+       "min_v_before": 3.6,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.031055900621118012,
+       "entry_time_s": 13.2
+      }
+     }
+    },
+    {
+     "row": 12,
+     "case": "v16-val-la-nb-pasadena-accel-following-8of16-dense",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 1806,
+     "episode_seconds": 6.9,
+     "sim_s": 80.1,
+     "merges": 0,
+     "lane_changes": 0,
+     "trace_sha": "b4ef4e4bc41d447aa78e35e3d5c456f41f84ad20ad39c55c415aead8e14937e2",
+     "report_sha": "da58cdaf68a2fce5226ac89b690f18fdfd97664c96015a241d100527051df8dd",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b/episodes/73762735db445a02/first/episode-6959001-6e9075da",
+     "ramp_cars": {}
+    },
+    {
+     "row": 13,
+     "case": "v16-val-la-sb-adams-accel-passing-4of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "passing"
+     ],
+     "events": {},
+     "decisions": 948,
+     "episode_seconds": 3.8,
+     "sim_s": 80.1,
+     "merges": 0,
+     "lane_changes": 1,
+     "trace_sha": "e86cd211f39b1fb9f3f71f976a234471714105a52f54dae51b4e14428192e692",
+     "report_sha": "f144567420daa3759445f3d3f9e2fb9ec0f54efb9169e59d0b43db7c782cee23",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b/episodes/d32581254d90d83e/first/episode-6959001-89aeec3d",
+     "ramp_cars": {}
+    },
+    {
+     "row": 22,
+     "case": "v16-val-la-nb-pasadena-accel-merge-8of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "events": {
+      "cut_ins": 1
+     },
+     "decisions": 2281,
+     "episode_seconds": 9.6,
+     "sim_s": 80.1,
+     "merges": 2,
+     "lane_changes": 2,
+     "trace_sha": "a6cfe245451fc2a0c48e5e13a0faca17130e9d1e52f178c612ebe3c5299ada30",
+     "report_sha": "222bcfe754bc32ae41b151c9c71dca3a1ec71bb153267b550f9f7ac748d21273",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b/episodes/9c2b64a8f6646c06/first/episode-6959002-989652ad",
+     "ramp_cars": {
+      "agent_6": {
+       "depart_pos": 280.4,
+       "depart_speed": 10.94,
+       "merge_t": 20.8,
+       "merge_v": "7.60",
+       "merge_pos": "42.13",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 5.9,
+       "lane_end_stop_records": 134,
+       "slow_s_before": 3.7,
+       "min_v_before": 3.23,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.2360248447204969,
+       "entry_time_s": 20.9
+      },
+      "agent_0": {
+       "depart_pos": 199.97,
+       "depart_speed": 10.94,
+       "merge_t": 18.3,
+       "merge_v": "5.21",
+       "merge_pos": "60.96",
+       "merge_lanes": "sb2_0->sb2_1",
+       "lane_end_first_t": 11.5,
+       "lane_end_stop_records": 53,
+       "slow_s_before": 0.0,
+       "min_v_before": 5.34,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.453416149068323,
+       "entry_time_s": 18.4
+      }
+     }
+    },
+    {
+     "row": 23,
+     "case": "v16-val-la-sb-adams-accel-merge-8of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "events": {
+      "cut_ins": 1
+     },
+     "decisions": 2482,
+     "episode_seconds": 10.2,
+     "sim_s": 80.1,
+     "merges": 2,
+     "lane_changes": 2,
+     "trace_sha": "48732feea04acf7446b6d5b314a4b8f6793e7a5e294dbc02b6048a7f27f9b54f",
+     "report_sha": "ff0e5d0e22657677ace5e5ab029df5e837f11158d8392fbee4c6b58a12005d3b",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b/episodes/77d59ca99c44f179/first/episode-6959002-012e2fe3",
+     "ramp_cars": {
+      "agent_6": {
+       "depart_pos": 113.64,
+       "depart_speed": 10.94,
+       "merge_t": 20.1,
+       "merge_v": "7.34",
+       "merge_pos": "55.78",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 5.9,
+       "lane_end_stop_records": 127,
+       "slow_s_before": 2.5,
+       "min_v_before": 3.67,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.2422360248447205,
+       "entry_time_s": 20.2
+      },
+      "agent_0": {
+       "depart_pos": 33.34,
+       "depart_speed": 10.94,
+       "merge_t": 17.4,
+       "merge_v": "6.90",
+       "merge_pos": "59.48",
+       "merge_lanes": "sb2_0->sb2_1",
+       "lane_end_first_t": 11.4,
+       "lane_end_stop_records": 45,
+       "slow_s_before": 0.0,
+       "min_v_before": 7.01,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.2546583850931677,
+       "entry_time_s": 17.5
+      }
+     }
+    },
+    {
+     "row": 24,
+     "case": "v16-val-la-nb-pasadena-accel-merge-focused-1of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "stable_merge",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "events": {},
+     "decisions": 538,
+     "episode_seconds": 2.9,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "b02a4b2b787e8cc60f74903fbfe5d582dc6c005676b322758f8a42ac69e5c3e6",
+     "report_sha": "088b7e4e66e5f9dc010fecf58929e439c765630db1196bb511e331ba7ac15846",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b/episodes/583e0f1a191bbe5f/first/episode-6959002-1df885de",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 149.95,
+       "depart_speed": 10.94,
+       "merge_t": 24.0,
+       "merge_v": "8.47",
+       "merge_pos": "13.46",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 13.7,
+       "lane_end_stop_records": 88,
+       "slow_s_before": 0.0,
+       "min_v_before": 6.49,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": null,
+       "entry_time_s": 24.1
+      }
+     }
+    },
+    {
+     "row": 25,
+     "case": "v16-val-la-sb-adams-accel-merge-focused-1of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ],
+     "events": {},
+     "decisions": 538,
+     "episode_seconds": 3.1,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "b2b5bd99dada12b1f57a6721090872f3b3a28201fe7c6e5ea24bf43e6695aa1a",
+     "report_sha": "38280a1932a0e3ff1eeaddf5c87ad29d193fce279b470b163f41672d095470cd",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b/episodes/f81b8ec14812c704/first/episode-6959002-c1505685",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 40.2,
+       "depart_speed": 10.94,
+       "merge_t": 24.7,
+       "merge_v": "4.14",
+       "merge_pos": "35.81",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 9.9,
+       "lane_end_stop_records": 133,
+       "slow_s_before": 3.8,
+       "min_v_before": 3.49,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": null,
+       "entry_time_s": 24.8
+      }
+     }
+    }
+   ],
+   "episode_seconds": 58.2,
+   "decisions": 13480,
+   "passed_recorded": 1,
+   "cars_stopped_before_merging": 0,
+   "events": {
+    "cut_ins": 7
+   },
+   "rows_failing_on_jerk_or_comfort": [
+    24
+   ],
+   "merge_speeds_m_s": {
+    "n": 10,
+    "median": 5.58,
+    "mean": 5.87,
+    "min": 3.04,
+    "max": 8.47
+   }
+  },
+  "accel-b v11": {
+   "what": "v11 on the 10 accel-b rows (the same start points)",
+   "folder": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b",
+   "drivers": [
+    "rule:expert-v11"
+   ],
+   "row_set": [
+    "v16-study-accel-b"
+   ],
+   "rows": [
+    {
+     "row": 8,
+     "case": "v16-val-la-nb-pasadena-accel-merge-8of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v11",
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "events": {
+      "cut_ins": 1
+     },
+     "decisions": 2144,
+     "episode_seconds": 8.3,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "1c5cb7649de2ada30690f18cca2184484da62832d359e825854afab5400775d7",
+     "report_sha": "43b451996be0a409aa048082026685fbc3aa04ef60cefb07556a60ba0081e563",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b/episodes/801520b7248f8761/first/episode-6959001-af02a80b",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 307.47,
+       "depart_speed": 13.66,
+       "merge_t": 24.7,
+       "merge_v": "2.00",
+       "merge_pos": "60.00",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 3.8,
+       "lane_end_stop_records": 194,
+       "slow_s_before": 8.9,
+       "min_v_before": 1.06,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.36024844720496896,
+       "entry_time_s": 24.8
+      }
+     }
+    },
+    {
+     "row": 9,
+     "case": "v16-val-la-sb-adams-accel-merge-8of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v11",
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "events": {
+      "cut_ins": 1
+     },
+     "decisions": 2134,
+     "episode_seconds": 8.2,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "ad79f98f4953455060ca450102d0cda11776b5e4613bb95bcbfb7cedb22ddd93",
+     "report_sha": "2c51288098c24a427ec6041466d0101bdda2f0a417a2a9efe57e6b5251e54beb",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b/episodes/ac9587df8591ef32/first/episode-6959001-a667f6d2",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 140.66,
+       "depart_speed": 13.66,
+       "merge_t": 15.4,
+       "merge_v": "5.35",
+       "merge_pos": "34.85",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 4.4,
+       "lane_end_stop_records": 95,
+       "slow_s_before": 0.0,
+       "min_v_before": 5.88,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.2919254658385093,
+       "entry_time_s": 15.5
+      }
+     }
+    },
+    {
+     "row": 10,
+     "case": "v16-val-la-nb-pasadena-accel-merge-focused-1of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v11",
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "events": {},
+     "decisions": 271,
+     "episode_seconds": 1.7,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "762f12fa78b24c1384e57fecb6ac5881a36395bda876d2ba279606414f9f4006",
+     "report_sha": "b754e03b702ab01314254d0f4d9a34581daecc624a367075ae50f9cf85fa29d7",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b/episodes/849401ac426071d0/first/episode-6959001-9c209aad",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 307.47,
+       "depart_speed": 13.66,
+       "merge_t": 11.8,
+       "merge_v": "10.46",
+       "merge_pos": "18.62",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 4.4,
+       "lane_end_stop_records": 59,
+       "slow_s_before": 0.0,
+       "min_v_before": 10.87,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.4409937888198758,
+       "entry_time_s": 11.9
+      }
+     }
+    },
+    {
+     "row": 11,
+     "case": "v16-val-la-sb-adams-accel-merge-focused-1of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v11",
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "events": {
+      "cut_ins": 1
+     },
+     "decisions": 444,
+     "episode_seconds": 2.4,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "9a2909e6f157b3ead4a258cb77376e736a0e854bc573e9333c49cc939089a5f9",
+     "report_sha": "2029673cef41fc556dcc590324f8b3d38109fb3332b4908c11d0e42cfa966b35",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b/episodes/f1cbab6d16e1b437/first/episode-6959001-ec2a06b5",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 140.66,
+       "depart_speed": 13.66,
+       "merge_t": 24.5,
+       "merge_v": "2.06",
+       "merge_pos": "51.12",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 4.6,
+       "lane_end_stop_records": 184,
+       "slow_s_before": 7.9,
+       "min_v_before": 0.9,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.36645962732919257,
+       "entry_time_s": 24.6
+      }
+     }
+    },
+    {
+     "row": 12,
+     "case": "v16-val-la-nb-pasadena-accel-following-8of16-dense",
+     "seed": 6959001,
+     "driver": "rule:expert-v11",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 1806,
+     "episode_seconds": 7.0,
+     "sim_s": 80.1,
+     "merges": 0,
+     "lane_changes": 0,
+     "trace_sha": "b4ef4e4bc41d447aa78e35e3d5c456f41f84ad20ad39c55c415aead8e14937e2",
+     "report_sha": "da58cdaf68a2fce5226ac89b690f18fdfd97664c96015a241d100527051df8dd",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b/episodes/b0d5cb4957b9d96d/first/episode-6959001-e499e54f",
+     "ramp_cars": {}
+    },
+    {
+     "row": 13,
+     "case": "v16-val-la-sb-adams-accel-passing-4of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v11",
+     "passed": false,
+     "failures": [
+      "passing"
+     ],
+     "events": {},
+     "decisions": 948,
+     "episode_seconds": 3.8,
+     "sim_s": 80.1,
+     "merges": 0,
+     "lane_changes": 1,
+     "trace_sha": "e86cd211f39b1fb9f3f71f976a234471714105a52f54dae51b4e14428192e692",
+     "report_sha": "f144567420daa3759445f3d3f9e2fb9ec0f54efb9169e59d0b43db7c782cee23",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b/episodes/a73ac5d01b99c44e/first/episode-6959001-137f6878",
+     "ramp_cars": {}
+    },
+    {
+     "row": 22,
+     "case": "v16-val-la-nb-pasadena-accel-merge-8of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v11",
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "events": {
+      "cut_ins": 1
+     },
+     "decisions": 2320,
+     "episode_seconds": 9.3,
+     "sim_s": 80.1,
+     "merges": 2,
+     "lane_changes": 2,
+     "trace_sha": "2c4bfb35ea539f76ee4a531dc0762348a6fdd69a300ba27975d2384808aeabe3",
+     "report_sha": "a9f249ba8ccb837433e514d808af169e1ea7b8c7de680f1f13a1ea066f49354d",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b/episodes/5dd9231f85570edb/first/episode-6959002-9faf755f",
+     "ramp_cars": {
+      "agent_6": {
+       "depart_pos": 280.4,
+       "depart_speed": 10.94,
+       "merge_t": 28.4,
+       "merge_v": "1.68",
+       "merge_pos": "65.08",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 5.9,
+       "lane_end_stop_records": 210,
+       "slow_s_before": 8.9,
+       "min_v_before": 0.86,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.4472049689440994,
+       "entry_time_s": 28.5
+      },
+      "agent_0": {
+       "depart_pos": 199.97,
+       "depart_speed": 10.94,
+       "merge_t": 19.2,
+       "merge_v": "7.14",
+       "merge_pos": "2.10",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 11.7,
+       "lane_end_stop_records": 60,
+       "slow_s_before": 0.0,
+       "min_v_before": 7.51,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.639751552795031,
+       "entry_time_s": 19.3
+      }
+     }
+    },
+    {
+     "row": 23,
+     "case": "v16-val-la-sb-adams-accel-merge-8of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v11",
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ],
+     "events": {
+      "cut_ins": 1
+     },
+     "decisions": 2490,
+     "episode_seconds": 9.8,
+     "sim_s": 80.1,
+     "merges": 2,
+     "lane_changes": 2,
+     "trace_sha": "e8804f136d7caaaa32ae7766b6f59010b043cfe34382285f968ffb7d177fa6b4",
+     "report_sha": "8e3811250e3e2ed5b9158465366cfa81a77ee37815ca3185d3eaa44aad0c6ed5",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b/episodes/49848ffc4b856121/first/episode-6959002-9df88e12",
+     "ramp_cars": {
+      "agent_6": {
+       "depart_pos": 113.64,
+       "depart_speed": 10.94,
+       "merge_t": 19.8,
+       "merge_v": "3.64",
+       "merge_pos": "38.36",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 7.0,
+       "lane_end_stop_records": 113,
+       "slow_s_before": 0.1,
+       "min_v_before": 4.2,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.22981366459627328,
+       "entry_time_s": 19.9
+      },
+      "agent_0": {
+       "depart_pos": 33.34,
+       "depart_speed": 10.94,
+       "merge_t": 17.0,
+       "merge_v": "7.41",
+       "merge_pos": "49.54",
+       "merge_lanes": "sb2_0->sb2_1",
+       "lane_end_first_t": 12.4,
+       "lane_end_stop_records": 31,
+       "slow_s_before": 0.0,
+       "min_v_before": 7.84,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": null,
+       "entry_time_s": 17.1
+      }
+     }
+    },
+    {
+     "row": 24,
+     "case": "v16-val-la-nb-pasadena-accel-merge-focused-1of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v11",
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ],
+     "events": {},
+     "decisions": 538,
+     "episode_seconds": 2.7,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "5b56f73f1d96a03b8ac0c25c9466fb573c47a580d4a461988187226e65c45878",
+     "report_sha": "ac81d2f8e3fb32cddf409109ec4c08d3bfe9090b2361de2636847c0437669962",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b/episodes/8f57031f6acf923f/first/episode-6959002-5433ec10",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 149.95,
+       "depart_speed": 10.94,
+       "merge_t": 26.9,
+       "merge_v": "3.37",
+       "merge_pos": "40.23",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 14.5,
+       "lane_end_stop_records": 109,
+       "slow_s_before": 1.0,
+       "min_v_before": 3.37,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": null,
+       "entry_time_s": 27.0
+      }
+     }
+    },
+    {
+     "row": 25,
+     "case": "v16-val-la-sb-adams-accel-merge-focused-1of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v11",
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ],
+     "events": {},
+     "decisions": 538,
+     "episode_seconds": 2.7,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "db49bc33ecd9e746d80efc33bd2137bca8ea8bbef763064866a2aa60d27ffab0",
+     "report_sha": "4d730a4708afbdf0dee9d6706038527f03eb477c502b98d1028dd28d4e1511ce",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b/episodes/fee686aa69e08b02/first/episode-6959002-c950b133",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 40.2,
+       "depart_speed": 10.94,
+       "merge_t": 26.4,
+       "merge_v": "0.64",
+       "merge_pos": "44.50",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 11.6,
+       "lane_end_stop_records": 133,
+       "slow_s_before": 2.1,
+       "min_v_before": 1.02,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": null,
+       "entry_time_s": 26.5
+      }
+     }
+    }
+   ],
+   "episode_seconds": 55.9,
+   "decisions": 13633,
+   "passed_recorded": 1,
+   "cars_stopped_before_merging": 0,
+   "events": {
+    "cut_ins": 5
+   },
+   "rows_failing_on_jerk_or_comfort": [
+    22
+   ],
+   "merge_speeds_m_s": {
+    "n": 10,
+    "median": 3.5,
+    "mean": 4.38,
+    "min": 0.64,
+    "max": 10.46
+   }
+  },
+  "today v14 first draft": {
+   "what": "v14 first draft on 18 of today's v16-study rows",
+   "folder": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14",
+   "drivers": [
+    "rule:expert-v14"
+   ],
+   "row_set": [
+    "v16-study"
+   ],
+   "rows": [
+    {
+     "row": 0,
+     "case": "v05-validation-i110-merge",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 3103,
+     "episode_seconds": 15.2,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "c2b072ba6c841be2a6221da141839cb2779b77e58a132f3c1f8bd08e695f8796",
+     "report_sha": "167af1bec91778986cbc40c5f54ab37b268678c17971e9fcaf287b4aaab604f4",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14/episodes/194f2566875e4a45/first/episode-6959001-6b43b0d8",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 256.96,
+       "depart_speed": 9.39,
+       "merge_t": 3.7,
+       "merge_v": "1.13",
+       "merge_pos": "183.71",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 3.9,
+       "lane_end_stop_records": 349,
+       "slow_s_before": 0.0,
+       "min_v_before": 9.39,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 1.0,
+       "entry_time_s": 40.4
+      }
+     }
+    },
+    {
+     "row": 1,
+     "case": "v05-val-0-cruise",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 1527,
+     "episode_seconds": 5.6,
+     "sim_s": 200.1,
+     "merges": 0,
+     "lane_changes": 0,
+     "trace_sha": "293a70d0c0d30a911ea3a3b2ae0e659ed44f6bf557e2ba1fdf5706e1d31b2d2c",
+     "report_sha": "e6aafb3a3518aa012a28c08409d499321c808ccbf758379ab2c7fca21d9f2cb7",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14/episodes/23d5e31c1647770e/first/episode-6959001-c4510558",
+     "ramp_cars": {}
+    },
+    {
+     "row": 2,
+     "case": "v05-val-0-passing",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 1516,
+     "episode_seconds": 5.6,
+     "sim_s": 200.1,
+     "merges": 0,
+     "lane_changes": 0,
+     "trace_sha": "62524b88803ad6ba9998c824f1eea00cf7b80383792c3661794237c06d1beebb",
+     "report_sha": "981bc4cd9f7fe75743ba3678968cafbe91a02f9c95045c9fc833959d3f64d96d",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14/episodes/6353570481c1192c/first/episode-6959001-86227a1f",
+     "ramp_cars": {}
+    },
+    {
+     "row": 3,
+     "case": "v05-validation-i110-following",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 3112,
+     "episode_seconds": 14.5,
+     "sim_s": 80.1,
+     "merges": 0,
+     "lane_changes": 0,
+     "trace_sha": "ad62b94162fdfc5974e06c299cb8714ba62c4c6609e923e59e0f1afcac0ce4b2",
+     "report_sha": "da05add7c0f6d0907f0de90d69716cb885de3fd9b57785ecdd17a55ead7c1222",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14/episodes/49f22a0ed0124e4b/first/episode-6959001-d7f03f19",
+     "ramp_cars": {}
+    },
+    {
+     "row": 4,
+     "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "events": {},
+     "decisions": 1020,
+     "episode_seconds": 4.0,
+     "sim_s": 200.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "5bd2e3485f5537bb923274e84fbebc18507b58c04ba8ab7b6a9fa2a9f67aa66a",
+     "report_sha": "333ef6f879699ce80545e597dcf1fea245a9342e4a20ab790ff7b3860a74da0c",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14/episodes/99b90f40f489ebbe/first/episode-6959001-4ff18d29",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 42.08,
+       "depart_speed": 9.39,
+       "merge_t": 59.6,
+       "merge_v": "5.68",
+       "merge_pos": "360.81",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 9.5,
+       "lane_end_stop_records": 486,
+       "slow_s_before": 0.0,
+       "min_v_before": 5.79,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.4161490683229814,
+       "entry_time_s": 59.7
+      }
+     }
+    },
+    {
+     "row": 5,
+     "case": "v02-development-60mph-cruise",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 6669,
+     "episode_seconds": 22.2,
+     "sim_s": 200.1,
+     "merges": 0,
+     "lane_changes": 0,
+     "trace_sha": "6995ec9b0e42effc7099ec55e3e9dddd61f72580b5b4e2f8ff9571e44fe5fe52",
+     "report_sha": "40eb964501852b3015fecbad11ebd955307b75d10b4ce1f72124ac247642361d",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14/episodes/3d3e237b9a17972d/first/episode-6959001-036ef793",
+     "ramp_cars": {}
+    },
+    {
+     "row": 6,
+     "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 735,
+     "episode_seconds": 2.7,
+     "sim_s": 200.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "1ac1d8e439260f69e093d4e823b0472280474f86f796f25debfcfe231a816936",
+     "report_sha": "a0fb7b6f5a80a8572b65e31cc075eb8d1c833cfba6aac98b90a5f1ddfcad1dd4",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14/episodes/22950df075bf8497/first/episode-6959001-9a8b4d9b",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 146.69,
+       "depart_speed": 9.39,
+       "merge_t": 14.6,
+       "merge_v": "24.58",
+       "merge_pos": "232.87",
+       "merge_lanes": "sb2_0->sb2_1",
+       "lane_end_first_t": 3.8,
+       "lane_end_stop_records": 93,
+       "slow_s_before": 0.0,
+       "min_v_before": 9.39,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.937888198757764,
+       "entry_time_s": 14.7
+      }
+     }
+    },
+    {
+     "row": 7,
+     "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 800,
+     "episode_seconds": 3.3,
+     "sim_s": 200.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "fbd60d6e0ad28d9ef4c22ff71259a96feb9512379be3ee6a8cdb790ff4edce33",
+     "report_sha": "9fb02c418dcf9f363c203c985a83531f14d4aa839e704666666a315fde237ed0",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14/episodes/15c093e90663aa01/first/episode-6959001-b8d0f394",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 146.68,
+       "depart_speed": 9.39,
+       "merge_t": 14.6,
+       "merge_v": "24.58",
+       "merge_pos": "232.84",
+       "merge_lanes": "sb2_0->sb2_1",
+       "lane_end_first_t": 3.8,
+       "lane_end_stop_records": 93,
+       "slow_s_before": 0.0,
+       "min_v_before": 9.39,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.937888198757764,
+       "entry_time_s": 14.7
+      }
+     }
+    },
+    {
+     "row": 8,
+     "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 1939,
+     "episode_seconds": 7.2,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 0,
+     "trace_sha": "38818aea0ed6f83aa96ce44abc64d52fcb77c718101855826bfdbbb80730fa07",
+     "report_sha": "de2af5f315cb376f50dafc054f74b66ee52415ebde46331f9a3a5e0aa414c839",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14/episodes/197ba24d35ea809d/first/episode-6959001-c3fc30b4",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 307.55,
+       "depart_speed": 13.66,
+       "merge_t": 3.5,
+       "merge_v": null,
+       "merge_pos": null,
+       "merge_lanes": null,
+       "lane_end_first_t": null,
+       "lane_end_stop_records": 0,
+       "slow_s_before": 0.0,
+       "min_v_before": 13.66,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.9285714285714286,
+       "entry_time_s": 4.7
+      }
+     }
+    },
+    {
+     "row": 9,
+     "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 2217,
+     "episode_seconds": 8.8,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 0,
+     "trace_sha": "598d5b95b7a4f8e48eab2d3fb8d1d37bf79a2a14fb535e4e8aa8df19bae4d937",
+     "report_sha": "7c9498eb047b311d7454082592112d1d1b2de6afb553cdc71af2e853fc5c30cb",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14/episodes/77410779d723ee85/first/episode-6959001-9ff7b3ec",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 140.93,
+       "depart_speed": 13.66,
+       "merge_t": 17.0,
+       "merge_v": null,
+       "merge_pos": null,
+       "merge_lanes": null,
+       "lane_end_first_t": null,
+       "lane_end_stop_records": 0,
+       "slow_s_before": 13.2,
+       "min_v_before": 1.08,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.968944099378882,
+       "entry_time_s": 24.0
+      }
+     }
+    },
+    {
+     "row": 10,
+     "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 190,
+     "episode_seconds": 1.3,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 0,
+     "trace_sha": "3bd6200d0445bb9ec3713d994b8c45ce92993476104d39b6478a13e4dbb10a49",
+     "report_sha": "7677cb549d90a430c1ecbcd7db4d7f4f9b5705d214795970934db82c4d9d74b7",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14/episodes/636a432c3d5fac5c/first/episode-6959001-c55e56e7",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 307.55,
+       "depart_speed": 13.66,
+       "merge_t": 3.5,
+       "merge_v": null,
+       "merge_pos": null,
+       "merge_lanes": null,
+       "lane_end_first_t": null,
+       "lane_end_stop_records": 0,
+       "slow_s_before": 0.0,
+       "min_v_before": 13.66,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.9285714285714286,
+       "entry_time_s": 4.7
+      }
+     }
+    },
+    {
+     "row": 11,
+     "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 223,
+     "episode_seconds": 1.5,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 0,
+     "trace_sha": "dca6a5bedcbb258908d02f6f462beb12aa9e273692ad124f98c9cbd6dfcc265e",
+     "report_sha": "a6581a6c766b62254426b558fbd9f8d4e48d266f6a037d059c06effadfaca2c3",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14/episodes/ed8671156bfd9778/first/episode-6959001-4b2feff3",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 140.93,
+       "depart_speed": 13.66,
+       "merge_t": 3.7,
+       "merge_v": null,
+       "merge_pos": null,
+       "merge_lanes": null,
+       "lane_end_first_t": null,
+       "lane_end_stop_records": 0,
+       "slow_s_before": 0.0,
+       "min_v_before": 13.39,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 1.0,
+       "entry_time_s": 6.0
+      }
+     }
+    },
+    {
+     "row": 12,
+     "case": "v12-val-la-nb-pasadena-model-following-8of16-dense",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 1809,
+     "episode_seconds": 6.8,
+     "sim_s": 80.1,
+     "merges": 0,
+     "lane_changes": 0,
+     "trace_sha": "2f36d84e92b263a2687fd066f932b8d89b3678aa2b7fc9d650fe8fec540ce90c",
+     "report_sha": "e1e34999b319901c88b64e84a3d26fccc607f6c630442dc20afbf6d7e3eb8440",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14/episodes/fe6063c74b018e59/first/episode-6959001-0c4908a5",
+     "ramp_cars": {}
+    },
+    {
+     "row": 13,
+     "case": "v12-val-la-sb-adams-model-passing-4of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "passing"
+     ],
+     "events": {},
+     "decisions": 971,
+     "episode_seconds": 3.7,
+     "sim_s": 80.1,
+     "merges": 0,
+     "lane_changes": 1,
+     "trace_sha": "0d1b90b28f6920a926521ff59625067072c34814db0fa68ea5fe073e484ef422",
+     "report_sha": "91b0c45881842cea6bd0f5ea02dd02775a57f3ce81cbffc849f86e7b47c0e9fb",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14/episodes/e587c969fec2609a/first/episode-6959001-87836181",
+     "ramp_cars": {}
+    },
+    {
+     "row": 22,
+     "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 2301,
+     "episode_seconds": 10.6,
+     "sim_s": 80.1,
+     "merges": 2,
+     "lane_changes": 0,
+     "trace_sha": "6da6e2e9491f8d1c1ed7fcf1b7a771fe30e7a1185470a427595729248d32a6c0",
+     "report_sha": "05dac16ffbdaaa2908317786317cad70d10cb3e65b2f7426d5621eab88457791",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14/episodes/f0157b560ab2937a/first/episode-6959002-ee11b93d",
+     "ramp_cars": {
+      "agent_6": {
+       "depart_pos": 280.48,
+       "depart_speed": 10.94,
+       "merge_t": 18.7,
+       "merge_v": null,
+       "merge_pos": null,
+       "merge_lanes": null,
+       "lane_end_first_t": null,
+       "lane_end_stop_records": 0,
+       "slow_s_before": 12.8,
+       "min_v_before": 0.65,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 1.0,
+       "entry_time_s": 21.5
+      },
+      "agent_0": {
+       "depart_pos": 200.03,
+       "depart_speed": 10.94,
+       "merge_t": 24.8,
+       "merge_v": null,
+       "merge_pos": null,
+       "merge_lanes": null,
+       "lane_end_first_t": null,
+       "lane_end_stop_records": 0,
+       "slow_s_before": 10.1,
+       "min_v_before": 1.75,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 1.0,
+       "entry_time_s": 27.0
+      }
+     }
+    },
+    {
+     "row": 23,
+     "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 2492,
+     "episode_seconds": 11.3,
+     "sim_s": 80.1,
+     "merges": 2,
+     "lane_changes": 0,
+     "trace_sha": "2d7487ed9aa9c94f986c3a034b5146d207b278edae7f1cbefbcaa36cd9971c73",
+     "report_sha": "adb39bbb15834cf0b13f4923b2f7e70f46868c5017d66acaf65094e177ae34af",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14/episodes/5ab2f6fad9c84413/first/episode-6959002-2cc57f2f",
+     "ramp_cars": {
+      "agent_6": {
+       "depart_pos": 113.86,
+       "depart_speed": 10.94,
+       "merge_t": 17.8,
+       "merge_v": null,
+       "merge_pos": null,
+       "merge_lanes": null,
+       "lane_end_first_t": null,
+       "lane_end_stop_records": 0,
+       "slow_s_before": 7.8,
+       "min_v_before": 1.43,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 1.0,
+       "entry_time_s": 22.6
+      },
+      "agent_0": {
+       "depart_pos": 33.41,
+       "depart_speed": 10.94,
+       "merge_t": 23.6,
+       "merge_v": null,
+       "merge_pos": null,
+       "merge_lanes": null,
+       "lane_end_first_t": null,
+       "lane_end_stop_records": 0,
+       "slow_s_before": 7.7,
+       "min_v_before": 2.62,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 1.0,
+       "entry_time_s": 27.8
+      }
+     }
+    },
+    {
+     "row": 24,
+     "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 483,
+     "episode_seconds": 3.6,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 0,
+     "trace_sha": "fcb84dbb8f87bcb6935879a695b1e9c36b86ec75acba186c78f6072f52602b28",
+     "report_sha": "e762bba47201959b63156a22f7d242457c34d008bcc172618d9862858376a1b2",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14/episodes/65bc54c9bff298dd/first/episode-6959002-29c5b41f",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 149.99,
+       "depart_speed": 10.94,
+       "merge_t": 27.1,
+       "merge_v": null,
+       "merge_pos": null,
+       "merge_lanes": null,
+       "lane_end_first_t": null,
+       "lane_end_stop_records": 0,
+       "slow_s_before": 10.1,
+       "min_v_before": 1.42,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 1.0,
+       "entry_time_s": 29.4
+      }
+     }
+    },
+    {
+     "row": 25,
+     "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 477,
+     "episode_seconds": 3.5,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 0,
+     "trace_sha": "108874d172cfb6e1e9aba47abcc0d8153d5e7c7f60b3d38a2c18281c437ba9ac",
+     "report_sha": "96d8b02892fb29ca8119ab00bc90d49f48fc2fbbf319185f33d7a943fcbda04b",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14/episodes/64855bfea731d75e/first/episode-6959002-99d8a171",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 40.28,
+       "depart_speed": 10.94,
+       "merge_t": 23.7,
+       "merge_v": null,
+       "merge_pos": null,
+       "merge_lanes": null,
+       "lane_end_first_t": null,
+       "lane_end_stop_records": 0,
+       "slow_s_before": 9.4,
+       "min_v_before": 1.4,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 1.0,
+       "entry_time_s": 28.2
+      }
+     }
+    }
+   ],
+   "episode_seconds": 131.4,
+   "decisions": 31584,
+   "passed_recorded": 16,
+   "cars_stopped_before_merging": 0,
+   "events": {},
+   "rows_failing_on_jerk_or_comfort": [],
+   "merge_speeds_m_s": {
+    "n": 4,
+    "median": 15.13,
+    "mean": 13.99,
+    "min": 1.13,
+    "max": 24.58
+   }
+  },
+  "accel-b v14": {
+   "what": "v14 as committed on the 10 accel-b rows",
+   "folder": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b-2",
+   "drivers": [
+    "rule:expert-v14"
+   ],
+   "row_set": [
+    "v16-study-accel-b"
+   ],
+   "rows": [
+    {
+     "row": 8,
+     "case": "v16-val-la-nb-pasadena-accel-merge-8of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "events": {
+      "cut_ins": 1
+     },
+     "decisions": 2124,
+     "episode_seconds": 8.8,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "f1b93b0f170c65b25f882c7849f0e36b3769180f4cda46a1d92f862ecf6ff444",
+     "report_sha": "42c5a3536d26bb114ba0f6e8a63c7ae7b66b760aee7758b87d845ed3a815ad3e",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b-2/episodes/bfaeefc72c5b75c0/first/episode-6959001-2bf77332",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 307.47,
+       "depart_speed": 13.66,
+       "merge_t": 22.6,
+       "merge_v": "4.59",
+       "merge_pos": "57.74",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 3.8,
+       "lane_end_stop_records": 173,
+       "slow_s_before": 0.8,
+       "min_v_before": 4.26,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.35403726708074534,
+       "entry_time_s": 22.7
+      }
+     }
+    },
+    {
+     "row": 9,
+     "case": "v16-val-la-sb-adams-accel-merge-8of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "events": {
+      "cut_ins": 2
+     },
+     "decisions": 2151,
+     "episode_seconds": 8.6,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "e2417ee52575f3bc13c52400089b4aa73812eb72216b62689f7c623f2dfecfb5",
+     "report_sha": "10380815140f4cb35b424d4f3b887f5e8ef0d3c90b3c6a4b2e218298d3e6b046",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b-2/episodes/b1596a99f9cb25d3/first/episode-6959001-2cf5ed55",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 140.66,
+       "depart_speed": 13.66,
+       "merge_t": 17.1,
+       "merge_v": "4.65",
+       "merge_pos": "36.88",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 3.8,
+       "lane_end_stop_records": 118,
+       "slow_s_before": 5.7,
+       "min_v_before": 2.54,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.32919254658385094,
+       "entry_time_s": 17.2
+      }
+     }
+    },
+    {
+     "row": 10,
+     "case": "v16-val-la-nb-pasadena-accel-merge-focused-1of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "events": {},
+     "decisions": 301,
+     "episode_seconds": 2.1,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "fa4bbeed6fc66b8ce29ceb575f11b13bbc298a4a8b297079e45501436633d7e2",
+     "report_sha": "c2c98441a738dd73f1de87bfe200a1e0bd13f1dad924c20af1b49c8dfa404e22",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b-2/episodes/dfddb92c92a0b9de/first/episode-6959001-064cbcdc",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 307.47,
+       "depart_speed": 13.66,
+       "merge_t": 15.2,
+       "merge_v": "6.43",
+       "merge_pos": "18.27",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 3.8,
+       "lane_end_stop_records": 99,
+       "slow_s_before": 0.0,
+       "min_v_before": 4.51,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.30434782608695654,
+       "entry_time_s": 15.3
+      }
+     }
+    },
+    {
+     "row": 11,
+     "case": "v16-val-la-sb-adams-accel-merge-focused-1of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "events": {
+      "cut_ins": 2
+     },
+     "decisions": 346,
+     "episode_seconds": 2.3,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "bb2e68dd4758a57080a95434dab1a5de0660cbd84adda9d4143cd33f54d019f4",
+     "report_sha": "b7baf36ae51975233d4afec5581d93c96c1c0625661091b97a2bed7c1d40ccb1",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b-2/episodes/010324a50cde557c/first/episode-6959001-e7ceaf2c",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 140.66,
+       "depart_speed": 13.66,
+       "merge_t": 13.1,
+       "merge_v": "3.04",
+       "merge_pos": "59.66",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 3.8,
+       "lane_end_stop_records": 78,
+       "slow_s_before": 0.4,
+       "min_v_before": 3.6,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.031055900621118012,
+       "entry_time_s": 13.2
+      }
+     }
+    },
+    {
+     "row": 12,
+     "case": "v16-val-la-nb-pasadena-accel-following-8of16-dense",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 1806,
+     "episode_seconds": 7.0,
+     "sim_s": 80.1,
+     "merges": 0,
+     "lane_changes": 0,
+     "trace_sha": "b4ef4e4bc41d447aa78e35e3d5c456f41f84ad20ad39c55c415aead8e14937e2",
+     "report_sha": "da58cdaf68a2fce5226ac89b690f18fdfd97664c96015a241d100527051df8dd",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b-2/episodes/73762735db445a02/first/episode-6959001-6b3d2e81",
+     "ramp_cars": {}
+    },
+    {
+     "row": 13,
+     "case": "v16-val-la-sb-adams-accel-passing-4of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "passing"
+     ],
+     "events": {},
+     "decisions": 948,
+     "episode_seconds": 3.9,
+     "sim_s": 80.1,
+     "merges": 0,
+     "lane_changes": 1,
+     "trace_sha": "e86cd211f39b1fb9f3f71f976a234471714105a52f54dae51b4e14428192e692",
+     "report_sha": "f144567420daa3759445f3d3f9e2fb9ec0f54efb9169e59d0b43db7c782cee23",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b-2/episodes/d32581254d90d83e/first/episode-6959001-df76da95",
+     "ramp_cars": {}
+    },
+    {
+     "row": 22,
+     "case": "v16-val-la-nb-pasadena-accel-merge-8of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "events": {
+      "stops": 1,
+      "free_road_stops": 1,
+      "cut_ins": 1
+     },
+     "decisions": 2338,
+     "episode_seconds": 9.9,
+     "sim_s": 80.1,
+     "merges": 2,
+     "lane_changes": 2,
+     "trace_sha": "9257d8b18534b00f935947caf96ae9d8907d1597b4c23bffee07edeea18cae94",
+     "report_sha": "b1374b193a27f924dd526ddc7937ab36d01b3366da7114305b971ec59e909c92",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b-2/episodes/9c2b64a8f6646c06/first/episode-6959002-4810765b",
+     "ramp_cars": {
+      "agent_6": {
+       "depart_pos": 280.4,
+       "depart_speed": 10.94,
+       "merge_t": 29.1,
+       "merge_v": "3.33",
+       "merge_pos": "75.63",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 6.1,
+       "lane_end_stop_records": 215,
+       "slow_s_before": 8.4,
+       "min_v_before": 2.02,
+       "pre_merge_stop_s": 0.2,
+       "speed_match": 0.2795031055900621,
+       "entry_time_s": 29.2
+      },
+      "agent_0": {
+       "depart_pos": 199.97,
+       "depart_speed": 10.94,
+       "merge_t": 18.7,
+       "merge_v": "8.64",
+       "merge_pos": "73.78",
+       "merge_lanes": "sb2_0->sb2_1",
+       "lane_end_first_t": 11.9,
+       "lane_end_stop_records": 53,
+       "slow_s_before": 0.0,
+       "min_v_before": 8.62,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.5093167701863354,
+       "entry_time_s": 18.8
+      }
+     }
+    },
+    {
+     "row": 23,
+     "case": "v16-val-la-sb-adams-accel-merge-8of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "events": {
+      "stops": 1,
+      "cut_ins": 1
+     },
+     "decisions": 2527,
+     "episode_seconds": 10.4,
+     "sim_s": 80.1,
+     "merges": 2,
+     "lane_changes": 2,
+     "trace_sha": "0a6eefe1e0817207d4eb59370727659bc2e82e391b131f56e11a51eea5097c41",
+     "report_sha": "cc6936eecf48243cd76a7057f50ac32aea959625358884cbd99315c68a18a0a1",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b-2/episodes/77d59ca99c44f179/first/episode-6959002-848fc7d7",
+     "ramp_cars": {
+      "agent_6": {
+       "depart_pos": 113.64,
+       "depart_speed": 10.94,
+       "merge_t": 27.3,
+       "merge_v": "2.41",
+       "merge_pos": "64.29",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 6.1,
+       "lane_end_stop_records": 197,
+       "slow_s_before": 9.9,
+       "min_v_before": 1.52,
+       "pre_merge_stop_s": 0.30000000000000004,
+       "speed_match": 0.3167701863354037,
+       "entry_time_s": 27.4
+      },
+      "agent_0": {
+       "depart_pos": 33.34,
+       "depart_speed": 10.94,
+       "merge_t": 17.2,
+       "merge_v": "8.81",
+       "merge_pos": "56.94",
+       "merge_lanes": "sb2_0->sb2_1",
+       "lane_end_first_t": 11.9,
+       "lane_end_stop_records": 38,
+       "slow_s_before": 0.0,
+       "min_v_before": 9.06,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.5527950310559007,
+       "entry_time_s": 17.3
+      }
+     }
+    },
+    {
+     "row": 24,
+     "case": "v16-val-la-nb-pasadena-accel-merge-focused-1of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ],
+     "events": {},
+     "decisions": 538,
+     "episode_seconds": 2.9,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "63fde6f03ec93a62f4c4ccaf58b6cd088f676a760b2f696732e421529d539189",
+     "report_sha": "e5b93b1df6670e0cc2a1a07d1573ca90c7f560629ef351fcd62cb53558b2ebcb",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b-2/episodes/583e0f1a191bbe5f/first/episode-6959002-6ce6bcbe",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 149.95,
+       "depart_speed": 10.94,
+       "merge_t": 24.0,
+       "merge_v": "6.73",
+       "merge_pos": "24.90",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 13.9,
+       "lane_end_stop_records": 86,
+       "slow_s_before": 0.0,
+       "min_v_before": 6.76,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": null,
+       "entry_time_s": 24.1
+      }
+     }
+    },
+    {
+     "row": 25,
+     "case": "v16-val-la-sb-adams-accel-merge-focused-1of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ],
+     "events": {
+      "stops": 1
+     },
+     "decisions": 538,
+     "episode_seconds": 3.2,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "b9cdcfb4a72f4f31709841992728bbcecc729e130fd8d2db587ab053fd89b6ae",
+     "report_sha": "ef6dac1d0931f777638bcb06fa96a9b6a4160602a663e39e84399d271e1d825e",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/accel-b-2/episodes/f81b8ec14812c704/first/episode-6959002-dc26ac93",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 40.2,
+       "depart_speed": 10.94,
+       "merge_t": 26.4,
+       "merge_v": "0.06",
+       "merge_pos": "47.11",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 10.2,
+       "lane_end_stop_records": 147,
+       "slow_s_before": 4.3,
+       "min_v_before": 0.09,
+       "pre_merge_stop_s": 0.4,
+       "speed_match": null,
+       "entry_time_s": 26.5
+      }
+     }
+    }
+   ],
+   "episode_seconds": 59.1,
+   "decisions": 13617,
+   "passed_recorded": 1,
+   "cars_stopped_before_merging": 3,
+   "events": {
+    "cut_ins": 7,
+    "stops": 3,
+    "free_road_stops": 1
+   },
+   "rows_failing_on_jerk_or_comfort": [
+    22
+   ],
+   "merge_speeds_m_s": {
+    "n": 10,
+    "median": 4.62,
+    "mean": 4.87,
+    "min": 0.06,
+    "max": 8.81
+   }
+  },
+  "today v14": {
+   "what": "v14 as committed on the same 18 v16-study rows",
+   "folder": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14-2",
+   "drivers": [
+    "rule:expert-v14"
+   ],
+   "row_set": [
+    "v16-study"
+   ],
+   "rows": [
+    {
+     "row": 0,
+     "case": "v05-validation-i110-merge",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 3103,
+     "episode_seconds": 15.0,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "c2b072ba6c841be2a6221da141839cb2779b77e58a132f3c1f8bd08e695f8796",
+     "report_sha": "167af1bec91778986cbc40c5f54ab37b268678c17971e9fcaf287b4aaab604f4",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14-2/episodes/194f2566875e4a45/first/episode-6959001-c24c3bec",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 256.96,
+       "depart_speed": 9.39,
+       "merge_t": 3.7,
+       "merge_v": "1.13",
+       "merge_pos": "183.71",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 3.9,
+       "lane_end_stop_records": 349,
+       "slow_s_before": 0.0,
+       "min_v_before": 9.39,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 1.0,
+       "entry_time_s": 40.4
+      }
+     }
+    },
+    {
+     "row": 1,
+     "case": "v05-val-0-cruise",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 1527,
+     "episode_seconds": 5.7,
+     "sim_s": 200.1,
+     "merges": 0,
+     "lane_changes": 0,
+     "trace_sha": "293a70d0c0d30a911ea3a3b2ae0e659ed44f6bf557e2ba1fdf5706e1d31b2d2c",
+     "report_sha": "e6aafb3a3518aa012a28c08409d499321c808ccbf758379ab2c7fca21d9f2cb7",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14-2/episodes/23d5e31c1647770e/first/episode-6959001-59ec671f",
+     "ramp_cars": {}
+    },
+    {
+     "row": 2,
+     "case": "v05-val-0-passing",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 1516,
+     "episode_seconds": 5.6,
+     "sim_s": 200.1,
+     "merges": 0,
+     "lane_changes": 0,
+     "trace_sha": "62524b88803ad6ba9998c824f1eea00cf7b80383792c3661794237c06d1beebb",
+     "report_sha": "981bc4cd9f7fe75743ba3678968cafbe91a02f9c95045c9fc833959d3f64d96d",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14-2/episodes/6353570481c1192c/first/episode-6959001-e8cba3f3",
+     "ramp_cars": {}
+    },
+    {
+     "row": 3,
+     "case": "v05-validation-i110-following",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 3112,
+     "episode_seconds": 14.3,
+     "sim_s": 80.1,
+     "merges": 0,
+     "lane_changes": 0,
+     "trace_sha": "ad62b94162fdfc5974e06c299cb8714ba62c4c6609e923e59e0f1afcac0ce4b2",
+     "report_sha": "da05add7c0f6d0907f0de90d69716cb885de3fd9b57785ecdd17a55ead7c1222",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14-2/episodes/49f22a0ed0124e4b/first/episode-6959001-be2bbb31",
+     "ramp_cars": {}
+    },
+    {
+     "row": 4,
+     "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "events": {},
+     "decisions": 1020,
+     "episode_seconds": 4.0,
+     "sim_s": 200.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "5bd2e3485f5537bb923274e84fbebc18507b58c04ba8ab7b6a9fa2a9f67aa66a",
+     "report_sha": "333ef6f879699ce80545e597dcf1fea245a9342e4a20ab790ff7b3860a74da0c",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14-2/episodes/99b90f40f489ebbe/first/episode-6959001-0e847e31",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 42.08,
+       "depart_speed": 9.39,
+       "merge_t": 59.6,
+       "merge_v": "5.68",
+       "merge_pos": "360.81",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 9.5,
+       "lane_end_stop_records": 486,
+       "slow_s_before": 0.0,
+       "min_v_before": 5.79,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.4161490683229814,
+       "entry_time_s": 59.7
+      }
+     }
+    },
+    {
+     "row": 5,
+     "case": "v02-development-60mph-cruise",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 6669,
+     "episode_seconds": 22.2,
+     "sim_s": 200.1,
+     "merges": 0,
+     "lane_changes": 0,
+     "trace_sha": "6995ec9b0e42effc7099ec55e3e9dddd61f72580b5b4e2f8ff9571e44fe5fe52",
+     "report_sha": "40eb964501852b3015fecbad11ebd955307b75d10b4ce1f72124ac247642361d",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14-2/episodes/3d3e237b9a17972d/first/episode-6959001-ceef5e41",
+     "ramp_cars": {}
+    },
+    {
+     "row": 6,
+     "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 735,
+     "episode_seconds": 2.7,
+     "sim_s": 200.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "1ac1d8e439260f69e093d4e823b0472280474f86f796f25debfcfe231a816936",
+     "report_sha": "a0fb7b6f5a80a8572b65e31cc075eb8d1c833cfba6aac98b90a5f1ddfcad1dd4",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14-2/episodes/22950df075bf8497/first/episode-6959001-0b7d91a8",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 146.69,
+       "depart_speed": 9.39,
+       "merge_t": 14.6,
+       "merge_v": "24.58",
+       "merge_pos": "232.87",
+       "merge_lanes": "sb2_0->sb2_1",
+       "lane_end_first_t": 3.8,
+       "lane_end_stop_records": 93,
+       "slow_s_before": 0.0,
+       "min_v_before": 9.39,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.937888198757764,
+       "entry_time_s": 14.7
+      }
+     }
+    },
+    {
+     "row": 7,
+     "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 800,
+     "episode_seconds": 3.3,
+     "sim_s": 200.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "fbd60d6e0ad28d9ef4c22ff71259a96feb9512379be3ee6a8cdb790ff4edce33",
+     "report_sha": "9fb02c418dcf9f363c203c985a83531f14d4aa839e704666666a315fde237ed0",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14-2/episodes/15c093e90663aa01/first/episode-6959001-435c2ef7",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 146.68,
+       "depart_speed": 9.39,
+       "merge_t": 14.6,
+       "merge_v": "24.58",
+       "merge_pos": "232.84",
+       "merge_lanes": "sb2_0->sb2_1",
+       "lane_end_first_t": 3.8,
+       "lane_end_stop_records": 93,
+       "slow_s_before": 0.0,
+       "min_v_before": 9.39,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.937888198757764,
+       "entry_time_s": 14.7
+      }
+     }
+    },
+    {
+     "row": 8,
+     "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 1939,
+     "episode_seconds": 7.2,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 0,
+     "trace_sha": "38818aea0ed6f83aa96ce44abc64d52fcb77c718101855826bfdbbb80730fa07",
+     "report_sha": "de2af5f315cb376f50dafc054f74b66ee52415ebde46331f9a3a5e0aa414c839",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14-2/episodes/197ba24d35ea809d/first/episode-6959001-1f4c2f43",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 307.55,
+       "depart_speed": 13.66,
+       "merge_t": 3.5,
+       "merge_v": null,
+       "merge_pos": null,
+       "merge_lanes": null,
+       "lane_end_first_t": null,
+       "lane_end_stop_records": 0,
+       "slow_s_before": 0.0,
+       "min_v_before": 13.66,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.9285714285714286,
+       "entry_time_s": 4.7
+      }
+     }
+    },
+    {
+     "row": 9,
+     "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 2217,
+     "episode_seconds": 8.6,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 0,
+     "trace_sha": "598d5b95b7a4f8e48eab2d3fb8d1d37bf79a2a14fb535e4e8aa8df19bae4d937",
+     "report_sha": "7c9498eb047b311d7454082592112d1d1b2de6afb553cdc71af2e853fc5c30cb",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14-2/episodes/77410779d723ee85/first/episode-6959001-2f286d36",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 140.93,
+       "depart_speed": 13.66,
+       "merge_t": 17.0,
+       "merge_v": null,
+       "merge_pos": null,
+       "merge_lanes": null,
+       "lane_end_first_t": null,
+       "lane_end_stop_records": 0,
+       "slow_s_before": 13.2,
+       "min_v_before": 1.08,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.968944099378882,
+       "entry_time_s": 24.0
+      }
+     }
+    },
+    {
+     "row": 10,
+     "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 190,
+     "episode_seconds": 1.3,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 0,
+     "trace_sha": "3bd6200d0445bb9ec3713d994b8c45ce92993476104d39b6478a13e4dbb10a49",
+     "report_sha": "7677cb549d90a430c1ecbcd7db4d7f4f9b5705d214795970934db82c4d9d74b7",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14-2/episodes/636a432c3d5fac5c/first/episode-6959001-68ea4c63",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 307.55,
+       "depart_speed": 13.66,
+       "merge_t": 3.5,
+       "merge_v": null,
+       "merge_pos": null,
+       "merge_lanes": null,
+       "lane_end_first_t": null,
+       "lane_end_stop_records": 0,
+       "slow_s_before": 0.0,
+       "min_v_before": 13.66,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.9285714285714286,
+       "entry_time_s": 4.7
+      }
+     }
+    },
+    {
+     "row": 11,
+     "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 223,
+     "episode_seconds": 1.5,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 0,
+     "trace_sha": "dca6a5bedcbb258908d02f6f462beb12aa9e273692ad124f98c9cbd6dfcc265e",
+     "report_sha": "a6581a6c766b62254426b558fbd9f8d4e48d266f6a037d059c06effadfaca2c3",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14-2/episodes/ed8671156bfd9778/first/episode-6959001-7f5fce8f",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 140.93,
+       "depart_speed": 13.66,
+       "merge_t": 3.7,
+       "merge_v": null,
+       "merge_pos": null,
+       "merge_lanes": null,
+       "lane_end_first_t": null,
+       "lane_end_stop_records": 0,
+       "slow_s_before": 0.0,
+       "min_v_before": 13.39,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 1.0,
+       "entry_time_s": 6.0
+      }
+     }
+    },
+    {
+     "row": 12,
+     "case": "v12-val-la-nb-pasadena-model-following-8of16-dense",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 1809,
+     "episode_seconds": 6.7,
+     "sim_s": 80.1,
+     "merges": 0,
+     "lane_changes": 0,
+     "trace_sha": "2f36d84e92b263a2687fd066f932b8d89b3678aa2b7fc9d650fe8fec540ce90c",
+     "report_sha": "e1e34999b319901c88b64e84a3d26fccc607f6c630442dc20afbf6d7e3eb8440",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14-2/episodes/fe6063c74b018e59/first/episode-6959001-01eeac0d",
+     "ramp_cars": {}
+    },
+    {
+     "row": 13,
+     "case": "v12-val-la-sb-adams-model-passing-4of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "passing"
+     ],
+     "events": {},
+     "decisions": 971,
+     "episode_seconds": 3.7,
+     "sim_s": 80.1,
+     "merges": 0,
+     "lane_changes": 1,
+     "trace_sha": "0d1b90b28f6920a926521ff59625067072c34814db0fa68ea5fe073e484ef422",
+     "report_sha": "91b0c45881842cea6bd0f5ea02dd02775a57f3ce81cbffc849f86e7b47c0e9fb",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14-2/episodes/e587c969fec2609a/first/episode-6959001-27b8863f",
+     "ramp_cars": {}
+    },
+    {
+     "row": 22,
+     "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 2301,
+     "episode_seconds": 10.6,
+     "sim_s": 80.1,
+     "merges": 2,
+     "lane_changes": 0,
+     "trace_sha": "6da6e2e9491f8d1c1ed7fcf1b7a771fe30e7a1185470a427595729248d32a6c0",
+     "report_sha": "05dac16ffbdaaa2908317786317cad70d10cb3e65b2f7426d5621eab88457791",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14-2/episodes/f0157b560ab2937a/first/episode-6959002-6dccbfd0",
+     "ramp_cars": {
+      "agent_6": {
+       "depart_pos": 280.48,
+       "depart_speed": 10.94,
+       "merge_t": 18.7,
+       "merge_v": null,
+       "merge_pos": null,
+       "merge_lanes": null,
+       "lane_end_first_t": null,
+       "lane_end_stop_records": 0,
+       "slow_s_before": 12.8,
+       "min_v_before": 0.65,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 1.0,
+       "entry_time_s": 21.5
+      },
+      "agent_0": {
+       "depart_pos": 200.03,
+       "depart_speed": 10.94,
+       "merge_t": 24.8,
+       "merge_v": null,
+       "merge_pos": null,
+       "merge_lanes": null,
+       "lane_end_first_t": null,
+       "lane_end_stop_records": 0,
+       "slow_s_before": 10.1,
+       "min_v_before": 1.75,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 1.0,
+       "entry_time_s": 27.0
+      }
+     }
+    },
+    {
+     "row": 23,
+     "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 2492,
+     "episode_seconds": 11.1,
+     "sim_s": 80.1,
+     "merges": 2,
+     "lane_changes": 0,
+     "trace_sha": "2d7487ed9aa9c94f986c3a034b5146d207b278edae7f1cbefbcaa36cd9971c73",
+     "report_sha": "adb39bbb15834cf0b13f4923b2f7e70f46868c5017d66acaf65094e177ae34af",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14-2/episodes/5ab2f6fad9c84413/first/episode-6959002-f769ef05",
+     "ramp_cars": {
+      "agent_6": {
+       "depart_pos": 113.86,
+       "depart_speed": 10.94,
+       "merge_t": 17.8,
+       "merge_v": null,
+       "merge_pos": null,
+       "merge_lanes": null,
+       "lane_end_first_t": null,
+       "lane_end_stop_records": 0,
+       "slow_s_before": 7.8,
+       "min_v_before": 1.43,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 1.0,
+       "entry_time_s": 22.6
+      },
+      "agent_0": {
+       "depart_pos": 33.41,
+       "depart_speed": 10.94,
+       "merge_t": 23.6,
+       "merge_v": null,
+       "merge_pos": null,
+       "merge_lanes": null,
+       "lane_end_first_t": null,
+       "lane_end_stop_records": 0,
+       "slow_s_before": 7.7,
+       "min_v_before": 2.62,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 1.0,
+       "entry_time_s": 27.8
+      }
+     }
+    },
+    {
+     "row": 24,
+     "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 483,
+     "episode_seconds": 3.6,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 0,
+     "trace_sha": "fcb84dbb8f87bcb6935879a695b1e9c36b86ec75acba186c78f6072f52602b28",
+     "report_sha": "e762bba47201959b63156a22f7d242457c34d008bcc172618d9862858376a1b2",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14-2/episodes/65bc54c9bff298dd/first/episode-6959002-28440c23",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 149.99,
+       "depart_speed": 10.94,
+       "merge_t": 27.1,
+       "merge_v": null,
+       "merge_pos": null,
+       "merge_lanes": null,
+       "lane_end_first_t": null,
+       "lane_end_stop_records": 0,
+       "slow_s_before": 10.1,
+       "min_v_before": 1.42,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 1.0,
+       "entry_time_s": 29.4
+      }
+     }
+    },
+    {
+     "row": 25,
+     "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 477,
+     "episode_seconds": 3.5,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 0,
+     "trace_sha": "108874d172cfb6e1e9aba47abcc0d8153d5e7c7f60b3d38a2c18281c437ba9ac",
+     "report_sha": "96d8b02892fb29ca8119ab00bc90d49f48fc2fbbf319185f33d7a943fcbda04b",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/today-v14-2/episodes/64855bfea731d75e/first/episode-6959002-ff76852a",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 40.28,
+       "depart_speed": 10.94,
+       "merge_t": 23.7,
+       "merge_v": null,
+       "merge_pos": null,
+       "merge_lanes": null,
+       "lane_end_first_t": null,
+       "lane_end_stop_records": 0,
+       "slow_s_before": 9.4,
+       "min_v_before": 1.4,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 1.0,
+       "entry_time_s": 28.2
+      }
+     }
+    }
+   ],
+   "episode_seconds": 130.6,
+   "decisions": 31584,
+   "passed_recorded": 16,
+   "cars_stopped_before_merging": 0,
+   "events": {},
+   "rows_failing_on_jerk_or_comfort": [],
+   "merge_speeds_m_s": {
+    "n": 4,
+    "median": 15.13,
+    "mean": 13.99,
+    "min": 1.13,
+    "max": 24.58
+   }
+  },
+  "variant lane-end 3.5": {
+   "what": "v14 with v3's lane-end brake starting at 3.5 m/s^2 instead of 2.0 (not adopted)",
+   "folder": "outputs/highway-merge-v16/code-check-accel-a2b/variant-lane-end-3.5",
+   "drivers": [
+    "rule:expert-v14"
+   ],
+   "row_set": [
+    "v16-study-accel-b"
+   ],
+   "rows": [
+    {
+     "row": 8,
+     "case": "v16-val-la-nb-pasadena-accel-merge-8of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "events": {
+      "cut_ins": 1
+     },
+     "decisions": 2140,
+     "episode_seconds": 8.9,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "e8d26d4712dea57e4001d6e7119c3712201c91bf0ab2c5b47aa0a219b5d5d514",
+     "report_sha": "b85f4e657227beadb5e0372403fee892814c5a86d3e442e047eed0ddf4752268",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/variant-lane-end-3.5/episodes/bfaeefc72c5b75c0/first/episode-6959001-5004a7c5",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 307.47,
+       "depart_speed": 13.66,
+       "merge_t": 22.8,
+       "merge_v": "7.21",
+       "merge_pos": "65.62",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 3.8,
+       "lane_end_stop_records": 175,
+       "slow_s_before": 0.0,
+       "min_v_before": 4.5,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.22981366459627328,
+       "entry_time_s": 22.9
+      }
+     }
+    },
+    {
+     "row": 9,
+     "case": "v16-val-la-sb-adams-accel-merge-8of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "events": {
+      "cut_ins": 2
+     },
+     "decisions": 2149,
+     "episode_seconds": 8.6,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "6fbba859940f300456ed24c08f3912ed0b597954ead82889721aa454e5c441ea",
+     "report_sha": "7de4a70404c6ead33d7dfcba284103f86cdd95f79b30607d813a1be19419f15f",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/variant-lane-end-3.5/episodes/b1596a99f9cb25d3/first/episode-6959001-c7b1f9fc",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 140.66,
+       "depart_speed": 13.66,
+       "merge_t": 16.8,
+       "merge_v": "4.78",
+       "merge_pos": "37.32",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 3.8,
+       "lane_end_stop_records": 115,
+       "slow_s_before": 5.2,
+       "min_v_before": 2.71,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.34782608695652173,
+       "entry_time_s": 16.9
+      }
+     }
+    },
+    {
+     "row": 10,
+     "case": "v16-val-la-nb-pasadena-accel-merge-focused-1of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "events": {},
+     "decisions": 300,
+     "episode_seconds": 2.1,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "5bc425f7ba24ec331b17aa8dfd2aae3877f52be17a6c3b51a4ac5eda33f9dbff",
+     "report_sha": "726a35f44b684e26a619404476291ac4c93af4510066f156988d9987e5f6145f",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/variant-lane-end-3.5/episodes/dfddb92c92a0b9de/first/episode-6959001-5ff55868",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 307.47,
+       "depart_speed": 13.66,
+       "merge_t": 15.1,
+       "merge_v": "6.53",
+       "merge_pos": "18.57",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 3.8,
+       "lane_end_stop_records": 98,
+       "slow_s_before": 0.0,
+       "min_v_before": 4.55,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.30434782608695654,
+       "entry_time_s": 15.2
+      }
+     }
+    },
+    {
+     "row": 11,
+     "case": "v16-val-la-sb-adams-accel-merge-focused-1of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "events": {
+      "stops": 1,
+      "cut_ins": 1
+     },
+     "decisions": 351,
+     "episode_seconds": 2.2,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "065ddb1a32998664a415a39685d6fb9d3dc2184387891cd302e4481a11febcb0",
+     "report_sha": "915ae1c4c40dfe799da0b51d555639d48ae1e75d302be8df33d2b9084e63a7ba",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/variant-lane-end-3.5/episodes/010324a50cde557c/first/episode-6959001-7524c23d",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 140.66,
+       "depart_speed": 13.66,
+       "merge_t": 13.3,
+       "merge_v": "0.20",
+       "merge_pos": "64.97",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 3.8,
+       "lane_end_stop_records": 80,
+       "slow_s_before": 1.5,
+       "min_v_before": 0.43,
+       "pre_merge_stop_s": 0.30000000000000004,
+       "speed_match": 0.14906832298136646,
+       "entry_time_s": 13.4
+      }
+     }
+    },
+    {
+     "row": 12,
+     "case": "v16-val-la-nb-pasadena-accel-following-8of16-dense",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": true,
+     "failures": [],
+     "events": {},
+     "decisions": 1806,
+     "episode_seconds": 6.9,
+     "sim_s": 80.1,
+     "merges": 0,
+     "lane_changes": 0,
+     "trace_sha": "b4ef4e4bc41d447aa78e35e3d5c456f41f84ad20ad39c55c415aead8e14937e2",
+     "report_sha": "da58cdaf68a2fce5226ac89b690f18fdfd97664c96015a241d100527051df8dd",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/variant-lane-end-3.5/episodes/73762735db445a02/first/episode-6959001-090e3a92",
+     "ramp_cars": {}
+    },
+    {
+     "row": 13,
+     "case": "v16-val-la-sb-adams-accel-passing-4of16-medium",
+     "seed": 6959001,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "passing"
+     ],
+     "events": {},
+     "decisions": 948,
+     "episode_seconds": 3.9,
+     "sim_s": 80.1,
+     "merges": 0,
+     "lane_changes": 1,
+     "trace_sha": "e86cd211f39b1fb9f3f71f976a234471714105a52f54dae51b4e14428192e692",
+     "report_sha": "f144567420daa3759445f3d3f9e2fb9ec0f54efb9169e59d0b43db7c782cee23",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/variant-lane-end-3.5/episodes/d32581254d90d83e/first/episode-6959001-8778385a",
+     "ramp_cars": {}
+    },
+    {
+     "row": 22,
+     "case": "v16-val-la-nb-pasadena-accel-merge-8of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "events": {
+      "stops": 1,
+      "free_road_stops": 1,
+      "cut_ins": 1,
+      "override_episodes": 1
+     },
+     "decisions": 2332,
+     "episode_seconds": 9.9,
+     "sim_s": 80.1,
+     "merges": 2,
+     "lane_changes": 2,
+     "trace_sha": "ccc30569ef13043e7b67222f3c2e3e2be17185e278dc9463606e55f5581fc213",
+     "report_sha": "0c5f57776f3724d96cab37f2789ef68035702a97dc9071b65f63b0a73b8f8f77",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/variant-lane-end-3.5/episodes/9c2b64a8f6646c06/first/episode-6959002-acab583c",
+     "ramp_cars": {
+      "agent_6": {
+       "depart_pos": 280.4,
+       "depart_speed": 10.94,
+       "merge_t": 28.8,
+       "merge_v": "2.05",
+       "merge_pos": "76.32",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 6.1,
+       "lane_end_stop_records": 212,
+       "slow_s_before": 8.6,
+       "min_v_before": 1.54,
+       "pre_merge_stop_s": 1.0999999999999999,
+       "speed_match": 0.30434782608695654,
+       "entry_time_s": 28.9
+      },
+      "agent_0": {
+       "depart_pos": 199.97,
+       "depart_speed": 10.94,
+       "merge_t": 18.8,
+       "merge_v": "8.96",
+       "merge_pos": "75.47",
+       "merge_lanes": "sb2_0->sb2_1",
+       "lane_end_first_t": 11.9,
+       "lane_end_stop_records": 54,
+       "slow_s_before": 0.0,
+       "min_v_before": 8.41,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.5217391304347826,
+       "entry_time_s": 18.9
+      }
+     }
+    },
+    {
+     "row": 23,
+     "case": "v16-val-la-sb-adams-accel-merge-8of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "events": {
+      "stops": 1,
+      "free_road_stops": 1,
+      "cut_ins": 1,
+      "override_episodes": 1
+     },
+     "decisions": 2525,
+     "episode_seconds": 10.5,
+     "sim_s": 80.1,
+     "merges": 2,
+     "lane_changes": 2,
+     "trace_sha": "df4fa19f876553101aaaaf41319c3260c767d73098bd3bc76a292a16bb12407c",
+     "report_sha": "7b60afe532bd306352e0303491a5e0d536fbe6131048260750d7c1b5292d299d",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/variant-lane-end-3.5/episodes/77d59ca99c44f179/first/episode-6959002-89e4dab1",
+     "ramp_cars": {
+      "agent_6": {
+       "depart_pos": 113.64,
+       "depart_speed": 10.94,
+       "merge_t": 27.1,
+       "merge_v": "1.56",
+       "merge_pos": "66.24",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 6.1,
+       "lane_end_stop_records": 195,
+       "slow_s_before": 9.4,
+       "min_v_before": 1.53,
+       "pre_merge_stop_s": 1.4000000000000001,
+       "speed_match": 0.2795031055900621,
+       "entry_time_s": 27.2
+      },
+      "agent_0": {
+       "depart_pos": 33.34,
+       "depart_speed": 10.94,
+       "merge_t": 17.2,
+       "merge_v": "8.96",
+       "merge_pos": "57.29",
+       "merge_lanes": "sb2_0->sb2_1",
+       "lane_end_first_t": 11.9,
+       "lane_end_stop_records": 38,
+       "slow_s_before": 0.0,
+       "min_v_before": 9.09,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": 0.546583850931677,
+       "entry_time_s": 17.3
+      }
+     }
+    },
+    {
+     "row": 24,
+     "case": "v16-val-la-nb-pasadena-accel-merge-focused-1of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ],
+     "events": {},
+     "decisions": 538,
+     "episode_seconds": 2.9,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "0012005f821ac9be3caad9d4b6ca61126808964d1b3b1040b63173e7bce1bee3",
+     "report_sha": "1dd585b63f2bc8da296e2e4a7c8db337b1b507c8688bb5e2f691dfc04f9346e1",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/variant-lane-end-3.5/episodes/583e0f1a191bbe5f/first/episode-6959002-a8c05782",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 149.95,
+       "depart_speed": 10.94,
+       "merge_t": 24.0,
+       "merge_v": "6.64",
+       "merge_pos": "25.71",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 13.9,
+       "lane_end_stop_records": 86,
+       "slow_s_before": 0.0,
+       "min_v_before": 6.76,
+       "pre_merge_stop_s": 0.0,
+       "speed_match": null,
+       "entry_time_s": 24.1
+      }
+     }
+    },
+    {
+     "row": 25,
+     "case": "v16-val-la-sb-adams-accel-merge-focused-1of16-medium",
+     "seed": 6959002,
+     "driver": "rule:expert-v14",
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ],
+     "events": {
+      "stops": 1
+     },
+     "decisions": 538,
+     "episode_seconds": 3.1,
+     "sim_s": 80.1,
+     "merges": 1,
+     "lane_changes": 1,
+     "trace_sha": "d01016f34eddb009abda8ae4d1f391507280f5434b629b8bb74b003c4e3400d3",
+     "report_sha": "c7f1bf74eee2f24804eed5d4c6e1e1b60990bddbd5923166ce129df7b1514439",
+     "episode": "outputs/highway-merge-v16/code-check-accel-a2b/variant-lane-end-3.5/episodes/f81b8ec14812c704/first/episode-6959002-e03da267",
+     "ramp_cars": {
+      "agent_0": {
+       "depart_pos": 40.2,
+       "depart_speed": 10.94,
+       "merge_t": 26.4,
+       "merge_v": "0.06",
+       "merge_pos": "47.87",
+       "merge_lanes": "sb3_0->sb3_1",
+       "lane_end_first_t": 10.2,
+       "lane_end_stop_records": 147,
+       "slow_s_before": 4.5,
+       "min_v_before": 0.09,
+       "pre_merge_stop_s": 0.4,
+       "speed_match": null,
+       "entry_time_s": 26.5
+      }
+     }
+    }
+   ],
+   "episode_seconds": 59.0,
+   "decisions": 13627,
+   "passed_recorded": 1,
+   "cars_stopped_before_merging": 4,
+   "events": {
+    "cut_ins": 6,
+    "stops": 4,
+    "free_road_stops": 2,
+    "override_episodes": 2
+   },
+   "rows_failing_on_jerk_or_comfort": [
+    22,
+    23
+   ],
+   "merge_speeds_m_s": {
+    "n": 10,
+    "median": 5.66,
+    "mean": 4.7,
+    "min": 0.06,
+    "max": 8.96
+   }
+  }
+ },
+ "identity_on_todays_roads": {
+  "today v14 first draft": {
+   "reference": "study-01, rule:expert-v11, first attempts",
+   "rows": [
+    {
+     "row": 0,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      3103,
+      3103
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 1,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      1527,
+      1527
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 2,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      1516,
+      1516
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 3,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      3112,
+      3112
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 4,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      1020,
+      1020
+     ],
+     "passed": [
+      false,
+      false
+     ]
+    },
+    {
+     "row": 5,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      6669,
+      6669
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 6,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      735,
+      735
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 7,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      800,
+      800
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 8,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      1939,
+      1939
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 9,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      2217,
+      2217
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 10,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      190,
+      190
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 11,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      223,
+      223
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 12,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      1809,
+      1809
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 13,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      971,
+      971
+     ],
+     "passed": [
+      false,
+      false
+     ]
+    },
+    {
+     "row": 22,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      2301,
+      2301
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 23,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      2492,
+      2492
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 24,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      483,
+      483
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 25,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      477,
+      477
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    }
+   ],
+   "identical": 18,
+   "of": 18
+  },
+  "today v14": {
+   "reference": "study-01, rule:expert-v11, first attempts",
+   "rows": [
+    {
+     "row": 0,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      3103,
+      3103
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 1,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      1527,
+      1527
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 2,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      1516,
+      1516
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 3,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      3112,
+      3112
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 4,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      1020,
+      1020
+     ],
+     "passed": [
+      false,
+      false
+     ]
+    },
+    {
+     "row": 5,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      6669,
+      6669
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 6,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      735,
+      735
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 7,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      800,
+      800
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 8,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      1939,
+      1939
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 9,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      2217,
+      2217
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 10,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      190,
+      190
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 11,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      223,
+      223
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 12,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      1809,
+      1809
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 13,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      971,
+      971
+     ],
+     "passed": [
+      false,
+      false
+     ]
+    },
+    {
+     "row": 22,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      2301,
+      2301
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 23,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      2492,
+      2492
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 24,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      483,
+      483
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    },
+    {
+     "row": 25,
+     "trace_same": true,
+     "report_same": true,
+     "decisions": [
+      477,
+      477
+     ],
+     "passed": [
+      true,
+      true
+     ]
+    }
+   ],
+   "identical": 18,
+   "of": 18
+  }
+ },
+ "draft_rule": {
+  "counts": {
+   "code-check-accel-a2 rule:expert-v11": {
+    "rows": 10,
+    "recorded": 1,
+    "v15_rules": 5,
+    "draft": 2
+   },
+   "accel-b rule:expert-v14": {
+    "rows": 10,
+    "recorded": 1,
+    "v15_rules": 2,
+    "draft": 1
+   },
+   "accel-b rule:expert-v11": {
+    "rows": 10,
+    "recorded": 1,
+    "v15_rules": 4,
+    "draft": 1
+   },
+   "accel-b-2 rule:expert-v14": {
+    "rows": 10,
+    "recorded": 1,
+    "v15_rules": 4,
+    "draft": 1
+   },
+   "today-v14-2 rule:expert-v14": {
+    "rows": 18,
+    "recorded": 16,
+    "v15_rules": 17,
+    "draft": 17
+   },
+   "variant-lane-end-3.5 rule:expert-v14": {
+    "rows": 10,
+    "recorded": 1,
+    "v15_rules": 3,
+    "draft": 1
+   }
+  },
+  "rows": [
+   {
+    "run": "code-check-accel-a2",
+    "driver": "rule:expert-v11",
+    "row": 8,
+    "accel_road": true,
+    "parity": {
+     "cars": 1,
+     "steps": 396,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.416
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 0.988,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.665,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 234
+      }
+     }
+    }
+   },
+   {
+    "run": "code-check-accel-a2",
+    "driver": "rule:expert-v11",
+    "row": 9,
+    "accel_road": true,
+    "parity": {
+     "cars": 1,
+     "steps": 351,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.275
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 160,
+       "samples": 160,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.706,
+       "counted": 160,
+       "samples": 160,
+       "draft_decisions": 153
+      }
+     }
+    }
+   },
+   {
+    "run": "code-check-accel-a2",
+    "driver": "rule:expert-v11",
+    "row": 10,
+    "accel_road": true,
+    "parity": {
+     "cars": 1,
+     "steps": 271,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.416
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": true,
+       "speed_match_fraction": 0.919,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 116
+      }
+     }
+    }
+   },
+   {
+    "run": "code-check-accel-a2",
+    "driver": "rule:expert-v11",
+    "row": 11,
+    "accel_road": true,
+    "parity": {
+     "cars": 1,
+     "steps": 428,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.422
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 0.994,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.64,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 227
+      }
+     }
+    }
+   },
+   {
+    "run": "code-check-accel-a2",
+    "driver": "rule:expert-v11",
+    "row": 12,
+    "accel_road": true,
+    "parity": null,
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {}
+   },
+   {
+    "run": "code-check-accel-a2",
+    "driver": "rule:expert-v11",
+    "row": 13,
+    "accel_road": true,
+    "parity": null,
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "passing"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "passing"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "passing"
+     ]
+    },
+    "cars": {}
+   },
+   {
+    "run": "code-check-accel-a2",
+    "driver": "rule:expert-v11",
+    "row": 22,
+    "accel_road": true,
+    "parity": {
+     "cars": 2,
+     "steps": 842,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.646
+      },
+      "v15_rules": {
+       "qualified": false,
+       "speed_match_fraction": 0.853,
+       "counted": 150,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.673,
+       "counted": 150,
+       "samples": 161,
+       "draft_decisions": 190
+      }
+     },
+     "agent_6": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.422
+      },
+      "v15_rules": {
+       "qualified": false,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.652,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 255
+      }
+     }
+    }
+   },
+   {
+    "run": "code-check-accel-a2",
+    "driver": "rule:expert-v11",
+    "row": 23,
+    "accel_road": true,
+    "parity": {
+     "cars": 2,
+     "steps": 873,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.575
+      },
+      "v15_rules": {
+       "qualified": false,
+       "speed_match_fraction": 0.74,
+       "counted": 150,
+       "samples": 160,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.66,
+       "counted": 150,
+       "samples": 160,
+       "draft_decisions": 167
+      }
+     },
+     "agent_6": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.441
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.696,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 246
+      }
+     }
+    }
+   },
+   {
+    "run": "code-check-accel-a2",
+    "driver": "rule:expert-v11",
+    "row": 24,
+    "accel_road": true,
+    "parity": null,
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {}
+   },
+   {
+    "run": "code-check-accel-a2",
+    "driver": "rule:expert-v11",
+    "row": 25,
+    "accel_road": true,
+    "parity": null,
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {}
+   },
+   {
+    "run": "accel-b",
+    "driver": "rule:expert-v14",
+    "row": 8,
+    "accel_road": true,
+    "parity": {
+     "cars": 1,
+     "steps": 338,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.025
+      },
+      "v15_rules": {
+       "qualified": false,
+       "speed_match_fraction": 0.725,
+       "counted": 160,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.706,
+       "counted": 160,
+       "samples": 161,
+       "draft_decisions": 181
+      }
+     }
+    }
+   },
+   {
+    "run": "accel-b",
+    "driver": "rule:expert-v11",
+    "row": 8,
+    "accel_road": true,
+    "parity": {
+     "cars": 1,
+     "steps": 408,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.36
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.59,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 245
+      }
+     }
+    }
+   },
+   {
+    "run": "accel-b",
+    "driver": "rule:expert-v14",
+    "row": 9,
+    "accel_road": true,
+    "parity": {
+     "cars": 1,
+     "steps": 365,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.366
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 0.975,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.64,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 170
+      }
+     }
+    }
+   },
+   {
+    "run": "accel-b",
+    "driver": "rule:expert-v11",
+    "row": 9,
+    "accel_road": true,
+    "parity": {
+     "cars": 1,
+     "steps": 349,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.292
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.708,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 152
+      }
+     }
+    }
+   },
+   {
+    "run": "accel-b",
+    "driver": "rule:expert-v14",
+    "row": 10,
+    "accel_road": true,
+    "parity": {
+     "cars": 1,
+     "steps": 317,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.056
+      },
+      "v15_rules": {
+       "qualified": false,
+       "speed_match_fraction": 0.806,
+       "counted": 160,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.731,
+       "counted": 160,
+       "samples": 161,
+       "draft_decisions": 161
+      }
+     }
+    }
+   },
+   {
+    "run": "accel-b",
+    "driver": "rule:expert-v11",
+    "row": 10,
+    "accel_road": true,
+    "parity": {
+     "cars": 1,
+     "steps": 271,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.441
+      },
+      "v15_rules": {
+       "qualified": false,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.925,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 116
+      }
+     }
+    }
+   },
+   {
+    "run": "accel-b",
+    "driver": "rule:expert-v14",
+    "row": 11,
+    "accel_road": true,
+    "parity": {
+     "cars": 1,
+     "steps": 346,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.031
+      },
+      "v15_rules": {
+       "qualified": false,
+       "speed_match_fraction": 0.571,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.571,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 129
+      }
+     }
+    }
+   },
+   {
+    "run": "accel-b",
+    "driver": "rule:expert-v11",
+    "row": 11,
+    "accel_road": true,
+    "parity": {
+     "cars": 1,
+     "steps": 444,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.366
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.584,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 243
+      }
+     }
+    }
+   },
+   {
+    "run": "accel-b",
+    "driver": "rule:expert-v14",
+    "row": 12,
+    "accel_road": true,
+    "parity": null,
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {}
+   },
+   {
+    "run": "accel-b",
+    "driver": "rule:expert-v11",
+    "row": 12,
+    "accel_road": true,
+    "parity": null,
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {}
+   },
+   {
+    "run": "accel-b",
+    "driver": "rule:expert-v14",
+    "row": 13,
+    "accel_road": true,
+    "parity": null,
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "passing"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "passing"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "passing"
+     ]
+    },
+    "cars": {}
+   },
+   {
+    "run": "accel-b",
+    "driver": "rule:expert-v11",
+    "row": 13,
+    "accel_road": true,
+    "parity": null,
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "passing"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "passing"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "passing"
+     ]
+    },
+    "cars": {}
+   },
+   {
+    "run": "accel-b",
+    "driver": "rule:expert-v14",
+    "row": 22,
+    "accel_road": true,
+    "parity": {
+     "cars": 2,
+     "steps": 796,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.453
+      },
+      "v15_rules": {
+       "qualified": false,
+       "speed_match_fraction": 0.706,
+       "counted": 136,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.669,
+       "counted": 136,
+       "samples": 161,
+       "draft_decisions": 181
+      }
+     },
+     "agent_6": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.236
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 175
+      }
+     }
+    }
+   },
+   {
+    "run": "accel-b",
+    "driver": "rule:expert-v11",
+    "row": 22,
+    "accel_road": true,
+    "parity": {
+     "cars": 2,
+     "steps": 835,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.64
+      },
+      "v15_rules": {
+       "qualified": false,
+       "speed_match_fraction": 0.987,
+       "counted": 153,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.784,
+       "counted": 153,
+       "samples": 161,
+       "draft_decisions": 188
+      }
+     },
+     "agent_6": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.447
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 0.981,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.72,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 252
+      }
+     }
+    }
+   },
+   {
+    "run": "accel-b",
+    "driver": "rule:expert-v14",
+    "row": 23,
+    "accel_road": true,
+    "parity": {
+     "cars": 2,
+     "steps": 853,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.255
+      },
+      "v15_rules": {
+       "qualified": false,
+       "speed_match_fraction": 0.641,
+       "counted": 103,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.301,
+       "counted": 103,
+       "samples": 161,
+       "draft_decisions": 172
+      }
+     },
+     "agent_6": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.242
+      },
+      "v15_rules": {
+       "qualified": false,
+       "speed_match_fraction": 0.752,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.77,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 177
+      }
+     }
+    }
+   },
+   {
+    "run": "accel-b",
+    "driver": "rule:expert-v11",
+    "row": 23,
+    "accel_road": true,
+    "parity": {
+     "cars": 1,
+     "steps": 403,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_6": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.23
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 160,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.169,
+       "counted": 160,
+       "samples": 161,
+       "draft_decisions": 183
+      }
+     }
+    }
+   },
+   {
+    "run": "accel-b",
+    "driver": "rule:expert-v14",
+    "row": 24,
+    "accel_road": true,
+    "parity": null,
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "stable_merge",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "stable_merge",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "stable_merge",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ]
+    },
+    "cars": {}
+   },
+   {
+    "run": "accel-b",
+    "driver": "rule:expert-v11",
+    "row": 24,
+    "accel_road": true,
+    "parity": null,
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {}
+   },
+   {
+    "run": "accel-b",
+    "driver": "rule:expert-v14",
+    "row": 25,
+    "accel_road": true,
+    "parity": null,
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {}
+   },
+   {
+    "run": "accel-b",
+    "driver": "rule:expert-v11",
+    "row": 25,
+    "accel_road": true,
+    "parity": null,
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {}
+   },
+   {
+    "run": "accel-b-2",
+    "driver": "rule:expert-v14",
+    "row": 8,
+    "accel_road": true,
+    "parity": {
+     "cars": 1,
+     "steps": 388,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.354
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 0.901,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.77,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 223
+      }
+     }
+    }
+   },
+   {
+    "run": "accel-b-2",
+    "driver": "rule:expert-v14",
+    "row": 9,
+    "accel_road": true,
+    "parity": {
+     "cars": 1,
+     "steps": 366,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.329
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 0.994,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.64,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 169
+      }
+     }
+    }
+   },
+   {
+    "run": "accel-b-2",
+    "driver": "rule:expert-v14",
+    "row": 10,
+    "accel_road": true,
+    "parity": {
+     "cars": 1,
+     "steps": 301,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.304
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 0.981,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.677,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 150
+      }
+     }
+    }
+   },
+   {
+    "run": "accel-b-2",
+    "driver": "rule:expert-v14",
+    "row": 11,
+    "accel_road": true,
+    "parity": {
+     "cars": 1,
+     "steps": 346,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.031
+      },
+      "v15_rules": {
+       "qualified": false,
+       "speed_match_fraction": 0.571,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.571,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 129
+      }
+     }
+    }
+   },
+   {
+    "run": "accel-b-2",
+    "driver": "rule:expert-v14",
+    "row": 12,
+    "accel_road": true,
+    "parity": null,
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {}
+   },
+   {
+    "run": "accel-b-2",
+    "driver": "rule:expert-v14",
+    "row": 13,
+    "accel_road": true,
+    "parity": null,
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "passing"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "passing"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "passing"
+     ]
+    },
+    "cars": {}
+   },
+   {
+    "run": "accel-b-2",
+    "driver": "rule:expert-v14",
+    "row": 22,
+    "accel_road": true,
+    "parity": {
+     "cars": 2,
+     "steps": 853,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.509
+      },
+      "v15_rules": {
+       "qualified": false,
+       "speed_match_fraction": 0.836,
+       "counted": 152,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.632,
+       "counted": 152,
+       "samples": 161,
+       "draft_decisions": 185
+      }
+     },
+     "agent_6": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.28
+      },
+      "v15_rules": {
+       "qualified": false,
+       "speed_match_fraction": 0.783,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.795,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 259
+      }
+     }
+    }
+   },
+   {
+    "run": "accel-b-2",
+    "driver": "rule:expert-v14",
+    "row": 23,
+    "accel_road": true,
+    "parity": {
+     "cars": 2,
+     "steps": 898,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.553
+      },
+      "v15_rules": {
+       "qualified": false,
+       "speed_match_fraction": 0.753,
+       "counted": 150,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.613,
+       "counted": 150,
+       "samples": 161,
+       "draft_decisions": 170
+      }
+     },
+     "agent_6": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.317
+      },
+      "v15_rules": {
+       "qualified": false,
+       "speed_match_fraction": 0.839,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.776,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 250
+      }
+     }
+    }
+   },
+   {
+    "run": "accel-b-2",
+    "driver": "rule:expert-v14",
+    "row": 24,
+    "accel_road": true,
+    "parity": null,
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {}
+   },
+   {
+    "run": "accel-b-2",
+    "driver": "rule:expert-v14",
+    "row": 25,
+    "accel_road": true,
+    "parity": null,
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {}
+   },
+   {
+    "run": "today-v14-2",
+    "driver": "rule:expert-v14",
+    "row": 0,
+    "accel_road": false,
+    "parity": {
+     "cars": 1,
+     "steps": 572,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": true,
+       "speed_match_fraction": 1.0
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      }
+     }
+    }
+   },
+   {
+    "run": "today-v14-2",
+    "driver": "rule:expert-v14",
+    "row": 1,
+    "accel_road": false,
+    "parity": null,
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {}
+   },
+   {
+    "run": "today-v14-2",
+    "driver": "rule:expert-v14",
+    "row": 2,
+    "accel_road": false,
+    "parity": null,
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {}
+   },
+   {
+    "run": "today-v14-2",
+    "driver": "rule:expert-v14",
+    "row": 3,
+    "accel_road": false,
+    "parity": null,
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {}
+   },
+   {
+    "run": "today-v14-2",
+    "driver": "rule:expert-v14",
+    "row": 4,
+    "accel_road": false,
+    "parity": {
+     "cars": 1,
+     "steps": 1020,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.416
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      }
+     }
+    }
+   },
+   {
+    "run": "today-v14-2",
+    "driver": "rule:expert-v14",
+    "row": 5,
+    "accel_road": false,
+    "parity": null,
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {}
+   },
+   {
+    "run": "today-v14-2",
+    "driver": "rule:expert-v14",
+    "row": 6,
+    "accel_road": false,
+    "parity": {
+     "cars": 1,
+     "steps": 735,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": true,
+       "speed_match_fraction": 0.938
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      }
+     }
+    }
+   },
+   {
+    "run": "today-v14-2",
+    "driver": "rule:expert-v14",
+    "row": 7,
+    "accel_road": false,
+    "parity": {
+     "cars": 1,
+     "steps": 800,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": true,
+       "speed_match_fraction": 0.938
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      }
+     }
+    }
+   },
+   {
+    "run": "today-v14-2",
+    "driver": "rule:expert-v14",
+    "row": 8,
+    "accel_road": false,
+    "parity": {
+     "cars": 1,
+     "steps": 190,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": true,
+       "speed_match_fraction": 0.929
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 126,
+       "samples": 126,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 126,
+       "samples": 126,
+       "draft_decisions": 0
+      }
+     }
+    }
+   },
+   {
+    "run": "today-v14-2",
+    "driver": "rule:expert-v14",
+    "row": 9,
+    "accel_road": false,
+    "parity": {
+     "cars": 1,
+     "steps": 431,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": true,
+       "speed_match_fraction": 0.969
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 0.969,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": true,
+       "speed_match_fraction": 0.969,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      }
+     }
+    }
+   },
+   {
+    "run": "today-v14-2",
+    "driver": "rule:expert-v14",
+    "row": 10,
+    "accel_road": false,
+    "parity": {
+     "cars": 1,
+     "steps": 190,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": true,
+       "speed_match_fraction": 0.929
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 126,
+       "samples": 126,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 126,
+       "samples": 126,
+       "draft_decisions": 0
+      }
+     }
+    }
+   },
+   {
+    "run": "today-v14-2",
+    "driver": "rule:expert-v14",
+    "row": 11,
+    "accel_road": false,
+    "parity": {
+     "cars": 1,
+     "steps": 223,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": true,
+       "speed_match_fraction": 1.0
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 139,
+       "samples": 139,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 139,
+       "samples": 139,
+       "draft_decisions": 0
+      }
+     }
+    }
+   },
+   {
+    "run": "today-v14-2",
+    "driver": "rule:expert-v14",
+    "row": 12,
+    "accel_road": false,
+    "parity": null,
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {}
+   },
+   {
+    "run": "today-v14-2",
+    "driver": "rule:expert-v14",
+    "row": 13,
+    "accel_road": false,
+    "parity": null,
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "passing"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "passing"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "passing"
+     ]
+    },
+    "cars": {}
+   },
+   {
+    "run": "today-v14-2",
+    "driver": "rule:expert-v14",
+    "row": 22,
+    "accel_road": false,
+    "parity": {
+     "cars": 2,
+     "steps": 840,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": true,
+       "speed_match_fraction": 1.0
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      }
+     },
+     "agent_6": {
+      "recorded": {
+       "qualified": true,
+       "speed_match_fraction": 1.0
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      }
+     }
+    }
+   },
+   {
+    "run": "today-v14-2",
+    "driver": "rule:expert-v14",
+    "row": 23,
+    "accel_road": false,
+    "parity": {
+     "cars": 2,
+     "steps": 891,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": true,
+       "speed_match_fraction": 1.0
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      }
+     },
+     "agent_6": {
+      "recorded": {
+       "qualified": true,
+       "speed_match_fraction": 1.0
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 160,
+       "samples": 160,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 160,
+       "samples": 160,
+       "draft_decisions": 0
+      }
+     }
+    }
+   },
+   {
+    "run": "today-v14-2",
+    "driver": "rule:expert-v14",
+    "row": 24,
+    "accel_road": false,
+    "parity": {
+     "cars": 1,
+     "steps": 483,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": true,
+       "speed_match_fraction": 1.0
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      }
+     }
+    }
+   },
+   {
+    "run": "today-v14-2",
+    "driver": "rule:expert-v14",
+    "row": 25,
+    "accel_road": false,
+    "parity": {
+     "cars": 1,
+     "steps": 477,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": true,
+       "speed_match_fraction": 1.0
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      }
+     }
+    }
+   },
+   {
+    "run": "variant-lane-end-3.5",
+    "driver": "rule:expert-v14",
+    "row": 8,
+    "accel_road": true,
+    "parity": {
+     "cars": 1,
+     "steps": 404,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.23
+      },
+      "v15_rules": {
+       "qualified": false,
+       "speed_match_fraction": 0.764,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.652,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 225
+      }
+     }
+    }
+   },
+   {
+    "run": "variant-lane-end-3.5",
+    "driver": "rule:expert-v14",
+    "row": 9,
+    "accel_road": true,
+    "parity": {
+     "cars": 1,
+     "steps": 364,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.348
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 1.0,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.646,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 166
+      }
+     }
+    }
+   },
+   {
+    "run": "variant-lane-end-3.5",
+    "driver": "rule:expert-v14",
+    "row": 10,
+    "accel_road": true,
+    "parity": {
+     "cars": 1,
+     "steps": 300,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.304
+      },
+      "v15_rules": {
+       "qualified": true,
+       "speed_match_fraction": 0.981,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.671,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 149
+      }
+     }
+    }
+   },
+   {
+    "run": "variant-lane-end-3.5",
+    "driver": "rule:expert-v14",
+    "row": 11,
+    "accel_road": true,
+    "parity": {
+     "cars": 1,
+     "steps": 351,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.149
+      },
+      "v15_rules": {
+       "qualified": false,
+       "speed_match_fraction": 0.652,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.652,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 131
+      }
+     }
+    }
+   },
+   {
+    "run": "variant-lane-end-3.5",
+    "driver": "rule:expert-v14",
+    "row": 12,
+    "accel_road": true,
+    "parity": null,
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "v15_rules": {
+     "passed": true,
+     "failures": []
+    },
+    "draft": {
+     "passed": true,
+     "failures": []
+    },
+    "cars": {}
+   },
+   {
+    "run": "variant-lane-end-3.5",
+    "driver": "rule:expert-v14",
+    "row": 13,
+    "accel_road": true,
+    "parity": null,
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "passing"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "passing"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "passing"
+     ]
+    },
+    "cars": {}
+   },
+   {
+    "run": "variant-lane-end-3.5",
+    "driver": "rule:expert-v14",
+    "row": 22,
+    "accel_road": true,
+    "parity": {
+     "cars": 2,
+     "steps": 847,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.522
+      },
+      "v15_rules": {
+       "qualified": false,
+       "speed_match_fraction": 0.803,
+       "counted": 152,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.625,
+       "counted": 152,
+       "samples": 161,
+       "draft_decisions": 186
+      }
+     },
+     "agent_6": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.304
+      },
+      "v15_rules": {
+       "qualified": false,
+       "speed_match_fraction": 0.826,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.801,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 256
+      }
+     }
+    }
+   },
+   {
+    "run": "variant-lane-end-3.5",
+    "driver": "rule:expert-v14",
+    "row": 23,
+    "accel_road": true,
+    "parity": {
+     "cars": 2,
+     "steps": 896,
+     "worst_reference": 0.0
+    },
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ]
+    },
+    "cars": {
+     "agent_0": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.547
+      },
+      "v15_rules": {
+       "qualified": false,
+       "speed_match_fraction": 0.74,
+       "counted": 150,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.593,
+       "counted": 150,
+       "samples": 161,
+       "draft_decisions": 170
+      }
+     },
+     "agent_6": {
+      "recorded": {
+       "qualified": false,
+       "speed_match_fraction": 0.28
+      },
+      "v15_rules": {
+       "qualified": false,
+       "speed_match_fraction": 0.832,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 0
+      },
+      "draft": {
+       "qualified": false,
+       "speed_match_fraction": 0.82,
+       "counted": 161,
+       "samples": 161,
+       "draft_decisions": 248
+      }
+     }
+    }
+   },
+   {
+    "run": "variant-lane-end-3.5",
+    "driver": "rule:expert-v14",
+    "row": 24,
+    "accel_road": true,
+    "parity": null,
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {}
+   },
+   {
+    "run": "variant-lane-end-3.5",
+    "driver": "rule:expert-v14",
+    "row": 25,
+    "accel_road": true,
+    "parity": null,
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "v15_rules": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "draft": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "cars": {}
+   }
+  ]
+ },
+ "environment_against_v14_check": {
+  "runs": [
+   "accel-b-2",
+   "variant-lane-end-3.5",
+   "accel-b (v14 first draft)"
+  ],
+  "counts": {
+   "lane-change tests": 3453,
+   "same result": 3453,
+   "refused by both": 3423,
+   "front: same gap": 2997,
+   "rear: same gap": 3153,
+   "accepted by both": 30,
+   "rear: neither sees a car": 300,
+   "front: neither sees a car": 456
+  }
+ },
+ "gap_acceptance_a2": {
+  "source": "A2 (v11 on v16-study-accel), every ramp car on the lane; offline replay of the recorded gaps",
+  "totals": {
+   "gaps": 33,
+   "mask_rear": 9,
+   "mask_15": 2,
+   "safe_rear": 5,
+   "safe_15": 2
+  },
+  "method": "a gap is one (front, rear) pair of the left lane that passed the car; \"mask\" = the environment's projected lane-change mask (maneuver_gap_evidence) accepts some split of the gap at our speed u; \"safe\" = v3's lane_change_ok accepts it too; u = the rear car's speed, or 15 m/s"
+ },
+ "same_start_check": {
+  "rows": 180,
+  "errors": [],
+  "worst_m": 0.010033196920307056,
+  "junction": []
+ }
+}
