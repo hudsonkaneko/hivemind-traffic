@@ -1,0 +1,160 @@
+{
+ "code_check": {
+  "compared": 3,
+  "different": [],
+  "driver": "rule:hivemind-v05",
+  "same": 3,
+  "saved": "p2-06",
+  "step": "d3-01"
+ },
+ "extras": {
+  "rule:hivemind-v06-first": {
+   "baseline": "rule:hivemind-v05",
+   "baseline_crawl_s": 281.7,
+   "baseline_entry_m_s": 9.3,
+   "baseline_slow_entries": 108,
+   "compared": 178,
+   "crawl_s": 292.9,
+   "driver": "rule:hivemind-v06-first",
+   "entry_m_s": 9.61,
+   "merge_sooner_s": 0.4,
+   "others_late": 7,
+   "ramp_cars": 178,
+   "rows": 100,
+   "slow_entries": 98,
+   "worst_other_s": 7.6
+  },
+  "rule:hivemind-v06-near": {
+   "baseline": "rule:hivemind-v05",
+   "baseline_crawl_s": 281.7,
+   "baseline_entry_m_s": 9.3,
+   "baseline_slow_entries": 108,
+   "compared": 178,
+   "crawl_s": 315.0,
+   "driver": "rule:hivemind-v06-near",
+   "entry_m_s": 7.99,
+   "merge_sooner_s": 0.47,
+   "others_late": 61,
+   "ramp_cars": 178,
+   "rows": 100,
+   "slow_entries": 117,
+   "worst_other_s": 17.6
+  }
+ },
+ "head_to_head": {
+  "baseline": "rule:hivemind-v06-near",
+  "baseline_events": {
+   "collisions": 0,
+   "controlled_emergencies": 0,
+   "cut_ins": 4,
+   "emergencies": 0,
+   "free_road_stops": 0,
+   "override_episodes": 0,
+   "stops": 1
+  },
+  "baseline_gates": {
+   "option_1": 76,
+   "recorded": 62,
+   "rows": 100
+  },
+  "driver": "rule:hivemind-v06-first",
+  "events": {
+   "collisions": 0,
+   "controlled_emergencies": 0,
+   "cut_ins": 7,
+   "emergencies": 0,
+   "free_road_stops": 0,
+   "override_episodes": 0,
+   "stops": 0
+  },
+  "gates": {
+   "option_1": 70,
+   "recorded": 60,
+   "rows": 100
+  },
+  "on_road": {
+   "all_s": -380.7,
+   "humans_s": -11.0,
+   "ours_s": -369.7,
+   "rows": 100,
+   "unfinished_rows": 0,
+   "worst_row_s": 14.2
+  },
+  "patterns": {
+   "baseline_passing": 13,
+   "better": [
+    [
+     "adams",
+     7403009
+    ],
+    [
+     "i110",
+     7403005
+    ],
+    [
+     "pasadena",
+     7403009
+    ],
+    [
+     "pasadena",
+     7403010
+    ]
+   ],
+   "passing": 10,
+   "patterns": 30,
+   "sign_test_p": 0.5488,
+   "worse": [
+    [
+     "adams",
+     7403003
+    ],
+    [
+     "adams",
+     7403006
+    ],
+    [
+     "i110",
+     7403003
+    ],
+    [
+     "i110",
+     7403008
+    ],
+    [
+     "pasadena",
+     7403001
+    ],
+    [
+     "pasadena",
+     7403007
+    ],
+    [
+     "pasadena",
+     7403008
+    ]
+   ]
+  },
+  "rows": 100
+ },
+ "rule": {
+  "rule:hivemind-v06-first": {
+   "later_ramp_cars_move_better": true,
+   "no_collision": true,
+   "no_fewer_patterns_pass": true,
+   "no_more_emergency_braking_or_cut_ins": true,
+   "no_more_seconds_on_the_road": true,
+   "passed": true
+  },
+  "rule:hivemind-v06-near": {
+   "later_ramp_cars_move_better": false,
+   "no_collision": true,
+   "no_fewer_patterns_pass": true,
+   "no_more_emergency_braking_or_cut_ins": true,
+   "no_more_seconds_on_the_road": false,
+   "passed": false
+  }
+ },
+ "schema": "hivemind_phase3_v01",
+ "step": "d3-01",
+ "void": false
+}
