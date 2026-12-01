@@ -164,17 +164,41 @@ def test_switches_from_go_to_wait_are_sorted_by_cause():
 
 
 def test_the_lane_end_asks_the_car_behind_in_the_lane_it_wants():
-    tick = dict(kind='tick', t=.6, points={}, cars=dict(
-        a=[1, 'aux_0', 50., 13., 5., 0., 0.], b=[1, 'main_0', 20., 17., 5., 0., 0.], h=[0, 'main_0', 90., 17., 5., 0., 0.]))
+    cars = dict(a=[1, 'sb2_0', 50., 13., 5., 0., 0.], b=[1, 'sb2_1', 20., 17., 5., 0., 0.],
+                far=[1, 'sb2_1', 5., 17., 5., 0., 0.], h=[0, 'sb2_1', 90., 17., 5., 0., 0.],
+                other=[1, 'sb1_1', 49., 17., 5., 0., 0.])
+    tick = dict(kind='tick', t=.6, points={}, cars=cars)
     note = lambda name, **extra: dict(dict(kind='car', t=.6, agent=name, front=None, rear=None,             # noqa: E731
                                            merging=False, mandatory=None, maneuver=False), **extra)
-    notes = dict(a=note('a', mandatory=1, beside=dict(lane='main_0', front=['h', 30., 4.], rear=['b', 60., 4.])),
-                 b=note('b'))
+    notes = dict(a=note('a', mandatory=1, beside=dict(lane='sb2_1', front=['h', 35., 4.], rear=None)), b=note('b'),
+                 far=note('far'))
+    assert R.behind_on_lane(cars, 'a', 'sb2_1') == ['b', 25.]            # nearest behind on that lane: 50 - 20 - 5
+    assert R.behind_on_lane(cars, 'a', 'sb3_1') is None and R.behind_on_lane(cars, 'a', None) is None
     row, = R.lane_end(tick, notes)
-    assert row['car'] == 'a' and row['behind'] == 'b' and row['room'] in ('room', 'refuses: too_late', 'refuses: too_slow')
-    notes['a']['beside']['rear'] = ['h', 60., 4.]
+    assert row['car'] == 'a' and row['behind'] == 'b' and row['gap_m'] == 25.
+    assert row['room'] in ('room', 'refuses: too_late', 'refuses: too_slow')
+    cars['b'][0] = 0
     assert R.lane_end(tick, notes)[0]['room'] == 'the car behind is a human driver'
-    notes['a']['beside']['rear'] = None
-    assert R.lane_end(tick, notes)[0]['room'] == 'nobody behind in the lane it wants'
+    del cars['b'], cars['far']
+    assert R.lane_end(tick, notes)[0]['room'] == 'nobody behind on the same stretch of the lane it wants'
     notes['a']['maneuver'] = True
     assert R.lane_end(tick, notes) == []
+
+
+def test_one_place_a_helper_strictly_follows_a_whole_line():
+    # three ramp cars 2 s apart and stream cars of ours 3.5 s apart: the first two share a gap of the stream
+    cars = dict(r1=(True, 60., 10., 'ramp'), r2=(True, 80., 10., 'ramp'), r3=(True, 100., 10., 'ramp'),
+                s1=(True, 150., 20., 'main'), s2=(True, 220., 20., 'main'), s3=(True, 290., 20., 'main'))
+    tick, notes = scene(cars)
+    first = {row['car']: row['behind'] for row in R.places(tick, notes, LANE)}
+    assert first['r1'] == first['r2'] == 's1'
+    strict = R.zipper(tick, notes, LANE)
+    assert set(strict) == {'r1', 'r2', 'r3'} and strict['r1'] == 'room'
+    assert all(value in ('room', 'refuses: too_late', 'refuses: too_slow') for value in strict.values())
+    # with a human driver next in the stream, the second ramp car has nobody of ours to take
+    tick, notes = scene(dict(cars, s2=(False, 220., 20., 'main')))
+    assert R.zipper(tick, notes, LANE)['r2'] == 'the car behind is a human driver'
+    # and behind a human driver in its own line it has no place at all
+    tick, notes = scene(dict(cars, r1=(False, 60., 10., 'ramp')))
+    assert R.zipper(tick, notes, LANE) == dict(r2='behind a human driver in its line',
+                                              r3='behind a human driver in its line')

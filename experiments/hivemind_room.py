@@ -52,6 +52,13 @@ The count, fixed here before any row was run (plan v02's exit rule for Phase 0):
   lane that ends, the car behind it in the lane it wants, and that car's answer to a lane-change ask
   (traffic/hivemind_driver.RuleExpert._beside_need's need).
 
+Changed after step p0-01 ran and its first count was read (November 30, 2026). Neither change touches the rule's
+count, which gave 19 of 36 before and after:
+- `zipper` is new: one place a helper, strictly (see the function). The first count showed that two ramp cars often
+  arrive in one gap of the stream, which the "once" version above does not follow through a whole line.
+- The lane end is counted from the logged positions (`behind_on_lane`). The probe read the car behind from the
+  environment's lane-change context, which has no such entry, so that column was empty in the first count.
+
 Usage (with .venv-traffic's Python, from this worktree):
     python -m experiments.hivemind_room records             # 0a: writes documentation/evidence/hivemind-room/records.json
     python -m experiments.hivemind_room count p0-01         # 0b: after the step has run; writes room.json
@@ -300,9 +307,62 @@ def places(tick, notes, lane):
     return out
 
 
+def zipper(tick, notes, lane):
+    """Added after the first count (November 30, 2026) and not part of the rule: one place a helper, strictly.
+
+    The first count found most later ramp cars sharing the car behind their first-come place with the ramp car ahead
+    of them (two ramp cars arrive in one gap of the stream). Here each ramp car of ours, in line order, takes the
+    first car behind its place that no ramp car ahead of it has taken, and its arrival moves back behind every taken
+    car it lets pass first. Returns {car: class}."""
+    line, stream = line_of(tick, notes, lane)
+    cars, points, taken, out = tick['cars'], tick['points'].get(lane, {}), set(), {}
+    for car in line:
+        if not (car['ours'] and car['planned']):
+            continue
+        if car['behind_human']:
+            out[car['car']] = 'behind a human driver in its line'
+            continue
+        eta, result = car['eta_s'], 'nobody behind its place'
+        for passes, other in stream:
+            if passes < eta - HEADWAY_S:
+                continue
+            if other in taken:                            # it lets this car pass and enters behind it
+                eta = max(eta, passes + HEADWAY_S)
+                continue
+            if not cars[other][0]:
+                result = 'the car behind is a human driver'
+            else:
+                need = dict(to_point_m=car['to_point_m'], speed=car['speed'], length=car['length'], eta_s=eta,
+                            entry_speed=car['entry_m_s'])
+                result = answer(tick, notes, other, points[other][0], need)[0]
+                if result == 'room':
+                    taken.add(other)
+            break
+        out[car['car']] = result
+    return out
+
+
+def behind_on_lane(cars, car, lane):
+    """[id, bumper gap] of the nearest car behind `car` on a lane of the same stretch of road (the same edge), from
+    the logged lane positions (a SUMO lane position is the front bumper's). None if that lane holds no car behind it;
+    a car still on the road before that stretch is not seen."""
+    mine = cars[car]
+    if lane is None or str(lane).rsplit('_', 1)[0] != str(mine[1]).rsplit('_', 1)[0]:
+        return None
+    back = [(mine[2] - other[2], vid) for vid, other in cars.items()
+            if vid != car and other[1] == lane and other[2] <= mine[2]]
+    if not back:
+        return None
+    apart, vid = min(back)
+    return [vid, round(apart - mine[4], 2)]
+
+
 def lane_end(tick, notes):
     """Every car of ours that must change lane at this logged decision: the car behind it in the lane it wants and
-    that car's answer to a lane-change ask (the need of traffic/hivemind_driver.RuleExpert._beside_need)."""
+    that car's answer to a lane-change ask (the need of traffic/hivemind_driver.RuleExpert._beside_need).
+
+    The car behind is found from the logged positions (`behind_on_lane`). The probe also logged the environment's
+    own lane-change context, but that has no car-behind entry, so the first count's lane-end column was empty."""
     cars, out = tick['cars'], []
     for car, note in sorted(notes.items()):
         beside = note.get('beside')
@@ -312,10 +372,10 @@ def lane_end(tick, notes):
         ahead = max(40., speed * H.HIVE['beside_ahead_s'])
         need = dict(mode='beside', to_point_m=ahead, speed=speed, length=length, eta_s=ahead / max(speed, 1.),
                     entry_speed=speed)
-        rear = beside.get('rear')
+        rear = behind_on_lane(cars, car, beside.get('lane'))
         row = dict(car=car, speed=speed, behind=rear[0] if rear else None, gap_m=rear[1] if rear else None)
         if not rear:
-            row['room'] = 'nobody behind in the lane it wants'
+            row['room'] = 'nobody behind on the same stretch of the lane it wants'
         elif rear[0] not in cars or not cars[rear[0]][0]:
             row['room'] = 'the car behind is a human driver'
         elif rear[0] not in notes:
@@ -334,7 +394,11 @@ def episode_room(path):
     if not ticks:
         return dict(first_t=None, ramp=[], lane_end=[])
     first = min(ticks)
-    ramp = [dict(row, lane=lane) for lane in ticks[first]['points'] for row in places(ticks[first], notes.get(first, {}), lane)]
+    ramp = []
+    for lane in ticks[first]['points']:
+        strict = zipper(ticks[first], notes.get(first, {}), lane)
+        ramp += [dict(row, lane=lane, zipper=strict.get(row['car']))
+                 for row in places(ticks[first], notes.get(first, {}), lane)]
     seen, ends = set(), []
     for t in sorted(ticks):
         for row in lane_end(ticks[t], notes.get(t, {})):
@@ -393,6 +457,8 @@ def count(step):
                   second_and_later=dict(cars=len(later), room=tally(later), by_share=by(later, 'share'),
                                         by_road=by(later, 'road'), by_position=by(later, 'position'),
                                         one_place_a_helper=tally(later, 'one_each'),
+                                        one_place_a_helper_strictly=tally(later, 'zipper'),
+                                        strictly_by_share=by([dict(r, room=r['zipper']) for r in later], 'share'),
                                         firmer_limit=tally([r for r in later if r['firmer']], 'firmer'),
                                         shared_helper=sum(bool(r['shared']) for r in later)),
                   first_in_line=dict(cars=len(first), room=tally(first), by_share=by(first, 'share')),
