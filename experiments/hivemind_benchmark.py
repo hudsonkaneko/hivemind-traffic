@@ -86,8 +86,10 @@ START_S, SETTLE_S, PER_WORKER_RATE = 15., 10., 140.        # experiments/v16_ben
 RATE = 1_866.6                                             # decisions per clock second: plan v16's dev-06 on 16 workers
 # a step's prefix -> its ledger phase. `p0` is plan v02's Phase 0b and `d2` its Phase 2, the development comparison
 # (documentation/hivemind-mappo-plan-v02.md; experiments/hivemind_phase2.py names that phase's rows and its report)
-# `d3` is plan v02's Phase 3, the fresh validation (experiments/hivemind_phase3.py)
-PHASES = dict(p2='hivemind-2', p3='hivemind-3', p4='hivemind-4', p0='hivemind-5', d2='hivemind-6', d3='hivemind-7')
+# `d3` is plan v02's Phase 3, the fresh validation (experiments/hivemind_phase3.py). `tl` is the test of the call's
+# time limit by itself on development rows (decision H-22; experiments/hivemind_time_limit.py)
+PHASES = dict(p2='hivemind-2', p3='hivemind-3', p4='hivemind-4', p0='hivemind-5', d2='hivemind-6', d3='hivemind-7',
+              tl='hivemind-8')
 # This track's own allowances. Each is also a raise of the study's time cap, for that phase only.
 ALLOWANCE = {'hivemind-2': dict(decisions=2_360_000, seconds=1_300.),
              # Phases 3 and 4: the plan's caps, at Phase 2's ratio of decisions to seconds
@@ -98,7 +100,12 @@ ALLOWANCE = {'hivemind-2': dict(decisions=2_360_000, seconds=1_300.),
              # plan v02, decision H-16 for Phase 2 ("Yes, start Phase 2"): 1,300 s, at the same ratio
              'hivemind-6': dict(decisions=2_360_000, seconds=1_300.),
              # plan v02, decision H-20 ("Yes, start Phase 3"): 600 s, at the same ratio
-             'hivemind-7': dict(decisions=1_089_000, seconds=600.)}
+             'hivemind-7': dict(decisions=1_089_000, seconds=600.),
+             # plan v02, decision H-22 ("Yes, test it", to a test of "about 210 s"). The charge of 125 episodes is
+             # expected near 210 s (1.5 to 1.7 s an episode in steps d2-02, d2-05 and d3-01). The cap is 250 s
+             # because `check_fit` sizes a step by the estimate below (1,866.6 decisions a second), which for
+             # these rows is about 247 s; earlier steps were charged 0.75 to 0.93 of theirs. Same ratio
+             'hivemind-8': dict(decisions=454_000, seconds=250.)}
 # Expert v11's decisions on the 70 development rows in plan v16's dev-06, as the mean of each case's five rows (the
 # row's index modulo 14), and per car of ours on the three merge roads (the 8-of-16 cases): estimates for sizing only.
 DEV_MEAN = {0: 3182, 1: 1648, 2: 1623, 3: 3080, 4: 779, 5: 6666, 6: 841, 7: 815, 8: 2216, 9: 2434, 10: 303, 11: 443,
@@ -133,7 +140,14 @@ AUTHORIZATIONS = {
     'hivemind-7': ('The user, December 1, 2026: "Yes, start Phase 3", in answer to "Start Phase 3 on fresh rows (up '
                    'to 600 s) with the two best variants against v05?" (hive-mind plan v02, decision H-20). '
                    'rule:hivemind-v06-first and rule:hivemind-v06-near are run against rule:hivemind-v05 on the '
-                   'fresh validation rows hivemind-val2, which are used at most twice. No held-out row is run.')}
+                   'fresh validation rows hivemind-val2, which are used at most twice. No held-out row is run.'),
+    'hivemind-8': ('The user, December 1, 2026: "Yes, test it", in answer to "Test v05 with 30-second requests on '
+                   'the development rows (about 210 s): "Yes, test it" or "Stop and write up"?" (hive-mind plan v02, '
+                   'decision H-22). rule:hivemind-v05-30s, driver v05 with an agreed call allowed 30 s in place of '
+                   '15 s and nothing else changed, is run once on the 120 development rows of Phase 2, where driver '
+                   'v05\'s own rows are saved (step d2-02). The allowance is 250 s: the size estimate for these rows, '
+                   'with the charge expected near the 210 s quoted. No fresh validation row and no held-out row is '
+                   'run.')}
 SOURCES = ('traffic/hivemind_channel.py', 'traffic/hivemind_call.py', 'traffic/hivemind_group.py',
            'traffic/hivemind_ghost.py', 'traffic/hivemind_gaps.py', 'traffic/hivemind_metrics.py',
            'traffic/hivemind_driver.py', 'traffic/hivemind_scenarios.py', 'environments/hivemind_env.py',

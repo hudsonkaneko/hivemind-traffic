@@ -95,6 +95,9 @@ HIVE = dict(
     order=None,                # v06 (plan v02): a ramp car behind another car of ours in its line plans its own place
                                # and asks for it at once (traffic/hivemind_order settings, {} for its defaults). None:
                                # off, and only the first car in a line asks, as in v05. Needs stream_calls and promise
+    call_timeout_s=None,       # plan v02, decision H-22: how long an agreed call may last before the asker cancels it.
+                               # None: the call's own 15 s (traffic/hivemind_call), or with `order` on the order
+                               # settings' 30 s. A number is that limit and changes nothing else
 )
 _NOW = {}                      # the terms the cooperative layer adds for the car being decided (read by compose)
 
@@ -201,6 +204,15 @@ class RuleExpert(v12.RuleExpert):
 
     # ----------------------------------------------------------------------- one decision
 
+    def _call_limits(self):
+        """The settings every car's side of a call is made with (traffic/hivemind_call.SETTINGS for the rest)."""
+        limits = dict(group=self.hive['group'])
+        if self._order is not None:                      # v06: a place is asked for up to 15 s before the merge
+            limits['timeout_s'] = self._order['timeout_s']
+        if self.hive['call_timeout_s'] is not None:      # decision H-22: the time limit by itself
+            limits['timeout_s'] = float(self.hive['call_timeout_s'])
+        return limits
+
     def decide(self, env, agent, ceiling):
         """One car's (request m/s^2, lane delta, record): v12's, with the ghost term while it helps a call."""
         if not self.hive['calls']:
@@ -209,10 +221,7 @@ class RuleExpert(v12.RuleExpert):
         t = round(env.time, 3)
         m = self.managers.get(agent)
         if m is None:
-            limits = dict(group=self.hive['group'])
-            if self._order is not None:                  # v06: a place is asked for up to 15 s before the merge
-                limits['timeout_s'] = self._order['timeout_s']
-            m = self.managers[agent] = C.CallManager(agent, limits)
+            m = self.managers[agent] = C.CallManager(agent, self._call_limits())
         m.receive(t, self._inbox.get(agent, []))
         state = env.states[agent]
         shadow, term = self._follow(env, agent, m, t, state)

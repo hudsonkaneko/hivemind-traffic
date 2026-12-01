@@ -85,6 +85,12 @@ _V06_ORDER = dict(_V05, order={})
 V06 = 'rule:hivemind-v06'
 _BOND = dict(bond_m_s2=1.5, gate_slack_m_s=1.5)
 _V06 = dict(_V05, order=dict(_BOND))
+# Plan v02, decision H-22 (the user, December 1, 2026: "Yes, test it"): driver v05 with one setting changed. A call
+# that has been agreed may last 30 s before its asker cancels it, where v05's lasts 15 s. Every call of a v06 driver
+# already may last 30 s (traffic/hivemind_order.SETTINGS), and on Phase 3's fresh rows the v06 drivers' whole gain
+# over v05 was at the I-110 lane end, where no car ran up on a commitment. This id is the time limit with nothing
+# else of v06, so the two can be told apart (experiments/hivemind_time_limit.py).
+V05_30S = V05 + '-30s'
 DRIVERS = {
     DRIVER: {},
     f'{DRIVER}-nearest': dict(group_rule='nearest'),
@@ -99,6 +105,7 @@ DRIVERS = {
     V05: dict(_V05),
     f'{V05}-notice': dict(_V05, stream_calls=False, ahead_s=None, refused_s=1e9),     # no call is ever asked
     PROBE: dict(_V05),
+    V05_30S: dict(_V05, call_timeout_s=30.),
     V06_ORDER: dict(_V06_ORDER),
     V06: dict(_V06),
     f'{V06}-early': dict(_V05, order=dict(bond_m_s2=1.5)),
