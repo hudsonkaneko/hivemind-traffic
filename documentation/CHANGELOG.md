@@ -4,6 +4,31 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-01 - Hive-mind plan v02: the 30 s call limit is not confirmed on 40 new I-110 rows; v05 stays the track's driver
+
+- **Asked:** "Yes, confirm it", in answer to "Confirm the 30-second limit on new I-110 rows (up to 300 s): "Yes,
+  confirm it" or "Stop and write up"?"
+- **Built:** the row set `hivemind-confirm-i110` (the I-110 lane end at seeds 7,405,001 to 7,405,020, with 8 and
+  16 of the 16 cars ours: 40 rows, 20 traffic patterns) with its guards (its own step only, run once, never a
+  code check), and `experiments/hivemind_confirm.py`, which fixed the rows, the rule and two code checks before
+  the run. 249 of this track's tests pass.
+- **Ran (SUMO only, charged on ledger phase `hivemind-9`):** one step, `tc-01`, 82 episodes, 252.5 s of the
+  300 s. It was sized from measured task times for a machine in use, after step `tl-01` ran over its cap. Both
+  code checks hold. No collision and no emergency braking.
+- **By the rule fixed beforehand: not confirmed.** `rule:hivemind-v05-30s` is better than v05 in 2 of the 20
+  traffic patterns and worse in 1 (exact sign test p = 1.0; the bar needed at least 6 better with none worse).
+  30 rows pass to v05's 29: two failing rows fixed, one passing row broken. Cut-ins are the same three.
+- **Beside the rule:** timed-out calls fall from 32 to 6. All vehicles spend 45 s less on the road, but that is
+  five patterns saving 7 to 25 s each while thirteen take up to 4.1 s longer.
+- **Why the lead looked stronger than it is:** with every car ours, v05 failed 7 of the 10 fresh I-110 rows of
+  Phase 3. It fails 3 of 20 here and 2 of 12 on development rows. The fresh set gave the limit many rows to fix,
+  and the lead was picked because of that set. The 74 of 100 worked out from it should not be claimed.
+- **Reading:** plan v02's idea (places and run-ups at the ramps) and its one lead (the time limit at I-110) have
+  both been tested on rows they had not seen, and neither beats v05. With half the cars ours, v05 fails about 4
+  in 10 I-110 rows in all three sets, where requests between our cars cannot help.
+- **Needs the user:** decision H-24 in `documentation/hivemind-mappo-plan-v02.md` (write the closing analysis,
+  stop with the plan document as the record, or run Phase 4, which I don't recommend).
+
 ## 2026-12-01 - Hive-mind plan v02: the call's time limit tested by itself; at I-110 the `-first` driver is v05 with a 30 s limit
 
 - **Asked:** "Yes, test it", in answer to "Test v05 with 30-second requests on the development rows (about

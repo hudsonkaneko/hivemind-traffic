@@ -4,11 +4,11 @@ Written by Claude (the "hivemind mappo solver" session) on November 30, 2026, on
 `2026-11-29-hivemind-mappo`. It follows [plan v01](hivemind-mappo-plan-v01.md), whose four phases are done, and
 the [analysis](hivemind-mappo-analysis-v01.md) written after them.
 
-**Status: Phases 0 to 3 are done, and the lead Phase 3 left has been tested by itself (December 1, 2026). On
-fresh rows one v06 variant meets the rule, by a small margin and not through the cooperation this plan built: at
-the two yield ramps no v06 driver beats v05. Its gain at I-110 appears to be the longer time limit on a call,
-which v05 can have with one setting. That simpler driver has not been run on fresh rows. Phase 4, the last unseen
-rows, has not been run and I don't recommend it yet.**
+**Status: Phases 0 to 3 are done, and the lead Phase 3 left has been tested and not confirmed (December 1, 2026).
+On fresh rows one v06 variant meets the rule, by a small margin and not through the cooperation this plan built:
+at the two yield ramps no v06 driver beats v05. Its gain at I-110 came from a longer time limit on a call. On 40
+new I-110 rows that limit by itself is not confirmed: better in 2 of 20 traffic patterns and worse in 1. v05
+stays this track's driver. Phase 4, the last unseen rows, has not been run and I don't recommend it.**
 
 - **Phase 0:** the count passed this plan's rule. 19 of the 36 later ramp cars have room for an early ask (53%,
   where the rule needs 40%), all of them in the rows where every car is ours.
@@ -42,8 +42,14 @@ rows, has not been run and I don't recommend it yet.**
   - Read from the traces afterwards: at I-110, `-first` drives exactly as this driver does on all 16 rows both
     ran. So `-first`'s fresh-row gain at I-110 is very likely the time limit alone.
   - Worked out from the saved fresh rows, and not run: this driver would pass 74 of the 100 fresh rows, to v05's
-    68 and `-first`'s 70.
-- **Waiting for you:** decision H-23, whether to confirm that on new rows.
+    68 and `-first`'s 70. The confirmation below does not bear that out.
+- **The confirmation on new I-110 rows (decision H-23):** one charged step, 82 episodes, 252.5 s of the 300 s, on
+  40 rows no driver had seen. No collision and no emergency braking. See "The confirmation on new I-110 rows".
+  - By the rule fixed beforehand it is **not confirmed**: better in 2 of the 20 patterns and worse in 1 (the bar
+    needed at least 6 better with none worse). 30 rows pass to v05's 29.
+  - The fresh rows were unusual: with every car ours v05 failed 7 of 10 I-110 rows there, against 3 of 20 here and
+    2 of 12 on development rows.
+- **Waiting for you:** decision H-24, how to close plan v02.
 The end goal this work is judged against is [hivemind-end-goal-v01.md](hivemind-end-goal-v01.md).
 
 The plan itself was written before Phase 0 and is kept as written. Two scratch scripts read saved decision
@@ -1110,6 +1116,82 @@ new driver has not been run on the fresh rows.
 
 **Left:** nothing in this allowance (281.6 s charged against 250 s). The fresh rows keep their one remaining use.
 
+**Added after the confirmation below:** the 74 of 100 is not borne out. On new I-110 rows the longer limit is not
+confirmed, and the fresh rows turn out to have flattered it.
+
+### The confirmation on new I-110 rows (decision H-23)
+
+Run on December 1, 2026, after your "Yes, confirm it" (my question: "Confirm the 30-second limit on new I-110
+rows (up to 300 s): "Yes, confirm it" or "Stop and write up"?"). SUMO only, no physics.
+
+**What ran.** One charged step, `tc-01`, on its own ledger allowance (`hivemind-9`): 82 episodes and 252.5 s of
+the 300 s. It completed, with its repeat-run check and its expert v12 check passing.
+
+- **The rows:** `hivemind-confirm-i110`, a new set. The I-110 lane end at seeds 7,405,001 to 7,405,020, with 8 and
+  with 16 of the 16 cars ours: 40 rows, 20 traffic patterns. They run once, and this was that run.
+- **The drivers:** v05 and `rule:hivemind-v05-30s`, each once on all 40 rows.
+- **Fixed beforehand** in `experiments/hivemind_confirm.py` (commit `974f9cd`): the rows, the rule and two code
+  checks. Evidence is in `documentation/evidence/hivemind-confirm/`.
+- **Both code checks hold.** The new driver gave v05's exact trace on all 16 rows where no call of v05's timed
+  out. None of the 21 pinned files that decide the driving differs from step `tl-01`'s.
+
+**The rule: not confirmed.** The new driver is better in 2 of the 20 patterns and worse in 1 (exact sign test
+p = 1.0). The bar was p < 0.05, which needed at least 6 better with none worse. Safety is no worse than v05's.
+
+**The numbers**
+
+| | v05 | v05 with 30 s calls |
+|---|---|---|
+| Rows passing, of 40 | 29 | 30 |
+| With 8 of 16 cars ours, of 20 | 12 | 12 |
+| With 16 of 16 cars ours, of 20 | 17 | 18 |
+| Patterns passing, of 20 | 11 | 11 |
+| Failing rows fixed; passing rows broken | | 2; 1 |
+| Collisions and emergency braking | None | None |
+| Cut-ins; stops | 3; 1 | 3; 0 |
+| Calls agreed; of them timed out | 90; 32 | 55; 6 |
+| Calls done | 44 | 47 |
+| Merging cars' merges, each (85 cars) | | 0.87 s sooner |
+| Seconds on the road, all 16 vehicles | | 45 fewer |
+| Patterns with more road time; with less | | 13; 5 |
+
+**What the new rows showed**
+
+1. **The gain in rows passing did not repeat.** One more row passes: two fixed and one broken. On the fresh rows
+   the same change, read from `-first`, had fixed six rows and broken none.
+2. **The fresh rows were unusual for v05.** With every car ours, v05 failed 7 of the 10 fresh I-110 rows. It
+   fails 3 of 20 here and failed 2 of 12 on the development rows. The limit had many rows to fix on the fresh set
+   and few elsewhere, and I picked the lead because of that set.
+3. **The limit does what it is built to do, and it rarely changes a verdict.** Timeouts fall from 32 to 6, and 24
+   of the 40 rows are driven differently. Three verdicts change.
+4. **Road time is not a clear gain.** The total is 45 s less, but that is five patterns saving 7 to 25 s each
+   while thirteen take 0.2 to 4.1 s longer. The development rows had the same shape with the opposite total
+   (15 s more).
+5. **With half the cars ours, v05's failures at I-110 are steady across the three sets:** 4 of 12, 4 of 10 and 8
+   of 20 rows. Here five fail on the merging car's speed match, two on a neighbour braking hard and one on both,
+   and the limit fixed none of the eight. Fifteen of these 20 rows have no call that reaches 15 s.
+
+**What this means**
+
+- **The 30 s limit is not a result.** By the rule I fixed, it is not confirmed, so v05 stays this track's driver.
+  The 74 of 100 worked out from the fresh rows should not be claimed.
+- **It looks harmless.** In the 160 rows it has run there is no collision, no emergency braking and no more
+  cut-ins than v05. These runs give no reason to adopt it and none to avoid it.
+- **Plan v02 has now tested its idea and its one lead, and neither beats v05 on rows it had not seen:** places
+  and run-ups at the two ramps (Phase 3), and the time limit at I-110 (this step).
+- **The steady weakness at I-110 is mixed traffic.** With half the cars ours, v05 fails about 4 rows in 10 in all
+  three sets, and requests between our cars cannot fix a merge among human drivers.
+
+**Not verified**
+
+- **That the limit has no effect at all.** This test could find a gain the size of the fresh rows'. Two better
+  and one worse in 20 patterns fits a small gain as well as none.
+- **Anything at the ramps for this driver on new rows.** It was not run there. On the 176 ramp rows already run,
+  no call reached the limit.
+- **Expert v12 was not run** on these rows. SUMO only, with no physics.
+
+**Left:** 47.5 s of this allowance. The confirmation rows are used up.
+
 ## Decisions for you
 
 - **H-14, start Phase 0** (answered on November 30: "Start Phase 0"). Done; see "Phase 0 results".
@@ -1137,8 +1219,22 @@ new driver has not been run on the fresh rows.
 - **H-22, what comes next after Phase 3** (answered on December 1: "Yes, test it", to "Test v05 with 30-second
   requests on the development rows (about 210 s)"). Done, at 281.6 s; see "The call's time limit by itself". The
   other two ways were to stop and write up, or to run Phase 4 with `rule:hivemind-v06-first`.
-- **H-23, confirming the time limit on new rows** (new). The test left a simple driver, v05 with a 30 s limit,
-  that should pass 74 of the 100 fresh rows by the arithmetic above. It has not been run on them.
+- **H-24, closing plan v02** (new). The plan's idea and its one lead have both been tested on rows they had not
+  seen, and neither beats v05.
+  - **Write the closing analysis** (recommended). A document like the one written after plan v01, with no runs:
+    what plan v02 tried, what the fresh rows and the confirmation showed, the findings that hold, and what a next
+    plan would have to change. The findings that hold are:
+    - when every car is ours, the merge gate grades an early merge through a helper's gap as too slow (H-21);
+    - a run-up from a crawl costs the cars behind more than it gains, and run-ups limited to cars that can cross
+      at 11 m/s or more still did not beat v05 at the ramps on fresh rows;
+    - with half the cars ours, v05 fails about 4 in 10 I-110 rows in every set, where requests cannot help.
+  - **Stop here,** with this plan document as the record.
+  - **Run Phase 4.** Not recommended: v05 is the driver, and its number on unseen rows exists from plan v01 (66
+    of 80).
+- **H-23, confirming the time limit on new rows** (answered on December 1: "Yes, confirm it", to "Confirm the
+  30-second limit on new I-110 rows (up to 300 s)"). Done, at 252.5 s: not confirmed; see "The confirmation on
+  new I-110 rows". What I proposed, as written before the run: the test left a simple driver, v05 with a 30 s
+  limit, that should pass 74 of the 100 fresh rows by the arithmetic above. It has not been run on them.
   - **Confirm on new I-110 rows** (recommended). A new row set: I-110 at 20 seeds nobody has used, with 8 and 16
     of the 16 cars ours. That is 40 rows and 20 traffic patterns. v05 and the new driver each run them once.
     - About 85 episodes. The size estimate is about 240 s, so I'd ask for up to 300 s on a new allowance; this
