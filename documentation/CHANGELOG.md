@@ -4,6 +4,33 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-01 - Hive-mind plan v02, Phase 3: on 100 fresh rows one variant meets the rule, and not through the cooperation the plan built
+
+- **Asked:** "Yes, start Phase 3", in answer to "Start Phase 3 on fresh rows (up to 600 s) with the two best
+  variants against v05?"
+- **Built:** the fresh validation set `hivemind-val2` (100 rows, 30 traffic patterns, seeds 7,403,001 to
+  7,403,010) with its guards (Phase 3's steps only, at most two uses, never a code check), and
+  `experiments/hivemind_phase3.py`, which fixed the rows, the drivers and the five-line rule before the run. 233
+  of this track's tests pass.
+- **Ran (SUMO only, charged on ledger phase `hivemind-7`):** one step, `d3-01`, 305 episodes, 523.5 s of the
+  600 s. Driver v05 gave its saved traces on the three rows re-run as a code check. No collision and no
+  emergency braking.
+- **Against v05 on the 100 rows (68 rows pass, 9 of 30 patterns):**
+  - `rule:hivemind-v06-first` meets every line of the rule: 70 rows and 10 patterns, the same seven cut-ins,
+    later ramp cars 0.8 s sooner each, 55 s less road time. The sign test by pattern is not significant
+    (9 better, 5 worse, p = 0.42).
+  - `rule:hivemind-v06-near` passes 76 rows and 13 patterns and does not meet the rule: its later ramp cars
+    spend more than twice as long under 2 m/s, and road time is 326 s more.
+- **Where the gain is (a split made after the run):** at the I-110 lane end, `-first` passes 15 of 20 rows to
+  v05's 9, with no car running up on a commitment. Under v05, 24 of 53 agreed calls there timed out at the
+  call's 15 s; the v06 drivers' calls may last 30 s. At the two yield ramps `-first` passes 55 of 80 rows to
+  v05's 59, with road time level.
+- **Reading:** agreeing a place for every ramp car does not beat v05 on fresh rows at these two ramps. The lead
+  is the call's time limit at I-110, which has not been tested on its own.
+- **Not run:** Phase 4, the last unseen rows. I don't recommend it yet.
+- **Needs the user:** decision H-22 in `documentation/hivemind-mappo-plan-v02.md` (test the lead on development
+  rows, stop and write up, or run Phase 4).
+
 ## 2026-12-01 - Hive-mind plan v02, Phase 2: driver v06 and its variants against v05 on 120 development rows; one variant meets the rule for going on
 
 - **Asked:** "Yes, start Phase 2", in answer to "Start the charged Phase 2 (up to 1,300 s) to measure v06

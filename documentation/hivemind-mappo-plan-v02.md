@@ -4,8 +4,9 @@ Written by Claude (the "hivemind mappo solver" session) on November 30, 2026, on
 `2026-11-29-hivemind-mappo`. It follows [plan v01](hivemind-mappo-plan-v01.md), whose four phases are done, and
 the [analysis](hivemind-mappo-analysis-v01.md) written after them.
 
-**Status: Phases 0, 1 and 2 are done (December 1, 2026). On development rows no v06 driver is better than v05 on
-everything; one variant meets the rule for going on. Nothing has run on fresh rows.**
+**Status: Phases 0 to 3 are done (December 1, 2026). On fresh rows one v06 variant meets the rule, by a small
+margin and not through the cooperation this plan built: at the two yield ramps no v06 driver beats v05. Phase 4,
+the last unseen rows, has not been run and I don't recommend it yet.**
 
 - **Phase 0:** the count passed this plan's rule. 19 of the 36 later ramp cars have room for an early ask (53%,
   where the rule needs 40%), all of them in the rows where every car is ours.
@@ -24,7 +25,14 @@ everything; one variant meets the rule for going on. Nothing has run on fresh ro
   - `rule:hivemind-v06-first` (only the first car in a line cooperates, and only when it can cross fast) is the
     one that meets every line of the rule, on the 80 rows it ran: 69 rows to v05's 66, and 135 s less road time.
   - When every car is ours, the merge gate counts a car that merges early through a helper's gap as too slow.
-- **Waiting for you:** decision H-20, which drivers go to fresh rows in Phase 3 (600 s, not approved).
+- **Phase 3:** one charged step, 305 episodes, 523.5 s of the 600 s, on 100 fresh rows. No collision and no
+  emergency braking. See "Phase 3 results".
+  - `rule:hivemind-v06-first` meets the rule: 70 rows pass to v05's 68, and all vehicles spend 55 s less on the
+    road. `rule:hivemind-v06-near` passes 76 rows and does not meet it (326 s more road time).
+  - The gain is at the I-110 lane end (15 of 20 rows to v05's 9), where no car ran up on a commitment. The likely
+    cause is that the v06 drivers' calls may last 30 s where v05's end after 15 s.
+  - At the two yield ramps `-first` passes 55 of 80 rows to v05's 59.
+- **Waiting for you:** decision H-22, what comes next.
 The end goal this work is judged against is [hivemind-end-goal-v01.md](hivemind-end-goal-v01.md).
 
 The plan itself was written before Phase 0 and is kept as written. Two scratch scripts read saved decision
@@ -369,7 +377,7 @@ simulation unless it says real cars.
 | 0b. Count the room, with positions | Re-run 30 of the validation rows under v05 with every car's position recorded (the same traces): both yield ramps at 12 and 16 of 16 cars ours, and I-110 at 16 of 16. For each second and later ramp car: who is behind its first-come place, and could gentle braking from the first decision have opened its gap? | SUMO, repeating saved rows | 400 s | Done on November 30: 73.7 s charged |
 | 1. Build | The order, the notices, the early ask, the timed approach and the kept place, each behind its switch, with tests | Uncharged two-row code checks: at most 12, and 600 s in all | 0 s charged | H-15 |
 | 2. Development | v06 and its variants against v05 on development rows, in at most 3 rounds | SUMO | 1,300 s | Done on December 1: 1,174.0 s charged |
-| 3. Fresh validation | v06 against v05 on a new validation set, used at most twice | SUMO | 600 s | H-16 |
+| 3. Fresh validation | v06 against v05 on a new validation set, used at most twice | SUMO | 600 s | Done on December 1: 523.5 s charged, one use |
 | 4. Fresh held-out, once | v06, v05 and expert v12 on a new held-out set, with message-loss rows for v06 | SUMO | 1,100 s | H-16 |
 
 - **Where the estimates come from.** Step `p4-01` ran 260 episodes in 361.8 s, 1.39 s each.
@@ -863,6 +871,110 @@ loses 12 s on these 80.
 - **Expert v12 was not run on these rows,** so there is no comparison with it here.
 - **SUMO only,** with no physics.
 
+### Phase 3 results: the fresh validation rows
+
+Run on December 1, 2026, after your "Yes, start Phase 3" (my question: "Start Phase 3 on fresh rows (up to 600 s)
+with the two best variants against v05?"). SUMO only, no physics.
+
+**What ran.** One charged step, `d3-01`, on the phase's own ledger allowance (`hivemind-7`): 305 episodes and 523.5 s
+of the 600 s. It completed, with its repeat-run check and its expert v12 check passing.
+
+- **The rows:** `hivemind-val2`, the ten fault-free scenarios at seeds 7,403,001 to 7,403,010. 100 rows, 30 traffic
+  patterns, never run before. This was the first of at most two uses.
+- **Fixed beforehand** in `experiments/hivemind_phase3.py` (commit `abd8037`): the rows, the three drivers, and
+  Phase 2's five-line rule. Evidence is in `documentation/evidence/hivemind-phase3/`.
+- **The code check inside the step:** v05 gave its saved trace on all three rows of `hivemind-val` it re-ran, so the
+  comparison stands.
+
+**The rule, on fresh rows.**
+
+| Driver | Later ramp cars move better | No collision | No more emergency braking or cut-ins | No fewer patterns pass | No more seconds on the road | Met |
+|---|---|---|---|---|---|---|
+| `rule:hivemind-v06-first` | Yes | Yes | Yes | Yes (10 to 9) | Yes (55 s fewer) | Yes |
+| `rule:hivemind-v06-near` | No (more than twice the time under 2 m/s) | Yes | Yes | Yes (13 to 9) | No (326 s more) | No |
+
+**The numbers, all 100 rows against v05.**
+
+| | v05 | v06-first | v06-near |
+|---|---|---|---|
+| Rows passing | 68 | 70 | 76 |
+| Of them at 4, 8, 12 and 16 of 16 cars ours (of 20, 30, 20, 30) | 16, 24, 13, 15 | 17, 26, 10, 17 | 17, 25, 14, 20 |
+| Rows passing as recorded | 46 | 60 | 62 |
+| Patterns passing, of 30 | 9 | 10 | 13 |
+| Patterns better and worse than v05 (sign test) | | 9 and 5 (p = 0.42) | 13 and 6 (p = 0.17) |
+| Collisions and emergency braking | None | None | None |
+| Cut-ins; stops | 7; 1 | 7; 0 | 4; 1 |
+| Later ramp cars' merges, each (112 cars) | | 0.8 s sooner | Level |
+| Later ramp cars under 2 m/s | 119.1 s | 116.0 s | 255.4 s |
+| All ramp cars under 2 m/s (178 cars) | 281.7 s | 292.9 s | 315.0 s |
+| Mean speed at the stop line | 9.3 m/s | 9.6 m/s | 8.0 m/s |
+| Ramp cars that ran up on a commitment | | 17 | 39 |
+| Other cars that finish more than 5 s later | | 7 (the worst 7.6 s) | 61 (the worst 17.6 s) |
+| Seconds on the road, all 16 vehicles | | 55 fewer | 326 more |
+| Of that, human drivers | | 4 fewer | 7 more |
+
+**Where the difference comes from.** I did not plan this split before the run, so read it as a lead and not as a
+result.
+
+| | v05 | v06-first | v06-near |
+|---|---|---|---|
+| **I-110 lane end, 20 rows:** rows passing | 9 | 15 | 16 |
+| Patterns better and worse than v05, of 10 | | 6 and 0 | 6 and 0 |
+| Seconds on the road | | 51 fewer | 80 fewer |
+| Cars that ran up on a commitment | | 0 | 0 |
+| Agreed calls that timed out | 24 of 53 | 7 of 32 | 6 of 29 |
+| **The two yield ramps, 80 rows:** rows passing | 59 | 55 | 60 |
+| Patterns better and worse than v05, of 20 | | 3 and 5 | 7 and 6 |
+| Seconds on the road | | 5 fewer | 406 more |
+| Cars that ran up on a commitment | | 17 | 39 |
+
+**What the fresh rows showed**
+
+1. **`-first` meets the rule, by a small margin.** Two more rows and one more pattern than v05, with the same
+   seven cut-ins in the same seven rows. The sign test by pattern is far from significant.
+2. **Its gain is at I-110, and not from anything this plan set out to build.** No car ran up on a commitment
+   there. What differs is how long a call may last: the order settings let every call run 30 s, where v05 ends
+   one after 15 s.
+   - In the I-110 row I read (row 96), two calls agreed at 1.2 and 3.1 s timed out under v05 at 16.3 and 18.2 s,
+     were asked again, and one of the new calls pushed another car's call out. Under `-first` the same two calls
+     ended "done" at 26.1 and 32.0 s.
+   - Under v05, 24 of the 53 calls agreed on the I-110 rows timed out.
+  - On Phase 2's development rows the same direction shows: v06 and `-near` each passed 20 of the 24 I-110 rows to
+    v05's 18.
+3. **At the yield ramps the run-ups did not help.** `-first` passes 55 of the 80 rows to v05's 59, with the road
+   time level. `-near` passes 60, at 406 s more road time.
+4. **`-near`'s gain on development rows did not carry over.** On the ramps it passed 6 more rows than v05 in
+   Phase 2 and passes 1 more here.
+5. **These rows are harder.** v05 passes 68 of 100 here, where it passed 82% of Phase 2's rows and of plan v01's
+   held-out rows. On I-110 it passes 9 of 20.
+6. **No collision and no emergency braking** in the 305 episodes.
+
+**What this means**
+
+- **By the rule I fixed beforehand, `rule:hivemind-v06-first` is a candidate for Phase 4.** I don't recommend
+  running Phase 4 now, for two reasons.
+  - Its gain does not come from the cooperation plan v02 built. On the roads that cooperation is for, it is no
+    better than v05 on fresh rows.
+  - Phase 4 is the one run on the last unseen rows, and the [end goal](hivemind-end-goal-v01.md) asks for 85% of
+    rows passing. Every driver here passes 68 to 76% of these fresh rows.
+- **Plan v02's idea does not hold up on fresh rows at these two ramps.** A ramp car let in early enters at 7 to
+  10 m/s ahead of a 21 to 24 m/s stream. The cars behind pay for it, and the merge gate grades the early merge as
+  too slow (Phase 2, findings 4 and 6).
+- **The lead worth following is the call's time limit at I-110.** It is cheap to isolate: v05 with 30 s calls and
+  nothing else, on the development rows.
+
+**Not verified**
+
+- **That the call's time limit alone explains the I-110 gain.** I read one row call by call. The other order
+  settings also apply to a first-in-line car at I-110's yield entry.
+- **The I-110 gain as a result.** It is 6 patterns to none on 10, found by a split made after the run, so it needs
+  rows of its own before it is claimed.
+- **Expert v12 was not run on these rows.**
+- **SUMO only,** with no physics.
+
+**Left in this phase:** 76.5 s, and one more use of the fresh rows, which the plan keeps for a flaw that is found
+here and fixed.
+
 ## Decisions for you
 
 - **H-14, start Phase 0** (answered on November 30: "Start Phase 0"). Done; see "Phase 0 results".
@@ -882,14 +994,19 @@ loses 12 s on these 80.
     results".
   - I added one line to the rule for going from Phase 2 to Phase 3 before Phase 2 ran, which was my choice: all
     16 vehicles together spend no more time on the road than under v05.
-  - **Phases 3 and 4 are not approved.**
-- **H-20, Phase 3: which drivers go to the fresh validation rows** (new). Phase 3 is `hivemind-val2`, 100 rows
-  that no driver here has seen, capped at 600 s. Three drivers on them is about 300 episodes.
-  - `rule:hivemind-v06-first` is the only driver that met Phase 2's rule, on the 80 rows it ran.
-  - `rule:hivemind-v06-near` passed the most rows (106 of 120 to v05's 98) and did not meet the rule: its later
-    ramp cars spend more time under 2 m/s and the road time is level.
-  - Recommended: run both against v05, and judge them by the same five lines. The other way is to stop here and
-    keep v05 as the result.
+  - **Phase 3** (answered on December 1: "Yes, start Phase 3"). Done: 523.5 s of the 600 s; see "Phase 3
+    results".
+  - **Phase 4 is not approved,** and I don't recommend it now (H-22).
+- **H-20, Phase 3: which drivers go to the fresh validation rows** (answered on December 1: "Yes, start Phase
+  3", to my recommendation of `rule:hivemind-v06-first` and `rule:hivemind-v06-near` against v05). Done.
+- **H-22, what comes next** (new). Phase 3 left one driver that meets the rule and one lead.
+  - **Test the lead** (recommended): v05 with calls that may last 30 s and nothing else, against v05 on the 120
+    development rows. About 210 s of SUMO time on a new small allowance. It says whether the I-110 gain is the
+    call's time limit, and whether it costs anything on the ramps.
+  - **Stop here and write up.** v05 stays the result of this track. Plan v02's finding is that agreeing a place
+    for every ramp car does not beat v05 on fresh rows at these two ramps, with the reasons measured.
+  - **Run Phase 4 now** with `rule:hivemind-v06-first`. Not recommended: the last unseen rows can be run once,
+    and no driver here is near the end goal's 85%.
 - **H-21, the gate's speed match for a car that merges early** (new; it is the main session's gate, so it is a
   question and not something this track changes). Finding 4 above: when every car is ours, a ramp car that
   merges 4 to 17 s sooner through a helper's gap fails the speed match on its approach. If cooperative merges are
