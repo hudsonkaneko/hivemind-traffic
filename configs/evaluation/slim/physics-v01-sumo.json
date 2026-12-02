@@ -1,0 +1,81 @@
+{
+ "generated": [
+  "batches",
+  "parity",
+  "rows"
+ ],
+ "note": "Generated sections are rebuilt by the runner at run time; the full resolved configuration is written to the run's outputs/ folder (experiments/v15_runner.py).",
+ "resolved_sha256": "49657064aca9cb84838d89133ee8f8c8a88b82d0900cbe68c49fd3f11ca89d6a",
+ "schema": "highway_merge_v15_slim_config_v01",
+ "settings": {
+  "authorization": "Physics plan v01, decision P-1: the user's \"Yes, run Steps 0\u20132\" (December 2, 2026). Steps 0 to 2 with a 571 s raise of the study total: expert v12 with controller C2 in PhysX on development rows 11, 25, 39, 53, 67, 10, 24, 38, 52 and 66, a SUMO reference and one rendered drive, at most 590 s in ledger phase physics-1; Step 2 offline. Not authorized: any road or 3D-model change (decision P-2), held-out rows, training, gate changes, other drivers, SUMO alongside physics, merging to main.",
+  "backend": "libsumo",
+  "background": "idm",
+  "cases": {
+   "northbound": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "southbound": "v12-val-la-sb-adams-model-merge-focused-1of16-medium"
+  },
+  "charge": {
+   "cap_seconds": 35.0,
+   "decisions_left": 20000,
+   "estimate_source": {
+    "canary": {
+     "driver": "rule:expert-v12",
+     "row": 66,
+     "task": 0
+    },
+    "overheads": {
+     "outputs/highway-merge-v17/ceiling/b-checks": 5.0,
+     "outputs/highway-merge-v17/strong/s-search": 12.7,
+     "outputs/highway-merge-v17/variant/all-merges": 22.0,
+     "outputs/highway-merge-v17/variant/variant": 14.2
+    },
+    "per_row": "expert v11's first records in dev-06 (the same rows and pool); expert v3's Phase 2 run 3 record for the parity row",
+    "schedule_seconds": 5.7
+   },
+   "expected_clock_seconds": 27.7,
+   "expected_decisions": 4114,
+   "expected_episodes": 12,
+   "phase_cap_seconds": 590.0,
+   "phase_used": {
+    "decisions": 0,
+    "seconds": 0.0,
+    "segments": 0
+   },
+   "projected_decisions": 4320,
+   "reserve_seconds": 35.0,
+   "seconds_left": 35.0,
+   "study_seconds_left": 590.029,
+   "total_wall_seconds": 74792.9380000002
+  },
+  "controller": "c2",
+  "driver": "rule:expert-v12",
+  "held_out": "none: development rows 10, 11, 24, 25, 38, 39, 52, 53, 66 and 67 only",
+  "mode": "validate",
+  "motion": "controlled car: Isaac Sim PhysX rigid-body vehicle (Americano v14, provisional physics) on the LA model's deck colliders, driven by the low-level controller; other cars: SUMO poses (kinematic). Physics, not a replay",
+  "phase": "physics-1",
+  "priority": "below_normal",
+  "reading": "A row matches when its physics drive has the same verdict as its SUMO reference under each gate set (recorded and re-baselined) and no collision. Headline: \"physics matches SUMO on k of 10 rows\", southbound and northbound apart. A row that passes a gate set in SUMO and fails it in physics fails only in physics; its cause is \"road\" if at least half the realization flags in its stable-merge window fall in decisions where the road slope changes by more than 0.005, and \"driver or controller\" otherwise (no flags: \"driver or controller\"). Next step: if more than half of the physics-only rows are \"road\", Step 2 runs and its result decides P-2; otherwise Steps 2 and 3 are dropped and controller work is proposed. Spawn fix (decision 22): confirmed if every drive's body starts at SUMO's horizontal speed (within 0.002 m/s) and rows 53 and 67 stay under the 5 m/s^3 peak jerk.",
+  "render_rule": "the row whose unrendered physics drive failed the fewest gates over both gate sets (recorded and re-baselined); then the fewest realization flags; then southbound before northbound; then the lowest row. A drive without a result is never picked.",
+  "road_model": "highway_usd/la_10_110/la_10_110_flat.usdc (unchanged)",
+  "round_index": 24,
+  "schema": "highway_physics_v01",
+  "simulator": "SUMO (libsumo); no physics",
+  "sources": {
+   "environments/highway_flow_rl_v14_physical_env.py": "804156b9b84f4f1d009b2c6a1d78e58f0efef64e9932a46f0407cb50ee6a415a",
+   "experiments/physics_v01.py": "fb317e2e1db74453607482fccdd0bdc824e068410be62cd9f5e89128b36fb30b",
+   "experiments/v15_physics_gap.py": "63547a8ba26e85146330cbd73b09fc512806ff298f9383fae9195e34c17341c1",
+   "experiments/v15_pool.py": "9e2c3f831b9721eafb7fc0f598d7cd96128a95814d0a9a04157eaa44e964326c",
+   "experiments/v15_regrade.py": "515c3b7cccdf8598f18a9449341e7bf57dd12a4052d3e67ee42dfe3a86f0932d",
+   "experiments/v15_stage5_physics.py": "d6b3798ce4ccfa49bd501c1ebe71333b98301fd70ad7f09eba3f93e0eb5544b5",
+   "experiments/v16_pool.py": "b6ec288b7ea797a2b9fbb2eca65118fbee33bfc146e5d929aadf57a0c5d59be5",
+   "scripts/physics_drive_server.py": "611d2e21ef30284e3c22bc7c3590bf1988b3a644591e18d5c7af17fa83c236ec",
+   "traffic/physical_controller.py": "0d3164a829cbc1eb036ab7e8d38494d98afb21777b1061e2bafb6364ae30b495",
+   "traffic/physics_link.py": "c4b96e837ed09908f3e2038cc4dd995a2b6f41ee8869edc9cd2a9acb83098bef",
+   "traffic/v16_rule_expert_v12.py": "92e8173e45ca73044919ba3125d3723e8a47b5c1696a7e48bae79aee3ff325cd"
+  },
+  "step": "sumo",
+  "stop_rule": "Before each drive: the lock is free, no SUMO run, no Isaac Sim this run did not start (stop and ask, never close it), and the larger of the drive's estimate and the longest drive so far fits what is left of the step's cap (never trimmed). The run stops at a collision in physics, a drive that ends without a result (a link or physics failure, or the car placed off the model road), or a server that does not report C2 with its frozen gains. The northbound rows come after the southbound ones, so a failure on the first northbound drive skips the rest. Never held-out rows.",
+  "workers": 16
+ }
+}
