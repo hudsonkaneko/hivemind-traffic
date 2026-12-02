@@ -14,6 +14,8 @@ merges scored under it (v17-7); nothing adopted.**
   - It passes 219 of them, against 225 under IDM, but 24 rows change verdict.
   - Under the rule fixed before the run: "the total holds, the rows don't".
   - See [Decision v17-7](#decision-v17-7-all-merges-under-the-variant-december-2-2026).
+- Decision v17-8 was answered "Yes, quick test": Phase B's search again with a car that can accelerate at up to
+  3 m/s², scored separately. See [Decision v17-8](#decision-v17-8-the-stronger-car-december-2-2026).
 
 **User request (December 2, 2026):** "using both viewpoints, find compromise and compaare what the best way could
 be. then write a plan that includes implementation and verification methods." The two viewpoints are those of the
@@ -211,6 +213,75 @@ pass (`documentation/evidence/v17-merge/baseline/baseline.json`).
     rows under IDM and 5 of the 9 under the variant.
 - **No collision and no SUMO emergency braking** on any of the 240 rows, under either background.
 - **Nothing adopted.**
+
+## Decision v17-8: the stronger car (December 2, 2026)
+
+**Your question:** "are we able to just have it speed up faster? then calculate projected merge paths and find one
+that is between the cars so that i tcan maintain speed while merging safely?"
+
+**Your answer:** "Yes, quick test". The option was to rerun Phase B's search on its 13 rows with the car at 3 m/s²,
+scored separately, nothing adopted, inside the 80.9 s of study time left.
+
+**Where 2.0 m/s² is the limit today:**
+- The action maps to at most 2.0 m/s² (`environments/sumo_mappo_env.action_to_acceleration`).
+- The environment's ceiling stops at 2.0, both in `acceleration_constraints` and in the v14 drive patch.
+- The comfort conditioning clips at 2.0.
+- The drive limit is the physics car's force balance at 700 N·m per driven wheel. That gives 1.86 m/s² on the flat
+  at 13 m/s, less 0.1 m/s² of headroom.
+- The expert's compose clips at 2.0. Its free-road term (2.0 in Phase B) and IDM's maximum (1.8) are lower still.
+
+**The stronger car** (`traffic/v17_strong_car.py`):
+- **Which car:** only the search's subject, from its branch time on.
+- **Its top:** 3.0 m/s², for its request, its comfort conditioning and its ceiling.
+- **Its drive:** the same car with 1,160 N·m per driven wheel, on the same grade, less the same 0.1 m/s² headroom.
+  - On the flat that's 3.0 m/s² up to about 16 m/s, and 2.97 at 25 m/s.
+  - On the steepest ramp grade, about 4.7%, it's about 2.55 m/s².
+- **Unchanged:** the speed limit, the following and lane-end bounds, the 4 m/s³ comfort rate, and every check and
+  gate. The physics car keeps 700 N·m.
+- **Its driver** (branch ids ending `:strong`, `experiments/v17_branch.py`) raises the subject's own caps to 3.0:
+  - the candidates' run-up, the free-road term, IDM's maximum acceleration and compose's clip;
+  - in IDM, the maximum acceleration also scales the braking when the car is closer than its desired gap.
+- **How it asks:** the action still can't say more than 2.0, so the driver hands the larger request to the
+  environment beside it.
+
+**Checked first:** a code check, uncharged and outside the ledger like v13's. It ran 6 episodes: expert v3's parity
+row, and rows 10 and 0, which are outside Phase B's 13. The evidence is
+`documentation/evidence/v17-merge/strong/code-check.json`. All 8 checks hold:
+- with no car made stronger, the parity row reproduces its recorded report and trace;
+- before the branch time, the stronger run's trace lines and expert records equal today's car's (83 lines and 664
+  records on I-110 row 0, branching at 8.4 s);
+- after it, the car asks for and gets more than 2.0 m/s² (27 of 186 decisions on row 10, up to 2.95), and SUMO
+  carries every such command out exactly;
+- the ceiling the driver uses equals the one the environment applies, at every decision;
+- the other cars stay at or under 2.0 (at most 1.76 on row 0);
+- a second run gives the same trace.
+
+**The run.** One step, `experiments/v17_strong.py`, with 70 episodes including the canary:
+- Phase B's 68 search runs, with the subject as the stronger car;
+- expert v3's parity row.
+
+Every run is graded by option 1, as recorded runs are. All of it is SUMO.
+
+**Rule, fixed now.** It uses Phase B's bar, over the same 13 rows. A row is found when one of its stronger-car
+candidates passes.
+- **At least 7 found (half):** the planner (Phase C) is built with the stronger car, as planned.
+- **5 or 6 found:** the planner is built with the stronger car, keeping only the moves that found drives.
+- **Fewer than 5:** the stronger car doesn't clear plan v17's bar, and nothing is built.
+- **Nothing is adopted either way.** The stronger car stays a SUMO what-if. Recorded results, the gate, the expert
+  and the physics car stay as they are.
+- **Each row is reported** beside Phase B's run of the same candidate. Any run past the study time left needs your
+  raise.
+
+**Cost:** ledger phase v17-8, capped at 80 s of the 80.9 s left, with no raise.
+- The estimate is 61.4 s at b-search's measured pace, or 70.6 s with a 15% margin.
+- The run stops before dispatch if that doesn't fit.
+
+**What to keep in mind:**
+- Phase B's write-up found no failing row held back by our car's own acceleration.
+  - On rows 112 and 176 the car ahead sets the speed.
+  - The I-110 failures are SUMO cars braking.
+  - So a stronger car may change little. This tests that directly.
+- A row found this way is found with a car stronger than the physics car.
 
 ## In short
 

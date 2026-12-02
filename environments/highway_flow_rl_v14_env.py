@@ -60,6 +60,13 @@ Optional drive saturation (round 24, the same decision; off unless the construct
 drive_saturation=traffic.highway_flow_rl_v14_saturation.SETTINGS, with the drive limit on): an override
 whose only cause is drive_grade is applied as before but not counted as an intervention (reward term,
 override counts, intervention fractions, merge samples); it is counted in v14_drive_limit.saturated.
+
+Optional stronger car (plan v17, decision v17-8, December 2, 2026: "Yes, quick test"; off unless a driver calls
+enable_strong_car, with the drive limit on): from that call to the episode's end, one car's request, comfort
+conditioning and acceleration ceiling go up to traffic.v17_strong_car.TOP_M_S2 and its drive bound is that module's
+stronger drive on the same grade (traffic/v17_strong_car.py). Its driver hands a request above the action's 2.0 m/s^2
+over in strong_requests, used only while the car's action is at its top. Every bound, check and gate applies as before;
+no other car changes. While no car is enabled, nothing here runs and every record is as before.
 """
 from contextlib import contextmanager
 from copy import deepcopy
@@ -78,7 +85,9 @@ from traffic import highway_flow_rl_v14_drive_target as drive_target_module
 from traffic import highway_flow_rl_v14_follow_gate as follow_module
 from traffic import highway_flow_rl_v14_cut_in as cut_in_module
 from traffic import highway_flow_rl_v14_saturation as saturation_module
+from traffic import v17_strong_car as strong_module
 from traffic.highway_flow_context import flow_context
+from traffic.highway_flow_rl_v05_rewards import condition_acceleration
 from traffic.highway_flow_rl_v03_rewards import map_evidence
 from traffic.highway_flow_rl_v04_rewards import gap_plan as v04_gap_plan, quality_merge_eligible
 
@@ -108,7 +117,89 @@ class HighwayFlowRLV14Env(HighwayFlowRLV12Env):
         self.drive_stats = dict(decisions=0, limited=0, saturated=0, max_grade=-np.inf, min_ceiling_m_s2=np.inf)
         self._cut_in_step = {}
         self.v14_cut_in_metrics = dict(decisions=0, charged=0, excess_m_s2=0., cut_in=0., per_car={}, events=[])
+        self._reset_strong()
         super().__init__(*args, **kwargs)
+
+    # --- optional stronger car (plan v17, decision v17-8) ---------------------------------
+    def _reset_strong(self):
+        self.strong_car, self.strong_requests, self.strong_stats = None, {}, None
+
+    def enable_strong_car(self, agent):
+        """`agent` is the stronger car from now to the episode's end (traffic/v17_strong_car.py). One per episode."""
+        if self.road_grade is None:
+            raise ValueError('The stronger car needs the drive limit on (its drive bound is on the road grade)')
+        if self.strong_car is not None:
+            if self.strong_car != agent:
+                raise ValueError(f'{self.strong_car} is already the stronger car of this episode')
+            return
+        if agent not in self.states:
+            raise ValueError(f'{agent} is not on the road')
+        self.strong_car = agent
+        self.strong_stats = dict(agent=agent, from_s=round(self.time, 3), top_m_s2=strong_module.TOP_M_S2,
+                                 max_drive_nm_per_wheel=strong_module.MAX_DRIVE_NM, decisions=0, requested_above_2=0,
+                                 applied_above_2=0, realized_above_2=0, max_requested_m_s2=None,
+                                 max_applied_m_s2=None, max_realized_m_s2=None, min_ceiling_m_s2=None,
+                                 max_ceiling_m_s2=None, comfort_limited=0, drive_limited=0)
+
+    def _strong_drive(self, state):
+        """The stronger car's drive bound: its force balance at the steepest grade within the look-ahead, less the
+        headroom (the grade and look-ahead are the drive limit's own)."""
+        limit = self.drive_limit
+        info = self.road_grade.ceiling(state['lane_id'], state['lane_position'], state['speed'],
+                                       headroom_m_s2=limit['headroom_m_s2'], lookahead_s=limit['lookahead_s'])
+        return strong_module.drive_ceiling(state['speed'], info['limiting_grade'], limit['headroom_m_s2'])
+
+    def strong_ceiling(self, agent):
+        """The stronger car's acceleration ceiling for its next decision, from the state, car ahead and lane end
+        that step() will use."""
+        if agent != self.strong_car:
+            raise ValueError(f'{agent} is not the stronger car')
+        state = self.states[agent]
+        bounds, _ = _base_constraints(state, self._context(agent)['neighbors']['own']['front'],
+                                      self.merge_distance(state))
+        return strong_module.ceiling(bounds, self._strong_drive(state))
+
+    def _requested_acceleration(self, agent, action):
+        requested = super()._requested_acceleration(agent, action)
+        wanted = self.strong_requests.pop(agent, None)
+        if agent != self.strong_car:
+            if wanted is not None:
+                raise ValueError(f'{agent} is not the stronger car but its driver handed over a request')
+            return requested
+        return strong_module.request(requested, wanted)
+
+    def _condition_acceleration(self, agent, requested, ceiling):
+        if self.strong_car is None or agent != self.strong_car:
+            return super()._condition_acceleration(agent, requested, ceiling)
+        if self.v05_variant == 'startup':
+            raise ValueError("The stronger car isn't built for v05's 'startup' variant")
+        evidence = condition_acceleration(requested, self.states[agent]['acceleration'], ceiling,
+                                          enabled=self.v05_variant != 'legacy', top=strong_module.TOP_M_S2)
+        evidence['handoff'] = False
+        self._conditioning[agent] = evidence
+        return evidence['conditioned']
+
+    def _strong_sample(self, infos):
+        """The stronger car's decision in its info record (v17_strong_car) and the episode's counts."""
+        agent = self.strong_car
+        if agent is None or agent not in infos:
+            return
+        info, stats = infos[agent], self.strong_stats
+        requested, applied = info['requested_acceleration'], info['applied_acceleration']
+        realized, ceiling = info['realized_acceleration'], info['feasible_acceleration_ceiling']
+        drive = (info.get('acceleration_bounds') or {}).get('drive_grade')
+        info['v17_strong_car'] = dict(top_m_s2=strong_module.TOP_M_S2, drive_m_s2=drive, since_s=stats['from_s'])
+        stats['decisions'] += 1
+        stats['requested_above_2'] += int(requested > strong_module.ACTION_TOP_M_S2 + 1e-9)
+        stats['applied_above_2'] += int(applied > strong_module.ACTION_TOP_M_S2 + 1e-9)
+        stats['realized_above_2'] += int(realized is not None and realized > strong_module.ACTION_TOP_M_S2 + 1e-9)
+        stats['comfort_limited'] += int('comfort_rate_limit' in (info.get('override_causes') or ()))
+        stats['drive_limited'] += int('drive_grade' in (info.get('override_causes') or ()))
+        for key, value, pick in (('max_requested_m_s2', requested, max), ('max_applied_m_s2', applied, max),
+                                 ('max_realized_m_s2', realized, max), ('min_ceiling_m_s2', ceiling, min),
+                                 ('max_ceiling_m_s2', ceiling, max)):
+            if value is not None:
+                stats[key] = value if stats[key] is None else pick(stats[key], value)
 
     # --- optional drive limit -------------------------------------------------------------
     def _drive_bound(self, state):
@@ -134,6 +225,10 @@ class HighwayFlowRLV14Env(HighwayFlowRLV12Env):
         def constraints(state, front, merge_distance):
             bounds, ceiling = _base_constraints(state, front, merge_distance)
             drive = self._drive_bound(state)
+            strong_car = getattr(self, 'strong_car', None)
+            if strong_car is not None and state.get('id') == strong_car:              # decision v17-8 only
+                strong = self._strong_drive(state)
+                return dict(bounds, drive_grade=strong), strong_module.ceiling(bounds, strong)
             return dict(bounds, drive_grade=drive), float(np.clip(min(ceiling, drive), -4.5, 2.))
 
         self._drive_patched = True
@@ -153,6 +248,8 @@ class HighwayFlowRLV14Env(HighwayFlowRLV12Env):
     def step(self, actions):
         with self._drive_limited():
             result = super().step(actions)
+        if self.strong_requests:
+            raise ValueError(f'Requests handed over for cars without a decision: {sorted(self.strong_requests)}')
         if self.road_grade is not None:
             for info in result[4].values():
                 if isinstance(info, dict) and 'drive_grade' in (info.get('acceleration_bounds') or {}):
@@ -187,6 +284,7 @@ class HighwayFlowRLV14Env(HighwayFlowRLV12Env):
     # --- target ---------------------------------------------------------------------------
     def _reset_v06(self):
         super()._reset_v06()
+        self._reset_strong()
         self.drive_stats = dict(decisions=0, limited=0, saturated=0, max_grade=-np.inf, min_ceiling_m_s2=np.inf)
         self._cut_in_step = {}
         self.v14_cut_in_metrics = dict(decisions=0, charged=0, excess_m_s2=0., cut_in=0., per_car={}, events=[])
@@ -484,6 +582,7 @@ class HighwayFlowRLV14Env(HighwayFlowRLV12Env):
 
         Round 24 first, before any inner metric reads the step's infos: drive saturations stop counting as
         interventions, and the cut-in charges of the step just simulated are found (paid in _extra_rewards)."""
+        self._strong_sample(infos)
         if self.drive_saturation is not None:
             for agent in agents:
                 if saturation_module.saturated(infos[agent], self.drive_saturation):
@@ -566,4 +665,9 @@ class HighwayFlowRLV14Env(HighwayFlowRLV12Env):
             result['v14_cut_in'] = dict(settings=dict(self.cut_in), **deepcopy(self.v14_cut_in_metrics),
                 scope=('per decision: background vehicles braking below braking_m_s2 whose SUMO leader within '
                        'max_gap_m is one of our cars; that car pays weight x the excess (reward term cut_in)'))
+        if self.strong_car is not None:
+            result['v17_strong_car'] = dict(deepcopy(self.strong_stats), vehicle=strong_module.STRONG_CAR['vehicle'],
+                scope=('decision v17-8, a what-if in SUMO: this car\'s request, conditioning and ceiling up to '
+                       'top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics '
+                       'car is unchanged'))
         return result

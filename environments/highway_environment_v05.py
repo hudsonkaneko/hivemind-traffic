@@ -451,6 +451,11 @@ class HighwayEnvironmentV05Env(HighwayPopulationEnv):
         """Optional actuator conditioning; the default preserves legacy motion."""
         return requested
 
+    def _requested_acceleration(self, agent, action):
+        """The physical request (m/s^2) of an agent's validated action: the action's own mapping. A hook for plan
+        v17's stronger car (environments/highway_flow_rl_v14_env.py); the default is the mapping every version used."""
+        return action_to_acceleration(action[0])
+
     def step(self, actions):
         agents = list(self.agents)
         if not agents and not actions:
@@ -466,7 +471,7 @@ class HighwayEnvironmentV05Env(HighwayPopulationEnv):
             action = np.asarray(actions[agent], np.float32)
             if not self.action_space(agent).contains(action):
                 raise ValueError('Invalid hybrid action')
-            requested[agent] = action_to_acceleration(action[0])
+            requested[agent] = self._requested_acceleration(agent, action)
             lane_requests[agent] = int(action[1])
         snapshots = {a: dict(time=self.time, x=before[a]['x'], y=before[a]['y'], speed=before[a]['speed'],
             acceleration=before[a]['acceleration'], requires_merge=float(self.merge_distance(before[a]) is not None),

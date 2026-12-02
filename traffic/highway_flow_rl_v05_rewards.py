@@ -13,7 +13,9 @@ WEIGHTS = dict(speed_error=.45, jerk_huber=.09, route_detour=2., gap_preparation
                quality_merge=5., jerk_excess=.10, merge_tracking=.12)
 
 
-def condition_acceleration(requested, measured, ceiling, *, enabled=True, settings=SETTINGS):
+def condition_acceleration(requested, measured, ceiling, *, enabled=True, settings=SETTINGS, top=2.):
+    """`top` is the most the car can be asked for: the action's 2.0 m/s^2, except for plan v17's stronger car
+    (traffic/v17_strong_car.py, decision v17-8), whose environment passes its own."""
     if any(not math.isfinite(v) for v in (requested, measured, ceiling)):
         raise ValueError('Acceleration conditioning requires finite measured state')
     delta = settings['normal_jerk_limit_m_s3'] * settings['step_s']
@@ -23,7 +25,7 @@ def condition_acceleration(requested, measured, ceiling, *, enabled=True, settin
     conditioned = max(lower, min(upper, requested)) if enabled else requested
     if enabled and requested < lower and (ceiling < lower or requested <= -4.5 + 1e-6):
         conditioned = requested
-    conditioned = max(-4.5, min(2., conditioned))
+    conditioned = max(-4.5, min(top, conditioned))
     applied = min(conditioned, ceiling)
     return dict(requested=requested, measured=measured, conditioned=conditioned,
                 expected_applied=applied, ceiling=ceiling, normal_lower=lower, normal_upper=upper,

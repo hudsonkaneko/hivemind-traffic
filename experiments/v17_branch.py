@@ -56,6 +56,16 @@ this, b-search's first runs on the 8-of-16 rows had our own cars ignore the subj
 Every decision of the subject after the branch time adds a `branch` record to v12's expert.jsonl record (candidate,
 phase, piece, the request asked for, the gap, the planned crossing time and cap, lane request); the helper's add
 `branch_helper`. This module is imported by the pool's workers (experiments/v16_pool.py) for 'branch:' driver ids.
+
+**The stronger car** (decision v17-8, "Yes, quick test", December 2, 2026; ids ending ':strong'): the same candidate
+with the subject made the stronger car of traffic/v17_strong_car.py at the branch time. The environment then lets that
+car ask for up to 3.0 m/s^2 within its stronger drive bound (environments/highway_flow_rl_v14_env.enable_strong_car),
+and from the branch time this driver gives the subject the same: the candidates' run-up ceiling, the free-road term,
+IDM's maximum acceleration and compose's final clip go from 2.0 m/s^2 (1.8 for IDM) to the car's top, under the
+stronger ceiling the environment will apply (`strong_ceiling`). Compose's last lines are re-run with that top
+(`_strong_tail`), and with a 2.0 m/s^2 top they must give compose's own request bit for bit, or the run stops. A
+request above 2.0 m/s^2 is handed to the environment beside the action, which can't say more than 2.0. Before the
+branch time, and for every other car, nothing changes.
 """
 from __future__ import annotations
 
@@ -69,8 +79,10 @@ from traffic import v16_rule_expert_v11 as v11
 from traffic import v16_rule_expert_v12 as v12
 from traffic import v16_rule_expert_v13 as v13
 from traffic import v17_profiles as F
+from traffic import v17_strong_car as S
 
 PREFIX = 'branch:v12/'
+STRONG = 'strong'                # the trailing token of a stronger-car id (decision v17-8)
 NEVER = PREFIX + 'none'
 CANDIDATES = {1: 'go_now', 2: 'environment_speed', 3: 'launch_plan_gap', 4: 'launch_next_gap',
               5: 'launch_previous_gap', 7: 'send_gap'}
@@ -81,18 +93,24 @@ HELPER_LEAD_S, HELPER_EASE_M_S2, SEND_GAP_S = 5., 1., 3.
 CRAWL_FLOOR_M_S = 5.             # I-110: the car never slows below this in the old lane for pacing
 PACE_SLOW_M_S2 = 1.5             # I-110: the braking while it lets the target gap come alongside
 _FULL = dict(v11.SETTINGS, free_max_m_s2=2.)          # compose's free-road term up to the action's 2 m/s^2
+_FULL_STRONG = dict(v11.SETTINGS, free_max_m_s2=S.TOP_M_S2, idm_max_m_s2=S.TOP_M_S2)    # the stronger car's
 _ORIGINAL = v12.RuleExpert.v11_decide
 
 
 def parse(driver):
-    """'branch:v12/none' -> None; 'branch:v12/<agent>:c<k>[:t<seconds>]' -> dict(subject, candidate, t0)."""
+    """'branch:v12/none' -> None; 'branch:v12/<agent>:c<k>[:t<seconds>][:strong]' -> dict(subject, candidate, t0,
+    strong)."""
     if not isinstance(driver, str) or not driver.startswith(PREFIX):
         raise ValueError(f'Not a branch driver: {driver!r}')
     spec = driver[len(PREFIX):]
     if spec == 'none':
         return None
     parts = spec.split(':')
-    if len(parts) not in (2, 3) or not parts[0].startswith('agent_') or not parts[1].startswith('c'):
+    strong = parts[-1] == STRONG
+    if strong:
+        parts = parts[:-1]
+    if len(parts) not in (2, 3) or not parts[0].startswith('agent_') or not parts[1].startswith('c') \
+            or (len(parts) == 3 and not parts[2].startswith('t')):
         raise ValueError(f'Bad branch driver {driver!r}')
     candidate = int(parts[1][1:])
     if candidate not in CANDIDATES:
@@ -100,11 +118,27 @@ def parse(driver):
     t0 = float(parts[2][1:]) if len(parts) == 3 else None
     if candidate == 7 and t0 is None:
         raise ValueError(f'Candidate 7 needs the branch time from the base run: {driver!r}')
-    return dict(subject=parts[0], candidate=candidate, t0=t0)
+    return dict(subject=parts[0], candidate=candidate, t0=t0, strong=strong)
 
 
-def driver_id(subject, candidate, t0=None):
-    return PREFIX + f'{subject}:c{candidate}' + ('' if t0 is None else f':t{t0:g}')
+def driver_id(subject, candidate, t0=None, strong=False):
+    return (PREFIX + f'{subject}:c{candidate}' + ('' if t0 is None else f':t{t0:g}')
+            + (f':{STRONG}' if strong else ''))
+
+
+def _strong_tail(terms, measured, ceiling, pull_away, s, top):
+    """Compose's lines after its terms (traffic/v16_rule_expert_v5.compose, the compose v11's calls), with `top` in
+    place of its final 2.0 m/s^2 clip."""
+    wanted = min(terms.values())
+    others = [v for k, v in terms.items() if k != 'idm']
+    if ('idm' in terms and -s['gentle_brake_m_s2'] <= terms['idm'] < -s['coast_m_s2']
+            and all(v >= -s['coast_m_s2'] for v in others)):
+        wanted = -s['coast_m_s2']
+    if pull_away:
+        wanted = max(wanted, s['pull_away_m_s2'])
+    banded = max(measured - s['rate_m_s2'], min(measured + s['rate_m_s2'], wanted))
+    request = min(banded, ceiling - s['ceiling_margin_m_s2'])
+    return max(-4.5, min(top, request))
 
 
 class BranchDriver(v12.RuleExpert):
@@ -113,6 +147,7 @@ class BranchDriver(v12.RuleExpert):
     def __init__(self, env_source, driver, case):
         super().__init__(env_source)
         self.spec, self.case, self.driver = parse(driver), case, driver
+        self.strong = bool(self.spec and self.spec['strong'])
         names = dict(_ORIGINAL.__globals__, compose=self._compose)
         self._original_compose = _ORIGINAL.__globals__['compose']
         self.v11_decide = types.MethodType(types.FunctionType(_ORIGINAL.__code__, names, _ORIGINAL.__name__,
@@ -165,6 +200,8 @@ class BranchDriver(v12.RuleExpert):
         info = self._info.get(agent)
         if info is not None:
             record = dict(record, **info)
+        if self.strong and agent == self.spec['subject'] and self._phase != 'pre':
+            env.strong_requests[agent] = request        # the action can't say more than 2.0 m/s^2 (module docstring)
         return request, lane, record
 
     @property
@@ -191,7 +228,10 @@ class BranchDriver(v12.RuleExpert):
             return original(speed, measured, target, ceiling, leaders=leaders, extra=extra, pull_away=pull_away,
                             merge=merge)
         extra = {k: v for k, v in (extra or {}).items() if k != 'stop_line'}
-        accel = max(.1, min(2., ceiling - v11.SETTINGS['ceiling_margin_m_s2']))
+        top, s = 2., _FULL
+        if self.strong:                                  # decision v17-8: the ceiling step() will apply to this car
+            ceiling, top, s = env.strong_ceiling(agent), S.TOP_M_S2, _FULL_STRONG
+        accel = max(.1, min(top, ceiling - v11.SETTINGS['ceiling_margin_m_s2']))
         reference = self._reference(env, agent, target)
         cap = v3.curve_cap(self._curve_points(env, agent, state))
         info = dict(candidate=spec['candidate'], phase=self._phase, t0=self._t0)
@@ -204,7 +244,13 @@ class BranchDriver(v12.RuleExpert):
         else:
             new_target, extra = self._yield(env, agent, state, speed, measured, accel, reference, extra, info)
         request, terms = original(speed, measured, min(new_target, cap), ceiling, leaders=leaders, extra=extra,
-                                  pull_away=pull_away, merge=merge, s=_FULL)
+                                  pull_away=pull_away, merge=merge, s=s)
+        if self.strong:
+            clipped = request
+            request = _strong_tail(terms, measured, ceiling, pull_away, s, top)
+            if max(-4.5, min(2., request)) != clipped:
+                raise RuntimeError(f'The stronger car\'s compose differs from compose: {request} against {clipped}')
+            info.update(strong=dict(ceiling=round(ceiling, 4), top=top))
         info.update(request=round(request, 4), target=round(min(new_target, cap), 4))
         self._info[agent] = dict(branch=info)
         return request, terms
@@ -225,6 +271,8 @@ class BranchDriver(v12.RuleExpert):
                 return
             self._phase, self._t0 = 'branch', round(env.time, 3)
             self._t0_mismatch = self.spec['t0'] is not None and abs(self.spec['t0'] - self._t0) > 1e-6
+            if self.strong:
+                env.enable_strong_car(agent)            # decision v17-8: from this decision on
             self._snapshot(env, agent)
             self._choose(env, agent, state)
         elif self._phase == 'branch':
