@@ -75,6 +75,35 @@ def test_krauss_background_refuses_an_unexpected_routes_file(tmp_path):
         pool.set_background(_routes(tmp_path), 'wiedemann')
 
 
+def test_eidm_cah_background_rewrites_only_the_background_profiles(tmp_path):
+    import xml.etree.ElementTree as ET
+    path = _routes(tmp_path)
+    pool.set_background(path, 'eidm-cah')
+    types = {t.get('id'): t.attrib for t in ET.parse(path).getroot().iter('vType')}
+    assert types['controlled'] == dict(id='controlled', carFollowModel='Krauss', tau='1.5')
+    for name in pool.BACKGROUND_PROFILES:
+        assert types[name] == dict(id=name, tau='1.5', **pool.EIDM_CAH)
+    # the attribute names SUMO reads (data/xsd/types/route.xsd): coolness is 'ccoolness'
+    assert pool.EIDM_CAH['carFollowModel'] == 'EIDM' and pool.EIDM_CAH['ccoolness'] == '0.99'
+    assert {pool.EIDM_CAH[k] for k in ('sigmaleader', 'sigmagap', 'sigmaerror', 'treaction')} == {'0'}
+
+
+def test_eidm_cah_background_refuses_an_unexpected_routes_file(tmp_path):
+    with pytest.raises(ValueError):
+        pool.set_background(_routes(tmp_path, follow='Krauss'), 'eidm-cah')
+    path = tmp_path / 'routes.rou.xml'
+    types = ''.join(f'<vType id="{n}" carFollowModel="IDM" ccoolness="0.5"/>' for n in pool.BACKGROUND_PROFILES)
+    path.write_text(f'<routes>{types}</routes>')
+    with pytest.raises(ValueError):
+        pool.set_background(path, 'eidm-cah')
+
+
+def test_the_variant_background_is_a_task_option_but_not_paired_by_default():
+    task = pool.Task('v15-development', 0, 'policy:abc', background='eidm-cah')
+    assert pool.key_fields(task, 24, ROW)['background'] == 'eidm-cah'
+    assert 'eidm-cah' not in pool.BACKGROUNDS and 'eidm-cah' in pool.VARIANT_BACKGROUNDS
+
+
 def test_interleave_merges_runs_row_by_row():
     assert pool.interleave(['a0', 'a1'], ['b0', 'b1', 'b2'], ['c0']) == ['a0', 'b0', 'c0', 'a1', 'b1', 'b2']
 

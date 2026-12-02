@@ -39,6 +39,11 @@ only: nothing here trains or updates a policy, and nothing is charged.
   validation). 'idm' is that recorded traffic; 'krauss' rewrites those three vTypes to SUMO's
   Krauss model with the same parameters, as the robustness variant. Our own cars' native model
   stays as configured (Krauss in round 24).
+  'eidm-cah' (decision v17-3, "Test traffic variant", December 2, 2026) rewrites the same three vTypes to SUMO's
+  EIDM with the same parameters, its driver errors, reaction time, jerk limit and drive-off shaping switched off
+  (`EIDM_CAH`), so what is left is the Improved IDM with Treiber and Kesting's constant-acceleration heuristic
+  (coolness 0.99): a background driver that doesn't over-brake when a car cuts in at a speed it can follow. It is
+  a variant only, scored apart from recorded results; `paired_tasks` still pairs 'idm' and 'krauss' only.
 
 Budget (user decision of November 25, "use clock time"): a run charges its elapsed clock time,
 however many workers it uses, and every decision across workers, the canaries' re-runs included
@@ -73,9 +78,18 @@ ROW_SETS = ('v14-validation', 'v14-training', 'v15-development', 'v15-training')
 # (WorkerPool(held_out=...)); every other pool, and every worker without it, refuses a task on them.
 HELD_OUT_ROW_SET = 'v15-held-out'
 _HELD_OUT = {}       # the authorization of the pool built with it in this process (learner or worker); empty otherwise
-BACKGROUNDS = ('idm', 'krauss')
+BACKGROUNDS = ('idm', 'krauss')                 # the paired-validation models (paired_tasks' default)
+VARIANT_BACKGROUNDS = ('eidm-cah',)             # decision v17-3: a variant, never paired by default
 MODES = ('validate', 'collect')
 BACKGROUND_PROFILES = ('native_cautious', 'native_balanced', 'native_attentive')
+# SUMO 1.27.1's EIDM (src/microsim/cfmodels/MSCFModel_EIDM.cpp at tag v1_27_1; attribute names from
+# data/xsd/types/route.xsd) reduced to the Improved IDM plus the constant-acceleration heuristic: no estimation or
+# driving errors (the random draws still happen but are multiplied by 0), no reaction time (every step an action
+# point), a jerk limit too high to bind, and a drive-off window shorter than one 0.1 s step. tpreview (default 4 s)
+# can't be switched off: it ramps the desired speed over 4 s where the speed limit changes (ramp to main road); its
+# turn-speed caps apply only to turning links, and every link on the study routes is straight ('s').
+EIDM_CAH = dict(carFollowModel='EIDM', ccoolness='0.99', sigmaleader='0', sigmagap='0', sigmaerror='0',
+                treaction='0', jerkmax='1000', taccmax='0.05')
 VOLATILE = ('episode_directory',)
 RULE_DRIVERS = ('rule:plan-follower-v1', 'rule:expert-v1', 'rule:expert-v2', 'rule:expert-v3')   # follower, expert v1-v3
 # Process priority of the workers (and, set by the caller, the learner). User direction, November 25, 2026,
@@ -112,7 +126,7 @@ class Task:
                                  'authorization (Stage 5) takes tasks on it')
         elif self.row_set not in ROW_SETS:
             raise ValueError(f'Unknown row set {self.row_set!r}; expected one of {ROW_SETS}')
-        if self.background not in BACKGROUNDS or self.mode not in MODES:
+        if self.background not in BACKGROUNDS + VARIANT_BACKGROUNDS or self.mode not in MODES:
             raise ValueError(f'Unknown background {self.background!r} or mode {self.mode!r}')
         if is_level2(self.driver):
             from traffic import v15_level2 as level2
@@ -230,7 +244,7 @@ def set_background(path, model):
     """Rewrite the background vTypes of a routes file to `model` ('idm' leaves the file as written)."""
     if model == 'idm':
         return
-    if model != 'krauss':
+    if model not in ('krauss', 'eidm-cah'):
         raise ValueError(f'Unknown background model {model!r}')
     tree = ET.parse(path)
     found = {}
@@ -238,7 +252,14 @@ def set_background(path, model):
         if vtype.get('id') in BACKGROUND_PROFILES:
             if vtype.get('carFollowModel') != 'IDM':
                 raise ValueError(f'Expected IDM background vType {vtype.get("id")}, found {vtype.get("carFollowModel")}')
-            vtype.set('carFollowModel', 'Krauss')
+            if model == 'krauss':
+                vtype.set('carFollowModel', 'Krauss')
+            else:
+                clash = sorted(k for k in EIDM_CAH if k != 'carFollowModel' and vtype.get(k) is not None)
+                if clash:
+                    raise ValueError(f'Background vType {vtype.get("id")} already sets {clash}')
+                for key, value in EIDM_CAH.items():
+                    vtype.set(key, value)
             found[vtype.get('id')] = True
     if set(found) != set(BACKGROUND_PROFILES):
         raise ValueError(f'Background vTypes missing from {path}: {sorted(set(BACKGROUND_PROFILES) - set(found))}')

@@ -242,6 +242,12 @@ def test_make_task_agrees_with_phase_3():
         assert R.make_task(P, t, 'run-1', 'idm') == P3._task(P, t, 'run-1')
 
 
+def test_make_task_takes_a_task_entrys_own_background():
+    t = dict(row_set='v15-development', row=52, driver='rule:expert-v3')
+    assert R.make_task(P, t, 'r', 'eidm-cah').background == 'eidm-cah'
+    assert R.make_task(P, dict(t, background='idm'), 'r', 'eidm-cah').background == 'idm'
+
+
 def test_dispatch_charges_a_reported_batch(tmp_path):
     study = _study(tmp_path / 'study')
     pool = Pool(_result())

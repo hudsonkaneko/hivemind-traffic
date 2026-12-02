@@ -2,10 +2,11 @@
 
 Written by the main session on December 2, 2026, on branch `2026-11-17-policy-candidate` after commit `33b67a9`.
 
-**Status (December 2, 2026): Phases A and B done; Phase C not built.**
+**Status (December 2, 2026): Phases A and B done; Phase C not built; the traffic variant (v17-3) is being tested.**
 - Decision v17-1 ("Yes, start A–C") started Phases A to C.
 - Phase B found no passing drive on any of its 13 rows. Under the rule fixed below, Phase C isn't built.
-- The causes wait on decision v17-3. See [Results](#results-december-2-2026).
+- Decision v17-3 was answered "Test traffic variant". Its design and rule are fixed in
+  [Decision v17-3](#decision-v17-3-the-traffic-variant-december-2-2026) before its run.
 
 **User request (December 2, 2026):** "using both viewpoints, find compromise and compaare what the best way could
 be. then write a plan that includes implementation and verification methods." The two viewpoints are those of the
@@ -51,7 +52,79 @@ All SUMO.
 **Phase C:** not built. Under the rule fixed in Phase B, fewer than 5 rows were found. Phases D and E (decision
 v17-2) don't apply.
 
-**Waiting on:** decision v17-3, with the causes and the options in the evidence.
+**Next:** decision v17-3 was answered "Test traffic variant"; see the next section.
+
+## Decision v17-3: the traffic variant (December 2, 2026)
+
+**Your answer:** "Test traffic variant". The option was a SUMO background driver that doesn't brake hard when a car
+cuts in, scored separately so it never mixes with today's numbers. This plan named it as Treiber and Kesting's ACC
+model.
+
+**The variant, `eidm-cah`** (`EIDM_CAH` in `experiments/v15_pool.py`):
+- **What it is:** SUMO's EIDM, with each background driver type keeping its own settings.
+  - What's left is Treiber and Kesting's ACC model: the Improved IDM plus the constant-acceleration heuristic, with
+    coolness 0.99.
+  - Our own cars are unchanged.
+- **Switched off:** driver errors, reaction time, the jerk limit and drive-off shaping.
+- **Can't be switched off:** the preview time.
+  - It ramps the desired speed over 4 s where the speed limit changes, as from a ramp to the main road.
+  - Its speed caps for turns don't apply here: every link on the study routes is straight.
+- **Sources read:** SUMO 1.27.1's EIDM source and schema. The coolness attribute is `ccoolness`.
+
+**Checked first on a straight test road.** Uncharged, with no study row; done in `experiments/v17_cut_in_check.py`,
+evidence in `documentation/evidence/v17-merge/variant/cut-in-check.json`. In each case a background car at 25 m/s
+meets one of our cars, all in SUMO.
+- **A car cutting in at the same speed:**
+
+  | Gap ahead | IDM (today) | Variant |
+  |---|---|---|
+  | 5–20 m | −9 m/s², SUMO emergency braking | −6.4 to −4.5 m/s², no emergency braking |
+  | 30 m | −4.5 m/s² | −2.6 m/s² |
+  | 40 m | −2.4 m/s² | −0.7 m/s² |
+
+  - With coolness 0 the same model brakes at the emergency level up to 20 m, like IDM. So the coolness is what makes
+    the difference.
+- **A car cutting in more slowly:** the variant still brakes at the emergency level where the cut-in needs it.
+  - That's at 5 m with the car 5 m/s slower, and at 5–10 m with it 10 m/s slower.
+  - Both models collide at 5 m with the car 10 m/s slower.
+- **A car ahead that really brakes,** at 3 or 7 m/s²: the variant brakes in time, with no collision and no emergency
+  braking.
+- **What else changes:**
+  - It follows closer: 29.1 m against 30.5 m at 15 m/s, and 37.8 m against 46.5 m at 20 m/s.
+  - Leaving the 13.41 m/s ramp, it is up to 1.9 m/s slower for the first 4 s.
+- **The settings take effect:** each part switched off changes the trace when it's switched back on. So SUMO reads
+  every setting. The variant gives the same trace under two SUMO seeds.
+- **So the gate's checks can still fail:** for a cut-in within 20 m at the same speed, the variant still brakes
+  harder than the nearby-braking line of −3 m/s².
+
+**The run.** One step, `experiments/v17_variant.py`, with 86 episodes including the canary:
+- expert v12 on the 13 Phase B rows;
+- Phase B's candidates 1–5 on the 9 rows of causes 1 and 2, and candidate 7 on row 106;
+- expert v11 on 25 LA merge rows that pass today, 5 per case, drawn with seed 20261202;
+- expert v3's parity row, on the recorded background.
+
+Every run is graded by option 1, as recorded runs are. All of it is SUMO.
+
+**Rule, fixed now.** It counts the 9 rows of causes 1 and 2: 70, 84, 266, 294, 392, 406, 106, 276 and 304. A row is
+found when v12 or one of its candidates passes under the variant.
+- **At least 5 of the 9 found:** the IDM background's over-braking on cut-ins explains most of causes 1 and 2.
+- **1 to 4 found:** it explains some of them. The other rows' causes are written up.
+- **None found:** it explains none of them.
+- **The 25 sampled rows:** every one that fails under the variant is reported with the checks it fails. A variant that
+  breaks rows is different traffic, not a fix.
+- **Nothing is adopted either way.** Recorded results, the gate and the expert stay as they are. Any next step is
+  your decision (v17-7).
+
+**What to keep in mind:**
+- The variant changes more than cut-ins: it follows closer and leaves ramps more slowly. A row can pass or fail for
+  those reasons, so the report shows which checks moved.
+- The expert still predicts the background cars with IDM's formula. Under the variant it over-predicts their
+  braking.
+
+**Cost:**
+- Charged to a new ledger phase, v17-3, capped at 120 s of the 225.2 s of study time left. That's my choice under
+  your "just do what you think"; no raise.
+- The estimate is 110 s at Phase B's slowest rate, or about 75 s at the rate of its most similar run.
 
 ## In short
 
@@ -486,16 +559,19 @@ All of it is SUMO and labelled so.
   B's rule decides whether C is built.
 - **v17-2 (after C):** a raise of about 250 s for D and E (about 330 s with the SUMO-driver baseline). It doesn't
   apply now, since C isn't built.
-- **v17-3 (only if B shows it; open since December 2, 2026):** changes to the roads or the traffic. Phase B's causes
-  and the options are in `documentation/evidence/v17-merge/ceiling/README.md`.
+- **v17-3 (answered "Test traffic variant", December 2, 2026):** changes to the roads or the traffic. Phase B's causes
+  and the options are in `documentation/evidence/v17-merge/ceiling/README.md`. The variant tested is in
+  [Decision v17-3](#decision-v17-3-the-traffic-variant-december-2-2026).
 - **v17-4 (after E):** the learned student.
 - **v17-5 (any time):** cooperation, through the hive-mind track.
 - **v17-6 (later):** physics.
+- **v17-7 (after the variant's run):** what follows from it, if anything.
 
 ## What this plan doesn't do
 
 - **Not touched:** no change to the gate or any recorded verdict (v16-16), and no held-out row run.
-- **Not changed:** the roads, the 3D model and the background traffic.
+- **Not changed:** the roads, the 3D model and the recorded background traffic. The v17-3 variant runs beside it and
+  is scored apart.
 - **Not done:** no Isaac Lab training, no merge to main, and no run before your yes.
 - **No cooperative driver** in this track; that's the hive-mind session's.
 - **No driving from the search:** its drives see the future, so they measure and teach but never drive.

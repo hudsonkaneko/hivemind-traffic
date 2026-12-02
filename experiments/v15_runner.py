@@ -201,8 +201,10 @@ def charge(session, result, pool_tasks, training_row_set=TRAIN):
 # --------------------------------------------------------------------------- pool dispatch
 
 def make_task(P, t, run, background):
-    """A pool task from a configuration's task entry (experiments/v15_phase3._task)."""
-    return P.Task(t['row_set'], t['row'], t['driver'], background=background, mode=t.get('mode', 'validate'),
+    """A pool task from a configuration's task entry (experiments/v15_phase3._task). A task entry's own 'background'
+    (plan v17's traffic variant runs its parity row on the recorded 'idm') overrides the batch's."""
+    return P.Task(t['row_set'], t['row'], t['driver'], background=t.get('background', background),
+                  mode=t.get('mode', 'validate'),
                   sample_seed=t.get('sample_seed', 0), label_with=t.get('label_with'), perturb=t.get('perturb'), run=run)
 
 
