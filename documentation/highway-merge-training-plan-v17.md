@@ -3,7 +3,8 @@
 Written by the main session on December 2, 2026, on branch `2026-11-17-policy-candidate` after commit `33b67a9`.
 
 **Status (December 2, 2026): Phases A and B done; Phase C not built; the traffic variant (v17-3) tested and all
-merges scored under it (v17-7); the stronger car (v17-8) tested and found no row; nothing adopted.**
+merges scored under it (v17-7); the stronger car (v17-8) tested and found no row; the I-110 braking explained
+offline (v17-9); nothing adopted.**
 - Decision v17-1 ("Yes, start A–C") started Phases A to C.
 - Phase B found no passing drive on any of its 13 rows. Under the rule fixed below, Phase C isn't built.
 - Decision v17-3 was answered "Test traffic variant".
@@ -19,6 +20,12 @@ merges scored under it (v17-7); the stronger car (v17-8) tested and found no row
   - It found 0 of the 13 rows, so under its rule nothing is built.
   - Study time left: 19.0 s.
   - See [Decision v17-8](#decision-v17-8-the-stronger-car-december-2-2026).
+- Decision v17-9 was answered "Yes, analyze": why the nearby cars brake at I-110, offline and uncharged.
+  - On 5 of the 6 rows, it's SUMO cars reacting to SUMO cars: on 4, SUMO's rule against overtaking on the right
+    above 60 km/h; on 1, most likely SUMO's merge cooperation with its own ramp car.
+  - On row 266, a SUMO ramp car slows to merge behind one of our other cars.
+  - What follows is decision v17-10, open.
+  - See [Decision v17-9](#decision-v17-9-why-the-i-110-cars-brake-december-2-2026).
 
 **User request (December 2, 2026):** "using both viewpoints, find compromise and compaare what the best way could
 be. then write a plan that includes implementation and verification methods." The two viewpoints are those of the
@@ -50,7 +57,9 @@ All SUMO.
 **Phase B: 0 of 13 rows found.**
 - **I-110, 6 of its 7 rows:** fail only the nearby-braking check. The braking cars are SUMO cars 20 to 119 m from
   ours, or alongside on one row.
-  - Why those cars brake isn't verified.
+  - Why those cars brake was found later, offline: see
+    [Decision v17-9](#decision-v17-9-why-the-i-110-cars-brake-december-2-2026). On expert v11's own study runs, row
+    266's car also fails checks of its own.
 - **3 yield rows:** going early makes a SUMO main-road car brake at emergency level.
 - **2 rows:** the car ahead sets the speed.
 - **2 rows:** headway after the merge is under 1.5 s.
@@ -309,6 +318,44 @@ candidates passes.
   nothing is adopted.
   - Only rows 302 and 304, which share their traffic, fail on nothing but the speed after the line. Fixing that would
     still leave the count under the bar.
+
+## Decision v17-9: why the I-110 cars brake (December 2, 2026)
+
+**Your answer:** "Yes, analyze". The option was to find out, offline and within none of the 19.0 s left, which lane
+each braking car is in, how close it is to a lane end, and whether a car changes lanes in front of it.
+
+**Result. All SUMO 1.27.1, from expert v11's saved study-01 runs; 0 s charged.** Evidence:
+`documentation/evidence/v17-merge/braking-cause/`.
+- **Every braking car is a SUMO car,** on all 18 failing samples of the 6 rows. On rows 70 and 84, A1's log names the
+  same cars.
+- **Rows 70, 84, 392, 406: SUMO's rule against overtaking on the right.**
+  - SUMO lets a car pass a car in the lane to its left on the right side only when it is "congested", meaning under
+    60 km/h (16.67 m/s).
+  - Each braking car reaches 16.67 m/s behind a SUMO car in the lane to its left with a lower top speed. It brakes one
+    0.1 s step, by up to 4.5 m/s², then speeds up again, every 1 to 1.5 s.
+  - 33 of the six braking cars' 37 hard drops start at 16.67–16.97 m/s.
+  - None of our cars is in that lane ahead, and the braking car is 5 to 125 m from ours.
+- **Row 294: most likely SUMO's merge cooperation.** The main-road car behind our gap brakes at 4.5 m/s² for 1.1 s
+  below 60 km/h, then holds about 12.5 m/s.
+  - SUMO's ramp car ramp_2 merges in front of it at 22.8 s, with a follower at 12.34 m/s.
+  - ramp_2 is out of our cars' view from 6.2 to 21.3 s, so this is likely, not proven.
+  - Our cars run with lane-change mode 0, which SUMO applies before it asks a follower to slow, so they can't be the
+    ones asking.
+- **Row 266: a SUMO ramp car slows to merge behind our agent_2.** agent_2 is one of our main-road cars, passing at
+  18 m/s. The ramp car is 133 m from its lane's end.
+  - This is the one row where our fleet is involved.
+  - Its graded car also fails jerk (29.3 m/s³), speed match (0.80) and two per-car gates of its own.
+- **What-if on the same traces, sizing only:** without the braking samples, the graded car on rows 70, 84, 294, 392 and
+  406 passes every other check. That's 230 of 240 study merge rows, not 225: an upper bound, not a forecast, since
+  without SUMO's rule the traffic would move differently.
+- **Why the rule bites here:**
+  - The episodes cap the road at 18 m/s (64.8 km/h), just above 60 km/h, and the background cars' preferred speeds
+    straddle it.
+  - The road is in Los Angeles, and California allows passing on the right on multilane highways. SUMO's default
+    rule is the European one, and our runs keep that default.
+
+**What it means:** five of the six rows aren't ours to fix by driving. The nearby-braking check takes the nearest car in
+each of the three lanes at any distance, so it counts braking our car didn't cause.
 
 ## In short
 
@@ -761,6 +808,21 @@ All of it is SUMO and labelled so.
     - That's about 204 s at this run's rate, so it needs a raise of at least about 50 s.
   - **Not offered:** making the variant the recorded background. It changes the traffic, not just the braking (1 of
     25 sampled rows breaks, and merges move by up to 21.6 s), and every recorded number would have to be rerun.
+- **v17-8 (answered "Yes, quick test", December 2, 2026; run the same day):** the stronger car. See
+  [Decision v17-8](#decision-v17-8-the-stronger-car-december-2-2026).
+- **v17-9 (answered "Yes, analyze", December 2, 2026; done offline the same day):** why the I-110 cars brake. See
+  [Decision v17-9](#decision-v17-9-why-the-i-110-cars-brake-december-2-2026).
+- **v17-10 (open):** what follows from v17-9.
+  - **Test with SUMO's rule off (my recommendation):** expert v11 on the 6 I-110 braking rows with
+    `--lanechange.overtake-right true`, scored apart as a what-if, with nothing adopted.
+    - It needs a small, tested option to pass that flag, checked first uncharged.
+    - It costs about 7 s of the 19.0 s left at v17-8's pace (0.88 s an episode, with a parity row and a 15% margin), so
+      no raise.
+    - Scoring all 240 merge rows with the rule off would come later and need a raise of about 200 s.
+  - **Record it and stop:** change nothing. The finding goes into the paper as a limit of the benchmark: 5 of the 15
+    failing study merge rows fail on SUMO cars reacting to SUMO cars.
+  - **Not offered unless you ask:** changing what the check counts. That's a grading change, and v16-16 kept the
+    grading as it is.
 
 ## What this plan doesn't do
 

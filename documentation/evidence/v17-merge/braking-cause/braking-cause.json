@@ -1,0 +1,1176 @@
+{
+ "charged_s": 0.0,
+ "congested_below_m_s": 16.6667,
+ "counts": {
+  "a1_agrees": {
+   "70": true,
+   "84": true
+  },
+  "braking": {
+   "70": "main_2",
+   "84": "main_2",
+   "266": "ramp_0",
+   "294": "main_2",
+   "392": "main_3",
+   "406": "main_10"
+  },
+  "cause": {
+   "70": "no_overtaking_on_the_right",
+   "84": "no_overtaking_on_the_right",
+   "266": "merging_behind_our_car",
+   "294": "cooperation_below_60",
+   "392": "no_overtaking_on_the_right",
+   "406": "no_overtaking_on_the_right"
+  },
+  "hard_drops": {
+   "70": 6,
+   "84": 10,
+   "266": 1,
+   "294": 8,
+   "392": 1,
+   "406": 11
+  },
+  "passes_without": {
+   "70": true,
+   "84": true,
+   "266": false,
+   "294": true,
+   "392": true,
+   "406": true
+  },
+  "samples": {
+   "70": 2,
+   "84": 4,
+   "266": 7,
+   "294": 2,
+   "392": 1,
+   "406": 2
+  }
+ },
+ "rows": {
+  "266": {
+   "a1": null,
+   "braking_car": "ramp_0",
+   "case": "v05-validation-i110-merge",
+   "cause": "merging_behind_our_car",
+   "failures": [
+    "per_car_route_comfort_or_control",
+    "rolling_merge_quality",
+    "raw_request_jerk"
+   ],
+   "hard_drops_whole_run": [
+    {
+     "lowest_m_s2": -4.5,
+     "speed_after": 12.86,
+     "speed_before": 16.01,
+     "steps": 7,
+     "t": 20.4
+    }
+   ],
+   "lane_changes_within_3_s": [
+    {
+     "followerGap": "None",
+     "followerSpeed": "None",
+     "from": "sb2_0",
+     "id": "ramp_2",
+     "leaderGap": "71.21",
+     "reason": "strategic|urgent",
+     "speed": "11.91",
+     "time": "18.10",
+     "to": "sb2_1"
+    },
+    {
+     "followerGap": "66.36",
+     "followerSpeed": "14.58",
+     "from": "sb3_0",
+     "id": "agent_0",
+     "leaderGap": "24.18",
+     "reason": "strategic|traci|urgent",
+     "speed": "12.12",
+     "time": "22.60",
+     "to": "sb3_1"
+    }
+   ],
+   "legal_speed_m_s": 18.0,
+   "merge": {
+    "braking_car_lane_changes": [
+     {
+      "followerGap": "26.06",
+      "from": "sb3_0",
+      "leaderGap": "7.31",
+      "reason": "strategic|urgent",
+      "time": "25.00",
+      "to": "sb3_1"
+     }
+    ],
+    "braking_car_speed": 16.01,
+    "car_beside": "agent_2",
+    "its_front_behind_braking_rear_m": 1.6,
+    "its_speed": 18.0,
+    "our_car_fully_past_at": 22.7
+   },
+   "other_graded_cars": {},
+   "row": 266,
+   "samples": [
+    {
+     "car": "ramp_0",
+     "from_our_car_m": 32.6,
+     "lane": 0,
+     "lane_id": "sb3_0",
+     "left_leader": {
+      "ahead_m": 57.1,
+      "braking_car_top_speed": 17.46,
+      "car": "agent_7",
+      "could_trigger": false,
+      "delta_v": -0.54,
+      "ours": true,
+      "ours_in_that_lane_within_150_m_ahead": [
+       "agent_7"
+      ],
+      "speed": 18.0,
+      "top_speed": 18.0
+     },
+     "ours": false,
+     "route": "ramp",
+     "seen_by": "agent_0 as own-front",
+     "speed_after": 15.56,
+     "speed_before": 16.01,
+     "t": 20.4,
+     "to_lane_end_m": 132.8,
+     "type": "native_balanced",
+     "value": -4.5
+    },
+    {
+     "car": "ramp_0",
+     "from_our_car_m": 32.5,
+     "lane": 0,
+     "lane_id": "sb3_0",
+     "left_leader": {
+      "ahead_m": 57.4,
+      "braking_car_top_speed": 17.46,
+      "car": "agent_7",
+      "could_trigger": false,
+      "delta_v": -0.54,
+      "ours": true,
+      "ours_in_that_lane_within_150_m_ahead": [
+       "agent_7"
+      ],
+      "speed": 17.99,
+      "top_speed": 18.0
+     },
+     "ours": false,
+     "route": "ramp",
+     "seen_by": "agent_0 as own-front",
+     "speed_after": 15.11,
+     "speed_before": 15.56,
+     "t": 20.5,
+     "to_lane_end_m": 131.3,
+     "type": "native_balanced",
+     "value": -4.5
+    },
+    {
+     "car": "ramp_0",
+     "from_our_car_m": 32.4,
+     "lane": 0,
+     "lane_id": "sb3_0",
+     "left_leader": {
+      "ahead_m": 57.7,
+      "braking_car_top_speed": 17.46,
+      "car": "agent_7",
+      "could_trigger": false,
+      "delta_v": -0.54,
+      "ours": true,
+      "ours_in_that_lane_within_150_m_ahead": [
+       "agent_7"
+      ],
+      "speed": 17.99,
+      "top_speed": 18.0
+     },
+     "ours": false,
+     "route": "ramp",
+     "seen_by": "agent_0 as own-front",
+     "speed_after": 14.66,
+     "speed_before": 15.11,
+     "t": 20.6,
+     "to_lane_end_m": 129.9,
+     "type": "native_balanced",
+     "value": -4.5
+    },
+    {
+     "car": "ramp_0",
+     "from_our_car_m": 32.3,
+     "lane": 0,
+     "lane_id": "sb3_0",
+     "left_leader": {
+      "ahead_m": 58.0,
+      "braking_car_top_speed": 17.46,
+      "car": "agent_7",
+      "could_trigger": false,
+      "delta_v": -0.54,
+      "ours": true,
+      "ours_in_that_lane_within_150_m_ahead": [
+       "agent_7"
+      ],
+      "speed": 18.0,
+      "top_speed": 18.0
+     },
+     "ours": false,
+     "route": "ramp",
+     "seen_by": "agent_0 as own-front",
+     "speed_after": 14.21,
+     "speed_before": 14.66,
+     "t": 20.7,
+     "to_lane_end_m": 128.4,
+     "type": "native_balanced",
+     "value": -4.5
+    },
+    {
+     "car": "ramp_0",
+     "from_our_car_m": 32.2,
+     "lane": 0,
+     "lane_id": "sb3_0",
+     "left_leader": {
+      "ahead_m": 58.4,
+      "braking_car_top_speed": 17.46,
+      "car": "agent_7",
+      "could_trigger": false,
+      "delta_v": -0.54,
+      "ours": true,
+      "ours_in_that_lane_within_150_m_ahead": [
+       "agent_7"
+      ],
+      "speed": 18.0,
+      "top_speed": 18.0
+     },
+     "ours": false,
+     "route": "ramp",
+     "seen_by": "agent_0 as own-front",
+     "speed_after": 13.76,
+     "speed_before": 14.21,
+     "t": 20.8,
+     "to_lane_end_m": 127.1,
+     "type": "native_balanced",
+     "value": -4.5
+    },
+    {
+     "car": "ramp_0",
+     "from_our_car_m": 32.0,
+     "lane": 0,
+     "lane_id": "sb3_0",
+     "left_leader": {
+      "ahead_m": 58.8,
+      "braking_car_top_speed": 17.46,
+      "car": "agent_7",
+      "could_trigger": false,
+      "delta_v": -0.54,
+      "ours": true,
+      "ours_in_that_lane_within_150_m_ahead": [
+       "agent_7"
+      ],
+      "speed": 17.99,
+      "top_speed": 18.0
+     },
+     "ours": false,
+     "route": "ramp",
+     "seen_by": "agent_0 as own-front",
+     "speed_after": 13.31,
+     "speed_before": 13.76,
+     "t": 20.9,
+     "to_lane_end_m": 125.7,
+     "type": "native_balanced",
+     "value": -4.5
+    },
+    {
+     "car": "ramp_0",
+     "from_our_car_m": 31.9,
+     "lane": 0,
+     "lane_id": "sb3_0",
+     "left_leader": {
+      "ahead_m": 59.3,
+      "braking_car_top_speed": 17.46,
+      "car": "agent_7",
+      "could_trigger": false,
+      "delta_v": -0.54,
+      "ours": true,
+      "ours_in_that_lane_within_150_m_ahead": [
+       "agent_7"
+      ],
+      "speed": 17.99,
+      "top_speed": 18.0
+     },
+     "ours": false,
+     "route": "ramp",
+     "seen_by": "agent_0 as own-front",
+     "speed_after": 12.86,
+     "speed_before": 13.31,
+     "t": 21.0,
+     "to_lane_end_m": 124.4,
+     "type": "native_balanced",
+     "value": -4.5
+    }
+   ],
+   "seed": 6959020,
+   "subject": "agent_0",
+   "window_s": [
+    16.2,
+    32.2
+   ],
+   "without_braking_samples": {
+    "approach_stop_s": 0.0,
+    "max_abs_jerk_m_s3": 29.29,
+    "override_share": 0.0,
+    "qualified": false,
+    "speed_match": 0.801,
+    "stop_s": 0.0
+   }
+  },
+  "294": {
+   "a1": null,
+   "braking_car": "main_2",
+   "case": "v05-validation-i110-merge",
+   "cause": "cooperation_below_60",
+   "cooperation": {
+    "ramp_2": {
+     "at_sustained_braking": {
+      "bound_any_speed": {
+       "ahead_of_braking_front_m": [
+        -17.4,
+        41.8
+       ],
+       "x": [
+        256.8,
+        315.9
+       ]
+      },
+      "bound_seen_speeds": {
+       "ahead_of_braking_front_m": [
+        0.4,
+        24.2
+       ],
+       "x": [
+        274.6,
+        298.4
+       ]
+      },
+      "braking": {
+       "lowest_m_s2": -4.5,
+       "speed_after": 11.57,
+       "speed_before": 16.52,
+       "steps": 11,
+       "t": 13.8
+      },
+      "braking_car_front_x": 274.2,
+      "braking_car_lane": 1,
+      "our_lane0_car_ahead_rear_x": 317.9,
+      "t": 13.8
+     },
+     "lane_changes": [
+      {
+       "followerGap": "15.78",
+       "followerSpeed": "12.34",
+       "from": "sb3_0",
+       "reason": "strategic|urgent",
+       "time": "22.80",
+       "to": "sb3_1"
+      }
+     ],
+     "seen_after": {
+      "t": 21.4,
+      "x": 391.3
+     },
+     "seen_before": {
+      "t": 6.1,
+      "x": 183.2
+     },
+     "speed_range": [
+      8.48,
+      15.15
+     ],
+     "type": "native_balanced",
+     "unseen": [
+      6.2,
+      21.3
+     ]
+    }
+   },
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "hard_drops_whole_run": [
+    {
+     "lowest_m_s2": -3.21,
+     "speed_after": 16.35,
+     "speed_before": 16.67,
+     "steps": 1,
+     "t": 6.0
+    },
+    {
+     "lowest_m_s2": -3.63,
+     "speed_after": 16.31,
+     "speed_before": 16.67,
+     "steps": 1,
+     "t": 7.6
+    },
+    {
+     "lowest_m_s2": -4.1,
+     "speed_after": 16.27,
+     "speed_before": 16.68,
+     "steps": 1,
+     "t": 9.3
+    },
+    {
+     "lowest_m_s2": -4.5,
+     "speed_after": 16.22,
+     "speed_before": 16.67,
+     "steps": 1,
+     "t": 11.0
+    },
+    {
+     "lowest_m_s2": -4.5,
+     "speed_after": 16.23,
+     "speed_before": 16.68,
+     "steps": 1,
+     "t": 12.8
+    },
+    {
+     "lowest_m_s2": -4.5,
+     "speed_after": 11.57,
+     "speed_before": 16.52,
+     "steps": 11,
+     "t": 13.8
+    },
+    {
+     "lowest_m_s2": -4.5,
+     "speed_after": 12.07,
+     "speed_before": 12.52,
+     "steps": 1,
+     "t": 19.1
+    },
+    {
+     "lowest_m_s2": -3.38,
+     "speed_after": 12.17,
+     "speed_before": 12.51,
+     "steps": 1,
+     "t": 19.5
+    }
+   ],
+   "lane_changes_within_3_s": [
+    {
+     "followerGap": "35.78",
+     "followerSpeed": "16.62",
+     "from": "sb3_0",
+     "id": "agent_0",
+     "leaderGap": "28.06",
+     "reason": "strategic|traci|urgent",
+     "speed": "15.85",
+     "time": "19.50",
+     "to": "sb3_1"
+    }
+   ],
+   "legal_speed_m_s": 18.0,
+   "other_graded_cars": {
+    "agent_0": true
+   },
+   "row": 294,
+   "samples": [
+    {
+     "car": "main_2",
+     "from_our_car_m": -64.7,
+     "lane": 1,
+     "lane_id": "sb3_1",
+     "left_leader": {
+      "ahead_m": 5.4,
+      "braking_car_top_speed": 18.0,
+      "car": "agent_3",
+      "could_trigger": false,
+      "delta_v": 0.0,
+      "ours": true,
+      "ours_in_that_lane_within_150_m_ahead": [
+       "agent_3",
+       "agent_5"
+      ],
+      "speed": 16.28,
+      "top_speed": 18.0
+     },
+     "ours": false,
+     "route": "main",
+     "seen_by": "agent_4 as entry-rear",
+     "speed_after": 12.07,
+     "speed_before": 12.52,
+     "t": 19.1,
+     "to_lane_end_m": null,
+     "type": "native_attentive",
+     "value": -4.5
+    },
+    {
+     "car": "main_2",
+     "from_our_car_m": -65.7,
+     "lane": 1,
+     "lane_id": "sb3_1",
+     "left_leader": {
+      "ahead_m": 7.0,
+      "braking_car_top_speed": 18.0,
+      "car": "agent_3",
+      "could_trigger": false,
+      "delta_v": 0.0,
+      "ours": true,
+      "ours_in_that_lane_within_150_m_ahead": [
+       "agent_3",
+       "agent_5"
+      ],
+      "speed": 16.28,
+      "top_speed": 18.0
+     },
+     "ours": false,
+     "route": "main",
+     "seen_by": "agent_4 as entry-rear",
+     "speed_after": 12.17,
+     "speed_before": 12.51,
+     "t": 19.5,
+     "to_lane_end_m": null,
+     "type": "native_attentive",
+     "value": -3.376
+    }
+   ],
+   "seed": 6959022,
+   "subject": "agent_4",
+   "window_s": [
+    18.4,
+    34.4
+   ],
+   "without_braking_samples": {
+    "approach_stop_s": 0.0,
+    "max_abs_jerk_m_s3": 3.0,
+    "override_share": 0.0,
+    "qualified": true,
+    "speed_match": 1.0,
+    "stop_s": 0.0
+   }
+  },
+  "392": {
+   "a1": null,
+   "braking_car": "main_3",
+   "case": "v05-validation-i110-merge",
+   "cause": "no_overtaking_on_the_right",
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "hard_drops_whole_run": [
+    {
+     "lowest_m_s2": -3.01,
+     "speed_after": 16.39,
+     "speed_before": 16.69,
+     "steps": 1,
+     "t": 41.1
+    }
+   ],
+   "lane_changes_within_3_s": [],
+   "legal_speed_m_s": 18.0,
+   "other_graded_cars": {},
+   "row": 392,
+   "samples": [
+    {
+     "car": "main_3",
+     "from_our_car_m": 118.0,
+     "lane": 2,
+     "lane_id": "sb3_2",
+     "left_leader": {
+      "ahead_m": 18.4,
+      "braking_car_top_speed": 17.46,
+      "car": "main_6",
+      "could_trigger": true,
+      "delta_v": 0.54,
+      "ours": false,
+      "ours_in_that_lane_within_150_m_ahead": [],
+      "speed": 16.39,
+      "top_speed": 16.92
+     },
+     "ours": false,
+     "route": "main",
+     "seen_by": "agent_0 as left-front",
+     "speed_after": 16.39,
+     "speed_before": 16.69,
+     "t": 41.1,
+     "to_lane_end_m": null,
+     "type": "native_balanced",
+     "value": -3.012
+    }
+   ],
+   "seed": 6959029,
+   "subject": "agent_0",
+   "window_s": [
+    29.1,
+    45.1
+   ],
+   "without_braking_samples": {
+    "approach_stop_s": 0.0,
+    "max_abs_jerk_m_s3": 3.0,
+    "override_share": 0.0,
+    "qualified": true,
+    "speed_match": 1.0,
+    "stop_s": 0.0
+   }
+  },
+  "406": {
+   "a1": null,
+   "braking_car": "main_10",
+   "case": "v05-validation-i110-merge",
+   "cause": "no_overtaking_on_the_right",
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "hard_drops_whole_run": [
+    {
+     "lowest_m_s2": -4.5,
+     "speed_after": 16.23,
+     "speed_before": 16.68,
+     "steps": 1,
+     "t": 0.6
+    },
+    {
+     "lowest_m_s2": -4.5,
+     "speed_after": 16.22,
+     "speed_before": 16.67,
+     "steps": 1,
+     "t": 1.8
+    },
+    {
+     "lowest_m_s2": -4.5,
+     "speed_after": 16.24,
+     "speed_before": 16.69,
+     "steps": 1,
+     "t": 3.0
+    },
+    {
+     "lowest_m_s2": -4.5,
+     "speed_after": 16.24,
+     "speed_before": 16.69,
+     "steps": 1,
+     "t": 4.1
+    },
+    {
+     "lowest_m_s2": -4.5,
+     "speed_after": 16.22,
+     "speed_before": 16.67,
+     "steps": 1,
+     "t": 5.1
+    },
+    {
+     "lowest_m_s2": -4.5,
+     "speed_after": 16.25,
+     "speed_before": 16.7,
+     "steps": 1,
+     "t": 6.2
+    },
+    {
+     "lowest_m_s2": -4.5,
+     "speed_after": 16.23,
+     "speed_before": 16.68,
+     "steps": 1,
+     "t": 7.2
+    },
+    {
+     "lowest_m_s2": -3.99,
+     "speed_after": 16.28,
+     "speed_before": 16.68,
+     "steps": 1,
+     "t": 8.2
+    },
+    {
+     "lowest_m_s2": -3.5,
+     "speed_after": 16.33,
+     "speed_before": 16.68,
+     "steps": 1,
+     "t": 9.1
+    },
+    {
+     "lowest_m_s2": -3.08,
+     "speed_after": 16.36,
+     "speed_before": 16.67,
+     "steps": 1,
+     "t": 9.9
+    },
+    {
+     "lowest_m_s2": -3.04,
+     "speed_after": 16.39,
+     "speed_before": 16.7,
+     "steps": 1,
+     "t": 10.7
+    }
+   ],
+   "lane_changes_within_3_s": [
+    {
+     "followerGap": "28.31",
+     "followerSpeed": "16.59",
+     "from": "sb2_0",
+     "id": "agent_0",
+     "leaderGap": "None",
+     "reason": "strategic|traci|urgent",
+     "speed": "17.99",
+     "time": "9.80",
+     "to": "sb2_1"
+    }
+   ],
+   "legal_speed_m_s": 18.0,
+   "other_graded_cars": {},
+   "row": 406,
+   "samples": [
+    {
+     "car": "main_10",
+     "from_our_car_m": 4.8,
+     "lane": 2,
+     "lane_id": "sb2_2",
+     "left_leader": {
+      "ahead_m": 9.1,
+      "braking_car_top_speed": 18.0,
+      "car": "main_9",
+      "could_trigger": true,
+      "delta_v": 0.54,
+      "ours": false,
+      "ours_in_that_lane_within_150_m_ahead": [],
+      "speed": 16.36,
+      "top_speed": 17.46
+     },
+     "ours": false,
+     "route": "main",
+     "seen_by": "agent_0 as left-front",
+     "speed_after": 16.36,
+     "speed_before": 16.67,
+     "t": 9.9,
+     "to_lane_end_m": null,
+     "type": "native_attentive",
+     "value": -3.079
+    },
+    {
+     "car": "main_10",
+     "from_our_car_m": 4.8,
+     "lane": 2,
+     "lane_id": "sb2_2",
+     "left_leader": {
+      "ahead_m": 7.9,
+      "braking_car_top_speed": 18.0,
+      "car": "main_9",
+      "could_trigger": true,
+      "delta_v": 0.54,
+      "ours": false,
+      "ours_in_that_lane_within_150_m_ahead": [],
+      "speed": 16.39,
+      "top_speed": 17.46
+     },
+     "ours": false,
+     "route": "main",
+     "seen_by": "agent_0 as left-front",
+     "speed_after": 16.39,
+     "speed_before": 16.7,
+     "t": 10.7,
+     "to_lane_end_m": null,
+     "type": "native_attentive",
+     "value": -3.041
+    }
+   ],
+   "seed": 6959030,
+   "subject": "agent_0",
+   "window_s": [
+    3.5,
+    19.4
+   ],
+   "without_braking_samples": {
+    "approach_stop_s": 0.0,
+    "max_abs_jerk_m_s3": 2.58,
+    "override_share": 0.0,
+    "qualified": true,
+    "speed_match": 1.0,
+    "stop_s": 0.0
+   }
+  },
+  "70": {
+   "a1": [
+    [
+     34.5,
+     "main_2",
+     -3.46
+    ],
+    [
+     39.8,
+     "main_2",
+     -3.58
+    ]
+   ],
+   "braking_car": "main_2",
+   "case": "v05-validation-i110-merge",
+   "cause": "no_overtaking_on_the_right",
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "hard_drops_whole_run": [
+    {
+     "lowest_m_s2": -3.23,
+     "speed_after": 16.35,
+     "speed_before": 16.67,
+     "steps": 1,
+     "t": 2.8
+    },
+    {
+     "lowest_m_s2": -3.23,
+     "speed_after": 16.37,
+     "speed_before": 16.69,
+     "steps": 1,
+     "t": 3.7
+    },
+    {
+     "lowest_m_s2": -3.01,
+     "speed_after": 16.4,
+     "speed_before": 16.7,
+     "steps": 1,
+     "t": 17.8
+    },
+    {
+     "lowest_m_s2": -3.48,
+     "speed_after": 16.41,
+     "speed_before": 16.76,
+     "steps": 1,
+     "t": 33.4
+    },
+    {
+     "lowest_m_s2": -3.46,
+     "speed_after": 16.47,
+     "speed_before": 16.81,
+     "steps": 1,
+     "t": 34.5
+    },
+    {
+     "lowest_m_s2": -3.58,
+     "speed_after": 16.61,
+     "speed_before": 16.97,
+     "steps": 1,
+     "t": 39.8
+    }
+   ],
+   "lane_changes_within_3_s": [
+    {
+     "followerGap": "None",
+     "followerSpeed": "None",
+     "from": "sb3_0",
+     "id": "agent_0",
+     "leaderGap": "9.24",
+     "reason": "strategic|traci|urgent",
+     "speed": "2.42",
+     "time": "33.70",
+     "to": "sb3_1"
+    }
+   ],
+   "legal_speed_m_s": 18.0,
+   "other_graded_cars": {},
+   "row": 70,
+   "samples": [
+    {
+     "car": "main_2",
+     "from_our_car_m": 66.1,
+     "lane": 2,
+     "lane_id": "sb3_2",
+     "left_leader": {
+      "ahead_m": 23.4,
+      "braking_car_top_speed": 18.0,
+      "car": "main_4",
+      "could_trigger": true,
+      "delta_v": 0.54,
+      "ours": false,
+      "ours_in_that_lane_within_150_m_ahead": [],
+      "speed": 16.82,
+      "top_speed": 17.46
+     },
+     "ours": false,
+     "route": "main",
+     "seen_by": "agent_0 as left-front",
+     "speed_after": 16.47,
+     "speed_before": 16.81,
+     "t": 34.5,
+     "to_lane_end_m": null,
+     "type": "native_attentive",
+     "value": -3.465
+    },
+    {
+     "car": "main_2",
+     "from_our_car_m": 124.6,
+     "lane": 2,
+     "lane_id": "sb4_1",
+     "left_leader": {
+      "ahead_m": 25.4,
+      "braking_car_top_speed": 18.0,
+      "car": "main_4",
+      "could_trigger": true,
+      "delta_v": 0.54,
+      "ours": false,
+      "ours_in_that_lane_within_150_m_ahead": [],
+      "speed": 16.99,
+      "top_speed": 17.46
+     },
+     "ours": false,
+     "route": "main",
+     "seen_by": "agent_0 as left-front",
+     "speed_after": 16.61,
+     "speed_before": 16.97,
+     "t": 39.8,
+     "to_lane_end_m": null,
+     "type": "native_attentive",
+     "value": -3.583
+    }
+   ],
+   "seed": 6959006,
+   "subject": "agent_0",
+   "window_s": [
+    27.3,
+    43.3
+   ],
+   "without_braking_samples": {
+    "approach_stop_s": 0.0,
+    "max_abs_jerk_m_s3": 3.0,
+    "override_share": 0.0,
+    "qualified": true,
+    "speed_match": 1.0,
+    "stop_s": 0.0
+   }
+  },
+  "84": {
+   "a1": [
+    [
+     17.5,
+     "main_2",
+     -4.5
+    ],
+    [
+     19.0,
+     "main_2",
+     -4.5
+    ],
+    [
+     20.5,
+     "main_2",
+     -4.5
+    ],
+    [
+     22.2,
+     "main_2",
+     -4.5
+    ]
+   ],
+   "braking_car": "main_2",
+   "case": "v05-validation-i110-merge",
+   "cause": "no_overtaking_on_the_right",
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "hard_drops_whole_run": [
+    {
+     "lowest_m_s2": -3.0,
+     "speed_after": 16.37,
+     "speed_before": 16.67,
+     "steps": 1,
+     "t": 9.3
+    },
+    {
+     "lowest_m_s2": -3.3,
+     "speed_after": 16.34,
+     "speed_before": 16.67,
+     "steps": 1,
+     "t": 10.5
+    },
+    {
+     "lowest_m_s2": -3.66,
+     "speed_after": 16.32,
+     "speed_before": 16.68,
+     "steps": 1,
+     "t": 11.8
+    },
+    {
+     "lowest_m_s2": -4.0,
+     "speed_after": 16.27,
+     "speed_before": 16.67,
+     "steps": 1,
+     "t": 13.1
+    },
+    {
+     "lowest_m_s2": -4.4,
+     "speed_after": 16.23,
+     "speed_before": 16.67,
+     "steps": 1,
+     "t": 14.5
+    },
+    {
+     "lowest_m_s2": -4.5,
+     "speed_after": 16.22,
+     "speed_before": 16.67,
+     "steps": 1,
+     "t": 16.0
+    },
+    {
+     "lowest_m_s2": -4.5,
+     "speed_after": 16.22,
+     "speed_before": 16.67,
+     "steps": 1,
+     "t": 17.5
+    },
+    {
+     "lowest_m_s2": -4.5,
+     "speed_after": 16.23,
+     "speed_before": 16.68,
+     "steps": 1,
+     "t": 19.0
+    },
+    {
+     "lowest_m_s2": -4.5,
+     "speed_after": 16.23,
+     "speed_before": 16.68,
+     "steps": 1,
+     "t": 20.5
+    },
+    {
+     "lowest_m_s2": -4.5,
+     "speed_after": 16.22,
+     "speed_before": 16.67,
+     "steps": 1,
+     "t": 22.2
+    }
+   ],
+   "lane_changes_within_3_s": [
+    {
+     "followerGap": "None",
+     "followerSpeed": "None",
+     "from": "sb3_0",
+     "id": "agent_0",
+     "leaderGap": "25.92",
+     "reason": "strategic|traci|urgent",
+     "speed": "12.87",
+     "time": "23.10",
+     "to": "sb3_1"
+    }
+   ],
+   "legal_speed_m_s": 18.0,
+   "other_graded_cars": {},
+   "row": 84,
+   "samples": [
+    {
+     "car": "main_2",
+     "from_our_car_m": -104.7,
+     "lane": 1,
+     "lane_id": "sb3_1",
+     "left_leader": {
+      "ahead_m": 98.7,
+      "braking_car_top_speed": 17.46,
+      "car": "main_11",
+      "could_trigger": false,
+      "delta_v": 0.0,
+      "ours": false,
+      "ours_in_that_lane_within_150_m_ahead": [],
+      "speed": 16.89,
+      "top_speed": 17.46
+     },
+     "ours": false,
+     "route": "main",
+     "seen_by": "agent_0 as entry-rear",
+     "speed_after": 16.22,
+     "speed_before": 16.67,
+     "t": 17.5,
+     "to_lane_end_m": null,
+     "type": "native_balanced",
+     "value": -4.5
+    },
+    {
+     "car": "main_2",
+     "from_our_car_m": -104.3,
+     "lane": 1,
+     "lane_id": "sb3_1",
+     "left_leader": {
+      "ahead_m": 99.3,
+      "braking_car_top_speed": 17.46,
+      "car": "main_11",
+      "could_trigger": false,
+      "delta_v": 0.0,
+      "ours": false,
+      "ours_in_that_lane_within_150_m_ahead": [],
+      "speed": 16.93,
+      "top_speed": 17.46
+     },
+     "ours": false,
+     "route": "main",
+     "seen_by": "agent_0 as entry-rear",
+     "speed_after": 16.23,
+     "speed_before": 16.68,
+     "t": 19.0,
+     "to_lane_end_m": null,
+     "type": "native_balanced",
+     "value": -4.5
+    },
+    {
+     "car": "main_2",
+     "from_our_car_m": -104.0,
+     "lane": 1,
+     "lane_id": "sb3_1",
+     "left_leader": {
+      "ahead_m": 98.0,
+      "braking_car_top_speed": 17.46,
+      "car": "main_11",
+      "could_trigger": false,
+      "delta_v": 0.0,
+      "ours": false,
+      "ours_in_that_lane_within_150_m_ahead": [],
+      "speed": 16.93,
+      "top_speed": 17.46
+     },
+     "ours": false,
+     "route": "main",
+     "seen_by": "agent_0 as entry-rear",
+     "speed_after": 16.23,
+     "speed_before": 16.68,
+     "t": 20.5,
+     "to_lane_end_m": null,
+     "type": "native_balanced",
+     "value": -4.5
+    },
+    {
+     "car": "main_2",
+     "from_our_car_m": -101.9,
+     "lane": 1,
+     "lane_id": "sb3_1",
+     "left_leader": {
+      "ahead_m": 98.8,
+      "braking_car_top_speed": 17.46,
+      "car": "main_11",
+      "could_trigger": false,
+      "delta_v": 0.0,
+      "ours": false,
+      "ours_in_that_lane_within_150_m_ahead": [],
+      "speed": 16.97,
+      "top_speed": 17.46
+     },
+     "ours": false,
+     "route": "main",
+     "seen_by": "agent_0 as entry-rear",
+     "speed_after": 16.22,
+     "speed_before": 16.67,
+     "t": 22.2,
+     "to_lane_end_m": null,
+     "type": "native_balanced",
+     "value": -4.5
+    }
+   ],
+   "seed": 6959007,
+   "subject": "agent_0",
+   "window_s": [
+    16.7,
+    32.7
+   ],
+   "without_braking_samples": {
+    "approach_stop_s": 0.0,
+    "max_abs_jerk_m_s3": 3.0,
+    "override_share": 0.0,
+    "qualified": true,
+    "speed_match": 1.0,
+    "stop_s": 0.0
+   }
+  }
+ },
+ "schema": "highway_merge_v17_braking_cause_v01",
+ "simulator": "SUMO 1.27.1 (libsumo); no physics",
+ "source": "outputs/highway-merge-v16/benchmark/study-01 (expert v11), outputs/highway-merge-v17/ceiling/b-search (A1 log, rows 70 and 84)"
+}

@@ -4,6 +4,30 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-02 - Decision v17-9: the I-110 braking is SUMO cars reacting to SUMO, on 5 of the 6 rows (offline)
+
+- **Asked:** "Yes, analyze" (decision v17-9): find out why the nearby cars brake on the I-110 rows, offline. All SUMO
+  1.27.1, from expert v11's saved study-01 runs. Nothing simulated, 0 s charged; study time left 19.0 s.
+- **Every braking car is a SUMO car,** on all 18 failing samples of the 6 rows. Each sample matches one car's speed
+  rebuilt from the journal; on rows 70 and 84, A1's log names the same cars.
+- **Rows 70, 84, 392 and 406: SUMO's rule against overtaking on the right.**
+  - It applies above 60 km/h. A SUMO car reaching 16.67 m/s behind a slower-configured SUMO car in the lane to its
+    left brakes one step, by up to 4.5 m/s², then speeds up again.
+  - 33 of the 37 hard drops of the six braking cars start at 16.67–16.97 m/s.
+  - None of our cars is in that lane ahead.
+- **Row 294:** the main-road car behind our gap brakes below 60 km/h. That's most likely SUMO's merge cooperation with
+  SUMO's own ramp car ramp_2, which is out of view at the time, so this is not proven.
+- **Row 266:** SUMO's ramp car slows to merge behind our agent_2, which passes it at 18 m/s. Its graded car also fails
+  jerk and speed checks of its own.
+- **What-if on the same traces, sizing only:** without the braking samples, the graded car on 5 rows passes every other
+  check. That makes 230 of 240, not 225, as an upper bound and not a forecast.
+- **SUMO's code was read at tag `v1_27_1`** (`congested`, `avoidOvertakeRight`, `canOvertakeRight`, `informFollower`).
+  The episodes cap the road at 18 m/s, just above 60 km/h. California allows passing on the right on multilane
+  highways; SUMO's default doesn't.
+- **Not changed:** no gate, verdict, environment or recorded result. What to do about it is decision v17-10, the
+  user's.
+- **Evidence:** `documentation/evidence/v17-merge/braking-cause/`.
+
 ## 2026-12-02 - Decision v17-8: a stronger car (3 m/s²) finds 0 of Phase B's 13 rows; nothing built or adopted
 
 - **Asked:** "Yes, quick test" (decision v17-8): Phase B's search again with the failing car able to accelerate at up
