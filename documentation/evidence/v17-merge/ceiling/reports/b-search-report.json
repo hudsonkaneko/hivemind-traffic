@@ -1,0 +1,4555 @@
+{
+ "a1_log": {
+  "70": {
+   "agents": [
+    "agent_0",
+    "agent_2",
+    "agent_3",
+    "agent_6"
+   ],
+   "braking": [
+    "main_2"
+   ],
+   "lines": 18,
+   "min": -3.5833,
+   "records": [
+    {
+     "acceleration_m_s2": -3.2272,
+     "agent": "agent_2",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 52.217,
+     "gap_rear": null,
+     "leader": "agent_3",
+     "leader_gap_m": 88.564,
+     "leader_is_agent": false,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": -1.5932,
+     "side": "left",
+     "time_s": 2.8
+    },
+    {
+     "acceleration_m_s2": -3.2272,
+     "agent": "agent_3",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 91.064,
+     "gap_rear": null,
+     "leader": "agent_3",
+     "leader_gap_m": 88.564,
+     "leader_is_agent": true,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": 0.7701,
+     "side": "own",
+     "time_s": 2.8
+    },
+    {
+     "acceleration_m_s2": -3.2272,
+     "agent": "agent_6",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 35.445,
+     "gap_rear": null,
+     "leader": "agent_3",
+     "leader_gap_m": 88.564,
+     "leader_is_agent": false,
+     "leader_ours": true,
+     "position": "front",
+     "relative_speed_m_s": 1.269,
+     "side": "left",
+     "time_s": 2.8
+    },
+    {
+     "acceleration_m_s2": -3.2269,
+     "agent": "agent_2",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 53.521,
+     "gap_rear": null,
+     "leader": "agent_3",
+     "leader_gap_m": 88.227,
+     "leader_is_agent": false,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": -1.6245,
+     "side": "left",
+     "time_s": 3.7
+    },
+    {
+     "acceleration_m_s2": -3.2269,
+     "agent": "agent_3",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 90.727,
+     "gap_rear": null,
+     "leader": "agent_3",
+     "leader_gap_m": 88.227,
+     "leader_is_agent": true,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": -0.2139,
+     "side": "own",
+     "time_s": 3.7
+    },
+    {
+     "acceleration_m_s2": -3.2269,
+     "agent": "agent_6",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 36.317,
+     "gap_rear": null,
+     "leader": "agent_3",
+     "leader_gap_m": 88.227,
+     "leader_is_agent": false,
+     "leader_ours": true,
+     "position": "front",
+     "relative_speed_m_s": 0.4517,
+     "side": "left",
+     "time_s": 3.7
+    },
+    {
+     "acceleration_m_s2": -3.0145,
+     "agent": "agent_2",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 73.048,
+     "gap_rear": null,
+     "leader": "agent_3",
+     "leader_gap_m": 101.022,
+     "leader_is_agent": false,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": -1.592,
+     "side": "left",
+     "time_s": 17.8
+    },
+    {
+     "acceleration_m_s2": -3.0145,
+     "agent": "agent_3",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 103.522,
+     "gap_rear": null,
+     "leader": "agent_3",
+     "leader_gap_m": 101.022,
+     "leader_is_agent": true,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": -0.3198,
+     "side": "own",
+     "time_s": 17.8
+    },
+    {
+     "acceleration_m_s2": -3.0145,
+     "agent": "agent_6",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 26.375,
+     "gap_rear": null,
+     "leader": "agent_3",
+     "leader_gap_m": 101.022,
+     "leader_is_agent": false,
+     "leader_ours": true,
+     "position": "front",
+     "relative_speed_m_s": -0.881,
+     "side": "left",
+     "time_s": 17.8
+    },
+    {
+     "acceleration_m_s2": -3.4768,
+     "agent": "agent_2",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 94.27,
+     "gap_rear": null,
+     "leader": "agent_3",
+     "leader_gap_m": 103.314,
+     "leader_is_agent": false,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": -1.5867,
+     "side": "left",
+     "time_s": 33.4
+    },
+    {
+     "acceleration_m_s2": -3.4768,
+     "agent": "agent_3",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 105.814,
+     "gap_rear": null,
+     "leader": "agent_3",
+     "leader_gap_m": 103.314,
+     "leader_is_agent": true,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": -1.5867,
+     "side": "own",
+     "time_s": 33.4
+    },
+    {
+     "acceleration_m_s2": -3.4768,
+     "agent": "agent_6",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 16.045,
+     "gap_rear": null,
+     "leader": "agent_3",
+     "leader_gap_m": 103.314,
+     "leader_is_agent": false,
+     "leader_ours": true,
+     "position": "front",
+     "relative_speed_m_s": -0.9506,
+     "side": "left",
+     "time_s": 33.4
+    },
+    {
+     "acceleration_m_s2": -3.4646,
+     "agent": "agent_0",
+     "agent_in_lane_change": true,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 61.346,
+     "gap_rear": null,
+     "leader": "agent_3",
+     "leader_gap_m": 104.784,
+     "leader_is_agent": false,
+     "leader_ours": true,
+     "position": "front",
+     "relative_speed_m_s": 13.8681,
+     "side": "left",
+     "time_s": 34.5
+    },
+    {
+     "acceleration_m_s2": -3.4646,
+     "agent": "agent_2",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 95.741,
+     "gap_rear": null,
+     "leader": "agent_3",
+     "leader_gap_m": 104.784,
+     "leader_is_agent": false,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": -1.5293,
+     "side": "left",
+     "time_s": 34.5
+    },
+    {
+     "acceleration_m_s2": -3.4646,
+     "agent": "agent_3",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 107.284,
+     "gap_rear": null,
+     "leader": "agent_3",
+     "leader_gap_m": 104.784,
+     "leader_is_agent": true,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": -1.5293,
+     "side": "own",
+     "time_s": 34.5
+    },
+    {
+     "acceleration_m_s2": -3.4646,
+     "agent": "agent_6",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 15.268,
+     "gap_rear": null,
+     "leader": "agent_3",
+     "leader_gap_m": 104.784,
+     "leader_is_agent": false,
+     "leader_ours": true,
+     "position": "front",
+     "relative_speed_m_s": -0.9034,
+     "side": "left",
+     "time_s": 34.5
+    },
+    {
+     "acceleration_m_s2": -3.5833,
+     "agent": "agent_0",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 119.827,
+     "gap_rear": null,
+     "leader": null,
+     "leader_gap_m": null,
+     "leader_is_agent": false,
+     "leader_ours": null,
+     "position": "front",
+     "relative_speed_m_s": 7.266,
+     "side": "left",
+     "time_s": 39.8
+    },
+    {
+     "acceleration_m_s2": -3.5833,
+     "agent": "agent_6",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 10.765,
+     "gap_rear": null,
+     "leader": null,
+     "leader_gap_m": null,
+     "leader_is_agent": false,
+     "leader_ours": null,
+     "position": "front",
+     "relative_speed_m_s": -1.172,
+     "side": "left",
+     "time_s": 39.8
+    }
+   ]
+  },
+  "84": {
+   "agents": [
+    "agent_0",
+    "agent_4"
+   ],
+   "braking": [
+    "main_2"
+   ],
+   "lines": 19,
+   "min": -4.5,
+   "records": [
+    {
+     "acceleration_m_s2": -4.5,
+     "agent": "agent_4",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 107.671,
+     "gap_rear": null,
+     "leader": "agent_4",
+     "leader_gap_m": 105.171,
+     "leader_is_agent": true,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": 2.3383,
+     "side": "own",
+     "time_s": 1.5
+    },
+    {
+     "acceleration_m_s2": -3.0012,
+     "agent": "agent_0",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": true,
+     "braking_ours": false,
+     "bumper_gap_m": 107.989,
+     "gap_rear": "main_2",
+     "leader": "agent_4",
+     "leader_gap_m": 107.661,
+     "leader_is_agent": false,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": 1.525,
+     "side": "left",
+     "time_s": 9.3
+    },
+    {
+     "acceleration_m_s2": -3.0012,
+     "agent": "agent_4",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 110.161,
+     "gap_rear": null,
+     "leader": "agent_4",
+     "leader_gap_m": 107.661,
+     "leader_is_agent": true,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": -1.6275,
+     "side": "own",
+     "time_s": 9.3
+    },
+    {
+     "acceleration_m_s2": -3.3014,
+     "agent": "agent_0",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": true,
+     "braking_ours": false,
+     "bumper_gap_m": 106.593,
+     "gap_rear": "main_2",
+     "leader": "agent_4",
+     "leader_gap_m": 109.422,
+     "leader_is_agent": false,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": 0.7913,
+     "side": "left",
+     "time_s": 10.5
+    },
+    {
+     "acceleration_m_s2": -3.3014,
+     "agent": "agent_4",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 111.922,
+     "gap_rear": null,
+     "leader": "agent_4",
+     "leader_gap_m": 109.422,
+     "leader_is_agent": true,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": -1.6536,
+     "side": "own",
+     "time_s": 10.5
+    },
+    {
+     "acceleration_m_s2": -3.6566,
+     "agent": "agent_0",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": true,
+     "braking_ours": false,
+     "bumper_gap_m": 104.681,
+     "gap_rear": "main_2",
+     "leader": "agent_4",
+     "leader_gap_m": 111.336,
+     "leader_is_agent": false,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": 1.5094,
+     "side": "left",
+     "time_s": 11.8
+    },
+    {
+     "acceleration_m_s2": -3.6566,
+     "agent": "agent_4",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 113.836,
+     "gap_rear": null,
+     "leader": "agent_4",
+     "leader_gap_m": 111.336,
+     "leader_is_agent": true,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": -1.6798,
+     "side": "own",
+     "time_s": 11.8
+    },
+    {
+     "acceleration_m_s2": -3.9976,
+     "agent": "agent_0",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": true,
+     "braking_ours": false,
+     "bumper_gap_m": 103.122,
+     "gap_rear": "main_2",
+     "leader": "agent_4",
+     "leader_gap_m": 113.277,
+     "leader_is_agent": false,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": 0.6236,
+     "side": "left",
+     "time_s": 13.1
+    },
+    {
+     "acceleration_m_s2": -3.9976,
+     "agent": "agent_4",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 115.777,
+     "gap_rear": null,
+     "leader": "agent_4",
+     "leader_gap_m": 113.277,
+     "leader_is_agent": true,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": -1.7258,
+     "side": "own",
+     "time_s": 13.1
+    },
+    {
+     "acceleration_m_s2": -4.4002,
+     "agent": "agent_0",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": true,
+     "braking_ours": false,
+     "bumper_gap_m": 102.057,
+     "gap_rear": "main_2",
+     "leader": "agent_4",
+     "leader_gap_m": 115.394,
+     "leader_is_agent": false,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": 0.4832,
+     "side": "left",
+     "time_s": 14.5
+    },
+    {
+     "acceleration_m_s2": -4.4002,
+     "agent": "agent_4",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 117.894,
+     "gap_rear": null,
+     "leader": "agent_4",
+     "leader_gap_m": 115.394,
+     "leader_is_agent": true,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": -1.7664,
+     "side": "own",
+     "time_s": 14.5
+    },
+    {
+     "acceleration_m_s2": -4.5,
+     "agent": "agent_0",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": true,
+     "braking_ours": false,
+     "bumper_gap_m": 100.98,
+     "gap_rear": "main_2",
+     "leader": "agent_4",
+     "leader_gap_m": 117.681,
+     "leader_is_agent": false,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": 0.4431,
+     "side": "left",
+     "time_s": 16.0
+    },
+    {
+     "acceleration_m_s2": -4.5,
+     "agent": "agent_0",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": true,
+     "braking_ours": false,
+     "bumper_gap_m": 99.914,
+     "gap_rear": "main_2",
+     "leader": "agent_4",
+     "leader_gap_m": 119.97,
+     "leader_is_agent": false,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": 0.473,
+     "side": "left",
+     "time_s": 17.5
+    },
+    {
+     "acceleration_m_s2": -4.5,
+     "agent": "agent_0",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": true,
+     "braking_ours": false,
+     "bumper_gap_m": 99.488,
+     "gap_rear": "main_2",
+     "leader": "agent_4",
+     "leader_gap_m": 122.255,
+     "leader_is_agent": false,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": -0.4639,
+     "side": "left",
+     "time_s": 19.0
+    },
+    {
+     "acceleration_m_s2": -4.5,
+     "agent": "agent_0",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": true,
+     "braking_ours": false,
+     "bumper_gap_m": 99.21,
+     "gap_rear": "main_2",
+     "leader": "agent_4",
+     "leader_gap_m": 124.531,
+     "leader_is_agent": false,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": 0.3687,
+     "side": "left",
+     "time_s": 20.5
+    },
+    {
+     "acceleration_m_s2": -4.5,
+     "agent": "agent_0",
+     "agent_in_lane_change": true,
+     "braking": "main_2",
+     "braking_is_gap_rear": true,
+     "braking_ours": false,
+     "bumper_gap_m": 97.148,
+     "gap_rear": "main_2",
+     "leader": "agent_4",
+     "leader_gap_m": 127.071,
+     "leader_is_agent": false,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": 1.9173,
+     "side": "left",
+     "time_s": 22.2
+    },
+    {
+     "acceleration_m_s2": -4.5,
+     "agent": "agent_0",
+     "agent_in_lane_change": true,
+     "braking": "main_2",
+     "braking_is_gap_rear": true,
+     "braking_ours": false,
+     "bumper_gap_m": 97.148,
+     "gap_rear": "main_2",
+     "leader": "agent_4",
+     "leader_gap_m": 127.071,
+     "leader_is_agent": false,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": 1.9173,
+     "side": "own",
+     "time_s": 22.2
+    },
+    {
+     "acceleration_m_s2": -4.5,
+     "agent": "agent_0",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 75.497,
+     "gap_rear": null,
+     "leader": "agent_0",
+     "leader_gap_m": 72.997,
+     "leader_is_agent": true,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": -1.7772,
+     "side": "own",
+     "time_s": 33.5
+    },
+    {
+     "acceleration_m_s2": -4.0025,
+     "agent": "agent_0",
+     "agent_in_lane_change": false,
+     "braking": "main_2",
+     "braking_is_gap_rear": false,
+     "braking_ours": false,
+     "bumper_gap_m": 79.723,
+     "gap_rear": null,
+     "leader": "agent_0",
+     "leader_gap_m": 77.223,
+     "leader_is_agent": true,
+     "leader_ours": true,
+     "position": "rear",
+     "relative_speed_m_s": -1.7246,
+     "side": "own",
+     "time_s": 36.3
+    }
+   ]
+  }
+ },
+ "a1_log_passed": true,
+ "a1_log_where": "environments/highway_flow_rl_v04_env.py",
+ "a1_parity": {
+  "70": {
+   "report_equal": true,
+   "trace_equal": true
+  },
+  "84": {
+   "report_equal": true,
+   "trace_equal": true
+  },
+  "106": {
+   "report_equal": true,
+   "trace_equal": true
+  },
+  "176": {
+   "report_equal": true,
+   "trace_equal": true
+  },
+  "220": {
+   "report_equal": true,
+   "trace_equal": true
+  },
+  "276": {
+   "report_equal": true,
+   "trace_equal": true
+  }
+ },
+ "a1_parity_passed": true,
+ "charge": {
+  "batches": 1,
+  "canary_decisions": 2965,
+  "charged_seconds": 61.375,
+  "clock_seconds": 61.375,
+  "config_sha256": "48d9c4af58e8796fabfe4716583fc657db1b25f304da54428b43f41d02f4d381",
+  "decision_allowance": 2000000,
+  "decisions": 145720,
+  "evaluation_episodes": 71,
+  "expected_decisions": 147199,
+  "failure": null,
+  "ledger": "C:\\Users\\hudso\\Documents\\highwaysim\\outputs\\highway-flow-rl\\v02\\cost-ledger.json",
+  "simulated_seconds": 5607.000000000004,
+  "started_at_unix": 1796207029.1411397,
+  "status": "complete",
+  "worker_seconds": 743.5771103994921,
+  "workers": 16
+ },
+ "found": {},
+ "found_count": 0,
+ "phase": "v17-1",
+ "phase_b_rows": 13,
+ "rows": {
+  "106": {
+   "best": {
+    "candidate": 2,
+    "reasons": [
+     "other_car_or_gate"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.6,
+      "after_line_s": 9.6,
+      "before_line_s": 2.7,
+      "below_after_s": 8.3,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 12.3,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.276,
+      "stop_s": 0.0,
+      "waiting_s": 1.3
+     },
+     "binding": {
+      "decisions": 27,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 27
+      },
+      "pieces": {
+       "go": 27
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_0:c1",
+     "events": {
+      "cut_ins": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "native_emergency_or_missing_accounting",
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": false,
+        "time_s": 2.8,
+        "vehicle": "main_12"
+       }
+      ],
+      "per_car": {}
+     },
+     "neighbor_min": -9.0,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3",
+      "too_slow_after_line",
+      "too_fast",
+      "gate:native_emergency_or_missing_accounting"
+     ],
+     "speed_match": 0.276,
+     "trace_sha": "9c46aac1fcaec30aa014322fdec5f37708491fb4b1672d991ab39bbcd40049a1"
+    },
+    "2": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 43,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "free": 43
+      },
+      "pieces": {
+       "track": 43
+      }
+     },
+     "braking": {
+      "cars": {},
+      "samples": 0
+     },
+     "driver": "branch:v12/agent_0:c2",
+     "events": {
+      "cut_ins": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "native_emergency_or_missing_accounting"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": false,
+        "time_s": 4.4,
+        "vehicle": "main_9"
+       }
+      ],
+      "per_car": {}
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "trace_sha": "2aa33db68dec82d966a81de49facc16de22a56720a2b6398316c6de1f33ed60c"
+    },
+    "3": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 44,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 40,
+       "idm": 4
+      },
+      "pieces": {
+       "brake": 27,
+       "run_up": 16,
+       "turn": 1
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_0:c3",
+     "events": {
+      "cut_ins": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "native_emergency_or_missing_accounting"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": false,
+        "time_s": 4.5,
+        "vehicle": "main_9"
+       }
+      ],
+      "per_car": {}
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "trace_sha": "5bc6e4872fbe18da3133a7d21bb50382361da0101ca38c388a6f4317d56ab615"
+    },
+    "4": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 44,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 40,
+       "idm": 4
+      },
+      "pieces": {
+       "brake": 27,
+       "run_up": 16,
+       "turn": 1
+      }
+     },
+     "braking": {
+      "cars": {},
+      "samples": 0
+     },
+     "driver": "branch:v12/agent_0:c4",
+     "events": {
+      "cut_ins": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "native_emergency_or_missing_accounting"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": false,
+        "time_s": 4.5,
+        "vehicle": "main_9"
+       }
+      ],
+      "per_car": {}
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "trace_sha": "5bc6e4872fbe18da3133a7d21bb50382361da0101ca38c388a6f4317d56ab615"
+    },
+    "5": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.6,
+      "after_line_s": 9.6,
+      "before_line_s": 2.7,
+      "below_after_s": 8.3,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 12.3,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.276,
+      "stop_s": 0.0,
+      "waiting_s": 1.3
+     },
+     "binding": {
+      "decisions": 27,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 27
+      },
+      "pieces": {
+       "go": 27
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_12": {
+        "first_s": 4.4,
+        "gap_rear": false,
+        "last_s": 4.8,
+        "leader_is_subject": true,
+        "min_m_s2": -9.0,
+        "ours": false,
+        "positions": [
+         "own-rear"
+        ],
+        "samples": 5
+       }
+      },
+      "samples": 5
+     },
+     "driver": "branch:v12/agent_0:c5",
+     "events": {
+      "cut_ins": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "native_emergency_or_missing_accounting",
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": false,
+        "time_s": 2.8,
+        "vehicle": "main_12"
+       }
+      ],
+      "per_car": {}
+     },
+     "neighbor_min": -9.0,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3",
+      "too_slow_after_line",
+      "too_fast",
+      "gate:native_emergency_or_missing_accounting"
+     ],
+     "speed_match": 0.276,
+     "trace_sha": "9c46aac1fcaec30aa014322fdec5f37708491fb4b1672d991ab39bbcd40049a1"
+    },
+    "7": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 74,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 50,
+       "idm": 24
+      },
+      "pieces": {
+       "brake": 49,
+       "run_up": 24,
+       "turn": 1
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_0:c7:t0.1",
+     "events": {
+      "collisions": 1,
+      "controlled_emergencies": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "safety_events_or_missing_counts",
+      "native_emergency_or_missing_accounting",
+      "per_car_route_comfort_or_control",
+      "stable_merge",
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": true,
+        "time_s": 13.5,
+        "vehicle": "agent_1"
+       }
+      ],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "headway",
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.404734765339603,
+        "minimum_ttc_s": null,
+        "peak_abs_jerk_m_s3": 39.79804017559765
+       },
+       "agent_1": {
+        "failed": [
+         "headway",
+         "peak_jerk",
+         "ttc"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 0.17481315541008935,
+        "minimum_ttc_s": 0.6805659707716665,
+        "peak_abs_jerk_m_s3": 90.00000000000003
+       },
+       "agent_5": {
+        "failed": [
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 2.0557359366529906,
+        "minimum_ttc_s": null,
+        "peak_abs_jerk_m_s3": 37.82362118221272
+       },
+       "agent_6": {
+        "failed": [
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 2.1998486263246333,
+        "minimum_ttc_s": 25.04221000158177,
+        "peak_abs_jerk_m_s3": 19.99999999999993
+       },
+       "agent_7": {
+        "failed": [
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 2.0960966688478244,
+        "minimum_ttc_s": 178.2144993070401,
+        "peak_abs_jerk_m_s3": 19.99999999999993
+       }
+      }
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "collision",
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "time_lost": {
+      "helper_s": {
+       "agent_6": -0.4
+      },
+      "helpers": [
+       "agent_6"
+      ],
+      "others_s": 2.8,
+      "others_slower": 1,
+      "subject_s": -4.2,
+      "vehicles_compared": 16
+     },
+     "trace_sha": "7dceb897cbf16f151ec8d2175ef23d7ce730ae9154bc215d62ae107a4e373558"
+    }
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "found": null,
+   "subject": "agent_0"
+  },
+  "112": {
+   "best": {
+    "candidate": 3,
+    "reasons": [
+     "too_slow_after_line"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": {
+      "above_after_s": 1.9,
+      "above_before_s": 0.0,
+      "after_line_s": 16.0,
+      "before_line_s": 0.0,
+      "below_after_s": 7.6,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 16.0,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.406,
+      "stop_s": 0.0,
+      "waiting_s": 0.0
+     },
+     "binding": {
+      "decisions": 168,
+      "lane_check_closed": 167,
+      "lowest_term": {
+       "bound": 158,
+       "idm": 10
+      },
+      "pieces": {
+       "go": 168
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_4:c1",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.0,
+     "passed": false,
+     "reasons": [
+      "too_slow_after_line",
+      "too_fast"
+     ],
+     "speed_match": 0.406,
+     "trace_sha": "9137870f57ca83dac68dea46a7191d39c07ae98b51e4e31704945428438fc71e"
+    },
+    "2": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 16.1,
+      "before_line_s": 0.0,
+      "below_after_s": 6.9,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 16.1,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.571,
+      "stop_s": 0.0,
+      "waiting_s": 0.0
+     },
+     "binding": {
+      "decisions": 159,
+      "lane_check_closed": 158,
+      "lowest_term": {
+       "bound": 11,
+       "free": 144,
+       "idm": 4
+      },
+      "pieces": {
+       "track": 159
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_4:c2",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.0,
+     "passed": false,
+     "reasons": [
+      "too_slow_after_line"
+     ],
+     "speed_match": 0.571,
+     "trace_sha": "e5db487d3c1ac5270b0b3621a90a33755672c67973ebf43a45ac0972ea857de4"
+    },
+    "3": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 15.9,
+      "before_line_s": 0.0,
+      "below_after_s": 2.0,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 15.9,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.874,
+      "stop_s": 0.0,
+      "waiting_s": 0.0
+     },
+     "binding": {
+      "decisions": 188,
+      "lane_check_closed": 167,
+      "lowest_term": {
+       "bound": 178,
+       "idm": 10
+      },
+      "pieces": {
+       "catch_up": 46,
+       "in_gap": 141,
+       "lost": 1
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_4:c3",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.0,
+     "passed": false,
+     "reasons": [
+      "too_slow_after_line"
+     ],
+     "speed_match": 0.874,
+     "trace_sha": "1d69fbffe4d08f5841a143230d895ddd1131c68d544d6c9e4166810d8b4446b1"
+    },
+    "4": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 16.1,
+      "before_line_s": 0.0,
+      "below_after_s": 6.9,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 16.1,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.571,
+      "stop_s": 0.0,
+      "waiting_s": 0.0
+     },
+     "binding": {
+      "decisions": 159,
+      "lane_check_closed": 158,
+      "lowest_term": {
+       "bound": 11,
+       "free": 144,
+       "idm": 4
+      },
+      "pieces": {
+       "no_gap": 159
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_4:c4",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.0,
+     "passed": false,
+     "reasons": [
+      "too_slow_after_line"
+     ],
+     "speed_match": 0.571,
+     "trace_sha": "e5db487d3c1ac5270b0b3621a90a33755672c67973ebf43a45ac0972ea857de4"
+    },
+    "5": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 16.1,
+      "before_line_s": 0.0,
+      "below_after_s": 6.9,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 16.1,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.571,
+      "stop_s": 0.0,
+      "waiting_s": 0.0
+     },
+     "binding": {
+      "decisions": 159,
+      "lane_check_closed": 158,
+      "lowest_term": {
+       "bound": 11,
+       "free": 144,
+       "idm": 4
+      },
+      "pieces": {
+       "no_gap": 159
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_4:c5",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.0,
+     "passed": false,
+     "reasons": [
+      "too_slow_after_line"
+     ],
+     "speed_match": 0.571,
+     "trace_sha": "e5db487d3c1ac5270b0b3621a90a33755672c67973ebf43a45ac0972ea857de4"
+    }
+   },
+   "case": "v05-validation-i110-merge",
+   "found": null,
+   "subject": "agent_4"
+  },
+  "176": {
+   "best": {
+    "candidate": 1,
+    "reasons": [
+     "too_slow_before_line"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 9.7,
+      "before_line_s": 6.3,
+      "below_after_s": 0.0,
+      "below_before_s": 2.0,
+      "commit_flips": 0,
+      "counted_s": 16.0,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.875,
+      "stop_s": 0.0,
+      "waiting_s": 0.3
+     },
+     "binding": {
+      "decisions": 76,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "bound": 44,
+       "idm": 32
+      },
+      "pieces": {
+       "go": 76
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_0:c1",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.8,
+     "passed": false,
+     "reasons": [
+      "too_slow_before_line"
+     ],
+     "speed_match": 0.875,
+     "trace_sha": "1bc4dac9df0e14d09b3a91820d984fe06b5c1d64f9a3557a0800f7e3fcf98f21"
+    },
+    "2": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 9.7,
+      "before_line_s": 6.4,
+      "below_after_s": 0.0,
+      "below_before_s": 2.1,
+      "commit_flips": 0,
+      "counted_s": 16.1,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.87,
+      "stop_s": 0.0,
+      "waiting_s": 0.3
+     },
+     "binding": {
+      "decisions": 77,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "bound": 44,
+       "free": 25,
+       "idm": 8
+      },
+      "pieces": {
+       "track": 77
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_0:c2",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.8,
+     "passed": false,
+     "reasons": [
+      "too_slow_before_line"
+     ],
+     "speed_match": 0.87,
+     "trace_sha": "32e9641baa2c2bda6090557bbf2b210ecef1c050ce9226abfceac35ea5fa0a4b"
+    },
+    "3": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 10.1,
+      "before_line_s": 5.9,
+      "below_after_s": 0.0,
+      "below_before_s": 2.1,
+      "commit_flips": 0,
+      "counted_s": 16.0,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.869,
+      "stop_s": 0.0,
+      "waiting_s": 0.3
+     },
+     "binding": {
+      "decisions": 77,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "bound": 44,
+       "cand": 11,
+       "idm": 22
+      },
+      "pieces": {
+       "brake": 11,
+       "late": 65,
+       "run_up": 1
+      }
+     },
+     "braking": {
+      "cars": {},
+      "samples": 0
+     },
+     "driver": "branch:v12/agent_0:c3",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.27,
+     "passed": false,
+     "reasons": [
+      "too_slow_before_line"
+     ],
+     "speed_match": 0.869,
+     "trace_sha": "2e9acf0b0f3256c470e9eb87ff8e7a63fd85d56aaf6d05ee81471b1fc201b214"
+    },
+    "4": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 10.1,
+      "before_line_s": 5.9,
+      "below_after_s": 0.0,
+      "below_before_s": 2.1,
+      "commit_flips": 0,
+      "counted_s": 16.0,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.869,
+      "stop_s": 0.0,
+      "waiting_s": 0.3
+     },
+     "binding": {
+      "decisions": 77,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "bound": 44,
+       "cand": 11,
+       "idm": 22
+      },
+      "pieces": {
+       "brake": 11,
+       "late": 65,
+       "run_up": 1
+      }
+     },
+     "braking": {
+      "cars": {},
+      "samples": 0
+     },
+     "driver": "branch:v12/agent_0:c4",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.27,
+     "passed": false,
+     "reasons": [
+      "too_slow_before_line"
+     ],
+     "speed_match": 0.869,
+     "trace_sha": "2e9acf0b0f3256c470e9eb87ff8e7a63fd85d56aaf6d05ee81471b1fc201b214"
+    },
+    "5": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 9.7,
+      "before_line_s": 6.3,
+      "below_after_s": 0.0,
+      "below_before_s": 2.0,
+      "commit_flips": 0,
+      "counted_s": 16.0,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.875,
+      "stop_s": 0.0,
+      "waiting_s": 0.3
+     },
+     "binding": {
+      "decisions": 76,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "bound": 44,
+       "idm": 32
+      },
+      "pieces": {
+       "go": 17,
+       "late": 59
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_0:c5",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.8,
+     "passed": false,
+     "reasons": [
+      "too_slow_before_line"
+     ],
+     "speed_match": 0.875,
+     "trace_sha": "1bc4dac9df0e14d09b3a91820d984fe06b5c1d64f9a3557a0800f7e3fcf98f21"
+    },
+    "7": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 10.1,
+      "before_line_s": 5.9,
+      "below_after_s": 0.0,
+      "below_before_s": 2.1,
+      "commit_flips": 0,
+      "counted_s": 16.0,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.869,
+      "stop_s": 0.0,
+      "waiting_s": 0.3
+     },
+     "binding": {
+      "decisions": 77,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "bound": 44,
+       "cand": 11,
+       "idm": 22
+      },
+      "pieces": {
+       "brake": 11,
+       "go": 41,
+       "late": 24,
+       "run_up": 1
+      }
+     },
+     "braking": {
+      "cars": {},
+      "samples": 0
+     },
+     "driver": "branch:v12/agent_0:c7:t0.1",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.27,
+     "passed": false,
+     "reasons": [
+      "too_slow_before_line"
+     ],
+     "speed_match": 0.869,
+     "time_lost": {
+      "helper_s": {
+       "agent_4": 0.0
+      },
+      "helpers": [
+       "agent_4"
+      ],
+      "others_s": 1.7,
+      "others_slower": 3,
+      "subject_s": 0.3,
+      "vehicles_compared": 16
+     },
+     "trace_sha": "2e9acf0b0f3256c470e9eb87ff8e7a63fd85d56aaf6d05ee81471b1fc201b214"
+    }
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "found": null,
+   "subject": "agent_0"
+  },
+  "220": {
+   "best": {
+    "candidate": 1,
+    "reasons": [
+     "other_car_or_gate"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 30,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 11,
+       "idm": 19
+      },
+      "pieces": {
+       "go": 30
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_0:c1",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "headway"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.0984007055470557,
+        "minimum_ttc_s": 43.842573052077725,
+        "peak_abs_jerk_m_s3": 3.0000007897614367
+       }
+      }
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "trace_sha": "15a993a213533ae0f78d8669361a6f13155f0f8bd2f0dae1c7f63f0fc8d17bd5"
+    },
+    "2": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.2,
+      "after_line_s": 9.5,
+      "before_line_s": 3.2,
+      "below_after_s": 8.1,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 12.7,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.346,
+      "stop_s": 0.0,
+      "waiting_s": 1.5
+     },
+     "binding": {
+      "decisions": 32,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "free": 32
+      },
+      "pieces": {
+       "track": 32
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_0:c2",
+     "events": {
+      "cut_ins": 1
+     },
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "headway"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.3731905965480444,
+        "minimum_ttc_s": 46.87155842515136,
+        "peak_abs_jerk_m_s3": 3.0000007897616143
+       }
+      }
+     },
+     "neighbor_min": -2.54,
+     "passed": false,
+     "reasons": [
+      "too_slow_after_line",
+      "too_fast",
+      "gate:per_car_route_comfort_or_control"
+     ],
+     "speed_match": 0.346,
+     "trace_sha": "b218dc84e7e1d1f9ac6e9bf6dad718ac2537477a9d313d657812f60bb2a438e3"
+    },
+    "3": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 32,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 25,
+       "idm": 7
+      },
+      "pieces": {
+       "brake": 13,
+       "run_up": 13,
+       "turn": 6
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_0:c3",
+     "events": {
+      "cut_ins": 1
+     },
+     "failures": [
+      "per_car_route_comfort_or_control"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "headway"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.4031684499834318,
+        "minimum_ttc_s": 51.00848219383725,
+        "peak_abs_jerk_m_s3": 3.0000007897614367
+       }
+      }
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "trace_sha": "b46cec77f2d0203bd0fd1d966a8beae987db81804db56310d9ffe40c4d2e35af"
+    },
+    "4": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 32,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 25,
+       "idm": 7
+      },
+      "pieces": {
+       "brake": 13,
+       "run_up": 13,
+       "turn": 6
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_0:c4",
+     "events": {
+      "cut_ins": 1
+     },
+     "failures": [
+      "per_car_route_comfort_or_control"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "headway"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.4031684499834318,
+        "minimum_ttc_s": 51.00848219383725,
+        "peak_abs_jerk_m_s3": 3.0000007897614367
+       }
+      }
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "trace_sha": "b46cec77f2d0203bd0fd1d966a8beae987db81804db56310d9ffe40c4d2e35af"
+    },
+    "5": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 30,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 11,
+       "idm": 19
+      },
+      "pieces": {
+       "go": 30
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_0:c5",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "headway"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.0984007055470557,
+        "minimum_ttc_s": 43.842573052077725,
+        "peak_abs_jerk_m_s3": 3.0000007897614367
+       }
+      }
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "trace_sha": "15a993a213533ae0f78d8669361a6f13155f0f8bd2f0dae1c7f63f0fc8d17bd5"
+    }
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "found": null,
+   "subject": "agent_0"
+  },
+  "266": {
+   "best": {
+    "candidate": 3,
+    "reasons": [
+     "nearby_car_braked_below_3"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 13.6,
+      "before_line_s": 0.0,
+      "below_after_s": 2.7,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 13.6,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.801,
+      "stop_s": 0.0,
+      "waiting_s": 0.0
+     },
+     "binding": {
+      "decisions": 97,
+      "lane_check_closed": 96,
+      "lowest_term": {
+       "bound": 97
+      },
+      "pieces": {
+       "go": 97
+      }
+     },
+     "braking": {
+      "cars": {
+       "ramp_0": {
+        "first_s": 20.4,
+        "gap_rear": false,
+        "last_s": 21.0,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-front"
+        ],
+        "samples": 7
+       }
+      },
+      "samples": 7
+     },
+     "driver": "branch:v12/agent_0:c1",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.7366460298261024,
+        "minimum_ttc_s": 16.698180873954428,
+        "peak_abs_jerk_m_s3": 29.652119800448418
+       }
+      }
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3",
+      "too_slow_after_line",
+      "gate:per_car_route_comfort_or_control",
+      "gate:raw_request_jerk"
+     ],
+     "speed_match": 0.801,
+     "trace_sha": "8bdbcc2344f897065ade6040210be223cd096c16836050da54bed738272690b1"
+    },
+    "2": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 13.6,
+      "before_line_s": 0.0,
+      "below_after_s": 2.7,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 13.6,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.801,
+      "stop_s": 0.0,
+      "waiting_s": 0.0
+     },
+     "binding": {
+      "decisions": 97,
+      "lane_check_closed": 96,
+      "lowest_term": {
+       "bound": 92,
+       "free": 5
+      },
+      "pieces": {
+       "track": 97
+      }
+     },
+     "braking": {
+      "cars": {
+       "ramp_0": {
+        "first_s": 20.4,
+        "gap_rear": false,
+        "last_s": 21.0,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-front"
+        ],
+        "samples": 7
+       }
+      },
+      "samples": 7
+     },
+     "driver": "branch:v12/agent_0:c2",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.7366818066525667,
+        "minimum_ttc_s": 16.67475583822802,
+        "peak_abs_jerk_m_s3": 29.29036170244217
+       }
+      }
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3",
+      "too_slow_after_line",
+      "gate:per_car_route_comfort_or_control",
+      "gate:raw_request_jerk"
+     ],
+     "speed_match": 0.801,
+     "trace_sha": "58cafc25ea0b07e4970a0d45bef242ec89c64065a285394c43b3a4f8dc2ed416"
+    },
+    "3": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 70,
+      "lane_check_closed": 69,
+      "lowest_term": {
+       "cand": 37,
+       "idm": 33
+      },
+      "pieces": {
+       "in_gap": 70
+      }
+     },
+     "braking": {
+      "cars": {
+       "ramp_0": {
+        "first_s": 20.4,
+        "gap_rear": false,
+        "last_s": 23.9,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "right-front"
+        ],
+        "samples": 14
+       }
+      },
+      "samples": 14
+     },
+     "driver": "branch:v12/agent_0:c3",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 0.975,
+     "trace_sha": "78e1fe5e7036d16583775f4d2aedb68f09f1ab0094c56486d5cf32dc092012f2"
+    },
+    "4": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 13.6,
+      "before_line_s": 0.0,
+      "below_after_s": 2.7,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 13.6,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.801,
+      "stop_s": 0.0,
+      "waiting_s": 0.0
+     },
+     "binding": {
+      "decisions": 97,
+      "lane_check_closed": 96,
+      "lowest_term": {
+       "bound": 92,
+       "free": 5
+      },
+      "pieces": {
+       "no_gap": 97
+      }
+     },
+     "braking": {
+      "cars": {
+       "ramp_0": {
+        "first_s": 20.4,
+        "gap_rear": false,
+        "last_s": 21.0,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-front"
+        ],
+        "samples": 7
+       }
+      },
+      "samples": 7
+     },
+     "driver": "branch:v12/agent_0:c4",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.7366818066525667,
+        "minimum_ttc_s": 16.67475583822802,
+        "peak_abs_jerk_m_s3": 29.29036170244217
+       }
+      }
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3",
+      "too_slow_after_line",
+      "gate:per_car_route_comfort_or_control",
+      "gate:raw_request_jerk"
+     ],
+     "speed_match": 0.801,
+     "trace_sha": "58cafc25ea0b07e4970a0d45bef242ec89c64065a285394c43b3a4f8dc2ed416"
+    },
+    "5": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 13.6,
+      "before_line_s": 0.0,
+      "below_after_s": 2.7,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 13.6,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.801,
+      "stop_s": 0.0,
+      "waiting_s": 0.0
+     },
+     "binding": {
+      "decisions": 97,
+      "lane_check_closed": 96,
+      "lowest_term": {
+       "bound": 92,
+       "free": 5
+      },
+      "pieces": {
+       "no_gap": 97
+      }
+     },
+     "braking": {
+      "cars": {
+       "ramp_0": {
+        "first_s": 20.4,
+        "gap_rear": false,
+        "last_s": 21.0,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-front"
+        ],
+        "samples": 7
+       }
+      },
+      "samples": 7
+     },
+     "driver": "branch:v12/agent_0:c5",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.7366818066525667,
+        "minimum_ttc_s": 16.67475583822802,
+        "peak_abs_jerk_m_s3": 29.29036170244217
+       }
+      }
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3",
+      "too_slow_after_line",
+      "gate:per_car_route_comfort_or_control",
+      "gate:raw_request_jerk"
+     ],
+     "speed_match": 0.801,
+     "trace_sha": "58cafc25ea0b07e4970a0d45bef242ec89c64065a285394c43b3a4f8dc2ed416"
+    }
+   },
+   "case": "v05-validation-i110-merge",
+   "found": null,
+   "subject": "agent_0"
+  },
+  "276": {
+   "best": {
+    "candidate": 2,
+    "reasons": [
+     "other_car_or_gate"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 1.4,
+      "after_line_s": 9.2,
+      "before_line_s": 5.8,
+      "below_after_s": 8.4,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 15.0,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.347,
+      "stop_s": 0.0,
+      "waiting_s": 3.7
+     },
+     "binding": {
+      "decisions": 58,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 3,
+       "free": 5,
+       "idm": 50
+      },
+      "pieces": {
+       "go": 58
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_0:c1",
+     "events": {
+      "cut_ins": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "native_emergency_or_missing_accounting",
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": false,
+        "time_s": 5.9,
+        "vehicle": "main_11"
+       }
+      ],
+      "per_car": {}
+     },
+     "neighbor_min": -2.48,
+     "passed": false,
+     "reasons": [
+      "too_slow_after_line",
+      "too_fast",
+      "gate:native_emergency_or_missing_accounting"
+     ],
+     "speed_match": 0.347,
+     "trace_sha": "111ebb7f75de68e8e9a0e88b933272e2e00d316ba853b752d5bbcb798a9551c0"
+    },
+    "2": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 78,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "free": 78
+      },
+      "pieces": {
+       "track": 78
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_0:c2",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "headway"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.3987186348651688,
+        "minimum_ttc_s": 41.99599639010951,
+        "peak_abs_jerk_m_s3": 3.0000007897616143
+       }
+      }
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "trace_sha": "248d4034013c0c834c10863661973010644114bf47f7edb535184d78c9b47f12"
+    },
+    "3": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 1.4,
+      "after_line_s": 9.5,
+      "before_line_s": 6.0,
+      "below_after_s": 8.5,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 15.5,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.361,
+      "stop_s": 0.0,
+      "waiting_s": 3.7
+     },
+     "binding": {
+      "decisions": 60,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 21,
+       "idm": 39
+      },
+      "pieces": {
+       "brake": 10,
+       "go": 42,
+       "late": 7,
+       "run_up": 1
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_8": {
+        "first_s": 12.1,
+        "gap_rear": false,
+        "last_s": 15.8,
+        "leader_is_subject": true,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-rear"
+        ],
+        "samples": 9
+       }
+      },
+      "samples": 9
+     },
+     "driver": "branch:v12/agent_0:c3",
+     "events": {
+      "cut_ins": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "native_emergency_or_missing_accounting",
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": false,
+        "time_s": 6.1,
+        "vehicle": "main_11"
+       }
+      ],
+      "per_car": {}
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3",
+      "too_slow_after_line",
+      "too_fast",
+      "gate:native_emergency_or_missing_accounting"
+     ],
+     "speed_match": 0.361,
+     "trace_sha": "1e8c752251a8b1d03e285efcc863104390961adc2b6764a3e2c0a005d205def8"
+    },
+    "4": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 1.4,
+      "after_line_s": 9.2,
+      "before_line_s": 5.8,
+      "below_after_s": 8.4,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 15.0,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.347,
+      "stop_s": 0.0,
+      "waiting_s": 3.7
+     },
+     "binding": {
+      "decisions": 58,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 3,
+       "free": 5,
+       "idm": 50
+      },
+      "pieces": {
+       "go": 58
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_0:c4",
+     "events": {
+      "cut_ins": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "native_emergency_or_missing_accounting",
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": false,
+        "time_s": 5.9,
+        "vehicle": "main_11"
+       }
+      ],
+      "per_car": {}
+     },
+     "neighbor_min": -2.48,
+     "passed": false,
+     "reasons": [
+      "too_slow_after_line",
+      "too_fast",
+      "gate:native_emergency_or_missing_accounting"
+     ],
+     "speed_match": 0.347,
+     "trace_sha": "111ebb7f75de68e8e9a0e88b933272e2e00d316ba853b752d5bbcb798a9551c0"
+    },
+    "5": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 1.4,
+      "after_line_s": 9.2,
+      "before_line_s": 5.8,
+      "below_after_s": 8.4,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 15.0,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.347,
+      "stop_s": 0.0,
+      "waiting_s": 3.7
+     },
+     "binding": {
+      "decisions": 58,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 3,
+       "free": 5,
+       "idm": 50
+      },
+      "pieces": {
+       "go": 58
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_0:c5",
+     "events": {
+      "cut_ins": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "native_emergency_or_missing_accounting",
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": false,
+        "time_s": 5.9,
+        "vehicle": "main_11"
+       }
+      ],
+      "per_car": {}
+     },
+     "neighbor_min": -2.48,
+     "passed": false,
+     "reasons": [
+      "too_slow_after_line",
+      "too_fast",
+      "gate:native_emergency_or_missing_accounting"
+     ],
+     "speed_match": 0.347,
+     "trace_sha": "111ebb7f75de68e8e9a0e88b933272e2e00d316ba853b752d5bbcb798a9551c0"
+    }
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "found": null,
+   "subject": "agent_0"
+  },
+  "294": {
+   "best": {
+    "candidate": 2,
+    "reasons": [
+     "nearby_car_braked_below_3"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 247,
+      "lane_check_closed": 246,
+      "lowest_term": {
+       "bound": 7,
+       "cand": 98,
+       "idm": 20,
+       "lane_end": 122
+      },
+      "pieces": {
+       "go": 247
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 7.6,
+        "gap_rear": true,
+        "last_s": 14.4,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "left-rear"
+        ],
+        "samples": 14
+       },
+       "ramp_2": {
+        "first_s": 8.1,
+        "gap_rear": false,
+        "last_s": 8.1,
+        "leader_is_subject": true,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-rear"
+        ],
+        "samples": 1
+       }
+      },
+      "samples": 15
+     },
+     "driver": "branch:v12/agent_4:c1",
+     "events": {
+      "cut_ins": 1,
+      "override_episodes": 1,
+      "stops": 1
+     },
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_4": {
+        "failed": [
+         "interventions",
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.07155963302752294,
+        "minimum_headway_s": 2.166872014959268,
+        "minimum_ttc_s": 11.124875870368253,
+        "peak_abs_jerk_m_s3": 15.699102481805397
+       }
+      }
+     },
+     "neighbor_min": 0.02,
+     "passed": false,
+     "reasons": [
+      "stop",
+      "gate:per_car_route_comfort_or_control",
+      "gate:raw_request_jerk"
+     ],
+     "speed_match": 1.0,
+     "trace_sha": "5607fae9f463e1f7f8945470233f9adf9332d81ca317905cbb4afd21f4334ec5"
+    },
+    "2": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 109,
+      "lane_check_closed": 108,
+      "lowest_term": {
+       "free": 108,
+       "idm": 1
+      },
+      "pieces": {
+       "track": 109
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 7.6,
+        "gap_rear": true,
+        "last_s": 19.5,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "left-rear"
+        ],
+        "samples": 17
+       },
+       "ramp_2": {
+        "first_s": 8.1,
+        "gap_rear": false,
+        "last_s": 8.1,
+        "leader_is_subject": true,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-rear"
+        ],
+        "samples": 1
+       }
+      },
+      "samples": 18
+     },
+     "driver": "branch:v12/agent_4:c2",
+     "events": {
+      "cut_ins": 1
+     },
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "trace_sha": "1fb30db96024c288a4fa9312396d54120f34140eed1059fa5c1fea6801b5190e"
+    },
+    "3": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 13.1,
+      "before_line_s": 0.0,
+      "below_after_s": 2.0,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 13.1,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.847,
+      "stop_s": 0.0,
+      "waiting_s": 0.0
+     },
+     "binding": {
+      "decisions": 29,
+      "lane_check_closed": 28,
+      "lowest_term": {
+       "cand": 29
+      },
+      "pieces": {
+       "in_gap": 29
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 7.6,
+        "gap_rear": true,
+        "last_s": 15.3,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "left-rear"
+        ],
+        "samples": 17
+       },
+       "ramp_2": {
+        "first_s": 8.1,
+        "gap_rear": false,
+        "last_s": 8.1,
+        "leader_is_subject": true,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-rear"
+        ],
+        "samples": 1
+       }
+      },
+      "samples": 18
+     },
+     "driver": "branch:v12/agent_4:c3",
+     "events": {
+      "cut_ins": 1
+     },
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3",
+      "too_slow_after_line"
+     ],
+     "speed_match": 0.847,
+     "trace_sha": "4367ca044899a33abc286d1d2fe78c9377f83c3a46dd4128054337193ca385c3"
+    },
+    "4": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 109,
+      "lane_check_closed": 108,
+      "lowest_term": {
+       "free": 108,
+       "idm": 1
+      },
+      "pieces": {
+       "no_gap": 109
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 7.6,
+        "gap_rear": true,
+        "last_s": 19.5,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "left-rear"
+        ],
+        "samples": 17
+       },
+       "ramp_2": {
+        "first_s": 8.1,
+        "gap_rear": false,
+        "last_s": 8.1,
+        "leader_is_subject": true,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-rear"
+        ],
+        "samples": 1
+       }
+      },
+      "samples": 18
+     },
+     "driver": "branch:v12/agent_4:c4",
+     "events": {
+      "cut_ins": 1
+     },
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "trace_sha": "1fb30db96024c288a4fa9312396d54120f34140eed1059fa5c1fea6801b5190e"
+    },
+    "5": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 109,
+      "lane_check_closed": 108,
+      "lowest_term": {
+       "free": 108,
+       "idm": 1
+      },
+      "pieces": {
+       "no_gap": 109
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 7.6,
+        "gap_rear": true,
+        "last_s": 19.5,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "left-rear"
+        ],
+        "samples": 17
+       },
+       "ramp_2": {
+        "first_s": 8.1,
+        "gap_rear": false,
+        "last_s": 8.1,
+        "leader_is_subject": true,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-rear"
+        ],
+        "samples": 1
+       }
+      },
+      "samples": 18
+     },
+     "driver": "branch:v12/agent_4:c5",
+     "events": {
+      "cut_ins": 1
+     },
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "trace_sha": "1fb30db96024c288a4fa9312396d54120f34140eed1059fa5c1fea6801b5190e"
+    }
+   },
+   "case": "v05-validation-i110-merge",
+   "found": null,
+   "subject": "agent_4"
+  },
+  "302": {
+   "best": {
+    "candidate": 1,
+    "reasons": [
+     "other_car_or_gate"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 31,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 31
+      },
+      "pieces": {
+       "go": 31
+      }
+     },
+     "braking": {
+      "cars": {},
+      "samples": 0
+     },
+     "driver": "branch:v12/agent_0:c1",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_4": {
+        "failed": [
+         "headway"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.0489596575609066,
+        "minimum_ttc_s": 56.350312733658505,
+        "peak_abs_jerk_m_s3": 3.0000007897616143
+       }
+      }
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "trace_sha": "843068d3b45d283bceee1168fc4fc10e8b6a6ed956ea749a63045aa675d3aa84"
+    },
+    "2": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 33,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "free": 33
+      },
+      "pieces": {
+       "track": 33
+      }
+     },
+     "braking": {
+      "cars": {},
+      "samples": 0
+     },
+     "driver": "branch:v12/agent_0:c2",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_4": {
+        "failed": [
+         "headway",
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 0.9826558206517568,
+        "minimum_ttc_s": 76.24686619871694,
+        "peak_abs_jerk_m_s3": 53.95812138915055
+       }
+      }
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "trace_sha": "e931fefe8a7f21ec3cf8cea06b08b6c58e5bcc2ae961fb5249be06be688f0f21"
+    },
+    "3": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 31,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 31
+      },
+      "pieces": {
+       "go": 31
+      }
+     },
+     "braking": {
+      "cars": {},
+      "samples": 0
+     },
+     "driver": "branch:v12/agent_0:c3",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_4": {
+        "failed": [
+         "headway"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.0489596575609066,
+        "minimum_ttc_s": 56.350312733658505,
+        "peak_abs_jerk_m_s3": 3.0000007897616143
+       }
+      }
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "trace_sha": "843068d3b45d283bceee1168fc4fc10e8b6a6ed956ea749a63045aa675d3aa84"
+    },
+    "4": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 31,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 31
+      },
+      "pieces": {
+       "go": 31
+      }
+     },
+     "braking": {
+      "cars": {},
+      "samples": 0
+     },
+     "driver": "branch:v12/agent_0:c4",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_4": {
+        "failed": [
+         "headway"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.0489596575609066,
+        "minimum_ttc_s": 56.350312733658505,
+        "peak_abs_jerk_m_s3": 3.0000007897616143
+       }
+      }
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "trace_sha": "843068d3b45d283bceee1168fc4fc10e8b6a6ed956ea749a63045aa675d3aa84"
+    },
+    "5": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 31,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 31
+      },
+      "pieces": {
+       "go": 31
+      }
+     },
+     "braking": {
+      "cars": {},
+      "samples": 0
+     },
+     "driver": "branch:v12/agent_0:c5",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_4": {
+        "failed": [
+         "headway"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.0489596575609066,
+        "minimum_ttc_s": 56.350312733658505,
+        "peak_abs_jerk_m_s3": 3.0000007897616143
+       }
+      }
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "trace_sha": "843068d3b45d283bceee1168fc4fc10e8b6a6ed956ea749a63045aa675d3aa84"
+    },
+    "7": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 31,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 31
+      },
+      "pieces": {
+       "go": 31
+      }
+     },
+     "braking": {
+      "cars": {},
+      "samples": 0
+     },
+     "driver": "branch:v12/agent_0:c7:t0.1",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_4": {
+        "failed": [
+         "headway"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.0489596575609066,
+        "minimum_ttc_s": 56.350312733658505,
+        "peak_abs_jerk_m_s3": 3.0000007897616143
+       }
+      }
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "time_lost": {
+      "helper_s": {
+       "agent_3": 2.2
+      },
+      "helpers": [
+       "agent_3"
+      ],
+      "others_s": -12.2,
+      "others_slower": 1,
+      "subject_s": -8.6,
+      "vehicles_compared": 16
+     },
+     "trace_sha": "843068d3b45d283bceee1168fc4fc10e8b6a6ed956ea749a63045aa675d3aa84"
+    }
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "found": null,
+   "subject": "agent_0"
+  },
+  "304": {
+   "best": {
+    "candidate": 1,
+    "reasons": [
+     "other_car_or_gate"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 31,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 31
+      },
+      "pieces": {
+       "go": 31
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_0:c1",
+     "events": {
+      "cut_ins": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "native_emergency_or_missing_accounting"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": false,
+        "time_s": 3.2,
+        "vehicle": "main_10"
+       }
+      ],
+      "per_car": {}
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "trace_sha": "86ae060455f9a2da1eec3ddc2b07237637cd81eb59b9408904bb04467fa352dd"
+    },
+    "2": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 34,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "free": 34
+      },
+      "pieces": {
+       "track": 34
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_0:c2",
+     "events": {
+      "cut_ins": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "native_emergency_or_missing_accounting"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": false,
+        "time_s": 3.5,
+        "vehicle": "main_10"
+       }
+      ],
+      "per_car": {}
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "trace_sha": "ef228160b2090a0c9620161dbf265c5176f197562000db147e4e62bbc29b6b90"
+    },
+    "3": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 31,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 31
+      },
+      "pieces": {
+       "go": 31
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_0:c3",
+     "events": {
+      "cut_ins": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "native_emergency_or_missing_accounting"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": false,
+        "time_s": 3.2,
+        "vehicle": "main_10"
+       }
+      ],
+      "per_car": {}
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "trace_sha": "86ae060455f9a2da1eec3ddc2b07237637cd81eb59b9408904bb04467fa352dd"
+    },
+    "4": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 31,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 31
+      },
+      "pieces": {
+       "go": 31
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_0:c4",
+     "events": {
+      "cut_ins": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "native_emergency_or_missing_accounting"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": false,
+        "time_s": 3.2,
+        "vehicle": "main_10"
+       }
+      ],
+      "per_car": {}
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "trace_sha": "86ae060455f9a2da1eec3ddc2b07237637cd81eb59b9408904bb04467fa352dd"
+    },
+    "5": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 31,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 31
+      },
+      "pieces": {
+       "go": 31
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_0:c5",
+     "events": {
+      "cut_ins": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "native_emergency_or_missing_accounting"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": false,
+        "time_s": 3.2,
+        "vehicle": "main_10"
+       }
+      ],
+      "per_car": {}
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "trace_sha": "86ae060455f9a2da1eec3ddc2b07237637cd81eb59b9408904bb04467fa352dd"
+    }
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "found": null,
+   "subject": "agent_0"
+  },
+  "392": {
+   "best": {
+    "candidate": 4,
+    "reasons": [
+     "other_car_or_gate"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": {
+      "above_after_s": 2.3,
+      "above_before_s": 0.0,
+      "after_line_s": 13.0,
+      "before_line_s": 0.0,
+      "below_after_s": 0.0,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 13.0,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.823,
+      "stop_s": 0.0,
+      "waiting_s": 0.0
+     },
+     "binding": {
+      "decisions": 98,
+      "lane_check_closed": 97,
+      "lowest_term": {
+       "cand": 86,
+       "idm": 12
+      },
+      "pieces": {
+       "go": 98
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_3": {
+        "first_s": 41.1,
+        "gap_rear": false,
+        "last_s": 41.1,
+        "leader_is_subject": false,
+        "min_m_s2": -3.0119,
+        "ours": false,
+        "positions": [
+         "left-rear"
+        ],
+        "samples": 1
+       },
+       "ramp_0": {
+        "first_s": 18.7,
+        "gap_rear": false,
+        "last_s": 19.0,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-front"
+        ],
+        "samples": 4
+       }
+      },
+      "samples": 5
+     },
+     "driver": "branch:v12/agent_0:c1",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 2.038308822339789,
+        "minimum_ttc_s": 9.229048695952905,
+        "peak_abs_jerk_m_s3": 9.017650783061981
+       }
+      }
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3",
+      "too_fast",
+      "gate:per_car_route_comfort_or_control",
+      "gate:raw_request_jerk"
+     ],
+     "speed_match": 0.823,
+     "trace_sha": "4371152b69e5c4101ee28f5e39ca0e61e6de405ce3c3be422db259779194e89a"
+    },
+    "2": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 200,
+      "lane_check_closed": 199,
+      "lowest_term": {
+       "free": 190,
+       "idm": 10
+      },
+      "pieces": {
+       "track": 200
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_3": {
+        "first_s": 41.1,
+        "gap_rear": false,
+        "last_s": 41.1,
+        "leader_is_subject": false,
+        "min_m_s2": -3.0119,
+        "ours": false,
+        "positions": [
+         "left-front"
+        ],
+        "samples": 1
+       },
+       "ramp_0": {
+        "first_s": 18.7,
+        "gap_rear": false,
+        "last_s": 19.0,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-front"
+        ],
+        "samples": 4
+       }
+      },
+      "samples": 5
+     },
+     "driver": "branch:v12/agent_0:c2",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -3.01,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "trace_sha": "812d449ca941e4ab45f5475d225939ca96db594aff78b833060b6c1f8093c4b4"
+    },
+    "3": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 660,
+      "lane_check_closed": 230,
+      "lowest_term": {
+       "cand": 109,
+       "free": 69,
+       "idm": 17,
+       "lane_end": 465
+      },
+      "pieces": {
+       "catch_up": 132,
+       "in_gap": 97,
+       "let_it_come": 357,
+       "lost": 74
+      }
+     },
+     "braking": {
+      "cars": {
+       "ramp_0": {
+        "first_s": 18.7,
+        "gap_rear": false,
+        "last_s": 19.0,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-front"
+        ],
+        "samples": 4
+       }
+      },
+      "samples": 4
+     },
+     "driver": "branch:v12/agent_0:c3",
+     "events": {
+      "override_episodes": 1,
+      "stops": 1
+     },
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "stable_merge",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "completed_route",
+         "interventions",
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.5375,
+        "minimum_headway_s": 2.038308822339789,
+        "minimum_ttc_s": 9.67948601506031,
+        "peak_abs_jerk_m_s3": 42.127421144735216
+       }
+      }
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "trace_sha": "ad54a61a1c0cd6366b80e78c996fc983bc619d9f0aaa39a79cab13b43cb1fbe1"
+    },
+    "4": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 660,
+      "lane_check_closed": 231,
+      "lowest_term": {
+       "cand": 175,
+       "lane_end": 485
+      },
+      "pieces": {
+       "catch_up": 84,
+       "in_gap": 184,
+       "let_it_come": 392
+      }
+     },
+     "braking": {
+      "cars": {
+       "ramp_0": {
+        "first_s": 18.7,
+        "gap_rear": false,
+        "last_s": 19.0,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-front"
+        ],
+        "samples": 4
+       }
+      },
+      "samples": 4
+     },
+     "driver": "branch:v12/agent_0:c4",
+     "events": {
+      "override_episodes": 1,
+      "stops": 1
+     },
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "stable_merge",
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "completed_route",
+         "interventions",
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.515,
+        "minimum_headway_s": 2.038308822339789,
+        "minimum_ttc_s": 52.87749211211229,
+        "peak_abs_jerk_m_s3": 18.492001475734547
+       }
+      }
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "trace_sha": "65895cb3ed73a1e14c2f9b875322f54be6c00487c5feffa39b616df81e61726e"
+    },
+    "5": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 200,
+      "lane_check_closed": 199,
+      "lowest_term": {
+       "free": 190,
+       "idm": 10
+      },
+      "pieces": {
+       "no_gap": 200
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_3": {
+        "first_s": 41.1,
+        "gap_rear": false,
+        "last_s": 41.1,
+        "leader_is_subject": false,
+        "min_m_s2": -3.0119,
+        "ours": false,
+        "positions": [
+         "left-front"
+        ],
+        "samples": 1
+       },
+       "ramp_0": {
+        "first_s": 18.7,
+        "gap_rear": false,
+        "last_s": 19.0,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-front"
+        ],
+        "samples": 4
+       }
+      },
+      "samples": 5
+     },
+     "driver": "branch:v12/agent_0:c5",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -3.01,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "trace_sha": "812d449ca941e4ab45f5475d225939ca96db594aff78b833060b6c1f8093c4b4"
+    }
+   },
+   "case": "v05-validation-i110-merge",
+   "found": null,
+   "subject": "agent_0"
+  },
+  "406": {
+   "best": {
+    "candidate": 1,
+    "reasons": [
+     "nearby_car_braked_below_3"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 1,
+      "lane_check_closed": 1,
+      "lowest_term": {
+       "cand": 1
+      },
+      "pieces": {
+       "go": 1
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_10": {
+        "first_s": 9.9,
+        "gap_rear": false,
+        "last_s": 10.7,
+        "leader_is_subject": false,
+        "min_m_s2": -3.0786,
+        "ours": false,
+        "positions": [
+         "left-front"
+        ],
+        "samples": 2
+       }
+      },
+      "samples": 2
+     },
+     "driver": "branch:v12/agent_0:c1",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -3.08,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "trace_sha": "9adb1abf8816fba5adfb13532246a31599b73707f9b5a9e04da70f454590617f"
+    },
+    "2": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 1,
+      "lane_check_closed": 1,
+      "lowest_term": {
+       "free": 1
+      },
+      "pieces": {
+       "track": 1
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_10": {
+        "first_s": 9.9,
+        "gap_rear": false,
+        "last_s": 10.7,
+        "leader_is_subject": false,
+        "min_m_s2": -3.0786,
+        "ours": false,
+        "positions": [
+         "left-front"
+        ],
+        "samples": 2
+       }
+      },
+      "samples": 2
+     },
+     "driver": "branch:v12/agent_0:c2",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -3.08,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "trace_sha": "9252b1548774386ccb9dfd0d1f1e28218c76aed58140a907666a767bfa37ecde"
+    },
+    "3": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 1,
+      "lane_check_closed": 1,
+      "lowest_term": {
+       "cand": 1
+      },
+      "pieces": {
+       "in_gap": 1
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_10": {
+        "first_s": 9.9,
+        "gap_rear": false,
+        "last_s": 10.7,
+        "leader_is_subject": false,
+        "min_m_s2": -3.0786,
+        "ours": false,
+        "positions": [
+         "left-front"
+        ],
+        "samples": 2
+       }
+      },
+      "samples": 2
+     },
+     "driver": "branch:v12/agent_0:c3",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -3.08,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "trace_sha": "9adb1abf8816fba5adfb13532246a31599b73707f9b5a9e04da70f454590617f"
+    },
+    "4": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 1,
+      "lane_check_closed": 1,
+      "lowest_term": {
+       "cand": 1
+      },
+      "pieces": {
+       "let_it_come": 1
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_10": {
+        "first_s": 9.9,
+        "gap_rear": false,
+        "last_s": 10.7,
+        "leader_is_subject": false,
+        "min_m_s2": -3.0786,
+        "ours": false,
+        "positions": [
+         "left-front"
+        ],
+        "samples": 2
+       }
+      },
+      "samples": 2
+     },
+     "driver": "branch:v12/agent_0:c4",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -3.08,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "trace_sha": "75ccaa1ec41dbd954212ff739598d9abc033ff3af3e369092effe483006950d1"
+    },
+    "5": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 1,
+      "lane_check_closed": 1,
+      "lowest_term": {
+       "cand": 1
+      },
+      "pieces": {
+       "let_it_come": 1
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_10": {
+        "first_s": 9.9,
+        "gap_rear": false,
+        "last_s": 10.7,
+        "leader_is_subject": false,
+        "min_m_s2": -3.0786,
+        "ours": false,
+        "positions": [
+         "left-front"
+        ],
+        "samples": 2
+       }
+      },
+      "samples": 2
+     },
+     "driver": "branch:v12/agent_0:c5",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -3.08,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "trace_sha": "75ccaa1ec41dbd954212ff739598d9abc033ff3af3e369092effe483006950d1"
+    }
+   },
+   "case": "v05-validation-i110-merge",
+   "found": null,
+   "subject": "agent_0"
+  },
+  "70": {
+   "best": {
+    "candidate": 2,
+    "reasons": [
+     "nearby_car_braked_below_3"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 244,
+      "lane_check_closed": 243,
+      "lowest_term": {
+       "cand": 129,
+       "lane_end": 115
+      },
+      "pieces": {
+       "go": 244
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 34.5,
+        "gap_rear": false,
+        "last_s": 34.5,
+        "leader_is_subject": false,
+        "min_m_s2": -3.4646,
+        "ours": false,
+        "positions": [
+         "left-front"
+        ],
+        "samples": 1
+       }
+      },
+      "samples": 1
+     },
+     "driver": "branch:v12/agent_0:c1",
+     "events": {
+      "override_episodes": 1,
+      "stops": 1
+     },
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "interventions",
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.06262230919765166,
+        "minimum_headway_s": 15.820447519956076,
+        "minimum_ttc_s": null,
+        "peak_abs_jerk_m_s3": 15.123560279607773
+       }
+      }
+     },
+     "neighbor_min": -3.46,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3",
+      "stop",
+      "gate:per_car_route_comfort_or_control",
+      "gate:raw_request_jerk"
+     ],
+     "speed_match": 0.957,
+     "trace_sha": "2f71a7d0d03100571b833bbba62bca9c2e53a99f3765a1ba478a0fc2957ccb70"
+    },
+    "2": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 237,
+      "lane_check_closed": 236,
+      "lowest_term": {
+       "free": 237
+      },
+      "pieces": {
+       "track": 237
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_0:c2",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -3.58,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "trace_sha": "653865a0563dde8014e1953d26b8628f3390bf914fe6d29132fa55b6eed81d7e"
+    },
+    "3": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 244,
+      "lane_check_closed": 243,
+      "lowest_term": {
+       "cand": 129,
+       "lane_end": 115
+      },
+      "pieces": {
+       "catch_up": 64,
+       "in_gap": 152,
+       "lost": 28
+      }
+     },
+     "braking": null,
+     "driver": "branch:v12/agent_0:c3",
+     "events": {
+      "override_episodes": 1,
+      "stops": 1
+     },
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "interventions",
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.06262230919765166,
+        "minimum_headway_s": 15.820447519956076,
+        "minimum_ttc_s": null,
+        "peak_abs_jerk_m_s3": 15.123560279607773
+       }
+      }
+     },
+     "neighbor_min": -3.46,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3",
+      "stop",
+      "gate:per_car_route_comfort_or_control",
+      "gate:raw_request_jerk"
+     ],
+     "speed_match": 0.957,
+     "trace_sha": "2f71a7d0d03100571b833bbba62bca9c2e53a99f3765a1ba478a0fc2957ccb70"
+    },
+    "4": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 237,
+      "lane_check_closed": 236,
+      "lowest_term": {
+       "free": 237
+      },
+      "pieces": {
+       "no_gap": 237
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 34.5,
+        "gap_rear": false,
+        "last_s": 39.8,
+        "leader_is_subject": false,
+        "min_m_s2": -3.5833,
+        "ours": false,
+        "positions": [
+         "left-front"
+        ],
+        "samples": 2
+       }
+      },
+      "samples": 2
+     },
+     "driver": "branch:v12/agent_0:c4",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -3.58,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "trace_sha": "653865a0563dde8014e1953d26b8628f3390bf914fe6d29132fa55b6eed81d7e"
+    },
+    "5": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 237,
+      "lane_check_closed": 236,
+      "lowest_term": {
+       "free": 237
+      },
+      "pieces": {
+       "no_gap": 237
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 34.5,
+        "gap_rear": false,
+        "last_s": 39.8,
+        "leader_is_subject": false,
+        "min_m_s2": -3.5833,
+        "ours": false,
+        "positions": [
+         "left-front"
+        ],
+        "samples": 2
+       }
+      },
+      "samples": 2
+     },
+     "driver": "branch:v12/agent_0:c5",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -3.58,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "trace_sha": "653865a0563dde8014e1953d26b8628f3390bf914fe6d29132fa55b6eed81d7e"
+    }
+   },
+   "case": "v05-validation-i110-merge",
+   "found": null,
+   "subject": "agent_0"
+  },
+  "84": {
+   "best": {
+    "candidate": 1,
+    "reasons": [
+     "other_car_or_gate"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 164,
+      "lane_check_closed": 163,
+      "lowest_term": {
+       "cand": 120,
+       "lane_end": 44
+      },
+      "pieces": {
+       "go": 164
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 9.3,
+        "gap_rear": true,
+        "last_s": 24.8,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "left-rear"
+        ],
+        "samples": 9
+       }
+      },
+      "samples": 9
+     },
+     "driver": "branch:v12/agent_0:c1",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "stable_merge",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "headway",
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 0.29696796849942875,
+        "minimum_ttc_s": null,
+        "peak_abs_jerk_m_s3": 13.652906268834997
+       }
+      }
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "trace_sha": "df244fca240de8addc4e46472cee34eff42098dc002018ce3a3941fd11e453d9"
+    },
+    "2": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 127,
+      "lane_check_closed": 126,
+      "lowest_term": {
+       "free": 127
+      },
+      "pieces": {
+       "track": 127
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 9.3,
+        "gap_rear": true,
+        "last_s": 36.6,
+        "leader_is_subject": true,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "left-rear",
+         "own-rear"
+        ],
+        "samples": 13
+       }
+      },
+      "samples": 13
+     },
+     "driver": "branch:v12/agent_0:c2",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "trace_sha": "d3656887c1b4099b4bf7e7288763e529c919b8d726789c665b0041e225f48e17"
+    },
+    "3": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 127,
+      "lane_check_closed": 126,
+      "lowest_term": {
+       "free": 127
+      },
+      "pieces": {
+       "no_gap": 127
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 9.3,
+        "gap_rear": true,
+        "last_s": 36.6,
+        "leader_is_subject": true,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "left-rear",
+         "own-rear"
+        ],
+        "samples": 13
+       }
+      },
+      "samples": 13
+     },
+     "driver": "branch:v12/agent_0:c3",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "trace_sha": "d3656887c1b4099b4bf7e7288763e529c919b8d726789c665b0041e225f48e17"
+    },
+    "4": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 127,
+      "lane_check_closed": 126,
+      "lowest_term": {
+       "free": 127
+      },
+      "pieces": {
+       "no_gap": 127
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 9.3,
+        "gap_rear": true,
+        "last_s": 36.6,
+        "leader_is_subject": true,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "left-rear",
+         "own-rear"
+        ],
+        "samples": 13
+       }
+      },
+      "samples": 13
+     },
+     "driver": "branch:v12/agent_0:c4",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "trace_sha": "d3656887c1b4099b4bf7e7288763e529c919b8d726789c665b0041e225f48e17"
+    },
+    "5": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 127,
+      "lane_check_closed": 126,
+      "lowest_term": {
+       "free": 127
+      },
+      "pieces": {
+       "no_gap": 127
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 9.3,
+        "gap_rear": true,
+        "last_s": 36.6,
+        "leader_is_subject": true,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "left-rear",
+         "own-rear"
+        ],
+        "samples": 13
+       }
+      },
+      "samples": 13
+     },
+     "driver": "branch:v12/agent_0:c5",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "trace_sha": "d3656887c1b4099b4bf7e7288763e529c919b8d726789c665b0041e225f48e17"
+    }
+   },
+   "case": "v05-validation-i110-merge",
+   "found": null,
+   "subject": "agent_0"
+  }
+ },
+ "rule": "fewer than 5 found: Phase C is not built; the causes go to the user (v17-3)",
+ "schema": "highway_merge_v17_ceiling_v01",
+ "step": "b-search"
+}

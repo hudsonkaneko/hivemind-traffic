@@ -2,7 +2,10 @@
 
 Written by the main session on December 2, 2026, on branch `2026-11-17-policy-candidate` after commit `33b67a9`.
 
-**Status: proposed. Nothing in it has been built, run or charged.** Phases A to C wait on decision v17-1.
+**Status (December 2, 2026): Phases A and B done; Phase C not built.**
+- Decision v17-1 ("Yes, start A–C") started Phases A to C.
+- Phase B found no passing drive on any of its 13 rows. Under the rule fixed below, Phase C isn't built.
+- The causes wait on decision v17-3. See [Results](#results-december-2-2026).
 
 **User request (December 2, 2026):** "using both viewpoints, find compromise and compaare what the best way could
 be. then write a plan that includes implementation and verification methods." The two viewpoints are those of the
@@ -12,6 +15,43 @@ merge analysis given in chat the same day:
 
 Every number here is SUMO, from saved runs, unless it says physics. The grading stays as it is (decision v16-16,
 "Keep it as is"): no gate, verdict or recorded result changes.
+
+## Results (December 2, 2026)
+
+All SUMO.
+- **Charged:** ledger phase `v17-1`, 119.4 of its 235 s cap, over 119 episodes.
+- **Study time left:** 225.2 s.
+- **Not done:** no gate or verdict changed, and no held-out row was run.
+
+**Phase A:**
+- **A1, the braking log:** in `traffic/v17_braking_log.py`, called from `environments/highway_flow_rl_v04_env.py`.
+  - With it running, expert v11 reproduces study-01 on all 6 rows.
+  - It names the braking car on rows 70 and 84.
+  - It first went into a file the pool doesn't build. The evidence's "Corrections" has the details.
+- **A2, the baseline (offline):**
+  - It reproduced study-01's recorded 385 of 420 first.
+  - Under option 1, expert v11 passes 225 of the 240 study merge rows: LA 137 of 150, test-road ramps 88 of 90.
+  - 13 LA merge rows still fail; these are Phase B's rows.
+  - Evidence: `documentation/evidence/v17-merge/baseline/`.
+
+**Phase B: 0 of 13 rows found.**
+- **I-110, 6 of its 7 rows:** fail only the nearby-braking check. The braking cars are SUMO cars 20 to 119 m from
+  ours, or alongside on one row.
+  - Why those cars brake isn't verified.
+- **3 yield rows:** going early makes a SUMO main-road car brake at emergency level.
+- **2 rows:** the car ahead sets the speed.
+- **2 rows:** headway after the merge is under 1.5 s.
+- **1 row:** fixing the subject makes our next car on the ramp fail.
+- **Coverage:** the search tried fewer distinct drives than listed.
+  - On most I-110 rows there was no 2nd or 3rd gap to aim for.
+  - Candidate 7's helper never needed to ease.
+  - Candidate 6 wasn't built.
+- **Evidence:** `documentation/evidence/v17-merge/ceiling/README.md`.
+
+**Phase C:** not built. Under the rule fixed in Phase B, fewer than 5 rows were found. Phases D and E (decision
+v17-2) don't apply.
+
+**Waiting on:** decision v17-3, with the causes and the options in the evidence.
 
 ## In short
 
@@ -442,10 +482,12 @@ All of it is SUMO and labelled so.
 
 ## Decisions for you
 
-- **v17-1 (now):** start Phases A to C, charged to ledger phase v17-1, capped at 235 s from the 344.6 s left. Phase
+- **v17-1 (answered "Yes, start A–C", December 2, 2026):** start Phases A to C, charged to ledger phase v17-1, capped at 235 s from the 344.6 s left. Phase
   B's rule decides whether C is built.
-- **v17-2 (after C):** a raise of about 250 s for D and E (about 330 s with the SUMO-driver baseline).
-- **v17-3 (only if B shows it):** changes to the roads or the traffic.
+- **v17-2 (after C):** a raise of about 250 s for D and E (about 330 s with the SUMO-driver baseline). It doesn't
+  apply now, since C isn't built.
+- **v17-3 (only if B shows it; open since December 2, 2026):** changes to the roads or the traffic. Phase B's causes
+  and the options are in `documentation/evidence/v17-merge/ceiling/README.md`.
 - **v17-4 (after E):** the learned student.
 - **v17-5 (any time):** cooperation, through the hive-mind track.
 - **v17-6 (later):** physics.

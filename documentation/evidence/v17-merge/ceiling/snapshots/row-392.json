@@ -1,0 +1,293 @@
+{
+ "row": 392,
+ "candidate": 1,
+ "step": "b-search",
+ "snapshot": {
+  "cars": [
+   {
+    "acceleration": -1.6449,
+    "id": "agent_0",
+    "lane": "sb2_0",
+    "lane_position": 68.395,
+    "length": 4.8,
+    "ours": true,
+    "speed": 15.4603,
+    "sumo": {
+     "accel": 2.0,
+     "decel": 4.5,
+     "min_gap": 2.5,
+     "tau": 1.5
+    },
+    "x": -10.636,
+    "y": -349.246
+   },
+   {
+    "acceleration": 0.0,
+    "id": "agent_1",
+    "lane": "sb2_3",
+    "lane_position": 91.492,
+    "length": 4.8,
+    "ours": true,
+    "speed": 17.995,
+    "sumo": {
+     "accel": 2.0,
+     "decel": 4.5,
+     "min_gap": 2.5,
+     "tau": 1.5
+    },
+    "x": 1.113,
+    "y": -372.313
+   },
+   {
+    "acceleration": 0.0279,
+    "id": "agent_2",
+    "lane": "sb2_4",
+    "lane_position": 38.198,
+    "length": 4.8,
+    "ours": true,
+    "speed": 16.1171,
+    "sumo": {
+     "accel": 2.0,
+     "decel": 4.5,
+     "min_gap": 2.5,
+     "tau": 1.5
+    },
+    "x": 3.338,
+    "y": -319.097
+   },
+   {
+    "acceleration": 0.0,
+    "id": "agent_3",
+    "lane": "sb3_1",
+    "lane_position": 27.561,
+    "length": 4.8,
+    "ours": true,
+    "speed": 17.995,
+    "sumo": {
+     "accel": 2.0,
+     "decel": 4.5,
+     "min_gap": 2.5,
+     "tau": 1.5
+    },
+    "x": -5.523,
+    "y": -483.486
+   },
+   {
+    "acceleration": 0.0,
+    "id": "agent_4",
+    "lane": "sb2_3",
+    "lane_position": 142.208,
+    "length": 4.8,
+    "ours": true,
+    "speed": 17.995,
+    "sumo": {
+     "accel": 2.0,
+     "decel": 4.5,
+     "min_gap": 2.5,
+     "tau": 1.5
+    },
+    "x": 2.125,
+    "y": -422.994
+   },
+   {
+    "acceleration": 0.0,
+    "id": "agent_5",
+    "lane": "sb3_2",
+    "lane_position": 6.534,
+    "length": 4.8,
+    "ours": true,
+    "speed": 17.995,
+    "sumo": {
+     "accel": 2.0,
+     "decel": 4.5,
+     "min_gap": 2.5,
+     "tau": 1.5
+    },
+    "x": -1.405,
+    "y": -462.463
+   },
+   {
+    "acceleration": 0.0,
+    "id": "agent_6",
+    "lane": "sb2_1",
+    "lane_position": 147.771,
+    "length": 4.8,
+    "ours": true,
+    "speed": 17.995,
+    "sumo": {
+     "accel": 2.0,
+     "decel": 4.5,
+     "min_gap": 2.5,
+     "tau": 1.5
+    },
+    "x": -5.238,
+    "y": -428.556
+   },
+   {
+    "acceleration": 0.0,
+    "id": "agent_7",
+    "lane": "sb2_2",
+    "lane_position": 133.152,
+    "length": 4.8,
+    "ours": true,
+    "speed": 17.995,
+    "sumo": {
+     "accel": 2.0,
+     "decel": 4.5,
+     "min_gap": 2.5,
+     "tau": 1.5
+    },
+    "x": -1.626,
+    "y": -413.941
+   },
+   {
+    "acceleration": -0.1222,
+    "id": "main_0",
+    "lane": "sb2_1",
+    "lane_position": 23.09,
+    "length": 4.8,
+    "ours": false,
+    "speed": 14.9259,
+    "sumo": {
+     "accel": 2.2,
+     "decel": 4.5,
+     "min_gap": 2.5,
+     "tau": 1.5
+    },
+    "x": -8.075,
+    "y": -304.017
+   },
+   {
+    "acceleration": 0.0027,
+    "id": "main_10",
+    "lane": "sb2_4",
+    "lane_position": 153.357,
+    "length": 4.8,
+    "ours": false,
+    "speed": 17.9947,
+    "sumo": {
+     "accel": 2.2,
+     "decel": 4.5,
+     "min_gap": 2.5,
+     "tau": 1.5
+    },
+    "x": 5.89,
+    "y": -434.141
+   },
+   {
+    "acceleration": 0.0184,
+    "id": "main_3",
+    "lane": "sb2_2",
+    "lane_position": 47.616,
+    "length": 4.8,
+    "ours": false,
+    "speed": 16.8355,
+    "sumo": {
+     "accel": 2.0,
+     "decel": 4.5,
+     "min_gap": 2.5,
+     "tau": 1.75
+    },
+    "x": -3.81,
+    "y": -328.499
+   },
+   {
+    "acceleration": 0.0472,
+    "id": "main_4",
+    "lane": "sb2_1",
+    "lane_position": 62.839,
+    "length": 4.8,
+    "ours": false,
+    "speed": 14.1876,
+    "sumo": {
+     "accel": 1.6,
+     "decel": 4.5,
+     "min_gap": 2.5,
+     "tau": 2.0
+    },
+    "x": -7.088,
+    "y": -343.698
+   },
+   {
+    "acceleration": 0.052,
+    "id": "main_6",
+    "lane": "sb2_4",
+    "lane_position": 76.581,
+    "length": 4.8,
+    "ours": false,
+    "speed": 16.0436,
+    "sumo": {
+     "accel": 1.6,
+     "decel": 4.5,
+     "min_gap": 2.5,
+     "tau": 2.0
+    },
+    "x": 4.398,
+    "y": -357.42
+   },
+   {
+    "acceleration": 0.0105,
+    "id": "main_9",
+    "lane": "sb3_3",
+    "lane_position": 22.627,
+    "length": 4.8,
+    "ours": false,
+    "speed": 16.8933,
+    "sumo": {
+     "accel": 1.6,
+     "decel": 4.5,
+     "min_gap": 2.5,
+     "tau": 2.0
+    },
+    "x": 1.979,
+    "y": -478.552
+   },
+   {
+    "acceleration": 0.1163,
+    "id": "ramp_0",
+    "lane": "sb2_0",
+    "lane_position": 155.468,
+    "length": 4.8,
+    "ours": false,
+    "speed": 16.256,
+    "sumo": {
+     "accel": 2.2,
+     "decel": 4.5,
+     "min_gap": 2.5,
+     "tau": 1.5
+    },
+    "x": -8.893,
+    "y": -436.251
+   },
+   {
+    "acceleration": 0.1907,
+    "id": "ramp_1",
+    "lane": "sb2_1",
+    "lane_position": 106.363,
+    "length": 4.8,
+    "ours": false,
+    "speed": 15.8055,
+    "sumo": {
+     "accel": 2.2,
+     "decel": 4.5,
+     "min_gap": 2.5,
+     "tau": 1.5
+    },
+    "x": -5.921,
+    "y": -387.17
+   }
+  ],
+  "case": "v05-validation-i110-merge",
+  "driver": "branch:v12/agent_0:c1",
+  "gap_plan": {
+   "crossing_time_s": null,
+   "distance_to_line_m": null,
+   "front_id": "main_4",
+   "rear_id": null,
+   "slot": "behind_rear",
+   "target_m_s": 7.875
+  },
+  "subject": "agent_0",
+  "t0": 14.1
+ }
+}

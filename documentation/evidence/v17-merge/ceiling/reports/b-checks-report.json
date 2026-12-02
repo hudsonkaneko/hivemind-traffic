@@ -1,0 +1,258 @@
+{
+ "a1_log": {
+  "70": {
+   "agents": [],
+   "braking": [],
+   "lines": 0,
+   "min": null,
+   "records": []
+  },
+  "84": {
+   "agents": [],
+   "braking": [],
+   "lines": 0,
+   "min": null,
+   "records": []
+  }
+ },
+ "a1_log_passed": false,
+ "a1_parity": {
+  "70": {
+   "report_equal": true,
+   "trace_equal": true
+  },
+  "84": {
+   "report_equal": true,
+   "trace_equal": true
+  },
+  "106": {
+   "report_equal": true,
+   "trace_equal": true
+  },
+  "176": {
+   "report_equal": true,
+   "trace_equal": true
+  },
+  "220": {
+   "report_equal": true,
+   "trace_equal": true
+  },
+  "276": {
+   "report_equal": true,
+   "trace_equal": true
+  }
+ },
+ "a1_parity_passed": true,
+ "charge": {
+  "batches": 1,
+  "canary_decisions": 2965,
+  "charged_seconds": 35.828000000095926,
+  "clock_seconds": 35.828000000095926,
+  "config_sha256": "5e273768cee3e674b6e7a0b49a975fd0eecfa751b36c3c8803ae1e2372d25d1d",
+  "decision_allowance": 2000000,
+  "decisions": 57726,
+  "evaluation_episodes": 28,
+  "expected_decisions": 58662,
+  "failure": null,
+  "ledger": "C:\\Users\\hudso\\Documents\\highwaysim\\outputs\\highway-flow-rl\\v02\\cost-ledger.json",
+  "simulated_seconds": 2162.699999999999,
+  "started_at_unix": 1796206676.7031264,
+  "status": "complete",
+  "worker_seconds": 282.78622650017496,
+  "workers": 16
+ },
+ "never_branches": {
+  "70": true,
+  "106": true
+ },
+ "never_branches_passed": true,
+ "phase": "v17-1",
+ "schema": "highway_merge_v17_ceiling_v01",
+ "smoke": {
+  "106:c1": {
+   "branch_records": 223,
+   "driver": "branch:v12/agent_0:c1",
+   "failures": [
+    "native_emergency_or_missing_accounting",
+    "rolling_merge_quality"
+   ],
+   "helper_records": 0,
+   "passed": false,
+   "pieces": [
+    "go"
+   ],
+   "snapshot": true,
+   "t0": 0.1,
+   "t0_mismatch": false
+  },
+  "106:c3": {
+   "branch_records": 240,
+   "driver": "branch:v12/agent_0:c3",
+   "failures": [
+    "native_emergency_or_missing_accounting"
+   ],
+   "helper_records": 0,
+   "passed": false,
+   "pieces": [
+    "brake",
+    "run_up",
+    "turn"
+   ],
+   "snapshot": true,
+   "t0": 0.1,
+   "t0_mismatch": false
+  },
+  "106:c7": {
+   "branch_records": 133,
+   "driver": "branch:v12/agent_0:c7:t0.1",
+   "failures": [
+    "safety_events_or_missing_counts",
+    "native_emergency_or_missing_accounting",
+    "per_car_route_comfort_or_control",
+    "stable_merge",
+    "rolling_merge_quality"
+   ],
+   "helper_records": 1,
+   "passed": false,
+   "pieces": [
+    "brake",
+    "run_up",
+    "turn"
+   ],
+   "snapshot": true,
+   "t0": 0.1,
+   "t0_mismatch": false
+  },
+  "70:c2": {
+   "branch_records": 410,
+   "driver": "branch:v12/agent_0:c2",
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "helper_records": 0,
+   "passed": false,
+   "pieces": [
+    "track"
+   ],
+   "snapshot": true,
+   "t0": 8.6,
+   "t0_mismatch": false
+  },
+  "70:c3": {
+   "branch_records": 426,
+   "driver": "branch:v12/agent_0:c3",
+   "failures": [
+    "per_car_route_comfort_or_control",
+    "rolling_merge_quality",
+    "raw_request_jerk"
+   ],
+   "helper_records": 0,
+   "passed": false,
+   "pieces": [
+    "catch_up",
+    "in_gap",
+    "lost"
+   ],
+   "snapshot": true,
+   "t0": 8.6,
+   "t0_mismatch": false
+  }
+ },
+ "smoke_passed": true,
+ "step": "b-checks",
+ "v12_base": {
+  "70": {
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "passed": false,
+   "trace_equal_to_study_v11": true
+  },
+  "84": {
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "passed": false,
+   "trace_equal_to_study_v11": true
+  },
+  "106": {
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "passed": false,
+   "trace_equal_to_study_v11": true
+  },
+  "112": {
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "passed": false,
+   "trace_equal_to_study_v11": true
+  },
+  "176": {
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "passed": false,
+   "trace_equal_to_study_v11": true
+  },
+  "220": {
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "passed": false,
+   "trace_equal_to_study_v11": true
+  },
+  "266": {
+   "failures": [
+    "per_car_route_comfort_or_control",
+    "rolling_merge_quality",
+    "raw_request_jerk"
+   ],
+   "passed": false,
+   "trace_equal_to_study_v11": true
+  },
+  "276": {
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "passed": false,
+   "trace_equal_to_study_v11": true
+  },
+  "294": {
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "passed": false,
+   "trace_equal_to_study_v11": true
+  },
+  "302": {
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "passed": false,
+   "trace_equal_to_study_v11": true
+  },
+  "304": {
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "passed": false,
+   "trace_equal_to_study_v11": true
+  },
+  "392": {
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "passed": false,
+   "trace_equal_to_study_v11": true
+  },
+  "406": {
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "passed": false,
+   "trace_equal_to_study_v11": true
+  }
+ }
+}

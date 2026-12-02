@@ -4,6 +4,33 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-02 - Merge plan v17, Phases A and B: no passing drive found, so Phase C isn't built
+
+- **Asked:** "Yes, start A–C" (decision v17-1). All SUMO.
+  - Charged to ledger phase `v17-1`: 119.4 of its 235 s cap, over 119 episodes.
+  - Study time left: 225.2 s.
+  - No gate or verdict changed, and no held-out row was run.
+- **A1, the braking log:** `traffic/v17_braking_log.py`, called where the gate takes its nearby-braking sample
+  (`environments/highway_flow_rl_v04_env.py`).
+  - With it running, expert v11 reproduces study-01 on all 6 rows.
+  - It first went into a file the pool doesn't build. Commit `0df8210`'s message is wrong about that, and `75d0165`
+    corrected it.
+- **A2, the baseline (offline):** under option 1, expert v11 passes 225 of the 240 study merge rows. 13 LA merge
+  rows still fail.
+- **Phase B, the ceiling search:** a branch driver (`experiments/v17_branch.py`) lets v12 drive until the merge
+  starts, then gives the failing car one of 6 candidate drives.
+  - **Result: 0 of 13 rows found.**
+  - **I-110, 6 of its 7 rows:** fail only the nearby-braking check. The braking cars are SUMO cars 20 to 119 m away,
+    or alongside on one row. Why they brake isn't verified.
+  - **3 yield rows:** going early makes a SUMO main-road car brake at emergency level.
+  - **The rest:** the car ahead sets the speed (2 rows), headway is under 1.5 s (2 rows), and on 1 row fixing the
+    subject makes our next car fail.
+- **Fixed along the way:** our other cars ignored the subject once it stopped yielding (commit `9342b76`). Step b-fix
+  re-ran the 18 runs that bug affected.
+- **Phase C isn't built:** fewer than 5 rows were found, under the rule fixed before the search.
+- **Evidence:** `documentation/evidence/v17-merge/ceiling/`, with `collect.py`, which rebuilds it from the runs.
+- **Waiting on:** decision v17-3 (roads, traffic, the gate's braking check, or stopping the merge track).
+
 ## 2026-12-02 - Merge plan v17 proposed: measure the ceiling, then a driver that predicts
 
 - **Asked:** "using both viewpoints, find compromise and compaare what the best way could be. then write a plan that
