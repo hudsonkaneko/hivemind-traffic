@@ -1,0 +1,57 @@
+{
+ "clips": {
+  "v05": {
+   "driver": "rule:hivemind-v05",
+   "trace_sha": "160521e718c66d9316e08c22667bf6cac02c956e4f524035c62c7b3de71a8ff0"
+  },
+  "v06": {
+   "driver": "rule:hivemind-v06",
+   "trace_sha": "639ab613327eee2bc547a1363b6052577dee8a15a20d4d80110a82e84e935a8f"
+  }
+ },
+ "kind": "Kinematic replay of saved SUMO episodes. Not a physics drive.",
+ "lines": [
+  {
+   "line": "at least two ramp cars merge through a gap a helper opened",
+   "passed": true,
+   "value": 3
+  },
+  {
+   "line": "no ramp car drops under 2 m/s",
+   "passed": true,
+   "value": 4.3
+  },
+  {
+   "line": "every ramp car crosses its line at 8 m/s or more",
+   "passed": true,
+   "value": 8.7
+  },
+  {
+   "line": "no car brakes harder than 2 m/s2 for a request",
+   "passed": true,
+   "value": -1.38
+  },
+  {
+   "line": "no collision, emergency braking, stop or cut-in",
+   "passed": true,
+   "value": {
+    "collisions": 0,
+    "controlled_emergencies": 0,
+    "cut_ins": 0,
+    "emergencies": 0,
+    "stops": 0
+   }
+  },
+  {
+   "line": "all 16 vehicles spend less time on the road than under v05",
+   "passed": true,
+   "value": -23.7
+  }
+ ],
+ "passed": true,
+ "row": 31,
+ "row_set": "hivemind-train",
+ "scene": "S1",
+ "schema": "hivemind_showcase_v01",
+ "title": "Synchronized merge with communication"
+}

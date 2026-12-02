@@ -1,0 +1,50 @@
+{
+ "clips": {
+  "v06": {
+   "driver": "rule:hivemind-v06",
+   "trace_sha": "d305883c318a0bd8ced2df989f372e61ad17001ad6594ae9b5e0a72245635715"
+  },
+  "v06-loss30": {
+   "driver": "rule:hivemind-v06-loss30",
+   "trace_sha": "ddff0e01d12a1dab88eff1c1b419b36e8f34f241cc46856b3463c2a3c858323f"
+  },
+  "v06-silent-late": {
+   "driver": "rule:hivemind-v06-silent-late",
+   "trace_sha": "29b3fcd13975bc6c59b678cf92560bba91f725db1deeb4df3e5da1bfc5db2587"
+  }
+ },
+ "kind": "Kinematic replay of saved SUMO episodes. Not a physics drive.",
+ "lines": [
+  {
+   "line": "no collision and no emergency braking in either clip",
+   "passed": true,
+   "value": [
+    {
+     "collisions": 0,
+     "controlled_emergencies": 0,
+     "cut_ins": 0,
+     "emergencies": 0,
+     "stops": 0
+    },
+    {
+     "collisions": 0,
+     "controlled_emergencies": 0,
+     "cut_ins": 0,
+     "emergencies": 0,
+     "stops": 0
+    }
+   ]
+  },
+  {
+   "line": "with the helper silent mid-merge, every merge time is within 0.5 s of the run without the fault",
+   "passed": true,
+   "value": 0.2
+  }
+ ],
+ "passed": true,
+ "row": 1,
+ "row_set": "hivemind-val",
+ "scene": "S4",
+ "schema": "hivemind_showcase_v01",
+ "title": "The radio fails"
+}

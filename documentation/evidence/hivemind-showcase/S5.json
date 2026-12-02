@@ -1,0 +1,50 @@
+{
+ "clips": {
+  "v05": {
+   "driver": "rule:hivemind-v05",
+   "trace_sha": "5add974004c36d81e17aacc30385f90cafc3f6179630bbf5b5abd97d985f5c25"
+  },
+  "v12": {
+   "driver": "rule:expert-v12",
+   "trace_sha": "44b965de05fc24fd00c1605c8e893265b1640d8d85cfd3e4388922a0cda0123a"
+  }
+ },
+ "kind": "Kinematic replay of saved SUMO episodes. Not a physics drive.",
+ "lines": [
+  {
+   "line": "a request completes",
+   "passed": true,
+   "value": 2
+  },
+  {
+   "line": "the merging cars never drop under 5 m/s",
+   "passed": true,
+   "value": 7.49
+  },
+  {
+   "line": "no safety event",
+   "passed": true,
+   "value": {
+    "collisions": 0,
+    "controlled_emergencies": 0,
+    "cut_ins": 0,
+    "emergencies": 0,
+    "stops": 0
+   }
+  },
+  {
+   "line": "every merging car finishes sooner than under expert v12",
+   "passed": true,
+   "value": {
+    "agent_0": 17.7,
+    "agent_15": 11.0
+   }
+  }
+ ],
+ "passed": true,
+ "row": 56,
+ "row_set": "hivemind-val",
+ "scene": "S5",
+ "schema": "hivemind_showcase_v01",
+ "title": "A cooperative lane change where a lane ends"
+}

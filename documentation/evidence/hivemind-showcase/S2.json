@@ -1,0 +1,43 @@
+{
+ "clips": {
+  "gap06-brake": {
+   "driver": "rule:hivemind-v04-gap06-brake",
+   "trace_sha": "24933eb2530d4cba609fb8ac414baad26b76b7476d5f1a2e8d5c24961d2b2110"
+  },
+  "gap06-brake-loss": {
+   "driver": "rule:hivemind-v04-gap06-brake-loss",
+   "trace_sha": "5a360b654e5f3d3bc6d957738b45f4437a1b233f9b60a615d28768f1082eff48"
+  },
+  "v12": {
+   "driver": "rule:expert-v12",
+   "trace_sha": "54f03acb4d5b65e09862a083b2b1fd8bc414ae6fec0ba7373816bab42ccdbf7f"
+  }
+ },
+ "kind": "Kinematic replay of saved SUMO episodes. Not a physics drive.",
+ "lines": [
+  {
+   "line": "the pairs hold a mean headway of 0.8 s or less for at least 100 car-seconds",
+   "passed": true,
+   "value": [
+    0.766,
+    193.8
+   ]
+  },
+  {
+   "line": "no contact when the lead car brakes hard, and the smallest gap stays above 10 m",
+   "passed": true,
+   "value": 12.601
+  },
+  {
+   "line": "the same with 30% of status messages lost",
+   "passed": true,
+   "value": 12.854
+  }
+ ],
+ "passed": true,
+ "row": 61,
+ "row_set": "v15-development",
+ "scene": "S2",
+ "schema": "hivemind_showcase_v01",
+ "title": "Close following, and the lead car braking hard"
+}
