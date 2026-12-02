@@ -192,6 +192,7 @@ def test_the_seventh_held_out_set_runs_210_rows_once_graded_as_held_out_6():
 
 def test_the_study_raise_after_held_out_6():
     from experiments import v16_benchmark as B
-    assert B.STUDY_RAISE_S == 1_100. + 50.             # 800 s after held-out-4, 300 s more after held-out-6
-    # (and 50 s more with plan v17's decision v17-7, tests/test_v17_variant_all.py)
+    assert B.STUDY_RAISE_S == 1_100. + 50. + 571.      # 800 s after held-out-4, 300 s more after held-out-6
+    # (and 50 s more with plan v17's decision v17-7, tests/test_v17_variant_all.py; 571 s more with physics plan v01's
+    # decision P-1, tests/test_physics_v01.py)
     assert 'raise budget to get more data to study' in B.AUTHORIZATION and ANSWER in B.AUTHORIZATION

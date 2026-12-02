@@ -102,10 +102,12 @@ def test_the_study_set_and_the_raise():
                *V.HELD_OUT_2_SEEDS, *V.HELD_OUT_3_SEEDS, *V.HELD_OUT_4_SEEDS}
     assert len(set(V.STUDY_SEEDS)) == 30 and not set(V.STUDY_SEEDS) & earlier
     assert V.STUDY_ROW_SET in P.ROW_SETS and B.STUDY not in B.HELD_SETS and B.PHASES[B.STUDY] == 'v16-7'
-    assert B.STUDY_RAISE_S == 800. + 300. + 50. and B.ALLOWANCE[B.STUDY] == dict(decisions=1_000_000, seconds=700.)
+    assert B.STUDY_RAISE_S == 800. + 300. + 50. + 571. and B.ALLOWANCE[B.STUDY] == dict(decisions=1_000_000,
+                                                                                          seconds=700.)
     # (800 s after held-out-4; 300 s more after held-out-6, tests/test_v16_rule_expert_v12.py; the decision cap from
     # 900,000 to 1,000,000 for expert v13's study check, tests/test_v16_rule_expert_v13.py; 50 s more with plan v17's
-    # decision v17-7, tests/test_v17_variant_all.py)
+    # decision v17-7, tests/test_v17_variant_all.py; 571 s more with physics plan v01's decision P-1,
+    # tests/test_physics_v01.py)
     assert 'raise budget to get more data to study' in B.AUTHORIZATION
     rows = V.study_rows(contract.build_config(B.ROUND_INDEX))
     assert len(rows) == 420 and rows[v15_benchmark.CASES * 29]['seed'] == V.STUDY_SEEDS[-1]
