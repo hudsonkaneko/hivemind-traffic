@@ -2,11 +2,14 @@
 
 Written by the main session on December 2, 2026, on branch `2026-11-17-policy-candidate` after commit `33b67a9`.
 
-**Status (December 2, 2026): Phases A and B done; Phase C not built; the traffic variant (v17-3) is being tested.**
+**Status (December 2, 2026): Phases A and B done; Phase C not built; the traffic variant (v17-3) tested, nothing
+adopted; decision v17-7 waits.**
 - Decision v17-1 ("Yes, start A–C") started Phases A to C.
 - Phase B found no passing drive on any of its 13 rows. Under the rule fixed below, Phase C isn't built.
-- Decision v17-3 was answered "Test traffic variant". Its design and rule are fixed in
-  [Decision v17-3](#decision-v17-3-the-traffic-variant-december-2-2026) before its run.
+- Decision v17-3 was answered "Test traffic variant".
+  - Under its rule, fixed before the run, 7 of the 9 rows of causes 1 and 2 pass with the variant.
+  - On 4 of them, the merge happens at the same moment as under IDM.
+  - See [Decision v17-3](#decision-v17-3-the-traffic-variant-december-2-2026).
 
 **User request (December 2, 2026):** "using both viewpoints, find compromise and compaare what the best way could
 be. then write a plan that includes implementation and verification methods." The two viewpoints are those of the
@@ -52,7 +55,8 @@ All SUMO.
 **Phase C:** not built. Under the rule fixed in Phase B, fewer than 5 rows were found. Phases D and E (decision
 v17-2) don't apply.
 
-**Next:** decision v17-3 was answered "Test traffic variant"; see the next section.
+**Decision v17-3:** answered "Test traffic variant" and run; the result is in the next section. It charged 72.3 s
+to ledger phase v17-3, so 152.9 s of study time are left.
 
 ## Decision v17-3: the traffic variant (December 2, 2026)
 
@@ -125,6 +129,23 @@ found when v12 or one of its candidates passes under the variant.
 - Charged to a new ledger phase, v17-3, capped at 120 s of the 225.2 s of study time left. That's my choice under
   your "just do what you think"; no raise.
 - The estimate is 110 s at Phase B's slowest rate, or about 75 s at the rate of its most similar run.
+
+**Result (December 2, 2026).** All SUMO. Evidence in `documentation/evidence/v17-merge/variant/`.
+- **Charged:** 72.3 s of the 120 s cap, over 86 episodes. Study time left: 152.9 s.
+  - The canary and the parity row matched.
+  - Every variant run carried the variant's settings in all three background profiles.
+- **By the rule: 7 of the 9 rows found** (70, 84, 106, 294, 304, 392, 406). The rule reads that as "explains most of
+  causes 1 and 2". Rows 266 and 276 still fail.
+- **Like for like: 4 of the 9.**
+  - On rows 70, 84, 106 and 304, a passing run merges 0.0 to 2.0 s from the same driver's IDM run.
+  - The only check that changed is the one that failed: the nearby car's braking (70, 84), or SUMO's emergency
+    braking at the yield entry (106, 304).
+  - On rows 294, 392 and 406, the merge moves 3.4 to 21.6 s, so the traffic itself differs.
+- **Side effects:**
+  - Rows 176 and 302, which fail for other reasons, pass too; their merges move 8.6 and 10.6 s.
+  - 1 of the 25 sampled rows fails (347: too slow before the line, 0.838).
+- **The yield passes are marginal:** −2.92 and −2.94 m/s², against the −3 m/s² line.
+- **Nothing adopted.** What follows is decision v17-7.
 
 ## In short
 
@@ -559,13 +580,22 @@ All of it is SUMO and labelled so.
   B's rule decides whether C is built.
 - **v17-2 (after C):** a raise of about 250 s for D and E (about 330 s with the SUMO-driver baseline). It doesn't
   apply now, since C isn't built.
-- **v17-3 (answered "Test traffic variant", December 2, 2026):** changes to the roads or the traffic. Phase B's causes
-  and the options are in `documentation/evidence/v17-merge/ceiling/README.md`. The variant tested is in
-  [Decision v17-3](#decision-v17-3-the-traffic-variant-december-2-2026).
+- **v17-3 (answered "Test traffic variant", December 2, 2026; run the same day):** changes to the roads or the
+  traffic. Phase B's causes and the options are in `documentation/evidence/v17-merge/ceiling/README.md`. The variant
+  and its result are in [Decision v17-3](#decision-v17-3-the-traffic-variant-december-2-2026).
 - **v17-4 (after E):** the learned student.
 - **v17-5 (any time):** cooperation, through the hive-mind track.
 - **v17-6 (later):** physics.
-- **v17-7 (after the variant's run):** what follows from it, if anything.
+- **v17-7 (now):** what follows from the variant, if anything.
+  - **Stop here (my recommendation):** keep the recorded background and grades.
+    - The result goes into the paper as a sensitivity finding: on 4 of the 13 failing merge rows, how SUMO's IDM
+      cars brake is what fails the row.
+    - Nothing more is spent, so the 152.9 s stays.
+  - **Score all merges under the variant:** expert v11 on all 240 study merge rows, scored apart as a second
+    background.
+    - That's about 204 s at this run's rate, so it needs a raise of at least about 50 s.
+  - **Not offered:** making the variant the recorded background. It changes the traffic, not just the braking (1 of
+    25 sampled rows breaks, and merges move by up to 21.6 s), and every recorded number would have to be rerun.
 
 ## What this plan doesn't do
 

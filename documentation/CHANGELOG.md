@@ -4,6 +4,26 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-02 - Decision v17-3: the traffic variant passes 7 of 9 rows by its rule, 4 like for like; nothing adopted
+
+- **Asked:** "Test traffic variant" (decision v17-3). All SUMO.
+  - Charged to ledger phase `v17-3`: 72.3 s of its 120 s cap, over 86 episodes.
+  - Study time left: 152.9 s.
+  - No gate or verdict changed, no held-out row was run, and the recorded background stays IDM.
+- **The variant, `eidm-cah`:** the background cars switch to SUMO's EIDM, reduced to Treiber and Kesting's ACC model
+  (`EIDM_CAH` in `experiments/v15_pool.py`). Our cars are unchanged.
+  - It was checked first on a test road (`experiments/v17_cut_in_check.py`, uncharged).
+  - For a same-speed cut-in 5–20 m ahead, it brakes at −4.5 to −6.4 m/s², where IDM brakes at SUMO's emergency
+    level.
+- **Result, by the rule fixed before the run:** 7 of the 9 rows of causes 1 and 2 pass (70, 84, 106, 294, 304, 392,
+  406), which the rule reads as "explains most". Rows 266 and 276 still fail.
+  - **Like for like, 4 of the 9** (70, 84, 106, 304): a passing run merges at the same moment as under IDM, and only
+    the braking that failed it changed.
+  - On rows 294, 392 and 406, the merge moves 3.4 to 21.6 s.
+  - Rows 176 and 302, which fail for other reasons, pass too. 1 of 25 sampled rows that pass today fails (347).
+- **Evidence:** `documentation/evidence/v17-merge/variant/`, with `collect.py`, which rebuilds it from the runs.
+- **Waiting on:** decision v17-7 (stop here, or score all merges under the variant).
+
 ## 2026-12-02 - Merge plan v17, Phases A and B: no passing drive found, so Phase C isn't built
 
 - **Asked:** "Yes, start A–C" (decision v17-1). All SUMO.
