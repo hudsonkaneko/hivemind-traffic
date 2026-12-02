@@ -61,7 +61,10 @@ stays this track's driver. Phase 4, the last unseen rows, has not been run and I
   gate changes, it should be a new measure of what the approach costs, read from the environment only and tried
   on fresh rows for both tracks. That decision is yours, in the main session. See "The main session's review" in
   the gate document.
-- **Waiting for:** nothing of this track is running or planned.
+- **Decided** (December 1, in the main session): "Keep it as is". The approach stays graded and nothing is
+  regraded. H-21 is closed.
+- **What came next:** the showcase plan, [hivemind-showcase-plan-v01.md](hivemind-showcase-plan-v01.md), whose
+  first four scenes you started on December 1 ("Yes, start").
 The end goal this work is judged against is [hivemind-end-goal-v01.md](hivemind-end-goal-v01.md).
 
 The plan itself was written before Phase 0 and is kept as written. Two scratch scripts read saved decision

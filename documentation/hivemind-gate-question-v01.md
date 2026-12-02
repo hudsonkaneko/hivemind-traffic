@@ -222,11 +222,13 @@ main session's, from its own saved episodes. I have not checked them.
 
 ## Decisions for you
 
+- **Decided on December 1, in the main session: "Keep it as is"** (its decision v16-16, your answer to "Keep the
+  gate's approach grading as it is?"). The approach stays graded, every recorded verdict and claim stands, and no
+  new measure is being built. This closes H-21. The what-if counts in this document stay what-ifs.
 - **H-21, the gate's grading of the approach** (answered on December 1: "Yes, ask it", to "Ask the main session
   to review how the gate grades the approach?"). I sent the main session one message that day with the request,
-  the numbers and where this document is. Its review is above; the decision it leaves is yours, and it has asked
-  you in its own session. Nothing has changed, and nothing will unless you and that session decide it should.
-  The two ways were:
+  the numbers and where this document is. Its review is above; the decision it left was yours, and you gave it in
+  that session (the line above). The two ways were:
   - **Ask the main session to review it** (recommended), with this document. Nothing changes unless you and
     that session decide it should.
   - **Leave the gate as it is.** v05 stays the track's result under today's grading, and the end goal's marks
