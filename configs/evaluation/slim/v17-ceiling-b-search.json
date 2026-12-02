@@ -1,0 +1,113 @@
+{
+ "generated": [
+  "batches",
+  "parity",
+  "rows"
+ ],
+ "note": "Generated sections are rebuilt by the runner at run time; the full resolved configuration is written to the run's outputs/ folder (experiments/v15_runner.py).",
+ "resolved_sha256": "48d9c4af58e8796fabfe4716583fc657db1b25f304da54428b43f41d02f4d381",
+ "schema": "highway_merge_v15_slim_config_v01",
+ "settings": {
+  "allowance": {
+   "decisions": 2000000,
+   "seconds": 235.0
+  },
+  "authorization": "The user's decision v17-1, \"Yes, start A-C\" (December 2, 2026): plan v17 Phases A to C, charged to ledger phase v17-1, capped at 235 s of the 344.6 s of study time left, no raise. Earlier: \"using both viewpoints, find compromise and compaare what the best way could be. then write a plan that includes implementation and verification methods.\" (plan v17, commit ba9966f). No held-out row is run; the gate and every recorded verdict are unchanged (decision v16-16).",
+  "backend": "libsumo",
+  "backgrounds": [
+   "idm"
+  ],
+  "charge": {
+   "decisions_left": 1942274,
+   "estimate_source": {
+    "branch_cost_factor": 1.3,
+    "canary": {
+     "row": 70,
+     "task": 0
+    },
+    "per_row": "expert v11's decisions in study-01 (expert v3's in Phase 2 run 3 for the parity row)",
+    "rate_decisions_per_clock_second": 1298.3
+   },
+   "expected_clock_seconds": 172.4,
+   "expected_decisions": 147199,
+   "expected_episodes": 71,
+   "guard_margin": 0.05,
+   "phase_used": {
+    "decisions": 57726,
+    "seconds": 35.828,
+    "segments": 1
+   },
+   "projected_decisions": 154559,
+   "raise_needed": false,
+   "reserve_seconds": 199.172,
+   "seconds_left": 199.172,
+   "study_seconds_left": 308.795,
+   "total_wall_seconds": 74171.9380000002
+  },
+  "grading": "option 1 (decision v16-7), as experiments/v16_benchmark.grade_records applies it",
+  "held_out": "none: study rows only (v16-study), never a held-out row",
+  "mode": "validate",
+  "phase": "v17-1",
+  "phase_b_rows": [
+   70,
+   84,
+   106,
+   112,
+   176,
+   220,
+   266,
+   276,
+   294,
+   302,
+   304,
+   392,
+   406
+  ],
+  "priority": "below_normal",
+  "round_index": 24,
+  "row_set": "v16-study",
+  "schema": "highway_merge_v17_ceiling_v01",
+  "simulator": "SUMO (libsumo); no physics",
+  "sources": {
+   "environments/highway_flow_rl_v04_env.py": "fd4113d6392b252c42d2f724fa5fad6c50bca0b1c58852b96f52e3e7e1137021",
+   "experiments/v15_pool.py": "50b1168eec920540c0f8fc976400f1fb1fbe32bb1c3879cb0a56fd011ed465aa",
+   "experiments/v15_regrade.py": "515c3b7cccdf8598f18a9449341e7bf57dd12a4052d3e67ee42dfe3a86f0932d",
+   "experiments/v15_runner.py": "731c6d1a3eb36930043794247c171d1100b17417953146d81253baa6caadf509",
+   "experiments/v16_adams_reach.py": "676630f46d83eea9edb190c8166eb14c1f87a630daf9d28302299a68a58adfed",
+   "experiments/v16_benchmark.py": "e862a9ed33e6febd684e67a138a15d870179855bcfbe5114450615756a6bfbe7",
+   "experiments/v16_pool.py": "b6ec288b7ea797a2b9fbb2eca65118fbee33bfc146e5d929aadf57a0c5d59be5",
+   "experiments/v16_regrade.py": "b999086b549919d7f68be44f7c5dad1c7d898878d3b6a5a713765e39d63b6b96",
+   "experiments/v17_branch.py": "71c21eb288b2b2bf8bd5e7fc6d0c66554face74858ecf694d994e59be648afb5",
+   "experiments/v17_ceiling.py": "0fe8aa903758e83e7b5a98b9cec0f9740f6dc313ce303496d0e4ac6b59fc25de",
+   "traffic/v15_rule_expert.py": "9018ba3a239d6f2e79255f5a8f2ffacb2ce5c5f24f0b0ff1928f39d755eb6571",
+   "traffic/v16_rule_expert_v10.py": "7500311b83a8fdaade3b8f9e7fa371c8ae2ced5f84edc86f2e1f3bcd4d59747d",
+   "traffic/v16_rule_expert_v11.py": "f3612e6bc34dc7df710ec6407aae6ccbb23af3cb409b3c09fdedd2a00d618753",
+   "traffic/v16_rule_expert_v12.py": "92e8173e45ca73044919ba3125d3723e8a47b5c1696a7e48bae79aee3ff325cd",
+   "traffic/v16_rule_expert_v13.py": "12ba6b18b9150868ad3ec09958eafb0440fdceca742fc3e05e21a5e1bdb2db55",
+   "traffic/v16_rule_expert_v5.py": "3fa34d464268bc341fad073ed0bfb3380434a6b4898665b337ee09c4d40a9348",
+   "traffic/v16_rule_expert_v6.py": "12f17198ea2e2cba2881a10937908a77b7b77ae436fe620be9f39b39fbff9a8f",
+   "traffic/v16_rule_expert_v7.py": "ead36b894528c71e00a7bc7cbd0dc776e621665581b54e3dab748f57ebc8ddbf",
+   "traffic/v16_rule_expert_v8.py": "201bd45fffb5bcdc36beef475c09606dc911bc581b1b626ea616c749e9883529",
+   "traffic/v16_rule_expert_v9.py": "7060e5731c399a7dc47c8ac8a984b05b3bf70a65a30ffb660a61dfa372de9b0a",
+   "traffic/v17_braking_log.py": "7c80a5dac4b61f6f6495c9e272cc1919ea8966c201512901263ea824f1c0a502",
+   "traffic/v17_profiles.py": "7c5757ce226b6ad9b4f9475dc395ad9d3071a14901934978fbc939f35736db63"
+  },
+  "step": "b-search",
+  "subjects": {
+   "106": "agent_0",
+   "112": "agent_4",
+   "176": "agent_0",
+   "220": "agent_0",
+   "266": "agent_0",
+   "276": "agent_0",
+   "294": "agent_4",
+   "302": "agent_0",
+   "304": "agent_0",
+   "392": "agent_0",
+   "406": "agent_0",
+   "70": "agent_0",
+   "84": "agent_0"
+  },
+  "workers": 16
+ }
+}

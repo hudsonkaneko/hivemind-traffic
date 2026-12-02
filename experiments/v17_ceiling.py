@@ -10,7 +10,11 @@ outputs/highway-merge-v17/ceiling/, run once):
   v12's), five search runs that take each candidate code path once (`SMOKE`: they count as search runs and are not
   run again), and expert v3's pool parity row (experiments/v16_benchmark's).
 - **b-search**: the other candidate runs, 1-5 for each Phase B car and candidate 7 on the 8-of-16 rows
-  (experiments/v17_branch.py), plus the parity row.
+  (experiments/v17_branch.py), A1's six expert-v11 rows again, and the parity row. In b-checks the braking log sat in
+  environments/highway_merge_v15_env.py, which the pool doesn't build, so it never ran there and b-checks' A1 parity
+  says nothing about it. The log is now in traffic/v17_braking_log.py, called from
+  environments/highway_flow_rl_v04_env.py where the gate's neighbour-braking sample is computed (the v14 environment
+  the workers build inherits it); b-search repeats A1's parity and log checks with it.
 - **b-repeat**: each car's first passing candidate (in the plan's order) run again from scratch in a fresh pool, plus
   the parity row. Same verdict and trace hash required.
 Phase B's rows are the LA merge rows that still fail under option 1 in step A2's baseline
@@ -61,7 +65,7 @@ AUTHORIZATION = ('The user\'s decision v17-1, "Yes, start A-C" (December 2, 2026
                  'includes implementation and verification methods." (plan v17, commit ba9966f). No held-out row is '
                  'run; the gate and every recorded verdict are unchanged (decision v16-16).')
 SOURCES = B.SOURCES + ('experiments/v17_branch.py', 'experiments/v17_ceiling.py', 'traffic/v17_profiles.py',
-                       'environments/highway_merge_v15_env.py')
+                       'traffic/v17_braking_log.py', 'environments/highway_flow_rl_v04_env.py')
 
 
 def config_path(step):
@@ -170,7 +174,8 @@ def resolve(step):
         tasks += [dict(row_set=ROW_SET, row=r, driver=BR.NEVER, check='never_branches') for r in NEVER_ROWS]
         tasks += [dict(t, check='smoke') for t in search_tasks() if (t['row'], t['candidate']) in SMOKE]
     elif step == 'b-search':
-        tasks = [t for t in search_tasks() if (t['row'], t['candidate']) not in SMOKE]
+        tasks = [dict(row_set=ROW_SET, row=r, driver=V.V11, check='a1_parity') for r in A1_ROWS]
+        tasks += [t for t in search_tasks() if (t['row'], t['candidate']) not in SMOKE]
     else:
         tasks = [dict(t, repeat=True) for _, t in sorted(found_drives().items())]
     study = study_records()
@@ -314,7 +319,7 @@ def report(step):
     data, cars = baseline()
     result = dict(schema=SCHEMA, step=step, phase=PHASE, charge=json.loads((out / 'charge.json').read_text())
                   if (out / 'charge.json').exists() else None)
-    if step == 'b-checks':
+    if step in ('b-checks', 'b-search'):
         a1 = {r: dict(trace_equal=records[(V.V11, r)]['trace_sha'] == study[r]['trace_sha'],
                       report_equal=records[(V.V11, r)]['report_sha'] == study[r]['report_sha'])
               for r in A1_ROWS}
@@ -327,6 +332,11 @@ def report(step):
                            braking=sorted({x['braking'] for x in lines}),
                            min=min((x['acceleration_m_s2'] for x in lines), default=None),
                            records=lines)
+        result.update(a1_parity=a1, a1_parity_passed=all(v['trace_equal'] for v in a1.values()), a1_log=logs,
+                      a1_log_passed=all(logs[r]['lines'] and logs[r]['min'] < -3. for r in A1_LOG_ROWS),
+                      a1_log_where='environments/highway_flow_rl_v04_env.py' if step == 'b-search' else
+                      'environments/highway_merge_v15_env.py (not built by the pool: the log never ran)')
+    if step == 'b-checks':
         v12 = {r: dict(trace_equal_to_study_v11=records[(V.V12, r)]['trace_sha'] == study[r]['trace_sha'],
                        passed=graded[(V.V12, r)]['passed'], failures=graded[(V.V12, r)]['failures'])
                for r in sorted(cars)}
@@ -346,24 +356,31 @@ def report(step):
                 t0_mismatch=any('t0_mismatch' in x['branch'] for x in branch), helper_records=len(helper),
                 snapshot=(episode / 'branch-snapshot.json').exists())
         result.update(smoke=smoke, smoke_passed=all(v['branch_records'] and v['snapshot'] for v in smoke.values()),
-                      a1_parity=a1, a1_parity_passed=all(v['trace_equal'] for v in a1.values()),
-                      a1_log=logs, a1_log_passed=all(logs[r]['lines'] and logs[r]['min'] < -3. for r in A1_LOG_ROWS),
                       v12_base=v12, never_branches=never, never_branches_passed=all(never.values()))
     elif step == 'b-search':
         rows = {}
         all_graded, all_records = search_graded()
+        base = _first(out_dir('b-checks'), V.V12)
         for t in search_tasks():
             g = all_graded[(t['driver'], t['row'])]
             directory = Path(all_records[(t['driver'], t['row'])]['directory'])
             reasons, detail = (['passed'], None) if g['passed'] else why(directory, t['subject'], g, g['case'])
             car = g['cars'].get(t['subject'])
+            extra = dict(binding=binding(directory, t['subject']))
+            if t['candidate'] == 7:
+                extra['time_lost'] = time_lost(directory, Path(base[(V.V12, t['row'])]['directory']), t['subject'])
             rows.setdefault(str(t['row']), dict(case=g['case'], subject=t['subject'], candidates={}))
             rows[str(t['row'])]['candidates'][str(t['candidate'])] = dict(
                 driver=t['driver'], passed=g['passed'], failures=g['failures'], events=g['events'], reasons=reasons,
                 speed_match=None if car is None else car['speed_match'],
                 neighbor_min=None if car is None else car['neighbor_min'], anatomy=detail,
-                trace_sha=all_records[(t['driver'], t['row'])]['trace_sha'])
+                trace_sha=all_records[(t['driver'], t['row'])]['trace_sha'], **extra)
         found = found_drives()
+        for row, entry in rows.items():
+            entry['found'] = found[int(row)]['candidate'] if int(row) in found else None
+            if entry['found'] is None:
+                k = best(entry['candidates'])
+                entry['best'] = dict(candidate=int(k), reasons=entry['candidates'][k]['reasons'])
         result.update(rows=rows, found={str(r): t['candidate'] for r, t in found.items()}, found_count=len(found),
                       phase_b_rows=len(cars), rule=rule(len(found), len(cars)))
     else:
@@ -383,6 +400,56 @@ def report(step):
                       phase_b_rows=len(cars), rule=rule(len(confirmed), len(cars)))
     (out / 'report.json').write_text(json.dumps(result, indent=1, sort_keys=True) + '\n', encoding='utf-8')
     return result
+
+
+def binding(directory, agent):
+    """The subject's decisions in the branch phase: how many, which compose term asked for the least at each
+    ('cand' the candidate, 'idm' or 'bound' the car ahead, 'free' the road, 'lane_end', ...), and on I-110 how many
+    asked for the lane change while the environment's lane check was closed."""
+    episode = sorted(Path(directory).glob('episode-*'))[0]
+    lowest, decisions, closed, pieces = {}, 0, 0, {}
+    for x in _jsonl(episode / 'expert.jsonl'):
+        if x['agent'] != agent or (x.get('branch') or {}).get('phase') != 'branch':
+            continue
+        decisions += 1
+        piece = x['branch'].get('piece')
+        pieces[piece] = pieces.get(piece, 0) + 1
+        terms = {k: v for k, v in (x.get('terms') or {}).items() if isinstance(v, (int, float))}
+        if terms:
+            low = min(sorted(terms), key=terms.get)
+            lowest[low] = lowest.get(low, 0) + 1
+        mandatory, mask = x.get('mandatory'), x.get('mask') or [0, 0, 0]
+        if mandatory is not None and x.get('reason') != 'branch' and not mask[mandatory + 1]:
+            closed += 1
+    return dict(decisions=decisions, lowest_term=lowest, pieces=pieces, lane_check_closed=closed)
+
+
+def trips(directory):
+    """{vehicle: seconds on the road in the measured window} from the episode's trip accounting."""
+    report = json.loads((Path(directory) / 'report.json').read_text(encoding='utf-8'))
+    return {t['vehicle_id']: t['boundary_time_s'] for t in report['accounting']['trips']}
+
+
+def time_lost(directory, base_directory, subject):
+    """Candidate 7 against the row's v12 base run: seconds the helper, the subject and every other car gained (<0)
+    or lost (>0) on the road."""
+    episode = sorted(Path(directory).glob('episode-*'))[0]
+    helpers = sorted({x['agent'] for x in _jsonl(episode / 'expert.jsonl') if 'branch_helper' in x})
+    now, base = trips(directory), trips(base_directory)
+    both = sorted(set(now) & set(base))
+    delta = {v: round(now[v] - base[v], 1) for v in both}
+    others = [v for v in both if v != subject and v not in helpers]
+    return dict(helpers=helpers, helper_s={h: delta.get(h) for h in helpers}, subject_s=delta.get(subject),
+                others_s=round(sum(delta[v] for v in others), 1), others_slower=sum(1 for v in others if delta[v] > .05),
+                vehicles_compared=len(both))
+
+
+def best(candidates):
+    """The best candidate of a car not found: the row passing first, then the subject passing its own checks, then
+    its speed match, then fewer failed checks."""
+    return max(sorted(candidates), key=lambda k: (candidates[k]['passed'], candidates[k]['speed_match'] is None,
+                                                  candidates[k]['speed_match'] or 0.,
+                                                  -len(candidates[k]['failures'])))
 
 
 def rule(found, rows):

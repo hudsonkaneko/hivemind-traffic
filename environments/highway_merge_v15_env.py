@@ -86,40 +86,9 @@ ACTION_SPACE = ManeuverActionSpace()
 RAW_SPACE = gym.spaces.Box(-1., 1., (RAW_SIZE,), np.float32)
 ACTOR_SPACE = gym.spaces.Box(-1., 1., (OBSERVATION_SIZE,), np.float32)
 CRITIC_SPACE = gym.spaces.Box(-1., 1., (STATE_SIZE,), np.float32)
-BRAKING_LOG_M_S2 = -3.               # plan v17 step A1: the merge gate's neighbour-braking limit
-BRAKING_LOG = 'neighbour-braking.jsonl'
 
 
 # --- pure stage helpers (unit-tested without SUMO) --------------------------------------------
-def neighbour_braking_records(time_s, agent, neighbors, accelerations, leaders, ours, *, in_lane_change=False,
-                              gap_rear=None, limit=BRAKING_LOG_M_S2):
-    """Plan v17 step A1: one record per nearby car braking below `limit` (the cars the merge gate's neighbour-braking
-    sample takes its minimum over: front and rear in our lane and both side lanes).
-
-    neighbors: the context's {side: {'front'|'rear': neighbor or None}}; accelerations: {vehicle id: m/s^2};
-    leaders: {vehicle id: (leader id or None, gap m or None)} from SUMO's getLeader; ours: the controlled cars;
-    gap_rear: the rear car of the gap the environment's gap plan merges our car into, or None. Logging only."""
-    records = []
-    for side in sorted(neighbors):
-        for direction in sorted(neighbors[side]):
-            n = neighbors[side][direction]
-            if n is None or n.get('id') not in accelerations or accelerations[n['id']] >= limit:
-                continue
-            leader, gap = leaders.get(n['id']) or (None, None)
-            records.append(dict(time_s=round(time_s, 3), agent=agent, braking=n['id'],
-                                acceleration_m_s2=round(accelerations[n['id']], 4), side=side, position=direction,
-                                bumper_gap_m=None if n.get('bumper_gap_m') is None else round(n['bumper_gap_m'], 3),
-                                relative_speed_m_s=None if n.get('relative_speed_m_s') is None
-                                else round(n['relative_speed_m_s'], 4),
-                                braking_ours=n['id'] in ours, leader=leader,
-                                leader_gap_m=None if gap is None else round(gap, 3),
-                                leader_ours=leader in ours if leader else None, leader_is_agent=leader == agent,
-                                agent_in_lane_change=bool(in_lane_change), gap_rear=gap_rear,
-                                braking_is_gap_rear=bool(gap_rear) and n['id'] == gap_rear))
-    return records
-
-
-
 def map_action(action):
     """A normalized policy action [acceleration, lane] -> (requested m/s^2, lane request -1/0/1).
 
@@ -842,8 +811,6 @@ class HighwayMergeV15Env(ParallelEnv):
                 neighbor_ids = {n['id'] for lane_neighbors in context['neighbors'].values()
                                 for n in lane_neighbors.values() if n is not None}
                 braking = min((self.states[n]['acceleration'] for n in neighbor_ids if n in self.states), default=None)
-                if braking is not None and braking < BRAKING_LOG_M_S2:
-                    self._log_neighbour_braking(agent, context, neighbor_ids)
                 maneuver = self.maneuvers.get(agent) or self.completed_maneuvers.get(agent) or {}
                 tracker.observe(self.time, speed_mps=state['speed'], speed_limit_mps=min(CAP, state['allowed_speed']),
                     distance_m=max(0., state['distance']), leader_headway_s=headway, leader_ttc_s=ttc,
@@ -858,23 +825,6 @@ class HighwayMergeV15Env(ParallelEnv):
             if tracker.consume_stable_bonus():
                 stable.add(agent)
         return stable
-
-    def _log_neighbour_braking(self, agent, context, neighbor_ids):
-        """Plan v17 step A1: append the nearby cars braking below -3 m/s^2 to the episode's neighbour-braking.jsonl,
-        with each one's SUMO leader (read-only queries). Nothing in the step, its samples or the grades changes."""
-        accelerations = {n: self.states[n]['acceleration'] for n in neighbor_ids if n in self.states}
-        leaders = {}
-        for vehicle, acceleration in accelerations.items():
-            if acceleration < BRAKING_LOG_M_S2:
-                found = self.conn.vehicle.getLeader(vehicle, 200.)
-                leaders[vehicle] = (found[0], found[1]) if found and found[0] else (None, None)
-        plan = (self._v14_cache.get(agent) or {}).get('plan') or {}
-        records = neighbour_braking_records(self.time, agent, context['neighbors'], accelerations, leaders,
-                                            set(self.agents), in_lane_change=agent in self.maneuvers,
-                                            gap_rear=plan.get('rear_id'))
-        with open(self.directory / BRAKING_LOG, 'a', encoding='utf-8') as handle:
-            for record in records:
-                handle.write(json.dumps(record, sort_keys=True) + '\n')
 
     def _update_speed_match(self, agents, stable):
         """v04's samples: did the speed after this decision match the gate's target (within 2 m/s)? The

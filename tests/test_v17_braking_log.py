@@ -1,6 +1,6 @@
-"""Plan v17 step A1: the neighbour-braking log's records (environments/highway_merge_v15_env.neighbour_braking_records),
-on a made-up set of neighbours. No SUMO."""
-from environments.highway_merge_v15_env import BRAKING_LOG_M_S2, neighbour_braking_records
+"""Plan v17 step A1: the neighbour-braking log's records (traffic/v17_braking_log.neighbour_braking_records), on a
+made-up set of neighbours. No SUMO."""
+from traffic.v17_braking_log import BRAKING_LOG_M_S2, neighbour_braking_records
 
 
 def _n(vid, gap, rel):

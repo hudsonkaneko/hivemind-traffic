@@ -9,6 +9,7 @@ from traffic.highway_flow_rl_v04_rewards import (REWARD_VERSION, MASK_VERSION,
 from traffic.highway_flow_rl_v03_rewards import (map_evidence, optional_detour_evidence,
     speed_error_reward, jerk_reward, BrakingDiagnostic)
 from traffic.highway_flow_context import flow_context
+from traffic.v17_braking_log import BRAKING_LOG_M_S2, log_neighbour_braking
 
 SCHEMA = 'highway_flow_rl_gap_preparation_env_v04'
 
@@ -92,6 +93,8 @@ class HighwayFlowRLV04Env(HighwayFlowRLEnv):
             context = self._context(agent) if state else None
             neighbor_ids = {n['id'] for neighbors in context['neighbors'].values() for n in neighbors.values() if n} if context else set()
             neighbor_accel = min((self.states[n]['acceleration'] for n in neighbor_ids if n in self.states), default=None)
+            if neighbor_accel is not None and neighbor_accel < BRAKING_LOG_M_S2:    # plan v17 step A1: a log only
+                log_neighbour_braking(self, agent, context, neighbor_ids, (snapshot.get('gap_plan') or {}).get('rear_id'))
             sample = dict(time_s=self.time, stopped=next_speed is not None and next_speed < .1,
                 jerk=info['realized_jerk_m_s3'], override=info['override'], neighbor_acceleration=neighbor_accel,
                 speed_match=bool(next_speed is not None and acceptance_target['eligible'] and abs(next_speed-acceptance_target['target_m_s'])<=2.))
