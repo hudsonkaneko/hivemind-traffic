@@ -9,6 +9,125 @@
    "trace_sha": "44b965de05fc24fd00c1605c8e893265b1640d8d85cfd3e4388922a0cda0123a"
   }
  },
+ "film": {
+  "bytes": 4545810,
+  "clips": {
+   "v05": {
+    "camera_mode": "follow",
+    "camera_offset": [
+     -34.0,
+     0.0,
+     94.0
+    ],
+    "controller": "rule:hivemind-v05",
+    "end_time": 30.9,
+    "focal_agent": "agent_0",
+    "frames": 300,
+    "highlighted_agents": [
+     "agent_7",
+     "agent_10"
+    ],
+    "max_position_error_m": 0.0,
+    "merge_center": [
+     -10.0,
+     -280.0
+    ],
+    "motion_owner": "SUMO recorded motion",
+    "passed": true,
+    "passes_per_renderer_pass": 4,
+    "recording_sha256": "f63ca492e3c76c10a3e26945661941afd75f5f8d8e63a5bf41ca922d3d83edad",
+    "renderer_sha256": "6519b8fda670a007ff8d9455f3c53a45c34c9fed5716bfa84c2a0f30585f04fb",
+    "settings_set": {},
+    "start_time": 1.0,
+    "video_sha256": "2f3bf2e7d19549b6d8ab9f678abfcbb681d18d3d7b74e5bb3fcbb2ea2c4c792f"
+   },
+   "v12": {
+    "camera_mode": "follow",
+    "camera_offset": [
+     -34.0,
+     0.0,
+     94.0
+    ],
+    "controller": "rule:expert-v12",
+    "end_time": 30.9,
+    "focal_agent": "agent_0",
+    "frames": 300,
+    "highlighted_agents": [
+     "agent_7",
+     "agent_10"
+    ],
+    "max_position_error_m": 0.0,
+    "merge_center": [
+     -10.0,
+     -280.0
+    ],
+    "motion_owner": "SUMO recorded motion",
+    "passed": true,
+    "passes_per_renderer_pass": 4,
+    "recording_sha256": "bcbe766951b68f4afadb96bff2d82e849c27e3596f565c7c16ed42395825b9cb",
+    "renderer_sha256": "6519b8fda670a007ff8d9455f3c53a45c34c9fed5716bfa84c2a0f30585f04fb",
+    "settings_set": {},
+    "start_time": 1.0,
+    "video_sha256": "986421e326bc6255fac44e826fd0b9d7c2c390bee370fd7cd0311544af30a85f"
+   }
+  },
+  "file": "hivemind-s5-a-cooperative-lane-change-where-a-lane-ends-kinematic-replay.mp4",
+  "fps": 10,
+  "frame_trails_its_time_by_s": 0.0,
+  "label": "Kinematic replay of SUMO episodes (same road, traffic and seed). Not a physics drive.",
+  "layout": "stack",
+  "schema": "hivemind_film_v01",
+  "seconds": 30,
+  "sha256": "dbd9fa6800fd09823deaacc61b7e93eb1c84f8a7210296e6e527737ca31cf649",
+  "watched": [
+   {
+    "seen": "Bands of both clips at 1.0, 2.1 to 2.3, 9.0, 9.6, 12.6, 20.0, 24.7, 27.3 and 30.9 s. A scan of all 300 frames of each clip found no frame with a doubled car and no repeated or skipped pose. The end of the drawn road stays out of view.",
+    "what": "clips"
+   },
+   {
+    "seen": "v12: an orange car is closing on the white car from behind in the next lane. v05: the orange car holds about 50 m back.",
+    "t_s": 9,
+    "what": "film"
+   },
+   {
+    "seen": "v12: the orange car is alongside the white car, which is still in the ending lane. v05: the white car is in the next lane.",
+    "t_s": 12,
+    "what": "film"
+   },
+   {
+    "seen": "v12: the first orange car has passed and the second is just behind the white car. v05: the other car of the ending lane is beside the white car.",
+    "t_s": 20,
+    "what": "film"
+   },
+   {
+    "seen": "v12: the white car is still in the ending lane, about to move over. v05: both cars are in the through lanes and the end of the lane is in view.",
+    "t_s": 27,
+    "what": "film"
+   },
+   {
+    "seen": "v12: the white car has moved over; one blue car is still in the ending lane near its end. v05: nothing left to do.",
+    "t_s": 30,
+    "what": "film"
+   }
+  ],
+  "words": {
+   "footer": [
+    "Kinematic replay of SUMO episodes (same road, traffic and seed). Not a physics drive.",
+    "I-110 south where the on-ramp lane ends, every car automated. White: a car that must change lane.",
+    "Orange: the two cars that make room when asked. Blue: the others."
+   ],
+   "panels": [
+    [
+     "No messages between cars (expert v12)",
+     "The orange cars drive past. The white car changes lane at 27.3 s; the other car in that lane is still there (1.7 m/s) when the clip ends"
+    ],
+    [
+     "The cars ask each other for room (driver v05)",
+     "The orange cars agree and hold back. The white car changes lane at 9.6 s, the other car in that lane at 24.7 s. Slowest 7.5 m/s"
+    ]
+   ]
+  }
+ },
  "kind": "Kinematic replay of saved SUMO episodes. Not a physics drive.",
  "lines": [
   {

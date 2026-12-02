@@ -9,6 +9,131 @@
    "trace_sha": "639ab613327eee2bc547a1363b6052577dee8a15a20d4d80110a82e84e935a8f"
   }
  },
+ "film": {
+  "bytes": 8894021,
+  "clips": {
+   "v05": {
+    "camera_mode": "merge-fixed",
+    "camera_offset": [
+     36.0,
+     -58.0,
+     60.0
+    ],
+    "controller": "rule:hivemind-v05",
+    "end_time": 30.0,
+    "focal_agent": "agent_0",
+    "frames": 300,
+    "highlighted_agents": [
+     "agent_3",
+     "agent_0",
+     "agent_10",
+     "agent_12"
+    ],
+    "max_position_error_m": 0.0,
+    "merge_center": [
+     -44.0,
+     -205.0
+    ],
+    "motion_owner": "SUMO recorded motion",
+    "passed": true,
+    "passes_per_renderer_pass": 1,
+    "recording_sha256": "459850315887b3cec28ab1ac2f5fb1d038d59694dfde324287d3ea27ab9c51b9",
+    "renderer_sha256": "6519b8fda670a007ff8d9455f3c53a45c34c9fed5716bfa84c2a0f30585f04fb",
+    "settings_set": {
+     "/rtx-transient/dldenoiser/enabled": false
+    },
+    "start_time": 0.1,
+    "video_sha256": "fba973ca12667c347f5f9deafae7137f418ccc737a71dfeb792e931eb8123056"
+   },
+   "v06": {
+    "camera_mode": "merge-fixed",
+    "camera_offset": [
+     36.0,
+     -58.0,
+     60.0
+    ],
+    "controller": "rule:hivemind-v06",
+    "end_time": 30.0,
+    "focal_agent": "agent_0",
+    "frames": 300,
+    "highlighted_agents": [
+     "agent_3",
+     "agent_0",
+     "agent_10",
+     "agent_12"
+    ],
+    "max_position_error_m": 0.0,
+    "merge_center": [
+     -44.0,
+     -205.0
+    ],
+    "motion_owner": "SUMO recorded motion",
+    "passed": true,
+    "passes_per_renderer_pass": 1,
+    "recording_sha256": "a555bdff92d0c41f46a99f21788fc00430a217b8b68511e948cdb3ef15b84189",
+    "renderer_sha256": "6519b8fda670a007ff8d9455f3c53a45c34c9fed5716bfa84c2a0f30585f04fb",
+    "settings_set": {
+     "/rtx-transient/dldenoiser/enabled": false
+    },
+    "start_time": 0.1,
+    "video_sha256": "b659a997d6a7954d7552b122cfff6657df5f8934bcb71003615f089911c224cf"
+   }
+  },
+  "file": "hivemind-s1-synchronized-merge-with-communication-kinematic-replay.mp4",
+  "fps": 10,
+  "frame_trails_its_time_by_s": 0.1,
+  "label": "Kinematic replay of SUMO episodes (same road, traffic and seed). Not a physics drive.",
+  "layout": "side",
+  "schema": "hivemind_film_v01",
+  "seconds": 30,
+  "sha256": "f1864615870d94fc154d3bdcc8ef3d8a0f7b1f874c6a34bf4e8893be9321175a",
+  "watched": [
+   {
+    "seen": "Contact sheets of both clips at 3.5, 6.2, 10.7, 13.6, 16.0, 16.6, 19.7, 23.5 and 27.0 s. Cars are solid, with no trail and no doubled car. A scan of all 300 frames of each clip found no repeated or skipped pose after the first frame.",
+    "what": "clips"
+   },
+   {
+    "seen": "v05: the first ramp car is still up the ramp. v06: the first ramp car is at the nose of the ramp, ahead of the blue cars.",
+    "t_s": 3,
+    "what": "film"
+   },
+   {
+    "seen": "v05: four ramp cars queue on the ramp while two blue cars pass beside the first. v06: the second ramp car is entering with blue cars ahead of and behind it.",
+    "t_s": 13,
+    "what": "film"
+   },
+   {
+    "seen": "v05: the line has passed and the ramp cars enter one after another. v06: the last ramp car is at the nose with one blue car ahead.",
+    "t_s": 19,
+    "what": "film"
+   },
+   {
+    "seen": "v05: two ramp cars are still in view. v06: the picture is empty; all four have gone through.",
+    "t_s": 24,
+    "what": "film"
+   },
+   {
+    "seen": "A car passing the bottom-left of the picture shows a white roof for a moment: the sun's reflection, not a different car.",
+    "what": "note"
+   }
+  ],
+  "words": {
+   "footer": [
+    "Kinematic replay of SUMO episodes (same road, traffic and seed). Not a physics drive.",
+    "Adams ramp onto I-110 south, every car automated. Orange: the four ramp cars. Blue: the other cars. One row picked to show the idea, not the average."
+   ],
+   "panels": [
+    [
+     "Requests without a commitment (driver v05)",
+     "4 requests, none completed. Merged at 20.9, 23.1, 25.7, 27.8 s. Slowest 1.1 m/s"
+    ],
+    [
+     "Merge order agreed early, helpers commit (driver v06)",
+     "4 requests, 3 completed. Merged at 6.2, 13.6, 18.4, 23.5 s. Slowest 4.3 m/s"
+    ]
+   ]
+  }
+ },
  "kind": "Kinematic replay of saved SUMO episodes. Not a physics drive.",
  "lines": [
   {

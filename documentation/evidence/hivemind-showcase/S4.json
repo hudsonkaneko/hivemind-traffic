@@ -13,6 +13,175 @@
    "trace_sha": "29b3fcd13975bc6c59b678cf92560bba91f725db1deeb4df3e5da1bfc5db2587"
   }
  },
+ "film": {
+  "bytes": 15223616,
+  "clips": {
+   "v06": {
+    "camera_mode": "merge-fixed",
+    "camera_offset": [
+     -36.0,
+     58.0,
+     60.0
+    ],
+    "controller": "rule:hivemind-v06",
+    "end_time": 30.0,
+    "focal_agent": "agent_0",
+    "frames": 300,
+    "highlighted_agents": [
+     "agent_2",
+     "agent_13",
+     "agent_0",
+     "agent_4"
+    ],
+    "max_position_error_m": 0.0,
+    "merge_center": [
+     33.0,
+     123.0
+    ],
+    "motion_owner": "SUMO recorded motion",
+    "passed": true,
+    "passes_per_renderer_pass": 1,
+    "recording_sha256": "fe9e3197692793bca70a8d7bb1b6a24032e213c4f3a64487134e4a4cddfa4d69",
+    "renderer_sha256": "6519b8fda670a007ff8d9455f3c53a45c34c9fed5716bfa84c2a0f30585f04fb",
+    "settings_set": {
+     "/rtx-transient/dldenoiser/enabled": false
+    },
+    "start_time": 0.1,
+    "video_sha256": "55941b5ea5dc22c510b4bdb468bf600be47e5f9cfe1e757147a32094ee6e714d"
+   },
+   "v06-loss30": {
+    "camera_mode": "merge-fixed",
+    "camera_offset": [
+     -36.0,
+     58.0,
+     60.0
+    ],
+    "controller": "rule:hivemind-v06-loss30",
+    "end_time": 30.0,
+    "focal_agent": "agent_0",
+    "frames": 300,
+    "highlighted_agents": [
+     "agent_2",
+     "agent_13",
+     "agent_0",
+     "agent_4"
+    ],
+    "max_position_error_m": 0.0,
+    "merge_center": [
+     33.0,
+     123.0
+    ],
+    "motion_owner": "SUMO recorded motion",
+    "passed": true,
+    "passes_per_renderer_pass": 1,
+    "recording_sha256": "96f22be93889062647aabae54b8ded1cd82771c12eae4f76331ae528ee5f25c4",
+    "renderer_sha256": "6519b8fda670a007ff8d9455f3c53a45c34c9fed5716bfa84c2a0f30585f04fb",
+    "settings_set": {
+     "/rtx-transient/dldenoiser/enabled": false
+    },
+    "start_time": 0.1,
+    "video_sha256": "5c09fa00fa985fab4f48731009c23b5ea18630c82ebff8ab6747b795e7fe74e3"
+   },
+   "v06-silent-late": {
+    "camera_mode": "merge-fixed",
+    "camera_offset": [
+     -36.0,
+     58.0,
+     60.0
+    ],
+    "controller": "rule:hivemind-v06-silent-late",
+    "end_time": 30.0,
+    "focal_agent": "agent_0",
+    "frames": 300,
+    "highlighted_agents": [
+     "agent_2",
+     "agent_13",
+     "agent_0",
+     "agent_4"
+    ],
+    "max_position_error_m": 0.0,
+    "merge_center": [
+     33.0,
+     123.0
+    ],
+    "motion_owner": "SUMO recorded motion",
+    "passed": true,
+    "passes_per_renderer_pass": 1,
+    "recording_sha256": "e32f8a876226a87884fed277cef0ea25d8bfd4855380b234b78b291b4a8d1d3d",
+    "renderer_sha256": "6519b8fda670a007ff8d9455f3c53a45c34c9fed5716bfa84c2a0f30585f04fb",
+    "settings_set": {
+     "/rtx-transient/dldenoiser/enabled": false
+    },
+    "start_time": 0.1,
+    "video_sha256": "14b89743e788f52ded7cdf0f462e83fd411edc6f4df691b47e89a597ccedc5dc"
+   }
+  },
+  "file": "hivemind-s4-the-radio-fails-kinematic-replay.mp4",
+  "fps": 10,
+  "frame_trails_its_time_by_s": 0.1,
+  "label": "Kinematic replay of SUMO episodes (same road, traffic and seed). Not a physics drive.",
+  "layout": "grid",
+  "schema": "hivemind_film_v01",
+  "seconds": 30,
+  "sha256": "204f0c2d49c0925e5af1677a729eea716db21b7f18a1d278fb8086632d2ebb8c",
+  "watched": [
+   {
+    "seen": "Contact sheets of all three clips at 4.5, 7.8, 8.0, 10.4, 13.5, 15.3, 15.4, 17.4, 19.6, 21.8, 22.7 and 22.9 s. Cars are solid with no trail. A scan of all 300 frames of each clip found no repeated or skipped pose.",
+    "what": "clips"
+   },
+   {
+    "seen": "All three panels: the first ramp car leaves at the bottom left; the blue cars are upstream.",
+    "t_s": 4,
+    "what": "film"
+   },
+   {
+    "seen": "Every message arrives, and the dead radio: the second ramp car is through, with blue cars around it. Messages lost: a blue car passes while the ramp cars wait on the ramp.",
+    "t_s": 10,
+    "what": "film"
+   },
+   {
+    "seen": "Every message arrives, and the dead radio: the third ramp car is at the bottom with blue cars between the ramp cars. Messages lost: the ramp cars are still behind the blue cars.",
+    "t_s": 15,
+    "what": "film"
+   },
+   {
+    "seen": "Messages lost: the ramp cars enter after the blue cars have gone. The other two panels are nearly empty.",
+    "t_s": 19,
+    "what": "film"
+   },
+   {
+    "seen": "The last ramp car is in view in each panel.",
+    "t_s": 22,
+    "what": "film"
+   }
+  ],
+  "words": {
+   "cell": [
+    "The radio fails",
+    "No collision and no emergency braking in any of the three.",
+    "With the dead radio every merge is within 0.2 s of the run with no fault.",
+    "In the simulator the helper still sees its ramp car after the radio dies.",
+    "A real car might not: the clip shows the hold outlives the request, no more.",
+    "Pasadena ramp onto I-110 north, every car automated.",
+    "Orange: the four ramp cars. Blue: the other cars.",
+    "Kinematic replay of SUMO episodes (same road, traffic and seed). Not a physics drive."
+   ],
+   "panels": [
+    [
+     "Every message arrives",
+     "3 requests agreed, 2 completed. Merged at 4.5, 10.4, 15.4, 22.7 s"
+    ],
+    [
+     "3 in 10 messages lost, the rest 0.4 s late",
+     "No request agreed: the cars merge without help. Merged at 4.5, 17.4, 19.6, 21.8 s"
+    ],
+    [
+     "A helper’s radio dies 6.5 s after it agrees",
+     "It goes on holding the gap. Merged at 4.5, 10.4, 15.3, 22.9 s"
+    ]
+   ]
+  }
+ },
  "kind": "Kinematic replay of saved SUMO episodes. Not a physics drive.",
  "lines": [
   {

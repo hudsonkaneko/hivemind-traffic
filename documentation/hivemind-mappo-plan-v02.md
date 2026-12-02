@@ -63,8 +63,9 @@ stays this track's driver. Phase 4, the last unseen rows, has not been run and I
   the gate document.
 - **Decided** (December 1, in the main session): "Keep it as is". The approach stays graded and nothing is
   regraded. H-21 is closed.
-- **What came next:** the showcase plan, [hivemind-showcase-plan-v01.md](hivemind-showcase-plan-v01.md), whose
-  first four scenes you started on December 1 ("Yes, start").
+- **What came next:** the showcase plan, [hivemind-showcase-plan-v01.md](hivemind-showcase-plan-v01.md). Its
+  first four scenes, which you started on December 1 ("Yes, start"), are filmed:
+  [hivemind-showcase-films-v01.md](hivemind-showcase-films-v01.md). Every film is a kinematic replay.
 The end goal this work is judged against is [hivemind-end-goal-v01.md](hivemind-end-goal-v01.md).
 
 The plan itself was written before Phase 0 and is kept as written. Two scratch scripts read saved decision

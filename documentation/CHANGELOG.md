@@ -4,6 +4,33 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-01 - Hive-mind showcase: the first four films, each a kinematic replay of saved runs with its check holding
+
+- **Asked:** "Yes, start", in answer to "Start the first four scenes (record and render, Phases A to C)?"
+- **Made:** four 30-second films in `outputs/hivemind-mappo/showcase-01/films/` (out of Git): a synchronized
+  merge with communication (driver v05 beside v06, Adams ramp), close following with the lead car braking hard
+  (I-110 cruise), the radio failing (Pasadena ramp), and a cooperative lane change where a lane ends (I-110,
+  expert v12 above v05). Written up in `documentation/hivemind-showcase-films-v01.md`.
+- **Every film is a kinematic replay** and says so on screen. Nothing was driven with physics, nothing was
+  trained and no new result was run. Ten recorded re-runs (233.1 s of SUMO, uncharged) each gave their saved
+  trace.
+- **Each scene's check holds** on its saved runs (`experiments/hivemind_showcase.py`). In the merge scene three
+  ramp cars go through helpers' gaps, the slowest ramp car does 4.3 m/s against 1.1 m/s under v05, and all 16
+  cars spend 23.7 s less on the road.
+- **The rows were picked, and the notes give the average and the cost.** On the merge row the four ramp cars
+  leave 41.1 s sooner in all and the other twelve 17.4 s later; that row fails the benchmark's merge gate under
+  v06; v05 stays the track's driver.
+- **Built:** `experiments/hivemind_film.py` (how each clip is drawn, the words on screen read from the saved
+  runs, and each film's graph and record) and `experiments/hivemind_render.py` (starts the main session's replay
+  renderer, unchanged, with the render settings this track needs). 18 new tests.
+- **Four rendering faults found by watching the frames, and fixed:** trails behind every car from the
+  real-time path tracer's denoiser at the two ramps (denoiser off there); a car turned half white by a sun
+  reflection (camera raised); one frame with every car drawn twice in two side-on clips (twelve passes a pose
+  instead of three); and frames one step (0.1 s) behind their time with the renderer's three passes (measured;
+  the films' clocks allow for it).
+- **Needs the user:** whether to draft the portfolio page (SC-6), go on to scene S3 or S6 (SC-1), and where the
+  films are kept (SC-5). Nothing is pushed.
+
 ## 2026-12-01 - Hive-mind showcase plan v01: six scenes for a portfolio, each with a check fixed before filming
 
 - **Asked:** "i think i want to be able to showcase different scenarios for the portfolio. includeing things like

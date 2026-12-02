@@ -3,7 +3,13 @@
 Written by Claude (the "hivemind mappo solver" session) on December 1, 2026, on branch
 `2026-11-29-hivemind-mappo`. It follows [analysis v02](hivemind-mappo-analysis-v02.md).
 
-**Status: a plan. Nothing in it has been built, run or filmed.** Every number below is from runs already saved.
+**Status: Phases A to C are done (December 1, 2026). The first four scenes are filmed, each as a kinematic
+replay with its check holding: see [the films](hivemind-showcase-films-v01.md). Phases D to G are not started.**
+Every number below is from runs already saved.
+
+**What changed in the making:** S4 became one film of three panels and S2 one film of three bands, where this
+plan spoke of pairs of clips. S2 and S5 are seen from the side, not from the first video's camera. The clips took
+about a minute each to draw, not four.
 
 **User requests (December 1, 2026):**
 

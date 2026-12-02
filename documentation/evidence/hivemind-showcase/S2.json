@@ -13,6 +13,165 @@
    "trace_sha": "54f03acb4d5b65e09862a083b2b1fd8bc414ae6fec0ba7373816bab42ccdbf7f"
   }
  },
+ "film": {
+  "bytes": 5004917,
+  "clips": {
+   "gap06-brake": {
+    "camera_mode": "follow",
+    "camera_offset": [
+     -34.0,
+     0.0,
+     94.0
+    ],
+    "controller": "rule:hivemind-v04-gap06-brake",
+    "end_time": 60.9,
+    "focal_agent": "agent_6",
+    "frames": 300,
+    "highlighted_agents": [
+     "agent_1",
+     "agent_4",
+     "agent_7"
+    ],
+    "max_position_error_m": 0.0,
+    "merge_center": [
+     -10.0,
+     -280.0
+    ],
+    "motion_owner": "SUMO recorded motion",
+    "passed": true,
+    "passes_per_renderer_pass": 4,
+    "recording_sha256": "0597a8d145b71d06ef10b26457cc183b2d2cd1f3c63dde61f187a24e80fed89c",
+    "renderer_sha256": "6519b8fda670a007ff8d9455f3c53a45c34c9fed5716bfa84c2a0f30585f04fb",
+    "settings_set": {},
+    "start_time": 31.0,
+    "video_sha256": "1b9bf617887da9f5aca3d162a9db3055f9fec811e17674d5ea9e76d4bedfe2b7"
+   },
+   "gap06-brake-loss": {
+    "camera_mode": "follow",
+    "camera_offset": [
+     -34.0,
+     0.0,
+     94.0
+    ],
+    "controller": "rule:hivemind-v04-gap06-brake-loss",
+    "end_time": 60.9,
+    "focal_agent": "agent_6",
+    "frames": 300,
+    "highlighted_agents": [
+     "agent_1",
+     "agent_4",
+     "agent_7"
+    ],
+    "max_position_error_m": 0.0,
+    "merge_center": [
+     -10.0,
+     -280.0
+    ],
+    "motion_owner": "SUMO recorded motion",
+    "passed": true,
+    "passes_per_renderer_pass": 4,
+    "recording_sha256": "1b9c6fab85e4a1a0fb4a4e44a034a3b7d07934adea57fc5660991cab2cc65331",
+    "renderer_sha256": "6519b8fda670a007ff8d9455f3c53a45c34c9fed5716bfa84c2a0f30585f04fb",
+    "settings_set": {},
+    "start_time": 31.0,
+    "video_sha256": "0bf263dece04023ddd8d842ab91736d36b57d5e3812d80766974679dc5c05b41"
+   },
+   "v12": {
+    "camera_mode": "follow",
+    "camera_offset": [
+     -34.0,
+     0.0,
+     94.0
+    ],
+    "controller": "rule:expert-v12",
+    "end_time": 60.9,
+    "focal_agent": "agent_6",
+    "frames": 300,
+    "highlighted_agents": [
+     "agent_1",
+     "agent_4",
+     "agent_7"
+    ],
+    "max_position_error_m": 0.0,
+    "merge_center": [
+     -10.0,
+     -280.0
+    ],
+    "motion_owner": "SUMO recorded motion",
+    "passed": true,
+    "passes_per_renderer_pass": 4,
+    "recording_sha256": "c5c690e205171e3c423e3dfb14a3468e32d38b8fac15d345ae790fbacbabfbbf",
+    "renderer_sha256": "6519b8fda670a007ff8d9455f3c53a45c34c9fed5716bfa84c2a0f30585f04fb",
+    "settings_set": {},
+    "start_time": 31.0,
+    "video_sha256": "e070f2b348fc3a222573f3dcdcdf8b3a914ed045b3797817e8513c3626b48974"
+   }
+  },
+  "file": "hivemind-s2-close-following-and-the-lead-car-braking-hard-kinematic-replay.mp4",
+  "fps": 10,
+  "frame_trails_its_time_by_s": 0.0,
+  "label": "Kinematic replay of SUMO episodes (same road, traffic and seed). Not a physics drive.",
+  "layout": "stack",
+  "schema": "hivemind_film_v01",
+  "seconds": 30,
+  "sha256": "d1ffd1591095342f47abad66b69fdcf2bf086f0675c77aec17caccb2388bf1eb",
+  "watched": [
+   {
+    "seen": "Bands of all three clips at 31.0, 44.0, 46.6, 48.1, 50.0, 52.0 and 59.9 to 60.2 s. A scan of all 300 frames of each clip found no frame with a doubled car and no repeated or skipped pose.",
+    "what": "clips"
+   },
+   {
+    "seen": "In the braking clip the distances between two lead cars and the two lone cars at 44.0, 47.0, 48.0 and 49.0 s fit the recording at each frame's own time at 8.4 to 8.5 pixels a metre.",
+    "what": "measured"
+   },
+   {
+    "seen": "Top: the orange lead cars are far ahead of the blue cars behind them. Middle and bottom: three pairs about 20 m apart, in a block about 50 m long.",
+    "t_s": 44,
+    "what": "film"
+   },
+   {
+    "seen": "Middle and bottom: the pairs are braking together and keep their spacing. Top: unchanged.",
+    "t_s": 46,
+    "what": "film"
+   },
+   {
+    "seen": "Middle and bottom: the pairs are at their closest; the two lone blue cars, which do not brake, are passing.",
+    "t_s": 48,
+    "what": "film"
+   },
+   {
+    "seen": "Middle and bottom: the lone cars are well ahead to the right; the pairs are still intact.",
+    "t_s": 52,
+    "what": "film"
+   },
+   {
+    "seen": "Middle and bottom: the pairs are back at speed and closing up again. Top: the same spacing as at 44 s.",
+    "t_s": 60,
+    "what": "film"
+   }
+  ],
+  "words": {
+   "footer": [
+    "Kinematic replay of SUMO episodes (same road, traffic and seed). Not a physics drive.",
+    "I-110 south, eight automated cars. Orange: the first car of each line of two.",
+    "Blue: the cars behind them, and two cars driving alone."
+   ],
+   "panels": [
+    [
+     "No messages between cars (expert v12)",
+     "Each car keeps the spacing it starts with: 58 to 81 m behind the car ahead (2.2 to 3.0 s). This run has no braking test"
+    ],
+    [
+     "Cars that tell each other their braking follow at 2.5 m + 0.6 s",
+     "Mean headway 0.77 s. From 45 s the lead cars (orange) brake at up to 4.5 m/s², down to 12 m/s: smallest gap 12.6 m, no contact"
+    ],
+    [
+     "The same with 3 in 10 status messages lost",
+     "Mean headway 0.83 s, smallest gap 12.9 m, no contact"
+    ]
+   ]
+  }
+ },
  "kind": "Kinematic replay of saved SUMO episodes. Not a physics drive.",
  "lines": [
   {
