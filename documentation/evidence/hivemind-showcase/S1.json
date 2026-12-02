@@ -49,6 +49,30 @@
   }
  ],
  "passed": true,
+ "recorded": {
+  "v05": {
+   "charged": false,
+   "clock_seconds": 22.3,
+   "decisions": 5007,
+   "driver": "rule:hivemind-v05",
+   "expected_trace_sha": "160521e718c66d9316e08c22667bf6cac02c956e4f524035c62c7b3de71a8ff0",
+   "frames": 801,
+   "same_trace_as_benchmark": true,
+   "simulated_seconds": 80.1,
+   "trace_sha": "160521e718c66d9316e08c22667bf6cac02c956e4f524035c62c7b3de71a8ff0"
+  },
+  "v06": {
+   "charged": false,
+   "clock_seconds": 20.3,
+   "decisions": 4770,
+   "driver": "rule:hivemind-v06",
+   "expected_trace_sha": "639ab613327eee2bc547a1363b6052577dee8a15a20d4d80110a82e84e935a8f",
+   "frames": 801,
+   "same_trace_as_benchmark": true,
+   "simulated_seconds": 80.1,
+   "trace_sha": "639ab613327eee2bc547a1363b6052577dee8a15a20d4d80110a82e84e935a8f"
+  }
+ },
  "row": 31,
  "row_set": "hivemind-train",
  "scene": "S1",

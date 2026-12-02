@@ -35,6 +35,41 @@
   }
  ],
  "passed": true,
+ "recorded": {
+  "gap06-brake": {
+   "charged": false,
+   "clock_seconds": 26.4,
+   "decisions": 7010,
+   "driver": "rule:hivemind-v04-gap06-brake",
+   "expected_trace_sha": "24933eb2530d4cba609fb8ac414baad26b76b7476d5f1a2e8d5c24961d2b2110",
+   "frames": 2001,
+   "same_trace_as_benchmark": true,
+   "simulated_seconds": 200.1,
+   "trace_sha": "24933eb2530d4cba609fb8ac414baad26b76b7476d5f1a2e8d5c24961d2b2110"
+  },
+  "gap06-brake-loss": {
+   "charged": false,
+   "clock_seconds": 26.3,
+   "decisions": 7120,
+   "driver": "rule:hivemind-v04-gap06-brake-loss",
+   "expected_trace_sha": "5a360b654e5f3d3bc6d957738b45f4437a1b233f9b60a615d28768f1082eff48",
+   "frames": 2001,
+   "same_trace_as_benchmark": true,
+   "simulated_seconds": 200.1,
+   "trace_sha": "5a360b654e5f3d3bc6d957738b45f4437a1b233f9b60a615d28768f1082eff48"
+  },
+  "v12": {
+   "charged": false,
+   "clock_seconds": 22.6,
+   "decisions": 6688,
+   "driver": "rule:expert-v12",
+   "expected_trace_sha": "54f03acb4d5b65e09862a083b2b1fd8bc414ae6fec0ba7373816bab42ccdbf7f",
+   "frames": 2001,
+   "same_trace_as_benchmark": true,
+   "simulated_seconds": 200.1,
+   "trace_sha": "54f03acb4d5b65e09862a083b2b1fd8bc414ae6fec0ba7373816bab42ccdbf7f"
+  }
+ },
  "row": 61,
  "row_set": "v15-development",
  "scene": "S2",

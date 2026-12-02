@@ -42,6 +42,30 @@
   }
  ],
  "passed": true,
+ "recorded": {
+  "v05": {
+   "charged": false,
+   "clock_seconds": 29.1,
+   "decisions": 5953,
+   "driver": "rule:hivemind-v05",
+   "expected_trace_sha": "5add974004c36d81e17aacc30385f90cafc3f6179630bbf5b5abd97d985f5c25",
+   "frames": 801,
+   "same_trace_as_benchmark": true,
+   "simulated_seconds": 80.1,
+   "trace_sha": "5add974004c36d81e17aacc30385f90cafc3f6179630bbf5b5abd97d985f5c25"
+  },
+  "v12": {
+   "charged": false,
+   "clock_seconds": 28.5,
+   "decisions": 6026,
+   "driver": "rule:expert-v12",
+   "expected_trace_sha": "44b965de05fc24fd00c1605c8e893265b1640d8d85cfd3e4388922a0cda0123a",
+   "frames": 801,
+   "same_trace_as_benchmark": true,
+   "simulated_seconds": 80.1,
+   "trace_sha": "44b965de05fc24fd00c1605c8e893265b1640d8d85cfd3e4388922a0cda0123a"
+  }
+ },
  "row": 56,
  "row_set": "hivemind-val",
  "scene": "S5",

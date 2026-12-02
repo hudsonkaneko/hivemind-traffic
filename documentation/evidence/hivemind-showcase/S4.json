@@ -42,6 +42,41 @@
   }
  ],
  "passed": true,
+ "recorded": {
+  "v06": {
+   "charged": false,
+   "clock_seconds": 19.4,
+   "decisions": 4335,
+   "driver": "rule:hivemind-v06",
+   "expected_trace_sha": "d305883c318a0bd8ced2df989f372e61ad17001ad6594ae9b5e0a72245635715",
+   "frames": 801,
+   "same_trace_as_benchmark": true,
+   "simulated_seconds": 80.1,
+   "trace_sha": "d305883c318a0bd8ced2df989f372e61ad17001ad6594ae9b5e0a72245635715"
+  },
+  "v06-loss30": {
+   "charged": false,
+   "clock_seconds": 19.4,
+   "decisions": 4266,
+   "driver": "rule:hivemind-v06-loss30",
+   "expected_trace_sha": "ddff0e01d12a1dab88eff1c1b419b36e8f34f241cc46856b3463c2a3c858323f",
+   "frames": 801,
+   "same_trace_as_benchmark": true,
+   "simulated_seconds": 80.1,
+   "trace_sha": "ddff0e01d12a1dab88eff1c1b419b36e8f34f241cc46856b3463c2a3c858323f"
+  },
+  "v06-silent-late": {
+   "charged": false,
+   "clock_seconds": 18.8,
+   "decisions": 4340,
+   "driver": "rule:hivemind-v06-silent-late",
+   "expected_trace_sha": "29b3fcd13975bc6c59b678cf92560bba91f725db1deeb4df3e5da1bfc5db2587",
+   "frames": 801,
+   "same_trace_as_benchmark": true,
+   "simulated_seconds": 80.1,
+   "trace_sha": "29b3fcd13975bc6c59b678cf92560bba91f725db1deeb4df3e5da1bfc5db2587"
+  }
+ },
  "row": 1,
  "row_set": "hivemind-val",
  "scene": "S4",
