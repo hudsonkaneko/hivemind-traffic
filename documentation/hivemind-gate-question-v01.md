@@ -206,13 +206,17 @@ main session's, from its own saved episodes. I have not checked them.
   regrade of rows already seen, not a result.
 - **For v12 the cause is mostly a slow approach, not a wait where the planner says go.**
   - Of v12's 310 missed samples before the line, in 249 the car was heading for the same gap as the plan, only
-    slower. It holds about 3 m/s near the line, creeps up at about 0.4 m/s² and crosses at 4 to 8 m/s where the
-    plan wanted 9 to 20.
-  - In the other 61 it waited for a car the plan does not name.
-  - 195 of the 310 come after v12 has committed to its gap and is still running up well below the plan's target.
+    slower. In the other 61 it waited for a car the plan does not name. In none did it yield to the car the plan
+    would put behind it.
+  - 195 of the 310 come after v12 has committed to its gap and is still running up well below the plan's target:
+    the cars' middle speeds are 3.1 to 8.3 m/s against targets of 8.8 to 20.1 m/s. 69 come while it holds and 46
+    while it runs up.
   - So for v12 the check mostly catches a real fault, with a crude yardstick.
-- **The main session corrected two of its numbers later that day** in the coordination file, and the lines above
-  carry the correction: the 9 rows hold 10 failing cars, not 9, and one of the 10 also misses after the line.
+- **The main session corrected its numbers later that day,** in the coordination file and in a second message,
+  and the lines above carry the corrections:
+  - the 9 rows hold 10 failing cars, not 9, and one of the 10 also misses after the line;
+  - its first description of v12 (holding about 3 m/s near the line and crossing at 4 to 8 m/s) came from one
+    row and should not have been given as general. I had repeated it here and have taken it out.
 - **What this changes here.** No count above changes. It does correct how I described the cause: the wait I saw
   in two rows of v06 is one cause, and for v12 a different one is the main one.
 
