@@ -653,6 +653,9 @@ full report, with its caveats, is
 - **The other 16 failures** (v12 drives these cases exactly as v11):
   - **The speed band, 11 rows:** Pasadena 6 (rows 8, 10, 36, 50, 120 and 162), I-110 2 (42 and 70), and Adams merges 3
     (51, 93 and 95). Rows 10 and 50 also fail the per-car comfort gate.
+    - On the 9 Pasadena and Adams rows, every failing car misses before the stop line, always too slow. After the
+      line, 9 of the 10 cars match on every sample. Decision v16-16 keeps grading the approach; see
+      [the approach review](evidence/v16-benchmark/held-out-7/approach-review.md).
   - **A neighbouring car brakes harder than −3 m/s² while ours stays in band, 5 rows:** I-110 rows 0, 28, 56 and 154,
     and ramp row 116. Row 28 also fails the stable-merge check.
 - **Events:** 5 cut-ins (rows 22, 37, 93 and 112, twice on 112). Rows 22, 37 and 112 pass, and 93 fails on the band.
@@ -901,6 +904,20 @@ full report, with its caveats, is
     [the A2b evidence](evidence/v16-accel-lane/a2b-code-check.md).
   - **v16-12 answered "Stop the lane track"** (December 1, 2026). A3 to A5 don't run, and v16-13 and v16-14 fall
     away.
+- **v16-16, how the gate grades the approach at a yield entry:** answered "Keep it as is" (December 1, 2026).
+  - **Why it was asked:** the hive-mind track found that most of its speed-match failures at a yield entry are
+    misses on the approach, before the car commits, and asked this session to review that grading (its decision
+    H-21).
+  - **On held-out-7, offline:** the 9 yield-entry rows that fail on the speed band have 10 failing cars.
+    - Every one misses before the stop line, always too slow.
+    - In none of the 310 missed samples was v12 yielding to the car the gap plan would merge in front of. In 249 it
+      was heading for the plan's own gap, slower.
+    - With nothing before the line graded, v12 would pass 196 of 210. That's a what-if, not a result.
+  - **Kept:** the approach stays graded and nothing is regraded, so 189 of 210 stands.
+    - Grading from the driver's commit would read the driver's own state, which a late commit could dodge.
+    - Grading from the stop line can't see crawling.
+  - **Not built:** a new environment-only measure of what the approach costs.
+  - See [the approach review](evidence/v16-benchmark/held-out-7/approach-review.md).
 
 **Separate from v16, each needing your approval:**
 - merging the v15 branch to main;

@@ -4,6 +4,21 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-01 - Merge gate: the approach at a yield entry stays graded (v16-16)
+
+- **Asked:** the hive-mind track asked this session to review how the gate grades a car's approach at a yield
+  entry (its decision H-21, "Yes, ask it"). The user answered "Keep it as is" (decision v16-16).
+- **Checked offline** on expert v12's saved held-out-7 episodes. Nothing was simulated or charged, and no held-out
+  row was run.
+  - Every failing car on the 9 yield-entry rows misses before the stop line, always too slow.
+  - v12 was heading for the plan's own gap in 249 of the 310 missed samples, and never yielded to the plan's rear
+    car.
+  - With nothing before the line graded, v12 would pass 196 of 210. That's a what-if; 189 stands.
+- **Kept:** the gate, every recorded verdict and every claim. No new measure was built.
+- **Evidence:** `documentation/evidence/v16-benchmark/held-out-7/approach-review.md`, with the script that reproduces
+  it (`approach-review.py`) and its JSON.
+- **Also checked:** `tests/test_v15_parallel.py` passes on this branch (8 of 8), run once SUMO was free.
+
 ## 2026-12-01 - Acceleration lane: a fair test (A2b), then the lane track stopped (v16-12)
 
 - **Asked:** "Yes, make it fair" (decision v16-15), then "Stop the lane track" (decision v16-12). A2b was uncharged
