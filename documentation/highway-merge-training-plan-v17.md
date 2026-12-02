@@ -4,7 +4,7 @@ Written by the main session on December 2, 2026, on branch `2026-11-17-policy-ca
 
 **Status (December 2, 2026): Phases A and B done; Phase C not built; the traffic variant (v17-3) tested and all
 merges scored under it (v17-7); the stronger car (v17-8) tested and found no row; the I-110 braking explained
-offline (v17-9); nothing adopted.**
+offline (v17-9); passing on the right built and checked (v17-10), its run waiting on a raise; nothing adopted.**
 - Decision v17-1 ("Yes, start A–C") started Phases A to C.
 - Phase B found no passing drive on any of its 13 rows. Under the rule fixed below, Phase C isn't built.
 - Decision v17-3 was answered "Test traffic variant".
@@ -24,8 +24,12 @@ offline (v17-9); nothing adopted.**
   - On 5 of the 6 rows, it's SUMO cars reacting to SUMO cars: on 4, SUMO's rule against overtaking on the right
     above 60 km/h; on 1, most likely SUMO's merge cooperation with its own ramp car.
   - On row 266, a SUMO ramp car slows to merge behind one of our other cars.
-  - What follows is decision v17-10, open.
   - See [Decision v17-9](#decision-v17-9-why-the-i-110-cars-brake-december-2-2026).
+- Decision v17-10 was answered "allow passing on the right".
+  - Built: a variant that starts SUMO with passing on the right allowed. Its second code check passed (uncharged).
+  - My earlier cost of about 7 s was wrong. No run of these rows fits the 19.0 s left, so the run waits on a raise
+    (decision v17-11, open).
+  - See [Decision v17-10](#decision-v17-10-passing-on-the-right-december-2-2026).
 
 **User request (December 2, 2026):** "using both viewpoints, find compromise and compaare what the best way could
 be. then write a plan that includes implementation and verification methods." The two viewpoints are those of the
@@ -356,6 +360,73 @@ each braking car is in, how close it is to a lane end, and whether a car changes
 
 **What it means:** five of the six rows aren't ours to fix by driving. The nearby-braking check takes the nearest car in
 each of the three lanes at any distance, so it counts braking our car didn't cause.
+
+## Decision v17-10: passing on the right (December 2, 2026)
+
+**Your answer:** "allow passing on the right". Evidence: `documentation/evidence/v17-merge/overtake-right/`.
+
+**What was built** (all SUMO 1.27.1):
+- **A background variant, `idm-overtake-right`** (`experiments/v15_pool.SUMO_OPTIONS`).
+  - It keeps the recorded routes and background drivers, and starts SUMO with `--lanechange.overtake-right true`.
+    That's SUMO's own option; its default is off.
+  - It applies to every car, ours included. It's scored apart, like the v17-3 variant.
+  - 4 new pool tests.
+- **The code check** `experiments/v17_overtake_right_check.py`. It's uncharged and outside the ledger, as v17-8's was,
+  and no study merge row runs in it.
+- **The runner** `experiments/v17_overtake_right.py`, with two steps, each run once at most:
+  - `all-merges`: expert v11 on the 240 study merge rows, plus expert v3's parity row;
+  - `i110`: the same on the 30 I-110 merge rows only.
+- **The pool's pin moves.** Its bytes are now pinned to this decision's configuration in two expert tests. The `idm` and
+  `krauss` paths are unchanged, and both checks below re-ran recorded runs exactly.
+
+**The code checks:**
+- **Check a failed one of its 6 checks.** It ran study row 3 (the I-110 following case, not a merge row).
+  - Five held:
+    - parity;
+    - the off run equals study-01's;
+    - SUMO reads the option `false` off and `true` on;
+    - the trace changes;
+    - the on run repeats exactly.
+  - The braking-pattern check failed. That row has 7 background cars and none brakes below −3 m/s², off or on, so it
+    can't show SUMO's rule.
+- **Check b passed all 6.** Its rows, fixed after check a and before it ran, were development rows 0 and 14 (I-110
+  merge, not study rows).
+  - Both off runs equal dev-06's, and the on run repeats exactly.
+  - On row 14, with SUMO's rule on, main_13 brakes at −4.5 m/s² from 16.68 and 16.69 m/s: the rule's signature.
+    With passing on the right allowed, neither happens.
+  - The other hard braking is unchanged with the rule off:
+    - row 14's ramp car merging, twice;
+    - row 0's main_11 three times, from 16.20 and 14.15 m/s.
+  - So the option reaches SUMO and removes the rule's braking. Nothing else changed on these two rows. Two rows are a
+    small sample.
+
+**The cost: my earlier quote was wrong.** I had said about 7 s, from v17-8's average of 0.88 s an episode. That average
+holds only for a large batch.
+- A run of a few I-110 episodes can't be shorter than its slowest episode plus the canary's re-run. Each takes 13 to 20
+  s on this pool.
+- So no run of these rows fits the 19.0 s left.
+- The estimate now schedules the episodes in the pool's order, using each row's time in v17-7's run of the same rows.
+  It adds the largest start-and-stop time measured on four runs from today (5.0 to 22.0 s).
+- The largest, 22.0 s, is v17-7's own run of these 240 rows. So the `all-merges` estimate is close to that run's
+  122.0 s by construction, not as a test of the model.
+
+| Step | Episodes | Likely | Cap | Raise needed |
+|---|---|---|---|---|
+| `all-merges` (240 rows) | 242 | 122.1 s | 150 s | 131 s |
+| `i110` (30 rows) | 32 | 56.7 s | 70 s | 51 s |
+
+**The reading, fixed before any run** (`reading` in the runner):
+- **The five rows v17-9 named** (70, 84, 294, 392, 406): how many pass with passing on the right allowed. Row 266 is
+  reported apart.
+- **Safety:** any row with a collision or SUMO emergency braking that had none under the recorded setting.
+  - If there is any, nothing is adopted and those rows are written up.
+- **All 240 rows with no new safety event:** passing on the right becomes the background for this track's later merge
+  runs.
+  - Both totals are quoted: 225 of 240 under SUMO's default, and the new one.
+  - Changed rows are read as in v17-7. At most 12 changes, the score holds. More, but totals within 12: "the total
+    holds, the rows don't". Otherwise both totals are quoted as equals.
+- **I-110 rows only, with no new safety event:** not adopted yet. Adopting needs all 240 rows scored with it.
+- **Unchanged either way:** no gate, verdict or recorded result changes, and no held-out row runs.
 
 ## In short
 
@@ -812,17 +883,17 @@ All of it is SUMO and labelled so.
   [Decision v17-8](#decision-v17-8-the-stronger-car-december-2-2026).
 - **v17-9 (answered "Yes, analyze", December 2, 2026; done offline the same day):** why the I-110 cars brake. See
   [Decision v17-9](#decision-v17-9-why-the-i-110-cars-brake-december-2-2026).
-- **v17-10 (open):** what follows from v17-9.
-  - **Test with SUMO's rule off (my recommendation):** expert v11 on the 6 I-110 braking rows with
-    `--lanechange.overtake-right true`, scored apart as a what-if, with nothing adopted.
-    - It needs a small, tested option to pass that flag, checked first uncharged.
-    - It costs about 7 s of the 19.0 s left at v17-8's pace (0.88 s an episode, with a parity row and a 15% margin), so
-      no raise.
-    - Scoring all 240 merge rows with the rule off would come later and need a raise of about 200 s.
-  - **Record it and stop:** change nothing. The finding goes into the paper as a limit of the benchmark: 5 of the 15
-    failing study merge rows fail on SUMO cars reacting to SUMO cars.
-  - **Not offered unless you ask:** changing what the check counts. That's a grading change, and v16-16 kept the
-    grading as it is.
+- **v17-10 (answered "allow passing on the right", December 2, 2026):** what follows from v17-9.
+  - The options were to test with SUMO's rule off (my recommendation), or to record it and stop.
+  - My cost for the test, about 7 s with no raise, was wrong. See
+    [Decision v17-10](#decision-v17-10-passing-on-the-right-december-2-2026).
+  - The variant, its code checks and its runner are built. No run yet.
+- **v17-11 (open):** the raise for decision v17-10's run.
+  - **All 240 merge rows (my recommendation):** a raise of 131 s. The phase cap is 150 s, and it's likely about 122 s.
+    It's the only run that can make passing on the right the setting, under the reading above.
+  - **I-110 rows only:** a raise of 51 s. The cap is 70 s, and it's likely about 57 s. It shows whether the five rows
+    pass and whether any I-110 row breaks. Adopting would still need all 240 rows later.
+  - **No raise:** nothing runs. The variant stays built, and the finding goes into the paper as a limit of the benchmark.
 
 ## What this plan doesn't do
 

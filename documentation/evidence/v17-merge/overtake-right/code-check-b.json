@@ -1,0 +1,316 @@
+{
+ "background_hard_braking": {
+  "off_0": {
+   "all_starts": [
+    {
+     "acceleration": -4.5,
+     "from_m_s": 16.202,
+     "t": 7.0,
+     "vehicle": "main_11"
+    },
+    {
+     "acceleration": -4.343,
+     "from_m_s": 14.151,
+     "t": 13.0,
+     "vehicle": "main_11"
+    },
+    {
+     "acceleration": -3.175,
+     "from_m_s": 14.145,
+     "t": 13.6,
+     "vehicle": "main_11"
+    }
+   ],
+   "band_m_s": [
+    16.67,
+    16.97
+   ],
+   "band_starts": [],
+   "cars": 8,
+   "in_band": 0,
+   "line_m_s2": -3.0,
+   "starts": 3
+  },
+  "off_14": {
+   "all_starts": [
+    {
+     "acceleration": -4.5,
+     "from_m_s": 16.678,
+     "t": 3.7,
+     "vehicle": "main_13"
+    },
+    {
+     "acceleration": -4.5,
+     "from_m_s": 16.691,
+     "t": 4.9,
+     "vehicle": "main_13"
+    },
+    {
+     "acceleration": -4.5,
+     "from_m_s": 16.468,
+     "t": 19.5,
+     "vehicle": "ramp_0"
+    },
+    {
+     "acceleration": -4.5,
+     "from_m_s": 9.93,
+     "t": 22.3,
+     "vehicle": "ramp_0"
+    }
+   ],
+   "band_m_s": [
+    16.67,
+    16.97
+   ],
+   "band_starts": [
+    {
+     "acceleration": -4.5,
+     "from_m_s": 16.678,
+     "t": 3.7,
+     "vehicle": "main_13"
+    },
+    {
+     "acceleration": -4.5,
+     "from_m_s": 16.691,
+     "t": 4.9,
+     "vehicle": "main_13"
+    }
+   ],
+   "cars": 8,
+   "in_band": 2,
+   "line_m_s2": -3.0,
+   "starts": 4
+  },
+  "on_0": {
+   "all_starts": [
+    {
+     "acceleration": -4.5,
+     "from_m_s": 16.202,
+     "t": 7.0,
+     "vehicle": "main_11"
+    },
+    {
+     "acceleration": -4.343,
+     "from_m_s": 14.151,
+     "t": 13.0,
+     "vehicle": "main_11"
+    },
+    {
+     "acceleration": -3.175,
+     "from_m_s": 14.145,
+     "t": 13.6,
+     "vehicle": "main_11"
+    }
+   ],
+   "band_m_s": [
+    16.67,
+    16.97
+   ],
+   "band_starts": [],
+   "cars": 8,
+   "in_band": 0,
+   "line_m_s2": -3.0,
+   "starts": 3
+  },
+  "on_0_again": {
+   "all_starts": [
+    {
+     "acceleration": -4.5,
+     "from_m_s": 16.202,
+     "t": 7.0,
+     "vehicle": "main_11"
+    },
+    {
+     "acceleration": -4.343,
+     "from_m_s": 14.151,
+     "t": 13.0,
+     "vehicle": "main_11"
+    },
+    {
+     "acceleration": -3.175,
+     "from_m_s": 14.145,
+     "t": 13.6,
+     "vehicle": "main_11"
+    }
+   ],
+   "band_m_s": [
+    16.67,
+    16.97
+   ],
+   "band_starts": [],
+   "cars": 8,
+   "in_band": 0,
+   "line_m_s2": -3.0,
+   "starts": 3
+  },
+  "on_14": {
+   "all_starts": [
+    {
+     "acceleration": -4.5,
+     "from_m_s": 16.468,
+     "t": 19.5,
+     "vehicle": "ramp_0"
+    },
+    {
+     "acceleration": -4.5,
+     "from_m_s": 9.93,
+     "t": 22.3,
+     "vehicle": "ramp_0"
+    }
+   ],
+   "band_m_s": [
+    16.67,
+    16.97
+   ],
+   "band_starts": [],
+   "cars": 8,
+   "in_band": 0,
+   "line_m_s2": -3.0,
+   "starts": 2
+  }
+ },
+ "charged": false,
+ "check": "b",
+ "checks": {
+  "band": true,
+  "changes": true,
+  "off_reproduces": true,
+  "option": true,
+  "parity": true,
+  "repeat": true
+ },
+ "decision": "v17-10",
+ "ledger": "outside the ledger (a code check, as v13's, A2's and v17-8's)",
+ "option": [
+  "--lanechange.overtake-right",
+  "true"
+ ],
+ "parity_recorded": {
+  "report_sha": "ed17062a918ebefdb02992e50dcd7d93370879e6e1d75340e7aa816e01420605",
+  "source": "outputs/highway-merge-v15/phase-2/run-03",
+  "trace_sha": "bb4f9d9aa3a9b689d3c6763521347a95843cd0e5c6cd74cb94b08ff27cc76f31"
+ },
+ "passed": true,
+ "recorded": {
+  "case": "v05-validation-i110-merge",
+  "row_set": "v15-development",
+  "rows": [
+   0,
+   14
+  ],
+  "source": "outputs/highway-merge-v16/benchmark/dev-06",
+  "trace_sha": {
+   "0": "645a6f1ddcf259255ffe724e049f33838cf8e30012ace5c7b50343ac7b8058e8",
+   "14": "0a18baf9001d057a5bd08a1cc4f3fcf42af332e166e37711396b4266a0023a7c"
+  }
+ },
+ "runs": {
+  "off_0": {
+   "background": "idm",
+   "case": "v05-validation-i110-merge",
+   "decisions": 3524,
+   "driver": "rule:expert-v11",
+   "events": {},
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "passed": false,
+   "report_sha": "4bdd3c84437e175c6f0d2bddd9f17ecbc11d586dba957191b977bf24f604e917",
+   "row": 0,
+   "row_set": "v15-development",
+   "seconds": 16.2,
+   "sumo_option": "false",
+   "trace_sha": "645a6f1ddcf259255ffe724e049f33838cf8e30012ace5c7b50343ac7b8058e8"
+  },
+  "off_14": {
+   "background": "idm",
+   "case": "v05-validation-i110-merge",
+   "decisions": 3072,
+   "driver": "rule:expert-v11",
+   "events": {},
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "passed": false,
+   "report_sha": "ab7ba35a926ba83f57b278126cc6258e3418aec2b93e52db1779dce1b98b3d45",
+   "row": 14,
+   "row_set": "v15-development",
+   "seconds": 13.2,
+   "sumo_option": "false",
+   "trace_sha": "0a18baf9001d057a5bd08a1cc4f3fcf42af332e166e37711396b4266a0023a7c"
+  },
+  "on_0": {
+   "background": "idm-overtake-right",
+   "case": "v05-validation-i110-merge",
+   "decisions": 3524,
+   "driver": "rule:expert-v11",
+   "events": {},
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "passed": false,
+   "report_sha": "16b716dce5ee27da752ec57250b15bcbd3bf2f2b4d77bb152f182aa4eb6eb8c0",
+   "row": 0,
+   "row_set": "v15-development",
+   "seconds": 16.2,
+   "sumo_option": "true",
+   "trace_sha": "3c23c4f1b1a15d58169360f7406b068da4bacf44f039bb6c8bc27c934a3376c6"
+  },
+  "on_0_again": {
+   "background": "idm-overtake-right",
+   "case": "v05-validation-i110-merge",
+   "decisions": 3524,
+   "driver": "rule:expert-v11",
+   "events": {},
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "passed": false,
+   "report_sha": "16b716dce5ee27da752ec57250b15bcbd3bf2f2b4d77bb152f182aa4eb6eb8c0",
+   "row": 0,
+   "row_set": "v15-development",
+   "seconds": 16.4,
+   "sumo_option": "true",
+   "trace_sha": "3c23c4f1b1a15d58169360f7406b068da4bacf44f039bb6c8bc27c934a3376c6"
+  },
+  "on_14": {
+   "background": "idm-overtake-right",
+   "case": "v05-validation-i110-merge",
+   "decisions": 3049,
+   "driver": "rule:expert-v11",
+   "events": {},
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "passed": false,
+   "report_sha": "cfd9fe698db2aa1dcb92763b0ae9e2a7445f207e11f8aa83c84dd4de30068e7d",
+   "row": 14,
+   "row_set": "v15-development",
+   "seconds": 13.2,
+   "sumo_option": "true",
+   "trace_sha": "0b23e52b899532b389455be83b5d08332fcbc46413ba24f8c60c873025649341"
+  },
+  "parity": {
+   "background": "idm",
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": 191,
+   "driver": "rule:expert-v3",
+   "events": {},
+   "failures": [],
+   "passed": true,
+   "report_sha": "ed17062a918ebefdb02992e50dcd7d93370879e6e1d75340e7aa816e01420605",
+   "row": 52,
+   "row_set": "v15-development",
+   "seconds": 1.3,
+   "sumo_option": "false",
+   "trace_sha": "bb4f9d9aa3a9b689d3c6763521347a95843cd0e5c6cd74cb94b08ff27cc76f31"
+  }
+ },
+ "schema": "highway_merge_v17_overtake_right_check_v01",
+ "seconds": 83.3,
+ "simulator": "SUMO (libsumo); no physics",
+ "sumo_version": [
+  22,
+  "SUMO 1.27.1"
+ ]
+}

@@ -4,6 +4,34 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-02 - Decision v17-10: passing on the right built and checked; its run waits on a raise
+
+- **Asked:** "allow passing on the right" (decision v17-10), after v17-9 found SUMO's rule against it behind 4 of the 6
+  I-110 braking rows.
+- **Built:**
+  - a pool variant, `idm-overtake-right` (`experiments/v15_pool.SUMO_OPTIONS`): the recorded routes, with SUMO
+    started with `--lanechange.overtake-right true`. It applies to every car and is scored apart;
+  - its code check (`experiments/v17_overtake_right_check.py`) and its runner (`experiments/v17_overtake_right.py`:
+    steps `all-merges` and `i110`);
+  - 4 pool tests and 6 runner tests. The pool's bytes are re-pinned in two expert tests to this decision's
+    configuration.
+- **Code checks, uncharged, no study merge row:**
+  - **Check a failed its braking-pattern check:** study row 3 (I-110 following) has no hard braking at all. Its other
+    5 checks held.
+  - **Check b passed all 6** (development rows 0 and 14, I-110 merge).
+    - The off runs equal dev-06's, and SUMO reads the option on and off as set.
+    - The on run repeats exactly.
+    - On row 14, the two −4.5 m/s² brakes from 16.68–16.69 m/s go away with passing on the right allowed. The other
+      hard braking is unchanged.
+- **Cost corrected:** my earlier "about 7 s, no raise" was wrong, because a small batch can't beat its slowest episode
+  plus the canary's re-run.
+  - All 240 merge rows: likely 122 s, cap 150 s, raise 131 s.
+  - The 30 I-110 rows: likely 57 s, cap 70 s, raise 51 s.
+  - Neither runs without the user's raise (decision v17-11). The reading is fixed in plan v17 first.
+- **Who drives the failing cars:** expert v11, a hand-written rule driver, drives every car of ours in these runs. No
+  learned or MAPPO policy was in them.
+- Nothing charged (study time left 19.0 s). No gate, verdict, recorded result or held-out row touched.
+
 ## 2026-12-02 - Decision v17-9: the I-110 braking is SUMO cars reacting to SUMO, on 5 of the 6 rows (offline)
 
 - **Asked:** "Yes, analyze" (decision v17-9): find out why the nearby cars brake on the I-110 rows, offline. All SUMO

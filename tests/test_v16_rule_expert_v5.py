@@ -53,13 +53,15 @@ def _changed(old, new):
 # --------------------------------------------------------------------------- v3 unchanged, v5 a new driver
 
 def test_the_files_the_recorded_runs_pin_are_unchanged():
-    """Expert v3 keeps the bytes Stage 5's configuration recorded. The pool changed once since: plan v17's decision
-    v17-3 added the 'eidm-cah' background variant (a6d4d36) and left the 'idm' and 'krauss' paths as they were. Its
-    bytes are pinned to the variant run's configuration since (tests/test_v15_rule_expert_v4.py)."""
+    """Expert v3 keeps the bytes Stage 5's configuration recorded. The pool changed twice since: decision v17-3 added
+    the 'eidm-cah' background variant (a6d4d36), and decision v17-10 added 'idm-overtake-right'. Each left the 'idm'
+    and 'krauss' paths as they were. Its bytes are pinned to decision v17-10's configuration since
+    (tests/test_v15_rule_expert_v4.py)."""
     from traffic.highway_flow_contract import file_digest
     sources = json.loads((ROOT / 'configs/evaluation/v15-stage5-held-out.json').read_text())['sources']
     assert file_digest(ROOT / 'traffic/v15_rule_expert.py') == sources['traffic/v15_rule_expert.py']
-    variant = json.loads((ROOT / 'configs/evaluation/slim/v17-variant.json').read_text())['settings']['sources']
+    variant = json.loads((ROOT / 'configs/evaluation/slim/v17-overtake-right-all-merges.json').read_text()
+                         )['settings']['sources']
     assert file_digest(ROOT / 'experiments/v15_pool.py') == variant['experiments/v15_pool.py']
 
 

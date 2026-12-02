@@ -104,6 +104,54 @@ def test_the_variant_background_is_a_task_option_but_not_paired_by_default():
     assert 'eidm-cah' not in pool.BACKGROUNDS and 'eidm-cah' in pool.VARIANT_BACKGROUNDS
 
 
+def test_overtake_right_is_a_variant_that_keeps_the_routes_file(tmp_path):
+    task = pool.Task('v15-development', 0, 'policy:abc', background='idm-overtake-right')
+    assert pool.key_fields(task, 24, ROW)['background'] == 'idm-overtake-right'
+    assert 'idm-overtake-right' not in pool.BACKGROUNDS and 'idm-overtake-right' in pool.VARIANT_BACKGROUNDS
+    assert pool.SUMO_OPTIONS['idm-overtake-right'] == ('--lanechange.overtake-right', 'true')
+    path = _routes(tmp_path)
+    before = path.read_bytes()
+    pool.set_background(path, 'idm-overtake-right')
+    assert path.read_bytes() == before
+
+
+def test_with_sumo_option_adds_the_option_once():
+    class Env:
+        def _sumo_extra_args(self):
+            return ['--lanechange.duration', '2']
+    env = Env()
+    env._sumo_extra_args = pool.with_sumo_option(env, ('--lanechange.overtake-right', 'true'))
+    assert env._sumo_extra_args() == ['--lanechange.duration', '2', '--lanechange.overtake-right', 'true']
+    assert env._sumo_extra_args() == ['--lanechange.duration', '2', '--lanechange.overtake-right', 'true']
+
+
+def test_with_sumo_option_refuses_an_environment_that_cannot_carry_it_or_sets_it():
+    with pytest.raises(ValueError):
+        pool.with_sumo_option(object(), ('--lanechange.overtake-right', 'true'))
+
+    class Env:
+        def _sumo_extra_args(self):
+            return ['--lanechange.overtake-right', 'false']
+    env = Env()
+    env._sumo_extra_args = pool.with_sumo_option(env, ('--lanechange.overtake-right', 'true'))
+    with pytest.raises(ValueError):
+        env._sumo_extra_args()
+
+
+def test_the_study_environment_puts_the_option_on_sumos_command_line():
+    """The round-24 environment (v14) builds its SUMO command in I110MergeEnv.reset, with _sumo_extra_args; every
+    class between them that overrides reset calls super().reset and starts no SUMO of its own."""
+    import inspect
+    from environments.highway_flow_rl_v14_env import HighwayFlowRLV14Env
+    from environments.i110_merge_env import I110MergeEnv
+    assert 'command.extend(self._sumo_extra_args())' in inspect.getsource(I110MergeEnv.reset)
+    assert issubclass(HighwayFlowRLV14Env, I110MergeEnv)
+    for c in HighwayFlowRLV14Env.__mro__[:HighwayFlowRLV14Env.__mro__.index(I110MergeEnv)]:
+        if 'reset' in c.__dict__:
+            source = inspect.getsource(c.__dict__['reset'])
+            assert 'super().reset' in source and 'traci.start' not in source, c.__name__
+
+
 def test_interleave_merges_runs_row_by_row():
     assert pool.interleave(['a0', 'a1'], ['b0', 'b1', 'b2'], ['c0']) == ['a0', 'b0', 'c0', 'a1', 'b1', 'b2']
 

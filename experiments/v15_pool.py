@@ -44,6 +44,12 @@ only: nothing here trains or updates a policy, and nothing is charged.
   (`EIDM_CAH`), so what is left is the Improved IDM with Treiber and Kesting's constant-acceleration heuristic
   (coolness 0.99): a background driver that doesn't over-brake when a car cuts in at a speed it can follow. It is
   a variant only, scored apart from recorded results; `paired_tasks` still pairs 'idm' and 'krauss' only.
+  'idm-overtake-right' (decision v17-10, the user's "allow passing on the right", December 2, 2026) keeps the
+  recorded routes file and starts SUMO with `--lanechange.overtake-right true` (`SUMO_OPTIONS`). SUMO 1.27.1 then
+  stops forbidding a car to pass a slower car in the lane to its left on the right side
+  (MSAbstractLaneChangeModel::avoidOvertakeRight at tag v1_27_1). By default it forbids that above 60 km/h, as
+  European rules do; California's Vehicle Code 21754 allows it on multilane highways. This applies to every car in
+  the run, ours too. It is a variant only, scored apart from recorded results.
 
 Budget (user decision of November 25, "use clock time"): a run charges its elapsed clock time,
 however many workers it uses, and every decision across workers, the canaries' re-runs included
@@ -79,7 +85,10 @@ ROW_SETS = ('v14-validation', 'v14-training', 'v15-development', 'v15-training')
 HELD_OUT_ROW_SET = 'v15-held-out'
 _HELD_OUT = {}       # the authorization of the pool built with it in this process (learner or worker); empty otherwise
 BACKGROUNDS = ('idm', 'krauss')                 # the paired-validation models (paired_tasks' default)
-VARIANT_BACKGROUNDS = ('eidm-cah',)             # decision v17-3: a variant, never paired by default
+VARIANT_BACKGROUNDS = ('eidm-cah', 'idm-overtake-right')   # decisions v17-3 and v17-10: variants, never paired
+# Variants that keep the recorded routes file and add a SUMO option to the environment's command line instead
+# (decision v17-10): the option and its value.
+SUMO_OPTIONS = {'idm-overtake-right': ('--lanechange.overtake-right', 'true')}
 MODES = ('validate', 'collect')
 BACKGROUND_PROFILES = ('native_cautious', 'native_balanced', 'native_attentive')
 # SUMO 1.27.1's EIDM (src/microsim/cfmodels/MSCFModel_EIDM.cpp at tag v1_27_1; attribute names from
@@ -241,8 +250,9 @@ def state_hash(state_dict):
 
 
 def set_background(path, model):
-    """Rewrite the background vTypes of a routes file to `model` ('idm' leaves the file as written)."""
-    if model == 'idm':
+    """Rewrite the background vTypes of a routes file to `model` ('idm' and the SUMO-option variants leave the file
+    as written)."""
+    if model == 'idm' or model in SUMO_OPTIONS:
         return
     if model not in ('krauss', 'eidm-cah'):
         raise ValueError(f'Unknown background model {model!r}')
@@ -264,6 +274,21 @@ def set_background(path, model):
     if set(found) != set(BACKGROUND_PROFILES):
         raise ValueError(f'Background vTypes missing from {path}: {sorted(set(BACKGROUND_PROFILES) - set(found))}')
     tree.write(path, encoding='UTF-8', xml_declaration=True)
+
+
+def with_sumo_option(env, option):
+    """`env`'s SUMO extra arguments with `option` (name, value) added, for a SUMO-option variant. Refuses an
+    environment without `_sumo_extra_args` (its SUMO command couldn't carry the option) or one that sets it already."""
+    extra = getattr(env, '_sumo_extra_args', None)
+    if extra is None:
+        raise ValueError(f'{type(env).__name__} has no _sumo_extra_args: it cannot carry {option[0]}')
+
+    def sumo_extra_args():
+        args = list(extra())
+        if option[0] in args:
+            raise ValueError(f'{type(env).__name__} already sets {option[0]}')
+        return args + list(option)
+    return sumo_extra_args
 
 
 def _strip(value):
@@ -442,7 +467,9 @@ def _execute(task, attempt, out):
 
     def env_for(*args, **kwargs):
         env = _W['env'] = original_env_for(*args, **kwargs)
-        if task.background != 'idm':
+        if task.background in SUMO_OPTIONS:
+            env._sumo_extra_args = with_sumo_option(env, SUMO_OPTIONS[task.background])
+        elif task.background != 'idm':
             write = env._write_demand
 
             def write_with_background(path, seed):
