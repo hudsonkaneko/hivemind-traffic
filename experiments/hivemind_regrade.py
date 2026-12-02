@@ -250,7 +250,8 @@ def regrade(steps=STEPS, processes=None):
     for step in steps:
         out = B.out_dir(step)
         saved = R.read_results(B.EVIDENCE / step / 'rows.summary.json')
-        records = {slot: record for slot, record in B._records(out).items() if slot[1].startswith('hivemind-')}
+        named = {name for name, _ in SETS}                # not a step's code-check rows on other row sets
+        records = {slot: record for slot, record in B._records(out).items() if slot[1] in named}
         jobs = [(slot, str(B._episode(out, record)), record['fields']['case']) for slot, record in records.items()]
         if processes <= 1:
             done = list(map(_job, jobs))
