@@ -65,6 +65,11 @@ and v16's development and held-out row sets.
   mainline cars 15-62 m away from their start on today's road in 11 of the 60 LA-merge rows, and every ramp car 1.84
   or 1.93 m further along the ramp. Row 14 * k + c is the same case and seed again; results are a separate series.
 
+- **'branch:v12/...'** (plan v17 Phase B, decision v17-1, "Yes, start A-C", December 2, 2026): the ceiling search's
+  branch driver (experiments/v17_branch.py): expert v12, with one car's drive replaced by a candidate from its branch
+  time. The id names the subject, the candidate and, for candidate 7, the branch time ('branch:v12/agent_0:c3',
+  'branch:v12/agent_0:c7:t0.1'); 'branch:v12/none' never branches. RULE_DRIVERS takes these ids (`_Drivers`).
+
 Importing this module patches the pool module in this process (`install`). Workers start through this module's
 `_worker_main`, so a spawned worker imports this module, and so the patch, before it takes a task. Nothing in
 experiments/v15_pool.py changes, and without this import the pool behaves exactly as before.
@@ -91,6 +96,7 @@ V12 = 'rule:expert-v12'
 V13 = 'rule:expert-v13'
 V14 = 'rule:expert-v14'
 DRIVERS = (V5, V6, V7, V8, V9, V10, V11, V12, V13, V14)
+BRANCH_PREFIX = 'branch:v12/'                 # plan v17's ceiling search (experiments/v17_branch.PREFIX)
 HELD_OUT_ROW_SET = 'v16-held-out'
 # Disjoint from the v15 development seeds (6,952,001-6,952,005), the v15 held-out seeds (6,953,001-6,953,003), the v14
 # diagnosis seeds (6,951,001-6,951,011), the v02 held-out rows (8,500,000-8,500,005) and the training seeds (9,100,000
@@ -271,7 +277,24 @@ def _row_set(cfg, name):
     return _ORIGINAL['row_set'](cfg, name)
 
 
+class _Drivers(tuple):
+    """The pool's RULE_DRIVERS, also taking plan v17's branch driver ids (experiments/v17_branch.parse)."""
+
+    def __contains__(self, driver):
+        if tuple.__contains__(self, driver):
+            return True
+        if isinstance(driver, str) and driver.startswith(BRANCH_PREFIX):
+            from experiments import v17_branch
+            v17_branch.parse(driver)                  # a bad id raises here
+            return True
+        return False
+
+
 def _driver(driver, task=None, key=None):
+    if isinstance(driver, str) and driver.startswith(BRANCH_PREFIX):
+        from experiments import v17_branch
+        case = P._W['rows'][task.row_set][task.row]['case']['id'] if task is not None else None
+        return v17_branch.BranchDriver(lambda: P._W.get('env'), driver, case)
     if driver == V5:
         from traffic import v16_rule_expert_v5 as v5
         return v5.RuleExpert(lambda: P._W.get('env'))
@@ -314,7 +337,7 @@ def install():
     """Register the v16 drivers and row set in the pool module (once per process)."""
     if getattr(P, '_v16_installed', False):
         return
-    P.RULE_DRIVERS = tuple(P.RULE_DRIVERS) + DRIVERS
+    P.RULE_DRIVERS = _Drivers(tuple(P.RULE_DRIVERS) + DRIVERS)
     P.ROW_SETS = tuple(P.ROW_SETS) + (HELD_OUT_ROW_SET, DEV_B_ROW_SET, DEV_C_ROW_SET, HELD_OUT_2_ROW_SET,
                                        DEV_D_ROW_SET, HELD_OUT_3_ROW_SET, HELD_OUT_4_ROW_SET,
                                        STUDY_ROW_SET, HELD_OUT_5_ROW_SET, HELD_OUT_6_ROW_SET,
