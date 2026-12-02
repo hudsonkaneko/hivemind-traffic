@@ -4,6 +4,26 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-02 - Physics plan v01: expert v12 in PhysX, and the road at the merges against a design standard
+
+- **Asked:** "lets go back to physics".
+- **Written:** `documentation/highway-physics-plan-v01.md`. Nothing has run, and the 3D model is unchanged.
+- **Measured offline** (`experiments/physics_v01_profile.py`, output
+  `documentation/evidence/physics-v01/road-profile.json`, 5 tests):
+  - the slope along the physics car's path in plan v15's five C2 drives, and the northbound corridor's lanes;
+  - the southbound merge window sits on a junction sag (+3.1% to +7.6% in about 3.5 m) and a crest (+7.6% to −5.0%
+    in about 11 m). A second crest on the mainline (+5.0% to −0.9% in 8–11 m) leaves the suspension at about a quarter
+    of its compression at 26.8 m/s;
+  - against the Caltrans Highway Design Manual (July 2020: Index 204.4, Figures 201.4 and 201.5, Table 204.3), those
+    breaks would need curves of 137 m to about 1,260 m. Meeting it means re-profiling, not touching up corners.
+- **Proposed:**
+  - Step 0: code checks (uncharged);
+  - Step 1: expert v12 in PhysX with C2 on the 10 physics-drivable development rows, a SUMO reference and one
+    rendered drive. Likely about 445 s, cap 590 s, raise 571 s;
+  - Step 2: an offline check of whether a standard profile fits;
+  - Step 3, only with a yes to modify the 3D model: change the road.
+- **Waiting on the user:** decision P-1.
+
 ## 2026-12-02 - Decision v17-10: passing on the right built and checked; its run waits on a raise
 
 - **Asked:** "allow passing on the right" (decision v17-10), after v17-9 found SUMO's rule against it behind 4 of the 6

@@ -1,0 +1,514 @@
+{
+ "schema": "physics_v01_road_profile_v01",
+ "source": "Caltrans Highway Design Manual, Chapter 200, July 1, 2020",
+ "simulated": false,
+ "charged": false,
+ "design_speeds": {
+  "mainline": 65,
+  "ramp": 45,
+  "note": "the model's posted limits; the model states no design speed"
+ },
+ "standard": {
+  "mainline": {
+   "design_speed_mph": 65,
+   "stopping_sight_ft": 660,
+   "crest_k_m_per_pct": 99.9,
+   "sag_k_m_per_pct": 49.0,
+   "min_curve_m_for_2pct_or_more": 198.1
+  },
+  "ramp": {
+   "design_speed_mph": 45,
+   "stopping_sight_ft": 360,
+   "crest_k_m_per_pct": 29.7,
+   "sag_k_m_per_pct": 23.8,
+   "min_curve_m_for_2pct_or_more": 137.2
+  }
+ },
+ "southbound_merge_path": [
+  {
+   "drive": "row11-c2",
+   "path_m": 570.2,
+   "grade_pct": [
+    -5.04,
+    7.57
+   ],
+   "windows": {
+    "15.24 m": {
+     "crest_k": 1.2,
+     "crest_at_m": 157.7,
+     "sag_k": 4.0,
+     "sag_at_m": 147.8
+    },
+    "60.96 m": {
+     "crest_k": 4.9,
+     "crest_at_m": 177.2,
+     "sag_k": 10.3,
+     "sag_at_m": 317.6
+    }
+   },
+   "breaks": [
+    {
+     "kind": "sag",
+     "time_s": 27.5,
+     "lane": ":n1_0_0",
+     "speed_m_s": 11.61,
+     "grade_from_pct": 3.07,
+     "grade_to_pct": 7.57,
+     "algebraic_difference_pct": 4.49,
+     "change_length_m": 3.5,
+     "least_suspension_compression_m": 0.054
+    },
+    {
+     "kind": "crest",
+     "time_s": 28.7,
+     "lane": "sb2_0",
+     "speed_m_s": 12.84,
+     "grade_from_pct": 7.57,
+     "grade_to_pct": -5.04,
+     "algebraic_difference_pct": 12.61,
+     "change_length_m": 11.6,
+     "least_suspension_compression_m": 0.054
+    },
+    {
+     "kind": "crest",
+     "time_s": 42.8,
+     "lane": "sb5_0",
+     "speed_m_s": 26.82,
+     "grade_from_pct": 5.0,
+     "grade_to_pct": -0.88,
+     "algebraic_difference_pct": 5.88,
+     "change_length_m": 8.0,
+     "least_suspension_compression_m": 0.021
+    }
+   ],
+   "decisions": 462,
+   "decisions_with_a_wheel_off_the_ground": 0
+  },
+  {
+   "drive": "row25-c2",
+   "path_m": 581.8,
+   "grade_pct": [
+    -5.04,
+    7.63
+   ],
+   "windows": {
+    "15.24 m": {
+     "crest_k": 1.2,
+     "crest_at_m": 168.2,
+     "sag_k": 4.1,
+     "sag_at_m": 157.3
+    },
+    "60.96 m": {
+     "crest_k": 4.9,
+     "crest_at_m": 187.6,
+     "sag_k": 10.3,
+     "sag_at_m": 322.6
+    }
+   },
+   "breaks": [
+    {
+     "kind": "sag",
+     "time_s": 26.6,
+     "lane": ":n1_0_0",
+     "speed_m_s": 11.39,
+     "grade_from_pct": 3.08,
+     "grade_to_pct": 7.63,
+     "algebraic_difference_pct": 4.55,
+     "change_length_m": 3.4,
+     "least_suspension_compression_m": 0.049
+    },
+    {
+     "kind": "crest",
+     "time_s": 27.8,
+     "lane": "sb2_0",
+     "speed_m_s": 12.6,
+     "grade_from_pct": 7.63,
+     "grade_to_pct": -5.04,
+     "algebraic_difference_pct": 12.67,
+     "change_length_m": 12.7,
+     "least_suspension_compression_m": 0.049
+    },
+    {
+     "kind": "crest",
+     "time_s": 42.0,
+     "lane": "sb5_0",
+     "speed_m_s": 26.82,
+     "grade_from_pct": 5.0,
+     "grade_to_pct": -0.88,
+     "algebraic_difference_pct": 5.88,
+     "change_length_m": 8.0,
+     "least_suspension_compression_m": 0.021
+    },
+    {
+     "kind": "crest",
+     "time_s": 45.5,
+     "lane": "sb5_0",
+     "speed_m_s": 26.81,
+     "grade_from_pct": 3.97,
+     "grade_to_pct": 1.59,
+     "algebraic_difference_pct": 2.38,
+     "change_length_m": 2.7,
+     "least_suspension_compression_m": 0.096
+    }
+   ],
+   "decisions": 454,
+   "decisions_with_a_wheel_off_the_ground": 0
+  },
+  {
+   "drive": "row39-c2",
+   "path_m": 517.5,
+   "grade_pct": [
+    -5.04,
+    7.61
+   ],
+   "windows": {
+    "15.24 m": {
+     "crest_k": 1.2,
+     "crest_at_m": 102.9,
+     "sag_k": 4.0,
+     "sag_at_m": 93.8
+    },
+    "60.96 m": {
+     "crest_k": 4.8,
+     "crest_at_m": 122.3,
+     "sag_k": 10.3,
+     "sag_at_m": 260.3
+    }
+   },
+   "breaks": [
+    {
+     "kind": "sag",
+     "time_s": 24.9,
+     "lane": ":n1_0_0",
+     "speed_m_s": 10.55,
+     "grade_from_pct": 3.08,
+     "grade_to_pct": 7.61,
+     "algebraic_difference_pct": 4.53,
+     "change_length_m": 3.2,
+     "least_suspension_compression_m": 0.052
+    },
+    {
+     "kind": "crest",
+     "time_s": 26.2,
+     "lane": "sb2_0",
+     "speed_m_s": 11.91,
+     "grade_from_pct": 7.61,
+     "grade_to_pct": -5.04,
+     "algebraic_difference_pct": 12.65,
+     "change_length_m": 11.9,
+     "least_suspension_compression_m": 0.052
+    },
+    {
+     "kind": "crest",
+     "time_s": 40.4,
+     "lane": "sb5_0",
+     "speed_m_s": 26.82,
+     "grade_from_pct": 5.0,
+     "grade_to_pct": -0.88,
+     "algebraic_difference_pct": 5.88,
+     "change_length_m": 8.0,
+     "least_suspension_compression_m": 0.024
+    },
+    {
+     "kind": "crest",
+     "time_s": 43.9,
+     "lane": "sb5_0",
+     "speed_m_s": 26.81,
+     "grade_from_pct": 3.97,
+     "grade_to_pct": 1.96,
+     "algebraic_difference_pct": 2.01,
+     "change_length_m": 2.7,
+     "least_suspension_compression_m": 0.096
+    }
+   ],
+   "decisions": 438,
+   "decisions_with_a_wheel_off_the_ground": 0
+  },
+  {
+   "drive": "row53-c2",
+   "path_m": 512.4,
+   "grade_pct": [
+    -5.04,
+    7.56
+   ],
+   "windows": {
+    "15.24 m": {
+     "crest_k": 1.2,
+     "crest_at_m": 98.0,
+     "sag_k": 4.0,
+     "sag_at_m": 89.0
+    },
+    "60.96 m": {
+     "crest_k": 4.9,
+     "crest_at_m": 118.8,
+     "sag_k": 10.3,
+     "sag_at_m": 255.2
+    }
+   },
+   "breaks": [
+    {
+     "kind": "sag",
+     "time_s": 24.2,
+     "lane": ":n1_0_0",
+     "speed_m_s": 10.54,
+     "grade_from_pct": 3.08,
+     "grade_to_pct": 7.56,
+     "algebraic_difference_pct": 4.49,
+     "change_length_m": 3.2,
+     "least_suspension_compression_m": 0.052
+    },
+    {
+     "kind": "crest",
+     "time_s": 25.5,
+     "lane": "sb2_0",
+     "speed_m_s": 11.89,
+     "grade_from_pct": 7.56,
+     "grade_to_pct": -5.04,
+     "algebraic_difference_pct": 12.61,
+     "change_length_m": 10.7,
+     "least_suspension_compression_m": 0.052
+    },
+    {
+     "kind": "crest",
+     "time_s": 39.7,
+     "lane": "sb5_0",
+     "speed_m_s": 26.82,
+     "grade_from_pct": 5.0,
+     "grade_to_pct": -0.88,
+     "algebraic_difference_pct": 5.88,
+     "change_length_m": 10.7,
+     "least_suspension_compression_m": 0.027
+    }
+   ],
+   "decisions": 431,
+   "decisions_with_a_wheel_off_the_ground": 0
+  },
+  {
+   "drive": "row67-c2",
+   "path_m": 509.2,
+   "grade_pct": [
+    -5.04,
+    7.58
+   ],
+   "windows": {
+    "15.24 m": {
+     "crest_k": 1.2,
+     "crest_at_m": 95.1,
+     "sag_k": 4.0,
+     "sag_at_m": 86.1
+    },
+    "60.96 m": {
+     "crest_k": 4.9,
+     "crest_at_m": 115.8,
+     "sag_k": 10.3,
+     "sag_at_m": 252.1
+    }
+   },
+   "breaks": [
+    {
+     "kind": "sag",
+     "time_s": 25.5,
+     "lane": ":n1_0_0",
+     "speed_m_s": 10.52,
+     "grade_from_pct": 3.08,
+     "grade_to_pct": 7.58,
+     "algebraic_difference_pct": 4.5,
+     "change_length_m": 3.2,
+     "least_suspension_compression_m": 0.054
+    },
+    {
+     "kind": "crest",
+     "time_s": 26.8,
+     "lane": "sb2_0",
+     "speed_m_s": 11.87,
+     "grade_from_pct": 7.58,
+     "grade_to_pct": -5.04,
+     "algebraic_difference_pct": 12.62,
+     "change_length_m": 10.7,
+     "least_suspension_compression_m": 0.054
+    },
+    {
+     "kind": "crest",
+     "time_s": 41.0,
+     "lane": "sb5_0",
+     "speed_m_s": 26.82,
+     "grade_from_pct": 5.0,
+     "grade_to_pct": -0.88,
+     "algebraic_difference_pct": 5.88,
+     "change_length_m": 10.7,
+     "least_suspension_compression_m": 0.025
+    }
+   ],
+   "decisions": 444,
+   "decisions_with_a_wheel_off_the_ground": 0
+  }
+ ],
+ "southbound_row11_breaks_against_the_standard": {
+  "note": "each break on row 11's path as one vertical curve: the lengths a standard curve of that grade change needs, at 45 and 65 mph, beside the length the model takes",
+  "breaks": [
+   {
+    "kind": "sag",
+    "time_s": 27.5,
+    "lane": ":n1_0_0",
+    "speed_m_s": 11.61,
+    "grade_from_pct": 3.07,
+    "grade_to_pct": 7.57,
+    "algebraic_difference_pct": 4.49,
+    "change_length_m": 3.5,
+    "least_suspension_compression_m": 0.054,
+    "index_204_4_min_m": {
+     "45 mph": 137.2,
+     "65 mph": 198.1
+    },
+    "sight_distance_m": {
+     "45 mph": 106.8,
+     "65 mph": 220.0
+    }
+   },
+   {
+    "kind": "crest",
+    "time_s": 28.7,
+    "lane": "sb2_0",
+    "speed_m_s": 12.84,
+    "grade_from_pct": 7.57,
+    "grade_to_pct": -5.04,
+    "algebraic_difference_pct": 12.61,
+    "change_length_m": 11.6,
+    "least_suspension_compression_m": 0.054,
+    "index_204_4_min_m": {
+     "45 mph": 137.2,
+     "65 mph": 198.1
+    },
+    "sight_distance_m": {
+     "45 mph": 374.8,
+     "65 mph": 1259.8
+    }
+   },
+   {
+    "kind": "crest",
+    "time_s": 42.8,
+    "lane": "sb5_0",
+    "speed_m_s": 26.82,
+    "grade_from_pct": 5.0,
+    "grade_to_pct": -0.88,
+    "algebraic_difference_pct": 5.88,
+    "change_length_m": 8.0,
+    "least_suspension_compression_m": 0.021,
+    "index_204_4_min_m": {
+     "45 mph": 137.2,
+     "65 mph": 198.1
+    },
+    "sight_distance_m": {
+     "45 mph": 174.8,
+     "65 mph": 587.4
+    }
+   }
+  ]
+ },
+ "northbound": {
+  "ramp": {
+   "lanes": [
+    "1020818512_0",
+    "148356751_0",
+    "113403565_0",
+    "113403564_0"
+   ],
+   "length_m": 375.8,
+   "grade_pct": [
+    -5.05,
+    6.77
+   ],
+   "windows": {
+    "15.24 m": {
+     "crest_k": 1.9,
+     "crest_at_m": 331.0,
+     "sag_k": 4.3,
+     "sag_at_m": 305.0
+    },
+    "60.96 m": {
+     "crest_k": 6.3,
+     "crest_at_m": 259.0,
+     "sag_k": 10.1,
+     "sag_at_m": 141.5
+    }
+   }
+  },
+  "merge_way": {
+   "11340357201_0": {
+    "index": 0,
+    "lanes": [
+     "11340357201_0"
+    ],
+    "length_m": 366.4,
+    "grade_pct": [
+     -6.06,
+     5.15
+    ],
+    "windows": {
+     "15.24 m": {
+      "crest_k": 8.1,
+      "crest_at_m": 358.0,
+      "sag_k": 7.1,
+      "sag_at_m": 254.5
+     },
+     "60.96 m": {
+      "crest_k": 21.5,
+      "crest_at_m": 335.5,
+      "sag_k": 13.0,
+      "sag_at_m": 85.5
+     }
+    }
+   },
+   "11340357201_1": {
+    "index": 1,
+    "lanes": [
+     "11340357201_1"
+    ],
+    "length_m": 365.2,
+    "grade_pct": [
+     -6.06,
+     5.16
+    ],
+    "windows": {
+     "15.24 m": {
+      "crest_k": 7.2,
+      "crest_at_m": 357.0,
+      "sag_k": 7.0,
+      "sag_at_m": 254.0
+     },
+     "60.96 m": {
+      "crest_k": 19.9,
+      "crest_at_m": 334.5,
+      "sag_k": 13.0,
+      "sag_at_m": 85.5
+     }
+    }
+   },
+   "11340357201_2": {
+    "index": 2,
+    "lanes": [
+     "11340357201_2"
+    ],
+    "length_m": 364.0,
+    "grade_pct": [
+     -6.06,
+     5.16
+    ],
+    "windows": {
+     "15.24 m": {
+      "crest_k": 8.1,
+      "crest_at_m": 355.5,
+      "sag_k": 6.9,
+      "sag_at_m": 249.0
+     },
+     "60.96 m": {
+      "crest_k": 21.9,
+      "crest_at_m": 333.0,
+      "sag_k": 13.0,
+      "sag_at_m": 244.0
+     }
+    }
+   }
+  }
+ }
+}
