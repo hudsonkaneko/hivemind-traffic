@@ -1,0 +1,6885 @@
+{
+ "charge": {
+  "batches": 1,
+  "canary_decisions": 2980,
+  "charged_seconds": 61.89099999994505,
+  "clock_seconds": 61.89099999994505,
+  "config_sha256": "ba12e5fcd750bcaefb02cf852e2af6f9134c78852605617cbadffea015851bd4",
+  "decision_allowance": 1000000,
+  "decisions": 146550,
+  "evaluation_episodes": 70,
+  "expected_decisions": 147064,
+  "failure": null,
+  "ledger": "C:\\Users\\hudso\\Documents\\highwaysim\\outputs\\highway-flow-rl\\v02\\cost-ledger.json",
+  "simulated_seconds": 5526.900000000003,
+  "started_at_unix": 1796246464.6925998,
+  "status": "complete",
+  "worker_seconds": 751.4362498000264,
+  "workers": 16
+ },
+ "found": {},
+ "found_count": 0,
+ "passing_runs": {
+  "phase_b": 0,
+  "runs": 68,
+  "strong": 0
+ },
+ "phase": "v17-8",
+ "phase_b_found": [],
+ "phase_b_rows": 13,
+ "prefix": {
+  "differing": [],
+  "equal": 68,
+  "per_run": {
+   "106:c1": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "106:c2": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "106:c3": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "106:c4": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "106:c5": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "106:c7": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "112:c1": {
+    "equal": true,
+    "expert_records": 1104,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 138
+   },
+   "112:c2": {
+    "equal": true,
+    "expert_records": 1104,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 138
+   },
+   "112:c3": {
+    "equal": true,
+    "expert_records": 1104,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 138
+   },
+   "112:c4": {
+    "equal": true,
+    "expert_records": 1104,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 138
+   },
+   "112:c5": {
+    "equal": true,
+    "expert_records": 1104,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 138
+   },
+   "176:c1": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "176:c2": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "176:c3": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "176:c4": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "176:c5": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "176:c7": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "220:c1": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "220:c2": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "220:c3": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "220:c4": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "220:c5": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "266:c1": {
+    "equal": true,
+    "expert_records": 912,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 114
+   },
+   "266:c2": {
+    "equal": true,
+    "expert_records": 912,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 114
+   },
+   "266:c3": {
+    "equal": true,
+    "expert_records": 912,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 114
+   },
+   "266:c4": {
+    "equal": true,
+    "expert_records": 912,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 114
+   },
+   "266:c5": {
+    "equal": true,
+    "expert_records": 912,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 114
+   },
+   "276:c1": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "276:c2": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "276:c3": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "276:c4": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "276:c5": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "294:c1": {
+    "equal": true,
+    "expert_records": 928,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 116
+   },
+   "294:c2": {
+    "equal": true,
+    "expert_records": 928,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 116
+   },
+   "294:c3": {
+    "equal": true,
+    "expert_records": 928,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 116
+   },
+   "294:c4": {
+    "equal": true,
+    "expert_records": 928,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 116
+   },
+   "294:c5": {
+    "equal": true,
+    "expert_records": 928,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 116
+   },
+   "302:c1": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "302:c2": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "302:c3": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "302:c4": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "302:c5": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "302:c7": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "304:c1": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "304:c2": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "304:c3": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "304:c4": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "304:c5": {
+    "equal": true,
+    "expert_records": 0,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 0
+   },
+   "392:c1": {
+    "equal": true,
+    "expert_records": 1120,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 140
+   },
+   "392:c2": {
+    "equal": true,
+    "expert_records": 1120,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 140
+   },
+   "392:c3": {
+    "equal": true,
+    "expert_records": 1120,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 140
+   },
+   "392:c4": {
+    "equal": true,
+    "expert_records": 1120,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 140
+   },
+   "392:c5": {
+    "equal": true,
+    "expert_records": 1120,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 140
+   },
+   "406:c1": {
+    "equal": true,
+    "expert_records": 672,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 84
+   },
+   "406:c2": {
+    "equal": true,
+    "expert_records": 672,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 84
+   },
+   "406:c3": {
+    "equal": true,
+    "expert_records": 672,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 84
+   },
+   "406:c4": {
+    "equal": true,
+    "expert_records": 672,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 84
+   },
+   "406:c5": {
+    "equal": true,
+    "expert_records": 672,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 84
+   },
+   "70:c1": {
+    "equal": true,
+    "expert_records": 680,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 85
+   },
+   "70:c2": {
+    "equal": true,
+    "expert_records": 680,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 85
+   },
+   "70:c3": {
+    "equal": true,
+    "expert_records": 680,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 85
+   },
+   "70:c4": {
+    "equal": true,
+    "expert_records": 680,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 85
+   },
+   "70:c5": {
+    "equal": true,
+    "expert_records": 680,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 85
+   },
+   "84:c1": {
+    "equal": true,
+    "expert_records": 712,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 89
+   },
+   "84:c2": {
+    "equal": true,
+    "expert_records": 712,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 89
+   },
+   "84:c3": {
+    "equal": true,
+    "expert_records": 712,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 89
+   },
+   "84:c4": {
+    "equal": true,
+    "expert_records": 712,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 89
+   },
+   "84:c5": {
+    "equal": true,
+    "expert_records": 712,
+    "first_difference_s": null,
+    "t0_matches_branch": true,
+    "trace_lines": 89
+   }
+  },
+  "runs": 68,
+  "t0_mismatch": []
+ },
+ "rows": {
+  "106": {
+   "best": {
+    "candidate": 2,
+    "reasons": [
+     "other_car_or_gate"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.5,
+      "after_line_s": 9.3,
+      "before_line_s": 2.6,
+      "below_after_s": 7.6,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 11.9,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.319,
+      "stop_s": 0.0,
+      "waiting_s": 1.2
+     },
+     "binding": {
+      "decisions": 26,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 26
+      },
+      "pieces": {
+       "go": 26
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_12": {
+        "first_s": 4.0,
+        "gap_rear": false,
+        "last_s": 4.1,
+        "leader_is_subject": true,
+        "min_m_s2": -5.5857,
+        "ours": false,
+        "positions": [
+         "own-rear"
+        ],
+        "samples": 2
+       }
+      },
+      "samples": 2
+     },
+     "drive": {
+      "applied_above_2": 31,
+      "decisions": 218,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 2.0,
+      "others_max_request_m_s2": 1.800000011920929,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c1:strong",
+     "events": {
+      "cut_ins": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "native_emergency_or_missing_accounting",
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": false,
+        "time_s": 2.7,
+        "vehicle": "main_12"
+       }
+      ],
+      "per_car": {}
+     },
+     "neighbor_min": -5.59,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "cut_ins": 1,
+       "emergencies": 1
+      },
+      "failures": [
+       "native_emergency_or_missing_accounting",
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 0.276
+     },
+     "reasons": [
+      "nearby_car_braked_below_3",
+      "too_slow_after_line",
+      "too_fast",
+      "gate:native_emergency_or_missing_accounting"
+     ],
+     "speed_match": 0.319,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 31,
+      "comfort_limited": 0,
+      "decisions": 218,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.9499999999999993,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": 0.04999995679082048,
+      "realized_above_2": 31,
+      "requested_above_2": 31,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "e6f9c046d74e1fb6335cec9c05265589a405fcb8f3233c0cef4d4b7472b8ea28"
+    },
+    "2": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 43,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "free": 43
+      },
+      "pieces": {
+       "track": 43
+      }
+     },
+     "braking": {
+      "cars": {},
+      "samples": 0
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 237,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 2.0,
+      "others_max_request_m_s2": 1.800000011920929,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c2:strong",
+     "events": {
+      "cut_ins": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "native_emergency_or_missing_accounting"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": false,
+        "time_s": 4.4,
+        "vehicle": "main_9"
+       }
+      ],
+      "per_car": {}
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "cut_ins": 1,
+       "emergencies": 1
+      },
+      "failures": [
+       "native_emergency_or_missing_accounting"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 237,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 1.5000000298023224,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.500000029802333,
+      "max_requested_m_s2": 1.5000000298023224,
+      "min_ceiling_m_s2": 0.0499999526263295,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "1570c5ccc43ee4085f713013d997ee8caff20b6ff0396a91f0e605694e699bf8"
+    },
+    "3": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 44,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 39,
+       "idm": 5
+      },
+      "pieces": {
+       "brake": 28,
+       "run_up": 15,
+       "turn": 1
+      }
+     },
+     "braking": {
+      "cars": {},
+      "samples": 0
+     },
+     "drive": {
+      "applied_above_2": 9,
+      "decisions": 237,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 2.0,
+      "others_max_request_m_s2": 1.800000011920929,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c3:strong",
+     "events": {
+      "cut_ins": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "native_emergency_or_missing_accounting"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": false,
+        "time_s": 4.5,
+        "vehicle": "main_9"
+       }
+      ],
+      "per_car": {}
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "cut_ins": 1,
+       "emergencies": 1
+      },
+      "failures": [
+       "native_emergency_or_missing_accounting"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 9,
+      "comfort_limited": 0,
+      "decisions": 237,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.6465290278196347,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.6465290278196374,
+      "max_requested_m_s2": 2.6465290278196347,
+      "min_ceiling_m_s2": 0.049999957165809406,
+      "realized_above_2": 9,
+      "requested_above_2": 9,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "6048792b0a64e0f92dae5ce7a849ddefc8002b8867e1d0d61e533c98110d75ee"
+    },
+    "4": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 44,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 39,
+       "idm": 5
+      },
+      "pieces": {
+       "brake": 28,
+       "run_up": 15,
+       "turn": 1
+      }
+     },
+     "braking": {
+      "cars": {},
+      "samples": 0
+     },
+     "drive": {
+      "applied_above_2": 9,
+      "decisions": 237,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 2.0,
+      "others_max_request_m_s2": 1.800000011920929,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c4:strong",
+     "events": {
+      "cut_ins": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "native_emergency_or_missing_accounting"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": false,
+        "time_s": 4.5,
+        "vehicle": "main_9"
+       }
+      ],
+      "per_car": {}
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "cut_ins": 1,
+       "emergencies": 1
+      },
+      "failures": [
+       "native_emergency_or_missing_accounting"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 9,
+      "comfort_limited": 0,
+      "decisions": 237,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.6465290278196347,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.6465290278196374,
+      "max_requested_m_s2": 2.6465290278196347,
+      "min_ceiling_m_s2": 0.049999957165809406,
+      "realized_above_2": 9,
+      "requested_above_2": 9,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "6048792b0a64e0f92dae5ce7a849ddefc8002b8867e1d0d61e533c98110d75ee"
+    },
+    "5": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.5,
+      "after_line_s": 9.3,
+      "before_line_s": 2.6,
+      "below_after_s": 7.6,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 11.9,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.319,
+      "stop_s": 0.0,
+      "waiting_s": 1.2
+     },
+     "binding": {
+      "decisions": 26,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 26
+      },
+      "pieces": {
+       "go": 26
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_12": {
+        "first_s": 4.0,
+        "gap_rear": false,
+        "last_s": 4.1,
+        "leader_is_subject": true,
+        "min_m_s2": -5.5857,
+        "ours": false,
+        "positions": [
+         "own-rear"
+        ],
+        "samples": 2
+       }
+      },
+      "samples": 2
+     },
+     "drive": {
+      "applied_above_2": 31,
+      "decisions": 218,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 2.0,
+      "others_max_request_m_s2": 1.800000011920929,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c5:strong",
+     "events": {
+      "cut_ins": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "native_emergency_or_missing_accounting",
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": false,
+        "time_s": 2.7,
+        "vehicle": "main_12"
+       }
+      ],
+      "per_car": {}
+     },
+     "neighbor_min": -5.59,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "cut_ins": 1,
+       "emergencies": 1
+      },
+      "failures": [
+       "native_emergency_or_missing_accounting",
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 0.276
+     },
+     "reasons": [
+      "nearby_car_braked_below_3",
+      "too_slow_after_line",
+      "too_fast",
+      "gate:native_emergency_or_missing_accounting"
+     ],
+     "speed_match": 0.319,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 31,
+      "comfort_limited": 0,
+      "decisions": 218,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.9499999999999993,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": 0.04999995679082048,
+      "realized_above_2": 31,
+      "requested_above_2": 31,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "e6f9c046d74e1fb6335cec9c05265589a405fcb8f3233c0cef4d4b7472b8ea28"
+    },
+    "7": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 73,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 70,
+       "idm": 3
+      },
+      "pieces": {
+       "brake": 50,
+       "crawl": 3,
+       "run_up": 18,
+       "turn": 2
+      }
+     },
+     "braking": {
+      "cars": {},
+      "samples": 0
+     },
+     "drive": {
+      "applied_above_2": 12,
+      "decisions": 94,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 2.0,
+      "others_max_request_m_s2": 1.800000011920929,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c7:t0.1:strong",
+     "events": {
+      "collisions": 1,
+      "controlled_emergencies": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "safety_events_or_missing_counts",
+      "native_emergency_or_missing_accounting",
+      "per_car_route_comfort_or_control",
+      "stable_merge",
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": true,
+        "time_s": 9.9,
+        "vehicle": "agent_0"
+       }
+      ],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 3.4517835448237877,
+        "minimum_ttc_s": null,
+        "peak_abs_jerk_m_s3": 110.00000000000004
+       },
+       "agent_1": {
+        "failed": [
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 2.455036008441495,
+        "minimum_ttc_s": null,
+        "peak_abs_jerk_m_s3": 37.24526093831528
+       },
+       "agent_4": {
+        "failed": [
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 2.1819759833031167,
+        "minimum_ttc_s": null,
+        "peak_abs_jerk_m_s3": 5.434517033665642
+       },
+       "agent_5": {
+        "failed": [
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 2.116874798527986,
+        "minimum_ttc_s": null,
+        "peak_abs_jerk_m_s3": 37.89310888841335
+       },
+       "agent_6": {
+        "failed": [
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 2.3933910637652875,
+        "minimum_ttc_s": 25.04221000158177,
+        "peak_abs_jerk_m_s3": 18.859828352270824
+       },
+       "agent_7": {
+        "failed": [
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 2.2000530284687057,
+        "minimum_ttc_s": 420.52543387659057,
+        "peak_abs_jerk_m_s3": 19.99999999999993
+       }
+      }
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "collisions": 1,
+       "controlled_emergencies": 1,
+       "emergencies": 1
+      },
+      "failures": [
+       "safety_events_or_missing_counts",
+       "native_emergency_or_missing_accounting",
+       "per_car_route_comfort_or_control",
+       "stable_merge",
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "collision",
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 12,
+      "comfort_limited": 0,
+      "decisions": 94,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.9499999999999993,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": 3.0,
+      "realized_above_2": 12,
+      "requested_above_2": 12,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "d23770c5b1eaf3bb2a6869b164fa249de914026b36b7131f51be1a7f26c4caae"
+    }
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "found": null,
+   "subject": "agent_0"
+  },
+  "112": {
+   "best": {
+    "candidate": 3,
+    "reasons": [
+     "too_slow_after_line"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": {
+      "above_after_s": 1.9,
+      "above_before_s": 0.0,
+      "after_line_s": 16.0,
+      "before_line_s": 0.0,
+      "below_after_s": 3.5,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 16.0,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.662,
+      "stop_s": 0.0,
+      "waiting_s": 0.0
+     },
+     "binding": {
+      "decisions": 168,
+      "lane_check_closed": 167,
+      "lowest_term": {
+       "bound": 168
+      },
+      "pieces": {
+       "go": 168
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 27,
+      "decisions": 339,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.8002968926683522,
+      "others_max_request_m_s2": 1.7118611931800842,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_4:c1:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.0,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 0.406
+     },
+     "reasons": [
+      "too_slow_after_line",
+      "too_fast"
+     ],
+     "speed_match": 0.662,
+     "strong": {
+      "agent": "agent_4",
+      "applied_above_2": 27,
+      "comfort_limited": 0,
+      "decisions": 339,
+      "drive_limited": 0,
+      "from_s": 13.9,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.9499999999999993,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": 0.049999956993467265,
+      "realized_above_2": 27,
+      "requested_above_2": 27,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "3f5aff54e37017b7f57b073597bb4f4ed4aecddf9f7750e19adfaf576f29e559"
+    },
+    "2": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 16.1,
+      "before_line_s": 0.0,
+      "below_after_s": 5.0,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 16.1,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.689,
+      "stop_s": 0.0,
+      "waiting_s": 0.0
+     },
+     "binding": {
+      "decisions": 160,
+      "lane_check_closed": 159,
+      "lowest_term": {
+       "bound": 15,
+       "free": 144,
+       "idm": 1
+      },
+      "pieces": {
+       "track": 160
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 35,
+      "decisions": 334,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7994290578712628,
+      "others_max_request_m_s2": 1.7118611931800842,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_4:c2:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.0,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 0.571
+     },
+     "reasons": [
+      "too_slow_after_line"
+     ],
+     "speed_match": 0.689,
+     "strong": {
+      "agent": "agent_4",
+      "applied_above_2": 35,
+      "comfort_limited": 0,
+      "decisions": 334,
+      "drive_limited": 0,
+      "from_s": 13.9,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.9499999999999993,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": 0.0499999575547605,
+      "realized_above_2": 35,
+      "requested_above_2": 35,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "36a7fdc6245f79fb4a8ee291cb8b0d8d46ac45f3b9fa2a6c01e2e9c91c14cd9b"
+    },
+    "3": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 15.9,
+      "before_line_s": 0.0,
+      "below_after_s": 1.8,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 15.9,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.887,
+      "stop_s": 0.0,
+      "waiting_s": 0.0
+     },
+     "binding": {
+      "decisions": 188,
+      "lane_check_closed": 167,
+      "lowest_term": {
+       "bound": 188
+      },
+      "pieces": {
+       "catch_up": 46,
+       "in_gap": 141,
+       "lost": 1
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 389,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7966264683781359,
+      "others_max_request_m_s2": 1.7118611931800842,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_4:c3:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.0,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 0.874
+     },
+     "reasons": [
+      "too_slow_after_line"
+     ],
+     "speed_match": 0.887,
+     "strong": {
+      "agent": "agent_4",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 389,
+      "drive_limited": 0,
+      "from_s": 13.9,
+      "max_applied_m_s2": 1.4982660859823227,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.4982660859823227,
+      "max_requested_m_s2": 1.4982660859823227,
+      "min_ceiling_m_s2": 0.05000000713881292,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "10f411bcc5458d7618181d3578de65fbb8510d0f3ca94cbad576de8a130227f1"
+    },
+    "4": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 16.1,
+      "before_line_s": 0.0,
+      "below_after_s": 5.0,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 16.1,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.689,
+      "stop_s": 0.0,
+      "waiting_s": 0.0
+     },
+     "binding": {
+      "decisions": 160,
+      "lane_check_closed": 159,
+      "lowest_term": {
+       "bound": 15,
+       "free": 144,
+       "idm": 1
+      },
+      "pieces": {
+       "no_gap": 160
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 35,
+      "decisions": 334,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7994290578712628,
+      "others_max_request_m_s2": 1.7118611931800842,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_4:c4:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.0,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 0.571
+     },
+     "reasons": [
+      "too_slow_after_line"
+     ],
+     "speed_match": 0.689,
+     "strong": {
+      "agent": "agent_4",
+      "applied_above_2": 35,
+      "comfort_limited": 0,
+      "decisions": 334,
+      "drive_limited": 0,
+      "from_s": 13.9,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.9499999999999993,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": 0.0499999575547605,
+      "realized_above_2": 35,
+      "requested_above_2": 35,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "36a7fdc6245f79fb4a8ee291cb8b0d8d46ac45f3b9fa2a6c01e2e9c91c14cd9b"
+    },
+    "5": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 16.1,
+      "before_line_s": 0.0,
+      "below_after_s": 5.0,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 16.1,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.689,
+      "stop_s": 0.0,
+      "waiting_s": 0.0
+     },
+     "binding": {
+      "decisions": 160,
+      "lane_check_closed": 159,
+      "lowest_term": {
+       "bound": 15,
+       "free": 144,
+       "idm": 1
+      },
+      "pieces": {
+       "no_gap": 160
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 35,
+      "decisions": 334,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7994290578712628,
+      "others_max_request_m_s2": 1.7118611931800842,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_4:c5:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.0,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 0.571
+     },
+     "reasons": [
+      "too_slow_after_line"
+     ],
+     "speed_match": 0.689,
+     "strong": {
+      "agent": "agent_4",
+      "applied_above_2": 35,
+      "comfort_limited": 0,
+      "decisions": 334,
+      "drive_limited": 0,
+      "from_s": 13.9,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.9499999999999993,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": 0.0499999575547605,
+      "realized_above_2": 35,
+      "requested_above_2": 35,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "36a7fdc6245f79fb4a8ee291cb8b0d8d46ac45f3b9fa2a6c01e2e9c91c14cd9b"
+    }
+   },
+   "case": "v05-validation-i110-merge",
+   "found": null,
+   "subject": "agent_4"
+  },
+  "176": {
+   "best": {
+    "candidate": 1,
+    "reasons": [
+     "too_slow_before_line"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 9.7,
+      "before_line_s": 6.3,
+      "below_after_s": 0.0,
+      "below_before_s": 1.9,
+      "commit_flips": 0,
+      "counted_s": 16.0,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.881,
+      "stop_s": 0.0,
+      "waiting_s": 0.3
+     },
+     "binding": {
+      "decisions": 76,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "bound": 70,
+       "idm": 6
+      },
+      "pieces": {
+       "go": 76
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 257,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 2.0,
+      "others_max_request_m_s2": 1.800000011920929,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c1:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.8,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 0.875
+     },
+     "reasons": [
+      "too_slow_before_line"
+     ],
+     "speed_match": 0.881,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 257,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 1.800000011920929,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.8000000119209325,
+      "max_requested_m_s2": 1.800000011920929,
+      "min_ceiling_m_s2": 2.473866844260476,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "659d605125a4a210a3abf294296685dd251b8a8ab26564e07b59022dc6bf2c31"
+    },
+    "2": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 9.7,
+      "before_line_s": 6.4,
+      "below_after_s": 0.0,
+      "below_before_s": 2.1,
+      "commit_flips": 0,
+      "counted_s": 16.1,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.87,
+      "stop_s": 0.0,
+      "waiting_s": 0.3
+     },
+     "binding": {
+      "decisions": 77,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "bound": 47,
+       "free": 30
+      },
+      "pieces": {
+       "track": 77
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 257,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 2.0,
+      "others_max_request_m_s2": 1.800000011920929,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c2:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.8,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 0.87
+     },
+     "reasons": [
+      "too_slow_before_line"
+     ],
+     "speed_match": 0.87,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 257,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 1.7611620724201202,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.4999450147151805,
+      "max_requested_m_s2": 1.7611620724201202,
+      "min_ceiling_m_s2": 2.473983606140287,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "a859116dd6367f540c6038e3226b374690c0a942d976b523ab82924207e1e3ec"
+    },
+    "3": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 10.0,
+      "before_line_s": 6.0,
+      "below_after_s": 0.0,
+      "below_before_s": 2.1,
+      "commit_flips": 0,
+      "counted_s": 16.0,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.869,
+      "stop_s": 0.0,
+      "waiting_s": 0.3
+     },
+     "binding": {
+      "decisions": 77,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "bound": 58,
+       "cand": 14,
+       "idm": 5
+      },
+      "pieces": {
+       "brake": 11,
+       "late": 64,
+       "run_up": 1,
+       "turn": 1
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 30,
+      "decisions": 257,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 2.0,
+      "others_max_request_m_s2": 1.800000011920929,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c3:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.57,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 0.869
+     },
+     "reasons": [
+      "too_slow_before_line"
+     ],
+     "speed_match": 0.869,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 30,
+      "comfort_limited": 0,
+      "decisions": 257,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.825040703988905,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.825040703988897,
+      "max_requested_m_s2": 2.825040703988905,
+      "min_ceiling_m_s2": 2.4737619961403237,
+      "realized_above_2": 30,
+      "requested_above_2": 30,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "940be53bb1e3aeaad4c82701556c794dc1c587102b50922c29c5606364d6f044"
+    },
+    "4": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 10.0,
+      "before_line_s": 6.0,
+      "below_after_s": 0.0,
+      "below_before_s": 2.1,
+      "commit_flips": 0,
+      "counted_s": 16.0,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.869,
+      "stop_s": 0.0,
+      "waiting_s": 0.3
+     },
+     "binding": {
+      "decisions": 77,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "bound": 58,
+       "cand": 14,
+       "idm": 5
+      },
+      "pieces": {
+       "brake": 11,
+       "late": 64,
+       "run_up": 1,
+       "turn": 1
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 30,
+      "decisions": 257,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 2.0,
+      "others_max_request_m_s2": 1.800000011920929,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c4:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.57,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 0.869
+     },
+     "reasons": [
+      "too_slow_before_line"
+     ],
+     "speed_match": 0.869,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 30,
+      "comfort_limited": 0,
+      "decisions": 257,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.825040703988905,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.825040703988897,
+      "max_requested_m_s2": 2.825040703988905,
+      "min_ceiling_m_s2": 2.4737619961403237,
+      "realized_above_2": 30,
+      "requested_above_2": 30,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "940be53bb1e3aeaad4c82701556c794dc1c587102b50922c29c5606364d6f044"
+    },
+    "5": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 9.7,
+      "before_line_s": 6.3,
+      "below_after_s": 0.0,
+      "below_before_s": 1.9,
+      "commit_flips": 0,
+      "counted_s": 16.0,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.881,
+      "stop_s": 0.0,
+      "waiting_s": 0.3
+     },
+     "binding": {
+      "decisions": 76,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "bound": 70,
+       "idm": 6
+      },
+      "pieces": {
+       "go": 17,
+       "late": 59
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 257,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 2.0,
+      "others_max_request_m_s2": 1.800000011920929,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c5:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.8,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 0.875
+     },
+     "reasons": [
+      "too_slow_before_line"
+     ],
+     "speed_match": 0.881,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 257,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 1.800000011920929,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.8000000119209325,
+      "max_requested_m_s2": 1.800000011920929,
+      "min_ceiling_m_s2": 2.473866844260476,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "659d605125a4a210a3abf294296685dd251b8a8ab26564e07b59022dc6bf2c31"
+    },
+    "7": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 10.1,
+      "before_line_s": 5.9,
+      "below_after_s": 0.0,
+      "below_before_s": 1.9,
+      "commit_flips": 0,
+      "counted_s": 16.0,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.881,
+      "stop_s": 0.0,
+      "waiting_s": 0.3
+     },
+     "binding": {
+      "decisions": 76,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "bound": 59,
+       "cand": 11,
+       "idm": 6
+      },
+      "pieces": {
+       "brake": 10,
+       "go": 41,
+       "late": 23,
+       "run_up": 1,
+       "turn": 1
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 27,
+      "decisions": 257,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 2.0,
+      "others_max_request_m_s2": 1.800000011920929,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c7:t0.1:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.57,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 0.869
+     },
+     "reasons": [
+      "too_slow_before_line"
+     ],
+     "speed_match": 0.881,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 27,
+      "comfort_limited": 0,
+      "decisions": 257,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.7999998122453524,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.799999812245346,
+      "max_requested_m_s2": 2.7999998122453524,
+      "min_ceiling_m_s2": 2.473905588547016,
+      "realized_above_2": 27,
+      "requested_above_2": 27,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "f3228668cac054f0e7e976b8525611d0a9127b6411ccd995d44a1437bcdb676a"
+    }
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "found": null,
+   "subject": "agent_0"
+  },
+  "220": {
+   "best": {
+    "candidate": 1,
+    "reasons": [
+     "gate:per_car_route_comfort_or_control",
+     "gate:raw_request_jerk"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 28,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "bound": 7,
+       "cand": 9,
+       "idm": 12
+      },
+      "pieces": {
+       "go": 28
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 18,
+      "decisions": 205,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": null,
+      "others_max_request_m_s2": null,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c1:strong",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "headway",
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 0.8216277587621561,
+        "minimum_ttc_s": 44.06223847344629,
+        "peak_abs_jerk_m_s3": 50.879581719636846
+       }
+      }
+     },
+     "neighbor_min": -2.27,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "per_car_route_comfort_or_control"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "gate:per_car_route_comfort_or_control",
+      "gate:raw_request_jerk"
+     ],
+     "speed_match": 0.992,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 18,
+      "comfort_limited": 0,
+      "decisions": 205,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.927116238298141,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.927116238298133,
+      "max_requested_m_s2": 2.927116238298141,
+      "min_ceiling_m_s2": -4.5,
+      "realized_above_2": 18,
+      "requested_above_2": 18,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "449cf7c68687484a2937c6223f662eca3b99d7cb64cf7dfddb1dc06dfbb3dbfb"
+    },
+    "2": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.2,
+      "after_line_s": 9.5,
+      "before_line_s": 3.2,
+      "below_after_s": 8.1,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 12.7,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.346,
+      "stop_s": 0.0,
+      "waiting_s": 1.5
+     },
+     "binding": {
+      "decisions": 32,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "free": 32
+      },
+      "pieces": {
+       "track": 32
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 2,
+      "decisions": 206,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": null,
+      "others_max_request_m_s2": null,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c2:strong",
+     "events": {
+      "cut_ins": 1
+     },
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "headway"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.3731905965480444,
+        "minimum_ttc_s": 46.669612565290656,
+        "peak_abs_jerk_m_s3": 3.0000007897614367
+       }
+      }
+     },
+     "neighbor_min": -2.54,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "cut_ins": 1
+      },
+      "failures": [
+       "per_car_route_comfort_or_control",
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 0.346
+     },
+     "reasons": [
+      "too_slow_after_line",
+      "too_fast",
+      "gate:per_car_route_comfort_or_control"
+     ],
+     "speed_match": 0.346,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 2,
+      "comfort_limited": 0,
+      "decisions": 206,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.0686975896358524,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.068697589635846,
+      "max_requested_m_s2": 2.0686975896358524,
+      "min_ceiling_m_s2": 0.049999957526019045,
+      "realized_above_2": 2,
+      "requested_above_2": 2,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "157fa611009aaead879bf170c200ae13c0f499fc651f48cb0cfa1f9ee928cf3d"
+    },
+    "3": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.1,
+      "after_line_s": 9.6,
+      "before_line_s": 3.1,
+      "below_after_s": 1.6,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 12.7,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.866,
+      "stop_s": 0.0,
+      "waiting_s": 1.6
+     },
+     "binding": {
+      "decisions": 31,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 20,
+       "idm": 11
+      },
+      "pieces": {
+       "brake": 12,
+       "run_up": 17,
+       "turn": 2
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 21,
+      "decisions": 208,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": null,
+      "others_max_request_m_s2": null,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c3:strong",
+     "events": {
+      "cut_ins": 1
+     },
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "headway"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.2782365145391479,
+        "minimum_ttc_s": 49.24929000983306,
+        "peak_abs_jerk_m_s3": 3.0000007897616143
+       }
+      }
+     },
+     "neighbor_min": -2.72,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "cut_ins": 1
+      },
+      "failures": [
+       "per_car_route_comfort_or_control"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "too_slow_after_line",
+      "too_fast",
+      "gate:per_car_route_comfort_or_control"
+     ],
+     "speed_match": 0.866,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 21,
+      "comfort_limited": 0,
+      "decisions": 208,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.9499999999999993,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": 0.049999953077097814,
+      "realized_above_2": 21,
+      "requested_above_2": 21,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "cafea530a187be6425eb733ff419288fb0d6a15891d2fa8429c18e350b95b164"
+    },
+    "4": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.1,
+      "after_line_s": 9.6,
+      "before_line_s": 3.1,
+      "below_after_s": 1.6,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 12.7,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.866,
+      "stop_s": 0.0,
+      "waiting_s": 1.6
+     },
+     "binding": {
+      "decisions": 31,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 20,
+       "idm": 11
+      },
+      "pieces": {
+       "brake": 12,
+       "run_up": 17,
+       "turn": 2
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 21,
+      "decisions": 208,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": null,
+      "others_max_request_m_s2": null,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c4:strong",
+     "events": {
+      "cut_ins": 1
+     },
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "headway"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.2782365145391479,
+        "minimum_ttc_s": 49.24929000983306,
+        "peak_abs_jerk_m_s3": 3.0000007897616143
+       }
+      }
+     },
+     "neighbor_min": -2.72,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "cut_ins": 1
+      },
+      "failures": [
+       "per_car_route_comfort_or_control"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "too_slow_after_line",
+      "too_fast",
+      "gate:per_car_route_comfort_or_control"
+     ],
+     "speed_match": 0.866,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 21,
+      "comfort_limited": 0,
+      "decisions": 208,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.9499999999999993,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": 0.049999953077097814,
+      "realized_above_2": 21,
+      "requested_above_2": 21,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "cafea530a187be6425eb733ff419288fb0d6a15891d2fa8429c18e350b95b164"
+    },
+    "5": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 28,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "bound": 7,
+       "cand": 9,
+       "idm": 12
+      },
+      "pieces": {
+       "go": 28
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 18,
+      "decisions": 205,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": null,
+      "others_max_request_m_s2": null,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c5:strong",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "headway",
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 0.8216277587621561,
+        "minimum_ttc_s": 44.06223847344629,
+        "peak_abs_jerk_m_s3": 50.879581719636846
+       }
+      }
+     },
+     "neighbor_min": -2.27,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "per_car_route_comfort_or_control"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "gate:per_car_route_comfort_or_control",
+      "gate:raw_request_jerk"
+     ],
+     "speed_match": 0.992,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 18,
+      "comfort_limited": 0,
+      "decisions": 205,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.927116238298141,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.927116238298133,
+      "max_requested_m_s2": 2.927116238298141,
+      "min_ceiling_m_s2": -4.5,
+      "realized_above_2": 18,
+      "requested_above_2": 18,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "449cf7c68687484a2937c6223f662eca3b99d7cb64cf7dfddb1dc06dfbb3dbfb"
+    }
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "found": null,
+   "subject": "agent_0"
+  },
+  "266": {
+   "best": {
+    "candidate": 3,
+    "reasons": [
+     "nearby_car_braked_below_3",
+     "gate:per_car_route_comfort_or_control",
+     "gate:raw_request_jerk"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 13.6,
+      "before_line_s": 0.0,
+      "below_after_s": 2.7,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 13.6,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.801,
+      "stop_s": 0.0,
+      "waiting_s": 0.0
+     },
+     "binding": {
+      "decisions": 97,
+      "lane_check_closed": 96,
+      "lowest_term": {
+       "bound": 97
+      },
+      "pieces": {
+       "go": 97
+      }
+     },
+     "braking": {
+      "cars": {
+       "ramp_0": {
+        "first_s": 20.4,
+        "gap_rear": false,
+        "last_s": 21.0,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-front"
+        ],
+        "samples": 7
+       }
+      },
+      "samples": 7
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 317,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7602984515679518,
+      "others_max_request_m_s2": 1.7087749242782593,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c1:strong",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.7361544169886094,
+        "minimum_ttc_s": 16.69818089772828,
+        "peak_abs_jerk_m_s3": 29.652117863297534
+       }
+      }
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "per_car_route_comfort_or_control",
+       "rolling_merge_quality",
+       "raw_request_jerk"
+      ],
+      "passed": false,
+      "speed_match": 0.801
+     },
+     "reasons": [
+      "nearby_car_braked_below_3",
+      "too_slow_after_line",
+      "gate:per_car_route_comfort_or_control",
+      "gate:raw_request_jerk"
+     ],
+     "speed_match": 0.801,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 317,
+      "drive_limited": 0,
+      "from_s": 11.5,
+      "max_applied_m_s2": 1.7434344291687012,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.7434344291687154,
+      "max_requested_m_s2": 1.7434344291687012,
+      "min_ceiling_m_s2": -3.4346570436377455,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "bed5a51c570b7c514f3fbd6f9aa357a40579b853745b1ffe93abc26e2c75bad0"
+    },
+    "2": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 13.6,
+      "before_line_s": 0.0,
+      "below_after_s": 2.7,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 13.6,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.801,
+      "stop_s": 0.0,
+      "waiting_s": 0.0
+     },
+     "binding": {
+      "decisions": 97,
+      "lane_check_closed": 96,
+      "lowest_term": {
+       "bound": 92,
+       "free": 5
+      },
+      "pieces": {
+       "track": 97
+      }
+     },
+     "braking": {
+      "cars": {
+       "ramp_0": {
+        "first_s": 20.4,
+        "gap_rear": false,
+        "last_s": 21.0,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-front"
+        ],
+        "samples": 7
+       }
+      },
+      "samples": 7
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 317,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7602984515679518,
+      "others_max_request_m_s2": 1.7087749242782593,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c2:strong",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.7361915163343626,
+        "minimum_ttc_s": 16.67475583822802,
+        "peak_abs_jerk_m_s3": 29.29036170244217
+       }
+      }
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "per_car_route_comfort_or_control",
+       "rolling_merge_quality",
+       "raw_request_jerk"
+      ],
+      "passed": false,
+      "speed_match": 0.801
+     },
+     "reasons": [
+      "nearby_car_braked_below_3",
+      "too_slow_after_line",
+      "gate:per_car_route_comfort_or_control",
+      "gate:raw_request_jerk"
+     ],
+     "speed_match": 0.801,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 317,
+      "drive_limited": 0,
+      "from_s": 11.5,
+      "max_applied_m_s2": 1.74342842400074,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.7434284240007258,
+      "max_requested_m_s2": 1.74342842400074,
+      "min_ceiling_m_s2": -3.3965738956354663,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "20a35768dee62889d633b796d4da1ad7ce147f70badbd989635f28b5ffa8dddd"
+    },
+    "3": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 82,
+      "lane_check_closed": 81,
+      "lowest_term": {
+       "cand": 82
+      },
+      "pieces": {
+       "in_gap": 82
+      }
+     },
+     "braking": {
+      "cars": {
+       "ramp_0": {
+        "first_s": 26.2,
+        "gap_rear": false,
+        "last_s": 27.1,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "right-front"
+        ],
+        "samples": 10
+       }
+      },
+      "samples": 10
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 288,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7602984515679518,
+      "others_max_request_m_s2": 1.7087749242782593,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c3:strong",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.6450950276135912,
+        "minimum_ttc_s": 11.582211020806369,
+        "peak_abs_jerk_m_s3": 5.473561193794119
+       }
+      }
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 0.975
+     },
+     "reasons": [
+      "nearby_car_braked_below_3",
+      "gate:per_car_route_comfort_or_control",
+      "gate:raw_request_jerk"
+     ],
+     "speed_match": 0.981,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 288,
+      "drive_limited": 0,
+      "from_s": 11.5,
+      "max_applied_m_s2": 1.820843368768692,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.820843368768692,
+      "max_requested_m_s2": 1.820843368768692,
+      "min_ceiling_m_s2": -1.923761060488296,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "30dc60093cf626c5d75ce97987ad3f202ed0b5e059091a3cc1614c763066fe7e"
+    },
+    "4": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 13.6,
+      "before_line_s": 0.0,
+      "below_after_s": 2.7,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 13.6,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.801,
+      "stop_s": 0.0,
+      "waiting_s": 0.0
+     },
+     "binding": {
+      "decisions": 97,
+      "lane_check_closed": 96,
+      "lowest_term": {
+       "bound": 92,
+       "free": 5
+      },
+      "pieces": {
+       "no_gap": 97
+      }
+     },
+     "braking": {
+      "cars": {
+       "ramp_0": {
+        "first_s": 20.4,
+        "gap_rear": false,
+        "last_s": 21.0,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-front"
+        ],
+        "samples": 7
+       }
+      },
+      "samples": 7
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 317,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7602984515679518,
+      "others_max_request_m_s2": 1.7087749242782593,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c4:strong",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.7361915163343626,
+        "minimum_ttc_s": 16.67475583822802,
+        "peak_abs_jerk_m_s3": 29.29036170244217
+       }
+      }
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "per_car_route_comfort_or_control",
+       "rolling_merge_quality",
+       "raw_request_jerk"
+      ],
+      "passed": false,
+      "speed_match": 0.801
+     },
+     "reasons": [
+      "nearby_car_braked_below_3",
+      "too_slow_after_line",
+      "gate:per_car_route_comfort_or_control",
+      "gate:raw_request_jerk"
+     ],
+     "speed_match": 0.801,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 317,
+      "drive_limited": 0,
+      "from_s": 11.5,
+      "max_applied_m_s2": 1.74342842400074,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.7434284240007258,
+      "max_requested_m_s2": 1.74342842400074,
+      "min_ceiling_m_s2": -3.3965738956354663,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "20a35768dee62889d633b796d4da1ad7ce147f70badbd989635f28b5ffa8dddd"
+    },
+    "5": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 13.6,
+      "before_line_s": 0.0,
+      "below_after_s": 2.7,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 13.6,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.801,
+      "stop_s": 0.0,
+      "waiting_s": 0.0
+     },
+     "binding": {
+      "decisions": 97,
+      "lane_check_closed": 96,
+      "lowest_term": {
+       "bound": 92,
+       "free": 5
+      },
+      "pieces": {
+       "no_gap": 97
+      }
+     },
+     "braking": {
+      "cars": {
+       "ramp_0": {
+        "first_s": 20.4,
+        "gap_rear": false,
+        "last_s": 21.0,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-front"
+        ],
+        "samples": 7
+       }
+      },
+      "samples": 7
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 317,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7602984515679518,
+      "others_max_request_m_s2": 1.7087749242782593,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c5:strong",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.7361915163343626,
+        "minimum_ttc_s": 16.67475583822802,
+        "peak_abs_jerk_m_s3": 29.29036170244217
+       }
+      }
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "per_car_route_comfort_or_control",
+       "rolling_merge_quality",
+       "raw_request_jerk"
+      ],
+      "passed": false,
+      "speed_match": 0.801
+     },
+     "reasons": [
+      "nearby_car_braked_below_3",
+      "too_slow_after_line",
+      "gate:per_car_route_comfort_or_control",
+      "gate:raw_request_jerk"
+     ],
+     "speed_match": 0.801,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 317,
+      "drive_limited": 0,
+      "from_s": 11.5,
+      "max_applied_m_s2": 1.74342842400074,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.7434284240007258,
+      "max_requested_m_s2": 1.74342842400074,
+      "min_ceiling_m_s2": -3.3965738956354663,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "20a35768dee62889d633b796d4da1ad7ce147f70badbd989635f28b5ffa8dddd"
+    }
+   },
+   "case": "v05-validation-i110-merge",
+   "found": null,
+   "subject": "agent_0"
+  },
+  "276": {
+   "best": {
+    "candidate": 2,
+    "reasons": [
+     "other_car_or_gate"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 1.3,
+      "after_line_s": 9.2,
+      "before_line_s": 5.5,
+      "below_after_s": 8.0,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 14.7,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.367,
+      "stop_s": 0.0,
+      "waiting_s": 3.2
+     },
+     "binding": {
+      "decisions": 55,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "free": 11,
+       "idm": 44
+      },
+      "pieces": {
+       "go": 55
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 25,
+      "decisions": 225,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": null,
+      "others_max_request_m_s2": null,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c1:strong",
+     "events": {
+      "cut_ins": 1
+     },
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.62,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "cut_ins": 1,
+       "emergencies": 1
+      },
+      "failures": [
+       "native_emergency_or_missing_accounting",
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 0.347
+     },
+     "reasons": [
+      "too_slow_after_line",
+      "too_fast"
+     ],
+     "speed_match": 0.367,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 25,
+      "comfort_limited": 0,
+      "decisions": 225,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.8796825044962446,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.8796825044962304,
+      "max_requested_m_s2": 2.8796825044962446,
+      "min_ceiling_m_s2": 0.049999956391921785,
+      "realized_above_2": 25,
+      "requested_above_2": 25,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "a9689e155ba5334e221fafa2d3a945b190ad233ba841dbee55af20d1424eca88"
+    },
+    "2": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 78,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "free": 78
+      },
+      "pieces": {
+       "track": 78
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 258,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": null,
+      "others_max_request_m_s2": null,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c2:strong",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "headway"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 1.3987186348651688,
+        "minimum_ttc_s": 32.24430779674702,
+        "peak_abs_jerk_m_s3": 2.99999982118635
+       }
+      }
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "per_car_route_comfort_or_control"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 258,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 1.5000000298023224,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.5000000298023153,
+      "max_requested_m_s2": 1.5000000298023224,
+      "min_ceiling_m_s2": 2.473257331312899,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "9f95aeef1291df8de9effbd35c503573d4d3a0d1ec13e1b24df3dbd0e1e40a71"
+    },
+    "3": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 1.3,
+      "after_line_s": 9.3,
+      "before_line_s": 5.6,
+      "below_after_s": 7.8,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 14.9,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.389,
+      "stop_s": 0.0,
+      "waiting_s": 3.2
+     },
+     "binding": {
+      "decisions": 56,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 14,
+       "idm": 42
+      },
+      "pieces": {
+       "brake": 10,
+       "go": 42,
+       "late": 3,
+       "run_up": 1
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 26,
+      "decisions": 226,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": null,
+      "others_max_request_m_s2": null,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c3:strong",
+     "events": {
+      "cut_ins": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "native_emergency_or_missing_accounting",
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": false,
+        "time_s": 5.7,
+        "vehicle": "main_11"
+       }
+      ],
+      "per_car": {}
+     },
+     "neighbor_min": -2.8,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "cut_ins": 1,
+       "emergencies": 1
+      },
+      "failures": [
+       "native_emergency_or_missing_accounting",
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 0.361
+     },
+     "reasons": [
+      "too_slow_after_line",
+      "too_fast",
+      "gate:native_emergency_or_missing_accounting"
+     ],
+     "speed_match": 0.389,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 26,
+      "comfort_limited": 0,
+      "decisions": 226,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.9499999999999993,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": 0.049999957507793624,
+      "realized_above_2": 26,
+      "requested_above_2": 26,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "3913bec9db9a26cba26ac98f7f3a6c72655222fd033bc2b5b6a7f25451197512"
+    },
+    "4": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 1.3,
+      "after_line_s": 9.2,
+      "before_line_s": 5.5,
+      "below_after_s": 8.0,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 14.7,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.367,
+      "stop_s": 0.0,
+      "waiting_s": 3.2
+     },
+     "binding": {
+      "decisions": 55,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "free": 11,
+       "idm": 44
+      },
+      "pieces": {
+       "go": 55
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 25,
+      "decisions": 225,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": null,
+      "others_max_request_m_s2": null,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c4:strong",
+     "events": {
+      "cut_ins": 1
+     },
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.62,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "cut_ins": 1,
+       "emergencies": 1
+      },
+      "failures": [
+       "native_emergency_or_missing_accounting",
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 0.347
+     },
+     "reasons": [
+      "too_slow_after_line",
+      "too_fast"
+     ],
+     "speed_match": 0.367,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 25,
+      "comfort_limited": 0,
+      "decisions": 225,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.8796825044962446,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.8796825044962304,
+      "max_requested_m_s2": 2.8796825044962446,
+      "min_ceiling_m_s2": 0.049999956391921785,
+      "realized_above_2": 25,
+      "requested_above_2": 25,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "a9689e155ba5334e221fafa2d3a945b190ad233ba841dbee55af20d1424eca88"
+    },
+    "5": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 1.3,
+      "after_line_s": 9.2,
+      "before_line_s": 5.5,
+      "below_after_s": 8.0,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 14.7,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.367,
+      "stop_s": 0.0,
+      "waiting_s": 3.2
+     },
+     "binding": {
+      "decisions": 55,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "free": 11,
+       "idm": 44
+      },
+      "pieces": {
+       "go": 55
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 25,
+      "decisions": 225,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": null,
+      "others_max_request_m_s2": null,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c5:strong",
+     "events": {
+      "cut_ins": 1
+     },
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.62,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "cut_ins": 1,
+       "emergencies": 1
+      },
+      "failures": [
+       "native_emergency_or_missing_accounting",
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 0.347
+     },
+     "reasons": [
+      "too_slow_after_line",
+      "too_fast"
+     ],
+     "speed_match": 0.367,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 25,
+      "comfort_limited": 0,
+      "decisions": 225,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.8796825044962446,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.8796825044962304,
+      "max_requested_m_s2": 2.8796825044962446,
+      "min_ceiling_m_s2": 0.049999956391921785,
+      "realized_above_2": 25,
+      "requested_above_2": 25,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "a9689e155ba5334e221fafa2d3a945b190ad233ba841dbee55af20d1424eca88"
+    }
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "found": null,
+   "subject": "agent_0"
+  },
+  "294": {
+   "best": {
+    "candidate": 2,
+    "reasons": [
+     "nearby_car_braked_below_3"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 247,
+      "lane_check_closed": 246,
+      "lowest_term": {
+       "bound": 8,
+       "cand": 103,
+       "idm": 13,
+       "lane_end": 123
+      },
+      "pieces": {
+       "go": 247
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 7.6,
+        "gap_rear": true,
+        "last_s": 14.4,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "left-rear"
+        ],
+        "samples": 14
+       },
+       "ramp_2": {
+        "first_s": 8.1,
+        "gap_rear": false,
+        "last_s": 8.1,
+        "leader_is_subject": true,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-rear"
+        ],
+        "samples": 1
+       }
+      },
+      "samples": 15
+     },
+     "drive": {
+      "applied_above_2": 10,
+      "decisions": 429,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7752741915904025,
+      "others_max_request_m_s2": 1.7120952010154724,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_4:c1:strong",
+     "events": {
+      "cut_ins": 1,
+      "override_episodes": 1,
+      "stops": 1
+     },
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_4": {
+        "failed": [
+         "interventions",
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.07339449541284404,
+        "minimum_headway_s": 2.166872014959268,
+        "minimum_ttc_s": 11.218340399170112,
+        "peak_abs_jerk_m_s3": 14.095752537250661
+       }
+      }
+     },
+     "neighbor_min": 0.02,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "cut_ins": 1,
+       "override_episodes": 1,
+       "stops": 1
+      },
+      "failures": [
+       "per_car_route_comfort_or_control",
+       "rolling_merge_quality",
+       "raw_request_jerk"
+      ],
+      "passed": false,
+      "speed_match": 1.0
+     },
+     "reasons": [
+      "stop",
+      "gate:per_car_route_comfort_or_control",
+      "gate:raw_request_jerk"
+     ],
+     "speed_match": 1.0,
+     "strong": {
+      "agent": "agent_4",
+      "applied_above_2": 10,
+      "comfort_limited": 0,
+      "decisions": 429,
+      "drive_limited": 0,
+      "from_s": 11.7,
+      "max_applied_m_s2": 2.599829372353372,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.5998293723533727,
+      "max_requested_m_s2": 2.599829372353372,
+      "min_ceiling_m_s2": 0.04999994072086622,
+      "realized_above_2": 10,
+      "requested_above_2": 10,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "103f68259e426560dd69492322704f5d42bd1b8a127059d32ef2ebfa9b85a572"
+    },
+    "2": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 109,
+      "lane_check_closed": 108,
+      "lowest_term": {
+       "free": 108,
+       "idm": 1
+      },
+      "pieces": {
+       "track": 109
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 7.6,
+        "gap_rear": true,
+        "last_s": 19.5,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "left-rear"
+        ],
+        "samples": 17
+       },
+       "ramp_2": {
+        "first_s": 8.1,
+        "gap_rear": false,
+        "last_s": 8.1,
+        "leader_is_subject": true,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-rear"
+        ],
+        "samples": 1
+       }
+      },
+      "samples": 18
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 302,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7752741915904025,
+      "others_max_request_m_s2": 1.7120952010154724,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_4:c2:strong",
+     "events": {
+      "cut_ins": 1
+     },
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "cut_ins": 1
+      },
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 1.0
+     },
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "strong": {
+      "agent": "agent_4",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 302,
+      "drive_limited": 0,
+      "from_s": 11.7,
+      "max_applied_m_s2": 1.744095966219902,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.7440959662199162,
+      "max_requested_m_s2": 1.744095966219902,
+      "min_ceiling_m_s2": 0.2754674051921313,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "2570646475eb2a6f6a5c86fc0b61a56f2b96ca32a8956e8c8042507dcd0ce8df"
+    },
+    "3": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 13.1,
+      "before_line_s": 0.0,
+      "below_after_s": 1.9,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 13.1,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.855,
+      "stop_s": 0.0,
+      "waiting_s": 0.0
+     },
+     "binding": {
+      "decisions": 29,
+      "lane_check_closed": 28,
+      "lowest_term": {
+       "cand": 29
+      },
+      "pieces": {
+       "in_gap": 29
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 7.6,
+        "gap_rear": true,
+        "last_s": 15.3,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "left-rear"
+        ],
+        "samples": 17
+       },
+       "ramp_2": {
+        "first_s": 8.1,
+        "gap_rear": false,
+        "last_s": 8.1,
+        "leader_is_subject": true,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-rear"
+        ],
+        "samples": 1
+       }
+      },
+      "samples": 18
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 303,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7752741915904025,
+      "others_max_request_m_s2": 1.7120952010154724,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_4:c3:strong",
+     "events": {
+      "cut_ins": 1
+     },
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "cut_ins": 1
+      },
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 0.847
+     },
+     "reasons": [
+      "nearby_car_braked_below_3",
+      "too_slow_after_line"
+     ],
+     "speed_match": 0.855,
+     "strong": {
+      "agent": "agent_4",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 303,
+      "drive_limited": 0,
+      "from_s": 11.7,
+      "max_applied_m_s2": 1.4873268008232117,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.4873268008232188,
+      "max_requested_m_s2": 1.4873268008232117,
+      "min_ceiling_m_s2": 0.1484088374799697,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "73dcaf94d9bb993d4e32ac88e74941e533d7c07d9ea0641241ae066f52af99fd"
+    },
+    "4": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 109,
+      "lane_check_closed": 108,
+      "lowest_term": {
+       "free": 108,
+       "idm": 1
+      },
+      "pieces": {
+       "no_gap": 109
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 7.6,
+        "gap_rear": true,
+        "last_s": 19.5,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "left-rear"
+        ],
+        "samples": 17
+       },
+       "ramp_2": {
+        "first_s": 8.1,
+        "gap_rear": false,
+        "last_s": 8.1,
+        "leader_is_subject": true,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-rear"
+        ],
+        "samples": 1
+       }
+      },
+      "samples": 18
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 302,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7752741915904025,
+      "others_max_request_m_s2": 1.7120952010154724,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_4:c4:strong",
+     "events": {
+      "cut_ins": 1
+     },
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "cut_ins": 1
+      },
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 1.0
+     },
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "strong": {
+      "agent": "agent_4",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 302,
+      "drive_limited": 0,
+      "from_s": 11.7,
+      "max_applied_m_s2": 1.744095966219902,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.7440959662199162,
+      "max_requested_m_s2": 1.744095966219902,
+      "min_ceiling_m_s2": 0.2754674051921313,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "2570646475eb2a6f6a5c86fc0b61a56f2b96ca32a8956e8c8042507dcd0ce8df"
+    },
+    "5": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 109,
+      "lane_check_closed": 108,
+      "lowest_term": {
+       "free": 108,
+       "idm": 1
+      },
+      "pieces": {
+       "no_gap": 109
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 7.6,
+        "gap_rear": true,
+        "last_s": 19.5,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "left-rear"
+        ],
+        "samples": 17
+       },
+       "ramp_2": {
+        "first_s": 8.1,
+        "gap_rear": false,
+        "last_s": 8.1,
+        "leader_is_subject": true,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-rear"
+        ],
+        "samples": 1
+       }
+      },
+      "samples": 18
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 302,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7752741915904025,
+      "others_max_request_m_s2": 1.7120952010154724,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_4:c5:strong",
+     "events": {
+      "cut_ins": 1
+     },
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "cut_ins": 1
+      },
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 1.0
+     },
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "strong": {
+      "agent": "agent_4",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 302,
+      "drive_limited": 0,
+      "from_s": 11.7,
+      "max_applied_m_s2": 1.744095966219902,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.7440959662199162,
+      "max_requested_m_s2": 1.744095966219902,
+      "min_ceiling_m_s2": 0.2754674051921313,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "2570646475eb2a6f6a5c86fc0b61a56f2b96ca32a8956e8c8042507dcd0ce8df"
+    }
+   },
+   "case": "v05-validation-i110-merge",
+   "found": null,
+   "subject": "agent_4"
+  },
+  "302": {
+   "best": {
+    "candidate": 2,
+    "reasons": [
+     "other_car_or_gate"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 9.1,
+      "before_line_s": 3.0,
+      "below_after_s": 5.1,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 12.1,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.579,
+      "stop_s": 0.0,
+      "waiting_s": 1.0
+     },
+     "binding": {
+      "decisions": 30,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 24,
+       "free": 6
+      },
+      "pieces": {
+       "go": 30
+      }
+     },
+     "braking": {
+      "cars": {},
+      "samples": 0
+     },
+     "drive": {
+      "applied_above_2": 21,
+      "decisions": 188,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 2.0,
+      "others_max_request_m_s2": 1.800000011920929,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c1:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.8,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "too_slow_after_line"
+     ],
+     "speed_match": 0.579,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 21,
+      "comfort_limited": 0,
+      "decisions": 188,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.950000000000017,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": 0.049999958392099586,
+      "realized_above_2": 21,
+      "requested_above_2": 21,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "0355559878b4319f7768ad3bf3370b05767b6b8053240a5c0a722be89d2f8b46"
+    },
+    "2": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 33,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "free": 33
+      },
+      "pieces": {
+       "track": 33
+      }
+     },
+     "braking": {
+      "cars": {},
+      "samples": 0
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 191,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 2.0,
+      "others_max_request_m_s2": 1.800000011920929,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c2:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 191,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 1.7763991206884384,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.7763991206884455,
+      "max_requested_m_s2": 1.7763991206884384,
+      "min_ceiling_m_s2": 0.04999995653829359,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "92ba3afb3bff8d4c3d28e01bf09523f652415a784893c0dd4e9d5bd519fe8410"
+    },
+    "3": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 9.1,
+      "before_line_s": 3.0,
+      "below_after_s": 5.1,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 12.1,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.579,
+      "stop_s": 0.0,
+      "waiting_s": 1.0
+     },
+     "binding": {
+      "decisions": 30,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 24,
+       "free": 6
+      },
+      "pieces": {
+       "go": 30
+      }
+     },
+     "braking": {
+      "cars": {},
+      "samples": 0
+     },
+     "drive": {
+      "applied_above_2": 21,
+      "decisions": 188,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 2.0,
+      "others_max_request_m_s2": 1.800000011920929,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c3:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.8,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "too_slow_after_line"
+     ],
+     "speed_match": 0.579,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 21,
+      "comfort_limited": 0,
+      "decisions": 188,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.950000000000017,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": 0.049999958392099586,
+      "realized_above_2": 21,
+      "requested_above_2": 21,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "0355559878b4319f7768ad3bf3370b05767b6b8053240a5c0a722be89d2f8b46"
+    },
+    "4": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 9.1,
+      "before_line_s": 3.0,
+      "below_after_s": 5.1,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 12.1,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.579,
+      "stop_s": 0.0,
+      "waiting_s": 1.0
+     },
+     "binding": {
+      "decisions": 30,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 24,
+       "free": 6
+      },
+      "pieces": {
+       "go": 30
+      }
+     },
+     "braking": {
+      "cars": {},
+      "samples": 0
+     },
+     "drive": {
+      "applied_above_2": 21,
+      "decisions": 188,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 2.0,
+      "others_max_request_m_s2": 1.800000011920929,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c4:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.8,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "too_slow_after_line"
+     ],
+     "speed_match": 0.579,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 21,
+      "comfort_limited": 0,
+      "decisions": 188,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.950000000000017,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": 0.049999958392099586,
+      "realized_above_2": 21,
+      "requested_above_2": 21,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "0355559878b4319f7768ad3bf3370b05767b6b8053240a5c0a722be89d2f8b46"
+    },
+    "5": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 9.1,
+      "before_line_s": 3.0,
+      "below_after_s": 5.1,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 12.1,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.579,
+      "stop_s": 0.0,
+      "waiting_s": 1.0
+     },
+     "binding": {
+      "decisions": 30,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 24,
+       "free": 6
+      },
+      "pieces": {
+       "go": 30
+      }
+     },
+     "braking": {
+      "cars": {},
+      "samples": 0
+     },
+     "drive": {
+      "applied_above_2": 21,
+      "decisions": 188,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 2.0,
+      "others_max_request_m_s2": 1.800000011920929,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c5:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.8,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "too_slow_after_line"
+     ],
+     "speed_match": 0.579,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 21,
+      "comfort_limited": 0,
+      "decisions": 188,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.950000000000017,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": 0.049999958392099586,
+      "realized_above_2": 21,
+      "requested_above_2": 21,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "0355559878b4319f7768ad3bf3370b05767b6b8053240a5c0a722be89d2f8b46"
+    },
+    "7": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 9.1,
+      "before_line_s": 3.0,
+      "below_after_s": 5.1,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 12.1,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.579,
+      "stop_s": 0.0,
+      "waiting_s": 1.0
+     },
+     "binding": {
+      "decisions": 30,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 24,
+       "free": 6
+      },
+      "pieces": {
+       "go": 30
+      }
+     },
+     "braking": {
+      "cars": {},
+      "samples": 0
+     },
+     "drive": {
+      "applied_above_2": 21,
+      "decisions": 188,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 2.0,
+      "others_max_request_m_s2": 1.800000011920929,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c7:t0.1:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.8,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "too_slow_after_line"
+     ],
+     "speed_match": 0.579,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 21,
+      "comfort_limited": 0,
+      "decisions": 188,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.950000000000017,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": 0.049999958392099586,
+      "realized_above_2": 21,
+      "requested_above_2": 21,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "0355559878b4319f7768ad3bf3370b05767b6b8053240a5c0a722be89d2f8b46"
+    }
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "found": null,
+   "subject": "agent_0"
+  },
+  "304": {
+   "best": {
+    "candidate": 2,
+    "reasons": [
+     "other_car_or_gate"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 9.1,
+      "before_line_s": 3.0,
+      "below_after_s": 5.1,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 12.1,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.579,
+      "stop_s": 0.0,
+      "waiting_s": 1.2
+     },
+     "binding": {
+      "decisions": 30,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 24,
+       "free": 6
+      },
+      "pieces": {
+       "go": 30
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 21,
+      "decisions": 188,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": null,
+      "others_max_request_m_s2": null,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c1:strong",
+     "events": {
+      "cut_ins": 1
+     },
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.34,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "cut_ins": 1,
+       "emergencies": 1
+      },
+      "failures": [
+       "native_emergency_or_missing_accounting"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "too_slow_after_line"
+     ],
+     "speed_match": 0.579,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 21,
+      "comfort_limited": 0,
+      "decisions": 188,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.950000000000017,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": 0.049999958392099586,
+      "realized_above_2": 21,
+      "requested_above_2": 21,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "a04be8d52b48598ee5391035155c2a19a98dfd94de659f97007c07a48ea3c0bc"
+    },
+    "2": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 34,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "free": 34
+      },
+      "pieces": {
+       "track": 34
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 193,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": null,
+      "others_max_request_m_s2": null,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c2:strong",
+     "events": {
+      "cut_ins": 1,
+      "emergencies": 1
+     },
+     "failures": [
+      "native_emergency_or_missing_accounting"
+     ],
+     "gates": {
+      "native_emergencies": [
+       {
+        "decel": 9.0,
+        "ours": false,
+        "time_s": 3.5,
+        "vehicle": "main_10"
+       }
+      ],
+      "per_car": {}
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "cut_ins": 1,
+       "emergencies": 1
+      },
+      "failures": [
+       "native_emergency_or_missing_accounting"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 193,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 1.5939613431692123,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.5000000298023153,
+      "max_requested_m_s2": 1.5939613431692123,
+      "min_ceiling_m_s2": 0.0499999565384357,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "8aafee260eb723869217a558c07a2a0d743cf1bbf8d2dceafe0225bff2691b69"
+    },
+    "3": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 9.1,
+      "before_line_s": 3.0,
+      "below_after_s": 5.1,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 12.1,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.579,
+      "stop_s": 0.0,
+      "waiting_s": 1.2
+     },
+     "binding": {
+      "decisions": 30,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 24,
+       "free": 6
+      },
+      "pieces": {
+       "go": 30
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 21,
+      "decisions": 188,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": null,
+      "others_max_request_m_s2": null,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c3:strong",
+     "events": {
+      "cut_ins": 1
+     },
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.34,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "cut_ins": 1,
+       "emergencies": 1
+      },
+      "failures": [
+       "native_emergency_or_missing_accounting"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "too_slow_after_line"
+     ],
+     "speed_match": 0.579,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 21,
+      "comfort_limited": 0,
+      "decisions": 188,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.950000000000017,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": 0.049999958392099586,
+      "realized_above_2": 21,
+      "requested_above_2": 21,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "a04be8d52b48598ee5391035155c2a19a98dfd94de659f97007c07a48ea3c0bc"
+    },
+    "4": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 9.1,
+      "before_line_s": 3.0,
+      "below_after_s": 5.1,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 12.1,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.579,
+      "stop_s": 0.0,
+      "waiting_s": 1.2
+     },
+     "binding": {
+      "decisions": 30,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 24,
+       "free": 6
+      },
+      "pieces": {
+       "go": 30
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 21,
+      "decisions": 188,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": null,
+      "others_max_request_m_s2": null,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c4:strong",
+     "events": {
+      "cut_ins": 1
+     },
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.34,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "cut_ins": 1,
+       "emergencies": 1
+      },
+      "failures": [
+       "native_emergency_or_missing_accounting"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "too_slow_after_line"
+     ],
+     "speed_match": 0.579,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 21,
+      "comfort_limited": 0,
+      "decisions": 188,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.950000000000017,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": 0.049999958392099586,
+      "realized_above_2": 21,
+      "requested_above_2": 21,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "a04be8d52b48598ee5391035155c2a19a98dfd94de659f97007c07a48ea3c0bc"
+    },
+    "5": {
+     "anatomy": {
+      "above_after_s": 0.0,
+      "above_before_s": 0.0,
+      "after_line_s": 9.1,
+      "before_line_s": 3.0,
+      "below_after_s": 5.1,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 12.1,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.579,
+      "stop_s": 0.0,
+      "waiting_s": 1.2
+     },
+     "binding": {
+      "decisions": 30,
+      "lane_check_closed": 0,
+      "lowest_term": {
+       "cand": 24,
+       "free": 6
+      },
+      "pieces": {
+       "go": 30
+      }
+     },
+     "braking": null,
+     "drive": {
+      "applied_above_2": 21,
+      "decisions": 188,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": null,
+      "others_max_request_m_s2": null,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c5:strong",
+     "events": {
+      "cut_ins": 1
+     },
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -2.34,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "cut_ins": 1,
+       "emergencies": 1
+      },
+      "failures": [
+       "native_emergency_or_missing_accounting"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "too_slow_after_line"
+     ],
+     "speed_match": 0.579,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 21,
+      "comfort_limited": 0,
+      "decisions": 188,
+      "drive_limited": 0,
+      "from_s": 0.1,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.950000000000017,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": 0.049999958392099586,
+      "realized_above_2": 21,
+      "requested_above_2": 21,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "a04be8d52b48598ee5391035155c2a19a98dfd94de659f97007c07a48ea3c0bc"
+    }
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "found": null,
+   "subject": "agent_0"
+  },
+  "392": {
+   "best": {
+    "candidate": 4,
+    "reasons": [
+     "other_car_or_gate"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": {
+      "above_after_s": 2.3,
+      "above_before_s": 0.0,
+      "after_line_s": 13.0,
+      "before_line_s": 0.0,
+      "below_after_s": 0.0,
+      "below_before_s": 0.0,
+      "commit_flips": 0,
+      "counted_s": 13.0,
+      "first_yield_entry_t": 0.1,
+      "speed_match": 0.823,
+      "stop_s": 0.0,
+      "waiting_s": 0.0
+     },
+     "binding": {
+      "decisions": 98,
+      "lane_check_closed": 97,
+      "lowest_term": {
+       "cand": 78,
+       "idm": 20
+      },
+      "pieces": {
+       "go": 98
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_3": {
+        "first_s": 41.1,
+        "gap_rear": false,
+        "last_s": 41.1,
+        "leader_is_subject": false,
+        "min_m_s2": -3.0119,
+        "ours": false,
+        "positions": [
+         "left-rear"
+        ],
+        "samples": 1
+       },
+       "ramp_0": {
+        "first_s": 18.7,
+        "gap_rear": false,
+        "last_s": 19.0,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-front"
+        ],
+        "samples": 4
+       }
+      },
+      "samples": 5
+     },
+     "drive": {
+      "applied_above_2": 8,
+      "decisions": 274,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7597894959427096,
+      "others_max_request_m_s2": 1.7082660347223282,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c1:strong",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 2.038308822339789,
+        "minimum_ttc_s": 9.151874579909505,
+        "peak_abs_jerk_m_s3": 20.857218929677046
+       }
+      }
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "per_car_route_comfort_or_control",
+       "rolling_merge_quality",
+       "raw_request_jerk"
+      ],
+      "passed": false,
+      "speed_match": 0.823
+     },
+     "reasons": [
+      "nearby_car_braked_below_3",
+      "too_fast",
+      "gate:per_car_route_comfort_or_control",
+      "gate:raw_request_jerk"
+     ],
+     "speed_match": 0.823,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 8,
+      "comfort_limited": 0,
+      "decisions": 274,
+      "drive_limited": 0,
+      "from_s": 14.1,
+      "max_applied_m_s2": 2.787234700079174,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.787234700079182,
+      "max_requested_m_s2": 2.787234700079174,
+      "min_ceiling_m_s2": 0.049999952577408635,
+      "realized_above_2": 8,
+      "requested_above_2": 8,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "3befcdc000344c6c49dfc6be45b2346eb32f16f4626791e353bebb779a302724"
+    },
+    "2": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 200,
+      "lane_check_closed": 199,
+      "lowest_term": {
+       "free": 198,
+       "idm": 2
+      },
+      "pieces": {
+       "track": 200
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_3": {
+        "first_s": 41.1,
+        "gap_rear": false,
+        "last_s": 41.1,
+        "leader_is_subject": false,
+        "min_m_s2": -3.0119,
+        "ours": false,
+        "positions": [
+         "left-front"
+        ],
+        "samples": 1
+       },
+       "ramp_0": {
+        "first_s": 18.7,
+        "gap_rear": false,
+        "last_s": 19.0,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-front"
+        ],
+        "samples": 4
+       }
+      },
+      "samples": 5
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 367,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7597894959427096,
+      "others_max_request_m_s2": 1.7082660347223282,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c2:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -3.01,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 1.0
+     },
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 367,
+      "drive_limited": 0,
+      "from_s": 14.1,
+      "max_applied_m_s2": 1.4999982863664627,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.4999982863664485,
+      "max_requested_m_s2": 1.4999982863664627,
+      "min_ceiling_m_s2": 0.049999953150781096,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "b363dfad60e4848fc4ab2c4958065462d3003285f8079ec531660277883145bb"
+    },
+    "3": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 660,
+      "lane_check_closed": 232,
+      "lowest_term": {
+       "cand": 95,
+       "free": 71,
+       "idm": 25,
+       "lane_end": 469
+      },
+      "pieces": {
+       "catch_up": 132,
+       "in_gap": 97,
+       "let_it_come": 355,
+       "lost": 76
+      }
+     },
+     "braking": {
+      "cars": {
+       "ramp_0": {
+        "first_s": 18.7,
+        "gap_rear": false,
+        "last_s": 19.0,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-front"
+        ],
+        "samples": 4
+       }
+      },
+      "samples": 4
+     },
+     "drive": {
+      "applied_above_2": 27,
+      "decisions": 660,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7597894959427096,
+      "others_max_request_m_s2": 1.7082660347223282,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c3:strong",
+     "events": {
+      "override_episodes": 1,
+      "stops": 1
+     },
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "stable_merge",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "completed_route",
+         "interventions",
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.53875,
+        "minimum_headway_s": 2.038308822339789,
+        "minimum_ttc_s": 9.729382124042656,
+        "peak_abs_jerk_m_s3": 37.77091831211975
+       }
+      }
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "override_episodes": 1,
+       "stops": 1
+      },
+      "failures": [
+       "per_car_route_comfort_or_control",
+       "stable_merge",
+       "rolling_merge_quality",
+       "raw_request_jerk"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 27,
+      "comfort_limited": 0,
+      "decisions": 660,
+      "drive_limited": 0,
+      "from_s": 14.1,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.9499999999999993,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": -4.5,
+      "realized_above_2": 27,
+      "requested_above_2": 27,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "96d6c1769211cfb0f03a0f2fb528d307a67a3071c044d820f925d05b49b29e8d"
+    },
+    "4": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 660,
+      "lane_check_closed": 231,
+      "lowest_term": {
+       "cand": 175,
+       "lane_end": 485
+      },
+      "pieces": {
+       "catch_up": 84,
+       "in_gap": 184,
+       "let_it_come": 392
+      }
+     },
+     "braking": {
+      "cars": {
+       "ramp_0": {
+        "first_s": 18.7,
+        "gap_rear": false,
+        "last_s": 19.0,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-front"
+        ],
+        "samples": 4
+       }
+      },
+      "samples": 4
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 660,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7597894959427096,
+      "others_max_request_m_s2": 1.7082660347223282,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c4:strong",
+     "events": {
+      "override_episodes": 1,
+      "stops": 1
+     },
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "stable_merge",
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "completed_route",
+         "interventions",
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.515,
+        "minimum_headway_s": 2.038308822339789,
+        "minimum_ttc_s": 52.87749211211229,
+        "peak_abs_jerk_m_s3": 18.492001475734547
+       }
+      }
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "override_episodes": 1,
+       "stops": 1
+      },
+      "failures": [
+       "per_car_route_comfort_or_control",
+       "stable_merge",
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 660,
+      "drive_limited": 0,
+      "from_s": 14.1,
+      "max_applied_m_s2": 1.621246114373207,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.621246114373207,
+      "max_requested_m_s2": 1.621246114373207,
+      "min_ceiling_m_s2": 3.0,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "4ee2a46ac51c05431846e38b8bf904b7ddc38d00ca9dc2d59c547caefd1f5792"
+    },
+    "5": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 200,
+      "lane_check_closed": 199,
+      "lowest_term": {
+       "free": 198,
+       "idm": 2
+      },
+      "pieces": {
+       "no_gap": 200
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_3": {
+        "first_s": 41.1,
+        "gap_rear": false,
+        "last_s": 41.1,
+        "leader_is_subject": false,
+        "min_m_s2": -3.0119,
+        "ours": false,
+        "positions": [
+         "left-front"
+        ],
+        "samples": 1
+       },
+       "ramp_0": {
+        "first_s": 18.7,
+        "gap_rear": false,
+        "last_s": 19.0,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "own-front"
+        ],
+        "samples": 4
+       }
+      },
+      "samples": 5
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 367,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7597894959427096,
+      "others_max_request_m_s2": 1.7082660347223282,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c5:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -3.01,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 1.0
+     },
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 367,
+      "drive_limited": 0,
+      "from_s": 14.1,
+      "max_applied_m_s2": 1.4999982863664627,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.4999982863664485,
+      "max_requested_m_s2": 1.4999982863664627,
+      "min_ceiling_m_s2": 0.049999953150781096,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "b363dfad60e4848fc4ab2c4958065462d3003285f8079ec531660277883145bb"
+    }
+   },
+   "case": "v05-validation-i110-merge",
+   "found": null,
+   "subject": "agent_0"
+  },
+  "406": {
+   "best": {
+    "candidate": 1,
+    "reasons": [
+     "nearby_car_braked_below_3"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 1,
+      "lane_check_closed": 1,
+      "lowest_term": {
+       "cand": 1
+      },
+      "pieces": {
+       "go": 1
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_10": {
+        "first_s": 9.9,
+        "gap_rear": false,
+        "last_s": 10.7,
+        "leader_is_subject": false,
+        "min_m_s2": -3.0786,
+        "ours": false,
+        "positions": [
+         "left-front"
+        ],
+        "samples": 2
+       }
+      },
+      "samples": 2
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 258,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7574204794899606,
+      "others_max_request_m_s2": 1.7058970928192139,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c1:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -3.08,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 1.0
+     },
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 258,
+      "drive_limited": 0,
+      "from_s": 8.5,
+      "max_applied_m_s2": 0.39739443361759186,
+      "max_ceiling_m_s2": 0.4473943824546467,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 0.39739443361760607,
+      "max_requested_m_s2": 0.39739443361759186,
+      "min_ceiling_m_s2": 0.04999994883704062,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "dc9a77cb00ea5333f251780de71e68e6c6a136233813f5db5912ee695a449554"
+    },
+    "2": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 1,
+      "lane_check_closed": 1,
+      "lowest_term": {
+       "free": 1
+      },
+      "pieces": {
+       "track": 1
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_10": {
+        "first_s": 9.9,
+        "gap_rear": false,
+        "last_s": 10.7,
+        "leader_is_subject": false,
+        "min_m_s2": -3.0786,
+        "ours": false,
+        "positions": [
+         "left-front"
+        ],
+        "samples": 2
+       }
+      },
+      "samples": 2
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 258,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7574204794899606,
+      "others_max_request_m_s2": 1.7058970928192139,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c2:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -3.08,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 1.0
+     },
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 258,
+      "drive_limited": 0,
+      "from_s": 8.5,
+      "max_applied_m_s2": 0.08947886526584625,
+      "max_ceiling_m_s2": 0.4473943824546467,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 0.08947886526584625,
+      "max_requested_m_s2": 0.08947886526584625,
+      "min_ceiling_m_s2": 0.049999956284949576,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "b3c9afd5362273ba3aca0e378a984f43c7e2e216f2fd49d9b8a86c4af15bc6e8"
+    },
+    "3": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 1,
+      "lane_check_closed": 1,
+      "lowest_term": {
+       "cand": 1
+      },
+      "pieces": {
+       "in_gap": 1
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_10": {
+        "first_s": 9.9,
+        "gap_rear": false,
+        "last_s": 10.7,
+        "leader_is_subject": false,
+        "min_m_s2": -3.0786,
+        "ours": false,
+        "positions": [
+         "left-front"
+        ],
+        "samples": 2
+       }
+      },
+      "samples": 2
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 258,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7574204794899606,
+      "others_max_request_m_s2": 1.7058970928192139,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c3:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -3.08,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 1.0
+     },
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 258,
+      "drive_limited": 0,
+      "from_s": 8.5,
+      "max_applied_m_s2": 0.39739443361759186,
+      "max_ceiling_m_s2": 0.4473943824546467,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 0.39739443361760607,
+      "max_requested_m_s2": 0.39739443361759186,
+      "min_ceiling_m_s2": 0.04999994883704062,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "dc9a77cb00ea5333f251780de71e68e6c6a136233813f5db5912ee695a449554"
+    },
+    "4": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 1,
+      "lane_check_closed": 1,
+      "lowest_term": {
+       "cand": 1
+      },
+      "pieces": {
+       "let_it_come": 1
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_10": {
+        "first_s": 9.9,
+        "gap_rear": false,
+        "last_s": 10.7,
+        "leader_is_subject": false,
+        "min_m_s2": -3.0786,
+        "ours": false,
+        "positions": [
+         "left-front"
+        ],
+        "samples": 2
+       }
+      },
+      "samples": 2
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 258,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7574204794899606,
+      "others_max_request_m_s2": 1.7058970928192139,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c4:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -3.08,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 1.0
+     },
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 258,
+      "drive_limited": 0,
+      "from_s": 8.5,
+      "max_applied_m_s2": 0.11184860020875931,
+      "max_ceiling_m_s2": 0.6355457643644868,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 0.11184860020875931,
+      "max_requested_m_s2": 0.11184860020875931,
+      "min_ceiling_m_s2": 0.0499999562849851,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "735090f2697f919aba30a2b5fef74adb5c491d8f28e03e490447c6a7955222e0"
+    },
+    "5": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 1,
+      "lane_check_closed": 1,
+      "lowest_term": {
+       "cand": 1
+      },
+      "pieces": {
+       "let_it_come": 1
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_10": {
+        "first_s": 9.9,
+        "gap_rear": false,
+        "last_s": 10.7,
+        "leader_is_subject": false,
+        "min_m_s2": -3.0786,
+        "ours": false,
+        "positions": [
+         "left-front"
+        ],
+        "samples": 2
+       }
+      },
+      "samples": 2
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 258,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7574204794899606,
+      "others_max_request_m_s2": 1.7058970928192139,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c5:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -3.08,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 1.0
+     },
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 258,
+      "drive_limited": 0,
+      "from_s": 8.5,
+      "max_applied_m_s2": 0.11184860020875931,
+      "max_ceiling_m_s2": 0.6355457643644868,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 0.11184860020875931,
+      "max_requested_m_s2": 0.11184860020875931,
+      "min_ceiling_m_s2": 0.0499999562849851,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "735090f2697f919aba30a2b5fef74adb5c491d8f28e03e490447c6a7955222e0"
+    }
+   },
+   "case": "v05-validation-i110-merge",
+   "found": null,
+   "subject": "agent_0"
+  },
+  "70": {
+   "best": {
+    "candidate": 2,
+    "reasons": [
+     "nearby_car_braked_below_3"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 244,
+      "lane_check_closed": 243,
+      "lowest_term": {
+       "cand": 127,
+       "lane_end": 117
+      },
+      "pieces": {
+       "go": 244
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 34.5,
+        "gap_rear": false,
+        "last_s": 34.5,
+        "leader_is_subject": false,
+        "min_m_s2": -3.4646,
+        "ours": false,
+        "positions": [
+         "left-front"
+        ],
+        "samples": 1
+       }
+      },
+      "samples": 1
+     },
+     "drive": {
+      "applied_above_2": 18,
+      "decisions": 426,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7639046804302017,
+      "others_max_request_m_s2": 1.704631745815277,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c1:strong",
+     "events": {
+      "override_episodes": 1,
+      "stops": 1
+     },
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "interventions",
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.06653620352250489,
+        "minimum_headway_s": 15.82107735242084,
+        "minimum_ttc_s": null,
+        "peak_abs_jerk_m_s3": 20.016393204646477
+       }
+      }
+     },
+     "neighbor_min": -3.46,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "override_episodes": 1,
+       "stops": 1
+      },
+      "failures": [
+       "per_car_route_comfort_or_control",
+       "rolling_merge_quality",
+       "raw_request_jerk"
+      ],
+      "passed": false,
+      "speed_match": 0.957
+     },
+     "reasons": [
+      "nearby_car_braked_below_3",
+      "stop",
+      "gate:per_car_route_comfort_or_control",
+      "gate:raw_request_jerk"
+     ],
+     "speed_match": 0.963,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 18,
+      "comfort_limited": 0,
+      "decisions": 426,
+      "drive_limited": 0,
+      "from_s": 8.6,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.950000000000017,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": 0.049999952316213125,
+      "realized_above_2": 18,
+      "requested_above_2": 18,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "6299fc51418fefd39ca98f02fd54c1c33336760ab934a9aa1b26f6a2c19b9deb"
+    },
+    "2": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 237,
+      "lane_check_closed": 236,
+      "lowest_term": {
+       "free": 237
+      },
+      "pieces": {
+       "track": 237
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 34.5,
+        "gap_rear": false,
+        "last_s": 39.8,
+        "leader_is_subject": false,
+        "min_m_s2": -3.5833,
+        "ours": false,
+        "positions": [
+         "left-front"
+        ],
+        "samples": 2
+       }
+      },
+      "samples": 2
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 410,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7639046804302017,
+      "others_max_request_m_s2": 1.704631745815277,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c2:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -3.58,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 1.0
+     },
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 410,
+      "drive_limited": 0,
+      "from_s": 8.6,
+      "max_applied_m_s2": 1.5000000298023224,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.5000000298023153,
+      "max_requested_m_s2": 1.5000000298023224,
+      "min_ceiling_m_s2": 0.04999995255133172,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "e3aa6d09cda47f8eeaf61f6eb9f250cd3135aede5ec167b793d0f241607dffa0"
+    },
+    "3": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 244,
+      "lane_check_closed": 243,
+      "lowest_term": {
+       "cand": 127,
+       "lane_end": 117
+      },
+      "pieces": {
+       "catch_up": 60,
+       "in_gap": 156,
+       "lost": 28
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 34.5,
+        "gap_rear": false,
+        "last_s": 34.5,
+        "leader_is_subject": false,
+        "min_m_s2": -3.4646,
+        "ours": false,
+        "positions": [
+         "left-front"
+        ],
+        "samples": 1
+       }
+      },
+      "samples": 1
+     },
+     "drive": {
+      "applied_above_2": 18,
+      "decisions": 426,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7639046804302017,
+      "others_max_request_m_s2": 1.704631745815277,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c3:strong",
+     "events": {
+      "override_episodes": 1,
+      "stops": 1
+     },
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "interventions",
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.06653620352250489,
+        "minimum_headway_s": 15.82107735242084,
+        "minimum_ttc_s": null,
+        "peak_abs_jerk_m_s3": 20.016393204646477
+       }
+      }
+     },
+     "neighbor_min": -3.46,
+     "passed": false,
+     "phase_b": {
+      "events": {
+       "override_episodes": 1,
+       "stops": 1
+      },
+      "failures": [
+       "per_car_route_comfort_or_control",
+       "rolling_merge_quality",
+       "raw_request_jerk"
+      ],
+      "passed": false,
+      "speed_match": 0.957
+     },
+     "reasons": [
+      "nearby_car_braked_below_3",
+      "stop",
+      "gate:per_car_route_comfort_or_control",
+      "gate:raw_request_jerk"
+     ],
+     "speed_match": 0.963,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 18,
+      "comfort_limited": 0,
+      "decisions": 426,
+      "drive_limited": 0,
+      "from_s": 8.6,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.950000000000017,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": 0.049999952316213125,
+      "realized_above_2": 18,
+      "requested_above_2": 18,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "6299fc51418fefd39ca98f02fd54c1c33336760ab934a9aa1b26f6a2c19b9deb"
+    },
+    "4": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 237,
+      "lane_check_closed": 236,
+      "lowest_term": {
+       "free": 237
+      },
+      "pieces": {
+       "no_gap": 237
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 34.5,
+        "gap_rear": false,
+        "last_s": 39.8,
+        "leader_is_subject": false,
+        "min_m_s2": -3.5833,
+        "ours": false,
+        "positions": [
+         "left-front"
+        ],
+        "samples": 2
+       }
+      },
+      "samples": 2
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 410,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7639046804302017,
+      "others_max_request_m_s2": 1.704631745815277,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c4:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -3.58,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 1.0
+     },
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 410,
+      "drive_limited": 0,
+      "from_s": 8.6,
+      "max_applied_m_s2": 1.5000000298023224,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.5000000298023153,
+      "max_requested_m_s2": 1.5000000298023224,
+      "min_ceiling_m_s2": 0.04999995255133172,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "e3aa6d09cda47f8eeaf61f6eb9f250cd3135aede5ec167b793d0f241607dffa0"
+    },
+    "5": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 237,
+      "lane_check_closed": 236,
+      "lowest_term": {
+       "free": 237
+      },
+      "pieces": {
+       "no_gap": 237
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 34.5,
+        "gap_rear": false,
+        "last_s": 39.8,
+        "leader_is_subject": false,
+        "min_m_s2": -3.5833,
+        "ours": false,
+        "positions": [
+         "left-front"
+        ],
+        "samples": 2
+       }
+      },
+      "samples": 2
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 410,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7639046804302017,
+      "others_max_request_m_s2": 1.704631745815277,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c5:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -3.58,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 1.0
+     },
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 410,
+      "drive_limited": 0,
+      "from_s": 8.6,
+      "max_applied_m_s2": 1.5000000298023224,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.5000000298023153,
+      "max_requested_m_s2": 1.5000000298023224,
+      "min_ceiling_m_s2": 0.04999995255133172,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "e3aa6d09cda47f8eeaf61f6eb9f250cd3135aede5ec167b793d0f241607dffa0"
+    }
+   },
+   "case": "v05-validation-i110-merge",
+   "found": null,
+   "subject": "agent_0"
+  },
+  "84": {
+   "best": {
+    "candidate": 1,
+    "reasons": [
+     "other_car_or_gate"
+    ]
+   },
+   "candidates": {
+    "1": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 164,
+      "lane_check_closed": 163,
+      "lowest_term": {
+       "cand": 120,
+       "lane_end": 44
+      },
+      "pieces": {
+       "go": 164
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 9.3,
+        "gap_rear": true,
+        "last_s": 24.8,
+        "leader_is_subject": false,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "left-rear"
+        ],
+        "samples": 8
+       }
+      },
+      "samples": 8
+     },
+     "drive": {
+      "applied_above_2": 18,
+      "decisions": 362,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7614697026246762,
+      "others_max_request_m_s2": 1.7031302601099014,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c1:strong",
+     "events": {},
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "stable_merge",
+      "rolling_merge_quality",
+      "raw_request_jerk"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {
+       "agent_0": {
+        "failed": [
+         "headway",
+         "peak_jerk"
+        ],
+        "intervention_fraction": 0.0,
+        "minimum_headway_s": 0.3163725326504692,
+        "minimum_ttc_s": null,
+        "peak_abs_jerk_m_s3": 26.10378033940357
+       }
+      }
+     },
+     "neighbor_min": null,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "per_car_route_comfort_or_control",
+       "stable_merge",
+       "rolling_merge_quality",
+       "raw_request_jerk"
+      ],
+      "passed": false,
+      "speed_match": null
+     },
+     "reasons": [
+      "other_car_or_gate"
+     ],
+     "speed_match": null,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 18,
+      "comfort_limited": 0,
+      "decisions": 362,
+      "drive_limited": 0,
+      "from_s": 9.0,
+      "max_applied_m_s2": 2.95,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 2.950000000000017,
+      "max_requested_m_s2": 2.95,
+      "min_ceiling_m_s2": 0.04999995529548329,
+      "realized_above_2": 18,
+      "requested_above_2": 18,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "2991e93c286ce51226a929bb16c5e3edee9a0b99475ae875862b4305c0b85e95"
+    },
+    "2": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 127,
+      "lane_check_closed": 126,
+      "lowest_term": {
+       "free": 127
+      },
+      "pieces": {
+       "track": 127
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 9.3,
+        "gap_rear": true,
+        "last_s": 36.6,
+        "leader_is_subject": true,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "left-rear",
+         "own-rear"
+        ],
+        "samples": 13
+       }
+      },
+      "samples": 13
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 299,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7614697026246762,
+      "others_max_request_m_s2": 1.7031302601099014,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c2:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 1.0
+     },
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 299,
+      "drive_limited": 0,
+      "from_s": 9.0,
+      "max_applied_m_s2": 1.4999636113643646,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.4999636113643788,
+      "max_requested_m_s2": 1.4999636113643646,
+      "min_ceiling_m_s2": 0.049999958439279624,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "9315da7af001d7c8ad848ed6000c470d7cad5314650ac4cff8981ed50926029b"
+    },
+    "3": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 127,
+      "lane_check_closed": 126,
+      "lowest_term": {
+       "free": 127
+      },
+      "pieces": {
+       "no_gap": 127
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 9.3,
+        "gap_rear": true,
+        "last_s": 36.6,
+        "leader_is_subject": true,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "left-rear",
+         "own-rear"
+        ],
+        "samples": 13
+       }
+      },
+      "samples": 13
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 299,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7614697026246762,
+      "others_max_request_m_s2": 1.7031302601099014,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c3:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 1.0
+     },
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 299,
+      "drive_limited": 0,
+      "from_s": 9.0,
+      "max_applied_m_s2": 1.4999636113643646,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.4999636113643788,
+      "max_requested_m_s2": 1.4999636113643646,
+      "min_ceiling_m_s2": 0.049999958439279624,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "9315da7af001d7c8ad848ed6000c470d7cad5314650ac4cff8981ed50926029b"
+    },
+    "4": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 127,
+      "lane_check_closed": 126,
+      "lowest_term": {
+       "free": 127
+      },
+      "pieces": {
+       "no_gap": 127
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 9.3,
+        "gap_rear": true,
+        "last_s": 36.6,
+        "leader_is_subject": true,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "left-rear",
+         "own-rear"
+        ],
+        "samples": 13
+       }
+      },
+      "samples": 13
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 299,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7614697026246762,
+      "others_max_request_m_s2": 1.7031302601099014,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c4:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 1.0
+     },
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 299,
+      "drive_limited": 0,
+      "from_s": 9.0,
+      "max_applied_m_s2": 1.4999636113643646,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.4999636113643788,
+      "max_requested_m_s2": 1.4999636113643646,
+      "min_ceiling_m_s2": 0.049999958439279624,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "9315da7af001d7c8ad848ed6000c470d7cad5314650ac4cff8981ed50926029b"
+    },
+    "5": {
+     "anatomy": null,
+     "binding": {
+      "decisions": 127,
+      "lane_check_closed": 126,
+      "lowest_term": {
+       "free": 127
+      },
+      "pieces": {
+       "no_gap": 127
+      }
+     },
+     "braking": {
+      "cars": {
+       "main_2": {
+        "first_s": 9.3,
+        "gap_rear": true,
+        "last_s": 36.6,
+        "leader_is_subject": true,
+        "min_m_s2": -4.5,
+        "ours": false,
+        "positions": [
+         "left-rear",
+         "own-rear"
+        ],
+        "samples": 13
+       }
+      },
+      "samples": 13
+     },
+     "drive": {
+      "applied_above_2": 0,
+      "decisions": 299,
+      "native_changes_above_2": 0,
+      "others_max_ceiling_m_s2": 1.7614697026246762,
+      "others_max_request_m_s2": 1.7031302601099014,
+      "worst_tracking_above_2_m_s2": 0.0
+     },
+     "driver": "branch:v12/agent_0:c5:strong",
+     "events": {},
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "gates": {
+      "native_emergencies": [],
+      "per_car": {}
+     },
+     "neighbor_min": -4.5,
+     "passed": false,
+     "phase_b": {
+      "events": {},
+      "failures": [
+       "rolling_merge_quality"
+      ],
+      "passed": false,
+      "speed_match": 1.0
+     },
+     "reasons": [
+      "nearby_car_braked_below_3"
+     ],
+     "speed_match": 1.0,
+     "strong": {
+      "agent": "agent_0",
+      "applied_above_2": 0,
+      "comfort_limited": 0,
+      "decisions": 299,
+      "drive_limited": 0,
+      "from_s": 9.0,
+      "max_applied_m_s2": 1.4999636113643646,
+      "max_ceiling_m_s2": 3.0,
+      "max_drive_nm_per_wheel": 1160.0,
+      "max_realized_m_s2": 1.4999636113643788,
+      "max_requested_m_s2": 1.4999636113643646,
+      "min_ceiling_m_s2": 0.049999958439279624,
+      "realized_above_2": 0,
+      "requested_above_2": 0,
+      "scope": "decision v17-8, a what-if in SUMO: this car's request, conditioning and ceiling up to top_m_s2 and its drive bound the stronger drive on the same grade from from_s on; the physics car is unchanged",
+      "top_m_s2": 3.0,
+      "vehicle": "vehicles/sim_ready/americano-i7-ev/v14+strong-v17-8"
+     },
+     "trace_sha": "9315da7af001d7c8ad848ed6000c470d7cad5314650ac4cff8981ed50926029b"
+    }
+   },
+   "case": "v05-validation-i110-merge",
+   "found": null,
+   "subject": "agent_0"
+  }
+ },
+ "rule": "fewer than 5 found: the stronger car does not clear plan v17's bar; nothing is built",
+ "safety": {
+  "collisions": {
+   "phase_b": 1,
+   "strong": 1
+  },
+  "emergencies": {
+   "phase_b": 15,
+   "strong": 8
+  }
+ },
+ "schema": "highway_merge_v17_strong_v01",
+ "simulator": "SUMO (libsumo); no physics",
+ "step": "s-search",
+ "stronger": {
+  "max_applied_m_s2": 2.95,
+  "others_max_ceiling_m_s2": 2.0,
+  "runs_above_2": 36,
+  "runs_made_stronger": 68,
+  "worst_tracking_above_2_m_s2": 0.0
+ },
+ "verdicts_changed": []
+}

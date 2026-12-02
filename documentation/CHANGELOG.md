@@ -4,6 +4,30 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-02 - Decision v17-8: a stronger car (3 m/s²) finds 0 of Phase B's 13 rows; nothing built or adopted
+
+- **Asked:** "Yes, quick test" (decision v17-8): Phase B's search again with the failing car able to accelerate at up
+  to 3 m/s², scored separately. All SUMO.
+  - **The car:** `traffic/v17_strong_car.py`, with 1,160 N·m per driven wheel against the physics car's 700. It is
+    used for the search's subject only, from its branch time.
+  - **Hooks:** in the v05 and v14 environments, and `:strong` driver ids in `experiments/v17_branch.py`.
+  - **Today's car is unchanged.** 17 new tests; 899 related tests pass.
+  - **Code check first:** `experiments/v17_strong_check.py`, uncharged, 6 episodes. All 8 checks hold.
+  - **Charged** to ledger phase `v17-8`: 61.9 s of its 80 s cap, over 70 episodes, with no raise. Study time left:
+    19.0 s.
+- **Result: 0 of 13 rows found.** By the rule fixed before the run (fewer than 5), nothing is built.
+  - No run passes, with the stronger car or with today's (0 of 68 each).
+  - The car used more than 2.0 m/s² on 36 runs, up to 2.95.
+  - SUMO's emergency braking fell from 15 runs to 8: on rows 276 and 304 the main-road car no longer brakes at
+    9 m/s².
+  - Those merges fail the speed check instead. The car crosses faster, and the graded band restarts at the line, but
+    the drive slows to the environment's merge-speed target, which doesn't restart there.
+  - 5 runs fail more checks than before.
+  - What blocks the other rows is unchanged: nearby SUMO cars braking at I-110, the car ahead on rows 112 and 176, and
+    SUMO's emergency braking on row 106.
+- **Not changed:** no gate or verdict, no held-out row, and the physics car and expert are untouched.
+- **Evidence:** `documentation/evidence/v17-merge/strong/`.
+
 ## 2026-12-02 - Decision v17-7: under the variant 219 of 240 merges pass against 225 under IDM, but 24 rows change; nothing adopted
 
 - **Asked:** "Score all merges" (decision v17-7). All SUMO.

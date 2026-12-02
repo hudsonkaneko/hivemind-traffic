@@ -3,7 +3,7 @@
 Written by the main session on December 2, 2026, on branch `2026-11-17-policy-candidate` after commit `33b67a9`.
 
 **Status (December 2, 2026): Phases A and B done; Phase C not built; the traffic variant (v17-3) tested and all
-merges scored under it (v17-7); nothing adopted.**
+merges scored under it (v17-7); the stronger car (v17-8) tested and found no row; nothing adopted.**
 - Decision v17-1 ("Yes, start A–C") started Phases A to C.
 - Phase B found no passing drive on any of its 13 rows. Under the rule fixed below, Phase C isn't built.
 - Decision v17-3 was answered "Test traffic variant".
@@ -15,7 +15,10 @@ merges scored under it (v17-7); nothing adopted.**
   - Under the rule fixed before the run: "the total holds, the rows don't".
   - See [Decision v17-7](#decision-v17-7-all-merges-under-the-variant-december-2-2026).
 - Decision v17-8 was answered "Yes, quick test": Phase B's search again with a car that can accelerate at up to
-  3 m/s², scored separately. See [Decision v17-8](#decision-v17-8-the-stronger-car-december-2-2026).
+  3 m/s², scored separately.
+  - It found 0 of the 13 rows, so under its rule nothing is built.
+  - Study time left: 19.0 s.
+  - See [Decision v17-8](#decision-v17-8-the-stronger-car-december-2-2026).
 
 **User request (December 2, 2026):** "using both viewpoints, find compromise and compaare what the best way could
 be. then write a plan that includes implementation and verification methods." The two viewpoints are those of the
@@ -282,6 +285,30 @@ candidates passes.
   - The I-110 failures are SUMO cars braking.
   - So a stronger car may change little. This tests that directly.
 - A row found this way is found with a car stronger than the physics car.
+
+**Result (December 2, 2026): 0 of 13 rows found, so nothing is built.** All SUMO. Evidence:
+`documentation/evidence/v17-merge/strong/`.
+- **Charged:** 61.9 s of the 80 s cap, over 70 episodes. Study time left: 19.0 s.
+- **Checks:** the canary and the parity row matched. Before the branch time, all 68 runs equal Phase B's run of the
+  same candidate.
+- **No run passes,** with the stronger car or with today's (0 of 68 each), and no verdict changes.
+- **The car used the extra acceleration** on 36 of the 68 runs, up to 2.95 m/s², on 11 of the 13 rows. SUMO carried
+  every such command out exactly.
+- **SUMO's emergency braking fell from 15 runs to 8.** On rows 276 and 304, the main-road car behind the gap no longer
+  brakes at 9 m/s² as our car crosses.
+- **Those merges fail the speed check instead.** On row 304 the car crosses at 19.15 m/s, against 17.47 with today's
+  car.
+  - The graded band restarts at that speed and climbs at 1.5 m/s².
+  - The drive follows the environment's merge-speed target, which doesn't restart at the line and was 16.3 m/s there.
+  - So the car slows and stays more than 2 m/s under the band for 5.1 s (speed match 0.58).
+- **5 runs fail more checks than before.** On row 220 the car reaches the line 1.4 m/s faster, closes on the car ahead
+  and brakes at −4.5 m/s² (a jerk of 51 m/s³).
+- **What blocks the other rows is unchanged:** nearby SUMO cars braking at I-110, the car ahead on rows 112 and 176,
+  and SUMO's emergency braking on row 106.
+- **Under the rule:** fewer than 5 found, so the stronger car doesn't clear plan v17's bar. Nothing is built and
+  nothing is adopted.
+  - Only rows 302 and 304, which share their traffic, fail on nothing but the speed after the line. Fixing that would
+    still leave the count under the bar.
 
 ## In short
 
