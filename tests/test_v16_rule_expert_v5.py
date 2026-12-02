@@ -53,11 +53,14 @@ def _changed(old, new):
 # --------------------------------------------------------------------------- v3 unchanged, v5 a new driver
 
 def test_the_files_the_recorded_runs_pin_are_unchanged():
-    """Expert v3 and the pool keep the bytes Stage 5's configuration recorded."""
+    """Expert v3 keeps the bytes Stage 5's configuration recorded. The pool changed once since: plan v17's decision
+    v17-3 added the 'eidm-cah' background variant (a6d4d36) and left the 'idm' and 'krauss' paths as they were. Its
+    bytes are pinned to the variant run's configuration since (tests/test_v15_rule_expert_v4.py)."""
     from traffic.highway_flow_contract import file_digest
     sources = json.loads((ROOT / 'configs/evaluation/v15-stage5-held-out.json').read_text())['sources']
-    for path in ('traffic/v15_rule_expert.py', 'experiments/v15_pool.py'):
-        assert file_digest(ROOT / path) == sources[path], path
+    assert file_digest(ROOT / 'traffic/v15_rule_expert.py') == sources['traffic/v15_rule_expert.py']
+    variant = json.loads((ROOT / 'configs/evaluation/slim/v17-variant.json').read_text())['settings']['sources']
+    assert file_digest(ROOT / 'experiments/v15_pool.py') == variant['experiments/v15_pool.py']
 
 
 def test_v5_is_a_new_driver_with_v3s_settings_plus_two_and_one_changed():
