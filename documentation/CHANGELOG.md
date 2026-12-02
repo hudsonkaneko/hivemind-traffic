@@ -4,6 +4,29 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-01 - Hive-mind: the merge gate's grading of the approach sized offline; it decides 15 to 21 fresh rows in 100 for every driver
+
+- **Asked:** "Yes, size it", in answer to "Size the gate question offline from saved runs (no new runs)?"
+- **Built:** `experiments/hivemind_regrade.py`, which grades saved episodes again under today's grading and four
+  alternatives fixed before any was run over the rows. It simulates nothing and changes no gate; the main
+  session's regrade modules are read, not edited. 258 of this track's tests pass.
+- **Ran:** the regrade of 1,440 saved rows (development, fresh, new I-110 and first held-out). Today's grading
+  reproduced the saved verdict on every row. Nothing was charged.
+- **What-if counts, on rows already seen:**
+  - With a car's speed not graded before its final commit, v05 would pass 85 of the 100 fresh rows (68 today),
+    `rule:hivemind-v06-first` 91 (70) and `rule:hivemind-v06-near` 91 (76); expert v12 would pass 65 of this
+    track's 80 first held-out rows (56).
+  - It is not particular to cooperation. With the approach left out for every car, no cooperative driver passes
+    more fresh ramp rows than v05 (76 to 76 and 75 to 76 of 80).
+  - Only the alternative that leaves out a car's samples while its own request stands agreed puts the
+    cooperative drivers ahead (73 to 62 for `-near`), and it does so by excusing their waits and not v05's.
+  - No alternative changes an I-110 row.
+- **Reading:** the distance to the end goal's two main marks is mostly this one check. The goal performance is
+  still not reached: the end goal fixes the grading, and these are what-ifs.
+- **Written:** `documentation/hivemind-gate-question-v01.md`.
+- **Needs the user:** decision H-21 (ask the main session to review how the gate grades the approach, or leave
+  the gate as it is).
+
 ## 2026-12-01 - Hive-mind plan v02 closed: the end goal's performance was not reached; analysis v02 written
 
 - **Asked:** "Yes, write it", in answer to "Write the closing analysis of plan v02 (a document, no runs)?", and

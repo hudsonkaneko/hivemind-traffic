@@ -51,7 +51,11 @@ stays this track's driver. Phase 4, the last unseen rows, has not been run and I
     2 of 12 on development rows.
 - **Closed** on December 1 with [analysis v02](hivemind-mappo-analysis-v02.md), which scores the work against the
   end goal: the goal performance was not reached.
-- **Waiting for you:** decision H-25 in that analysis, the next step.
+- **The gate question sized** on December 1 (decision H-25: "Yes, size it"), from saved episodes with no run:
+  [hivemind-gate-question-v01.md](hivemind-gate-question-v01.md). The grading of a car's approach decides 15 to
+  21 fresh rows in 100 for every driver that ran them, v05 included, and 9 of expert v12's 80 first held-out
+  rows.
+- **Waiting for you:** decision H-21 in that document, whether to ask the main session to review that grading.
 The end goal this work is judged against is [hivemind-end-goal-v01.md](hivemind-end-goal-v01.md).
 
 The plan itself was written before Phase 0 and is kept as written. Two scratch scripts read saved decision

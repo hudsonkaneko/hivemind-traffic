@@ -242,6 +242,11 @@ These are my judgments from the findings above. None has been tested.
      development rows, not a result.
    - The gate is the main session's, and whether an early merge at a lower speed is a good merge is your call.
      Changing a gate after missing a mark needs a reason that stands apart from the mark.
+   - **Sized later the same day** in [hivemind-gate-question-v01.md](hivemind-gate-question-v01.md), from saved
+     episodes. It is bigger than these 11 rows and not particular to cooperation: with a car's speed not graded
+     before its commit, v05 would pass 85 of the 100 fresh rows (68 today) and expert v12 65 of 80 first
+     held-out rows (56 today). With the approach left out for every car, no cooperative driver beats v05 at the
+     ramps.
 2. **At these ramps the missing thing is speed, not room.** Phase 0 found the room: 19 of 20 later ramp cars
    had a helper who could open a gap with gentle braking. The ramp car still enters at 7 to 10 m/s. The main
    session tested an acceleration lane in SUMO and stopped that track without a gain (its result, not this
@@ -285,7 +290,9 @@ These are my judgments from the findings above. None has been tested.
 
 ## Decisions for you
 
-- **H-25, the next step** (new).
+- **H-25, the next step** (answered on December 1: "Yes, size it"). Done; see
+  [hivemind-gate-question-v01.md](hivemind-gate-question-v01.md), which leaves decision H-21 to you with numbers.
+  The three ways were:
   - **Size the gate question offline** (recommended): grade the saved episodes again with the early merge's 8 s
     counted from the commit, and report what each driver would pass. No runs, and no change to the gate.
   - **Prepare the exam with v05 as the final driver:** build its rows and the two baselines, with no run until
