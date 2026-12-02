@@ -1,0 +1,3462 @@
+{
+ "rows": 1440,
+ "schema": "hivemind_regrade_v01",
+ "steps": [
+  "d2-02",
+  "d2-04",
+  "d2-05",
+  "tl-01",
+  "d3-01",
+  "tc-01",
+  "p4-01"
+ ],
+ "tables": {
+  "hivemind-confirm-i110": {
+   "drivers": {
+    "rule:hivemind-v05": {
+     "agreed_request": {
+      "against_v05": null,
+      "all": {
+       "passing": 29,
+       "rows": 40
+      },
+      "all_ours": {
+       "passing": 17,
+       "rows": 20
+      },
+      "by_road": {
+       "i110": {
+        "passing": 29,
+        "rows": 40
+       }
+      },
+      "gained": [],
+      "gained_merges": null,
+      "lost": []
+     },
+     "from_commit": {
+      "against_v05": null,
+      "all": {
+       "passing": 29,
+       "rows": 40
+      },
+      "all_ours": {
+       "passing": 17,
+       "rows": 20
+      },
+      "by_road": {
+       "i110": {
+        "passing": 29,
+        "rows": 40
+       }
+      },
+      "gained": [],
+      "gained_merges": null,
+      "lost": []
+     },
+     "from_stop_line": {
+      "against_v05": null,
+      "all": {
+       "passing": 29,
+       "rows": 40
+      },
+      "all_ours": {
+       "passing": 17,
+       "rows": 20
+      },
+      "by_road": {
+       "i110": {
+        "passing": 29,
+        "rows": 40
+       }
+      },
+      "gained": [],
+      "gained_merges": null,
+      "lost": []
+     },
+     "restart_at_commit": {
+      "against_v05": null,
+      "all": {
+       "passing": 29,
+       "rows": 40
+      },
+      "all_ours": {
+       "passing": 17,
+       "rows": 20
+      },
+      "by_road": {
+       "i110": {
+        "passing": 29,
+        "rows": 40
+       }
+      },
+      "gained": [],
+      "gained_merges": null,
+      "lost": []
+     },
+     "today": {
+      "against_v05": null,
+      "all": {
+       "passing": 29,
+       "rows": 40
+      },
+      "all_ours": {
+       "passing": 17,
+       "rows": 20
+      },
+      "by_road": {
+       "i110": {
+        "passing": 29,
+        "rows": 40
+       }
+      },
+      "gained": [],
+      "gained_merges": null,
+      "lost": []
+     }
+    },
+    "rule:hivemind-v05-30s": {
+     "agreed_request": {
+      "against_v05": {
+       "better": 2,
+       "passing": 30,
+       "patterns": 20,
+       "patterns_passing": 11,
+       "rows": 40,
+       "sign_test_p": 1.0,
+       "v05_passing": 29,
+       "v05_patterns_passing": 11,
+       "worse": 1
+      },
+      "all": {
+       "passing": 30,
+       "rows": 40
+      },
+      "all_ours": {
+       "passing": 18,
+       "rows": 20
+      },
+      "by_road": {
+       "i110": {
+        "passing": 30,
+        "rows": 40
+       }
+      },
+      "gained": [],
+      "gained_merges": {
+       "cars": 0,
+       "rows": 0,
+       "sooner_s": null,
+       "sooner_sum_s": 0
+      },
+      "lost": []
+     },
+     "from_commit": {
+      "against_v05": {
+       "better": 2,
+       "passing": 30,
+       "patterns": 20,
+       "patterns_passing": 11,
+       "rows": 40,
+       "sign_test_p": 1.0,
+       "v05_passing": 29,
+       "v05_patterns_passing": 11,
+       "worse": 1
+      },
+      "all": {
+       "passing": 30,
+       "rows": 40
+      },
+      "all_ours": {
+       "passing": 18,
+       "rows": 20
+      },
+      "by_road": {
+       "i110": {
+        "passing": 30,
+        "rows": 40
+       }
+      },
+      "gained": [],
+      "gained_merges": {
+       "cars": 0,
+       "rows": 0,
+       "sooner_s": null,
+       "sooner_sum_s": 0
+      },
+      "lost": []
+     },
+     "from_stop_line": {
+      "against_v05": {
+       "better": 2,
+       "passing": 30,
+       "patterns": 20,
+       "patterns_passing": 11,
+       "rows": 40,
+       "sign_test_p": 1.0,
+       "v05_passing": 29,
+       "v05_patterns_passing": 11,
+       "worse": 1
+      },
+      "all": {
+       "passing": 30,
+       "rows": 40
+      },
+      "all_ours": {
+       "passing": 18,
+       "rows": 20
+      },
+      "by_road": {
+       "i110": {
+        "passing": 30,
+        "rows": 40
+       }
+      },
+      "gained": [],
+      "gained_merges": {
+       "cars": 0,
+       "rows": 0,
+       "sooner_s": null,
+       "sooner_sum_s": 0
+      },
+      "lost": []
+     },
+     "restart_at_commit": {
+      "against_v05": {
+       "better": 2,
+       "passing": 30,
+       "patterns": 20,
+       "patterns_passing": 11,
+       "rows": 40,
+       "sign_test_p": 1.0,
+       "v05_passing": 29,
+       "v05_patterns_passing": 11,
+       "worse": 1
+      },
+      "all": {
+       "passing": 30,
+       "rows": 40
+      },
+      "all_ours": {
+       "passing": 18,
+       "rows": 20
+      },
+      "by_road": {
+       "i110": {
+        "passing": 30,
+        "rows": 40
+       }
+      },
+      "gained": [],
+      "gained_merges": {
+       "cars": 0,
+       "rows": 0,
+       "sooner_s": null,
+       "sooner_sum_s": 0
+      },
+      "lost": []
+     },
+     "today": {
+      "against_v05": {
+       "better": 2,
+       "passing": 30,
+       "patterns": 20,
+       "patterns_passing": 11,
+       "rows": 40,
+       "sign_test_p": 1.0,
+       "v05_passing": 29,
+       "v05_patterns_passing": 11,
+       "worse": 1
+      },
+      "all": {
+       "passing": 30,
+       "rows": 40
+      },
+      "all_ours": {
+       "passing": 18,
+       "rows": 20
+      },
+      "by_road": {
+       "i110": {
+        "passing": 30,
+        "rows": 40
+       }
+      },
+      "gained": [],
+      "gained_merges": {
+       "cars": 0,
+       "rows": 0,
+       "sooner_s": null,
+       "sooner_sum_s": 0
+      },
+      "lost": []
+     }
+    }
+   },
+   "title": "New I-110 rows (the confirmation)"
+  },
+  "hivemind-held-out": {
+   "drivers": {
+    "rule:expert-v12": {
+     "agreed_request": {
+      "against_v05": {
+       "better": 2,
+       "passing": 56,
+       "patterns": 24,
+       "patterns_passing": 11,
+       "rows": 80,
+       "sign_test_p": 0.1797,
+       "v05_passing": 66,
+       "v05_patterns_passing": 15,
+       "worse": 7
+      },
+      "all": {
+       "passing": 56,
+       "rows": 80
+      },
+      "all_ours": {
+       "passing": 13,
+       "rows": 24
+      },
+      "by_road": {
+       "adams": {
+        "passing": 26,
+        "rows": 32
+       },
+       "i110": {
+        "passing": 8,
+        "rows": 16
+       },
+       "pasadena": {
+        "passing": 22,
+        "rows": 32
+       }
+      },
+      "gained": [],
+      "gained_merges": {
+       "cars": 0,
+       "rows": 0,
+       "sooner_s": null,
+       "sooner_sum_s": 0
+      },
+      "lost": []
+     },
+     "from_commit": {
+      "against_v05": {
+       "better": 2,
+       "passing": 65,
+       "patterns": 24,
+       "patterns_passing": 14,
+       "rows": 80,
+       "sign_test_p": 0.2891,
+       "v05_passing": 73,
+       "v05_patterns_passing": 19,
+       "worse": 6
+      },
+      "all": {
+       "passing": 65,
+       "rows": 80
+      },
+      "all_ours": {
+       "passing": 17,
+       "rows": 24
+      },
+      "by_road": {
+       "adams": {
+        "passing": 26,
+        "rows": 32
+       },
+       "i110": {
+        "passing": 8,
+        "rows": 16
+       },
+       "pasadena": {
+        "passing": 31,
+        "rows": 32
+       }
+      },
+      "gained": [
+       2,
+       3,
+       4,
+       7,
+       23,
+       31,
+       34,
+       35,
+       39
+      ],
+      "gained_merges": {
+       "cars": 23,
+       "rows": 9,
+       "sooner_s": -1.72,
+       "sooner_sum_s": -39.5
+      },
+      "lost": []
+     },
+     "from_stop_line": {
+      "against_v05": {
+       "better": 3,
+       "passing": 64,
+       "patterns": 24,
+       "patterns_passing": 13,
+       "rows": 80,
+       "sign_test_p": 0.5078,
+       "v05_passing": 71,
+       "v05_patterns_passing": 18,
+       "worse": 6
+      },
+      "all": {
+       "passing": 64,
+       "rows": 80
+      },
+      "all_ours": {
+       "passing": 17,
+       "rows": 24
+      },
+      "by_road": {
+       "adams": {
+        "passing": 26,
+        "rows": 32
+       },
+       "i110": {
+        "passing": 8,
+        "rows": 16
+       },
+       "pasadena": {
+        "passing": 30,
+        "rows": 32
+       }
+      },
+      "gained": [
+       2,
+       3,
+       4,
+       7,
+       23,
+       31,
+       34,
+       35
+      ],
+      "gained_merges": {
+       "cars": 21,
+       "rows": 8,
+       "sooner_s": -1.69,
+       "sooner_sum_s": -35.4
+      },
+      "lost": []
+     },
+     "restart_at_commit": {
+      "against_v05": {
+       "better": 2,
+       "passing": 57,
+       "patterns": 24,
+       "patterns_passing": 11,
+       "rows": 80,
+       "sign_test_p": 0.1797,
+       "v05_passing": 67,
+       "v05_patterns_passing": 15,
+       "worse": 7
+      },
+      "all": {
+       "passing": 57,
+       "rows": 80
+      },
+      "all_ours": {
+       "passing": 13,
+       "rows": 24
+      },
+      "by_road": {
+       "adams": {
+        "passing": 26,
+        "rows": 32
+       },
+       "i110": {
+        "passing": 8,
+        "rows": 16
+       },
+       "pasadena": {
+        "passing": 23,
+        "rows": 32
+       }
+      },
+      "gained": [
+       34
+      ],
+      "gained_merges": {
+       "cars": 3,
+       "rows": 1,
+       "sooner_s": 0.0,
+       "sooner_sum_s": 0.0
+      },
+      "lost": []
+     },
+     "today": {
+      "against_v05": {
+       "better": 2,
+       "passing": 56,
+       "patterns": 24,
+       "patterns_passing": 11,
+       "rows": 80,
+       "sign_test_p": 0.1797,
+       "v05_passing": 66,
+       "v05_patterns_passing": 15,
+       "worse": 7
+      },
+      "all": {
+       "passing": 56,
+       "rows": 80
+      },
+      "all_ours": {
+       "passing": 13,
+       "rows": 24
+      },
+      "by_road": {
+       "adams": {
+        "passing": 26,
+        "rows": 32
+       },
+       "i110": {
+        "passing": 8,
+        "rows": 16
+       },
+       "pasadena": {
+        "passing": 22,
+        "rows": 32
+       }
+      },
+      "gained": [],
+      "gained_merges": {
+       "cars": 0,
+       "rows": 0,
+       "sooner_s": null,
+       "sooner_sum_s": 0
+      },
+      "lost": []
+     }
+    },
+    "rule:hivemind-v05": {
+     "agreed_request": {
+      "against_v05": null,
+      "all": {
+       "passing": 66,
+       "rows": 80
+      },
+      "all_ours": {
+       "passing": 17,
+       "rows": 24
+      },
+      "by_road": {
+       "adams": {
+        "passing": 30,
+        "rows": 32
+       },
+       "i110": {
+        "passing": 11,
+        "rows": 16
+       },
+       "pasadena": {
+        "passing": 25,
+        "rows": 32
+       }
+      },
+      "gained": [
+       35
+      ],
+      "gained_merges": null,
+      "lost": [
+       31
+      ]
+     },
+     "from_commit": {
+      "against_v05": null,
+      "all": {
+       "passing": 73,
+       "rows": 80
+      },
+      "all_ours": {
+       "passing": 21,
+       "rows": 24
+      },
+      "by_road": {
+       "adams": {
+        "passing": 31,
+        "rows": 32
+       },
+       "i110": {
+        "passing": 11,
+        "rows": 16
+       },
+       "pasadena": {
+        "passing": 31,
+        "rows": 32
+       }
+      },
+      "gained": [
+       2,
+       4,
+       7,
+       15,
+       23,
+       34,
+       35
+      ],
+      "gained_merges": null,
+      "lost": []
+     },
+     "from_stop_line": {
+      "against_v05": null,
+      "all": {
+       "passing": 71,
+       "rows": 80
+      },
+      "all_ours": {
+       "passing": 21,
+       "rows": 24
+      },
+      "by_road": {
+       "adams": {
+        "passing": 31,
+        "rows": 32
+       },
+       "i110": {
+        "passing": 11,
+        "rows": 16
+       },
+       "pasadena": {
+        "passing": 29,
+        "rows": 32
+       }
+      },
+      "gained": [
+       2,
+       4,
+       7,
+       15,
+       23,
+       34,
+       35
+      ],
+      "gained_merges": null,
+      "lost": [
+       31,
+       39
+      ]
+     },
+     "restart_at_commit": {
+      "against_v05": null,
+      "all": {
+       "passing": 67,
+       "rows": 80
+      },
+      "all_ours": {
+       "passing": 17,
+       "rows": 24
+      },
+      "by_road": {
+       "adams": {
+        "passing": 30,
+        "rows": 32
+       },
+       "i110": {
+        "passing": 11,
+        "rows": 16
+       },
+       "pasadena": {
+        "passing": 26,
+        "rows": 32
+       }
+      },
+      "gained": [
+       34
+      ],
+      "gained_merges": null,
+      "lost": []
+     },
+     "today": {
+      "against_v05": null,
+      "all": {
+       "passing": 66,
+       "rows": 80
+      },
+      "all_ours": {
+       "passing": 17,
+       "rows": 24
+      },
+      "by_road": {
+       "adams": {
+        "passing": 30,
+        "rows": 32
+       },
+       "i110": {
+        "passing": 11,
+        "rows": 16
+       },
+       "pasadena": {
+        "passing": 25,
+        "rows": 32
+       }
+      },
+      "gained": [],
+      "gained_merges": null,
+      "lost": []
+     }
+    },
+    "rule:hivemind-v05-notice": {
+     "agreed_request": {
+      "against_v05": {
+       "better": 2,
+       "passing": 60,
+       "patterns": 24,
+       "patterns_passing": 12,
+       "rows": 80,
+       "sign_test_p": 0.2891,
+       "v05_passing": 66,
+       "v05_patterns_passing": 15,
+       "worse": 6
+      },
+      "all": {
+       "passing": 60,
+       "rows": 80
+      },
+      "all_ours": {
+       "passing": 13,
+       "rows": 24
+      },
+      "by_road": {
+       "adams": {
+        "passing": 30,
+        "rows": 32
+       },
+       "i110": {
+        "passing": 8,
+        "rows": 16
+       },
+       "pasadena": {
+        "passing": 22,
+        "rows": 32
+       }
+      },
+      "gained": [],
+      "gained_merges": {
+       "cars": 0,
+       "rows": 0,
+       "sooner_s": null,
+       "sooner_sum_s": 0
+      },
+      "lost": []
+     },
+     "from_commit": {
+      "against_v05": {
+       "better": 2,
+       "passing": 68,
+       "patterns": 24,
+       "patterns_passing": 16,
+       "rows": 80,
+       "sign_test_p": 0.4531,
+       "v05_passing": 73,
+       "v05_patterns_passing": 19,
+       "worse": 5
+      },
+      "all": {
+       "passing": 68,
+       "rows": 80
+      },
+      "all_ours": {
+       "passing": 17,
+       "rows": 24
+      },
+      "by_road": {
+       "adams": {
+        "passing": 31,
+        "rows": 32
+       },
+       "i110": {
+        "passing": 8,
+        "rows": 16
+       },
+       "pasadena": {
+        "passing": 29,
+        "rows": 32
+       }
+      },
+      "gained": [
+       2,
+       4,
+       7,
+       15,
+       23,
+       31,
+       34,
+       39
+      ],
+      "gained_merges": {
+       "cars": 21,
+       "rows": 8,
+       "sooner_s": -0.45,
+       "sooner_sum_s": -9.5
+      },
+      "lost": []
+     },
+     "from_stop_line": {
+      "against_v05": {
+       "better": 3,
+       "passing": 67,
+       "patterns": 24,
+       "patterns_passing": 15,
+       "rows": 80,
+       "sign_test_p": 0.7266,
+       "v05_passing": 71,
+       "v05_patterns_passing": 18,
+       "worse": 5
+      },
+      "all": {
+       "passing": 67,
+       "rows": 80
+      },
+      "all_ours": {
+       "passing": 17,
+       "rows": 24
+      },
+      "by_road": {
+       "adams": {
+        "passing": 31,
+        "rows": 32
+       },
+       "i110": {
+        "passing": 8,
+        "rows": 16
+       },
+       "pasadena": {
+        "passing": 28,
+        "rows": 32
+       }
+      },
+      "gained": [
+       2,
+       4,
+       7,
+       15,
+       23,
+       31,
+       34
+      ],
+      "gained_merges": {
+       "cars": 19,
+       "rows": 7,
+       "sooner_s": -0.26,
+       "sooner_sum_s": -4.9
+      },
+      "lost": []
+     },
+     "restart_at_commit": {
+      "against_v05": {
+       "better": 2,
+       "passing": 61,
+       "patterns": 24,
+       "patterns_passing": 12,
+       "rows": 80,
+       "sign_test_p": 0.2891,
+       "v05_passing": 67,
+       "v05_patterns_passing": 15,
+       "worse": 6
+      },
+      "all": {
+       "passing": 61,
+       "rows": 80
+      },
+      "all_ours": {
+       "passing": 13,
+       "rows": 24
+      },
+      "by_road": {
+       "adams": {
+        "passing": 30,
+        "rows": 32
+       },
+       "i110": {
+        "passing": 8,
+        "rows": 16
+       },
+       "pasadena": {
+        "passing": 23,
+        "rows": 32
+       }
+      },
+      "gained": [
+       34
+      ],
+      "gained_merges": {
+       "cars": 3,
+       "rows": 1,
+       "sooner_s": 0.0,
+       "sooner_sum_s": 0.0
+      },
+      "lost": []
+     },
+     "today": {
+      "against_v05": {
+       "better": 2,
+       "passing": 60,
+       "patterns": 24,
+       "patterns_passing": 12,
+       "rows": 80,
+       "sign_test_p": 0.2891,
+       "v05_passing": 66,
+       "v05_patterns_passing": 15,
+       "worse": 6
+      },
+      "all": {
+       "passing": 60,
+       "rows": 80
+      },
+      "all_ours": {
+       "passing": 13,
+       "rows": 24
+      },
+      "by_road": {
+       "adams": {
+        "passing": 30,
+        "rows": 32
+       },
+       "i110": {
+        "passing": 8,
+        "rows": 16
+       },
+       "pasadena": {
+        "passing": 22,
+        "rows": 32
+       }
+      },
+      "gained": [],
+      "gained_merges": {
+       "cars": 0,
+       "rows": 0,
+       "sooner_s": null,
+       "sooner_sum_s": 0
+      },
+      "lost": []
+     }
+    }
+   },
+   "title": "First held-out set (plan v01)"
+  },
+  "hivemind-train": {
+   "drivers": {
+    "rule:hivemind-v05": {
+     "agreed_request": {
+      "against_v05": null,
+      "all": {
+       "passing": 101,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 29,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 47,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 18,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 36,
+        "rows": 48
+       }
+      },
+      "gained": [
+       107,
+       120,
+       126
+      ],
+      "gained_merges": null,
+      "lost": []
+     },
+     "from_commit": {
+      "against_v05": null,
+      "all": {
+       "passing": 113,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 34,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 47,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 18,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 48,
+        "rows": 48
+       }
+      },
+      "gained": [
+       1,
+       5,
+       7,
+       9,
+       11,
+       51,
+       65,
+       67,
+       71,
+       85,
+       87,
+       91,
+       107,
+       120,
+       126
+      ],
+      "gained_merges": null,
+      "lost": []
+     },
+     "from_stop_line": {
+      "against_v05": null,
+      "all": {
+       "passing": 112,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 33,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 47,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 18,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 47,
+        "rows": 48
+       }
+      },
+      "gained": [
+       5,
+       7,
+       9,
+       11,
+       51,
+       65,
+       67,
+       71,
+       85,
+       87,
+       91,
+       107,
+       120,
+       126
+      ],
+      "gained_merges": null,
+      "lost": []
+     },
+     "restart_at_commit": {
+      "against_v05": null,
+      "all": {
+       "passing": 104,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 30,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 47,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 18,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 39,
+        "rows": 48
+       }
+      },
+      "gained": [
+       11,
+       71,
+       91,
+       107,
+       120,
+       126
+      ],
+      "gained_merges": null,
+      "lost": []
+     },
+     "today": {
+      "against_v05": null,
+      "all": {
+       "passing": 98,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 29,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 44,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 18,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 36,
+        "rows": 48
+       }
+      },
+      "gained": [],
+      "gained_merges": null,
+      "lost": []
+     }
+    },
+    "rule:hivemind-v05-30s": {
+     "agreed_request": {
+      "against_v05": {
+       "better": 1,
+       "passing": 102,
+       "patterns": 36,
+       "patterns_passing": 26,
+       "rows": 120,
+       "sign_test_p": 1.0,
+       "v05_passing": 101,
+       "v05_patterns_passing": 25,
+       "worse": 0
+      },
+      "all": {
+       "passing": 102,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 30,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 47,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 19,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 36,
+        "rows": 48
+       }
+      },
+      "gained": [
+       107,
+       120,
+       126
+      ],
+      "gained_merges": {
+       "cars": 4,
+       "rows": 3,
+       "sooner_s": 0.0,
+       "sooner_sum_s": 0.0
+      },
+      "lost": []
+     },
+     "from_commit": {
+      "against_v05": {
+       "better": 1,
+       "passing": 114,
+       "patterns": 36,
+       "patterns_passing": 31,
+       "rows": 120,
+       "sign_test_p": 1.0,
+       "v05_passing": 113,
+       "v05_patterns_passing": 30,
+       "worse": 0
+      },
+      "all": {
+       "passing": 114,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 35,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 47,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 19,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 48,
+        "rows": 48
+       }
+      },
+      "gained": [
+       1,
+       5,
+       7,
+       9,
+       11,
+       51,
+       65,
+       67,
+       71,
+       85,
+       87,
+       91,
+       107,
+       120,
+       126
+      ],
+      "gained_merges": {
+       "cars": 36,
+       "rows": 15,
+       "sooner_s": 0.0,
+       "sooner_sum_s": 0.0
+      },
+      "lost": []
+     },
+     "from_stop_line": {
+      "against_v05": {
+       "better": 1,
+       "passing": 113,
+       "patterns": 36,
+       "patterns_passing": 30,
+       "rows": 120,
+       "sign_test_p": 1.0,
+       "v05_passing": 112,
+       "v05_patterns_passing": 29,
+       "worse": 0
+      },
+      "all": {
+       "passing": 113,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 34,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 47,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 19,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 47,
+        "rows": 48
+       }
+      },
+      "gained": [
+       5,
+       7,
+       9,
+       11,
+       51,
+       65,
+       67,
+       71,
+       85,
+       87,
+       91,
+       107,
+       120,
+       126
+      ],
+      "gained_merges": {
+       "cars": 32,
+       "rows": 14,
+       "sooner_s": 0.0,
+       "sooner_sum_s": 0.0
+      },
+      "lost": []
+     },
+     "restart_at_commit": {
+      "against_v05": {
+       "better": 1,
+       "passing": 105,
+       "patterns": 36,
+       "patterns_passing": 26,
+       "rows": 120,
+       "sign_test_p": 1.0,
+       "v05_passing": 104,
+       "v05_patterns_passing": 25,
+       "worse": 0
+      },
+      "all": {
+       "passing": 105,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 31,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 47,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 19,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 39,
+        "rows": 48
+       }
+      },
+      "gained": [
+       11,
+       71,
+       91,
+       107,
+       120,
+       126
+      ],
+      "gained_merges": {
+       "cars": 13,
+       "rows": 6,
+       "sooner_s": 0.0,
+       "sooner_sum_s": 0.0
+      },
+      "lost": []
+     },
+     "today": {
+      "against_v05": {
+       "better": 1,
+       "passing": 99,
+       "patterns": 36,
+       "patterns_passing": 24,
+       "rows": 120,
+       "sign_test_p": 1.0,
+       "v05_passing": 98,
+       "v05_patterns_passing": 23,
+       "worse": 0
+      },
+      "all": {
+       "passing": 99,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 30,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 44,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 19,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 36,
+        "rows": 48
+       }
+      },
+      "gained": [],
+      "gained_merges": {
+       "cars": 0,
+       "rows": 0,
+       "sooner_s": null,
+       "sooner_sum_s": 0
+      },
+      "lost": []
+     }
+    },
+    "rule:hivemind-v06": {
+     "agreed_request": {
+      "against_v05": {
+       "better": 8,
+       "passing": 113,
+       "patterns": 36,
+       "patterns_passing": 32,
+       "rows": 120,
+       "sign_test_p": 0.0391,
+       "v05_passing": 101,
+       "v05_patterns_passing": 25,
+       "worse": 1
+      },
+      "all": {
+       "passing": 113,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 34,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 48,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 20,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 45,
+        "rows": 48
+       }
+      },
+      "gained": [
+       1,
+       3,
+       4,
+       5,
+       7,
+       8,
+       9,
+       11,
+       21,
+       29,
+       31,
+       47,
+       67,
+       87,
+       88,
+       131,
+       151
+      ],
+      "gained_merges": {
+       "cars": 51,
+       "rows": 17,
+       "sooner_s": 6.38,
+       "sooner_sum_s": 325.2
+      },
+      "lost": []
+     },
+     "from_commit": {
+      "against_v05": {
+       "better": 3,
+       "passing": 112,
+       "patterns": 36,
+       "patterns_passing": 29,
+       "rows": 120,
+       "sign_test_p": 0.7266,
+       "v05_passing": 113,
+       "v05_patterns_passing": 30,
+       "worse": 5
+      },
+      "all": {
+       "passing": 112,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 31,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 47,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 20,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 45,
+        "rows": 48
+       }
+      },
+      "gained": [
+       1,
+       3,
+       5,
+       7,
+       8,
+       11,
+       29,
+       31,
+       47,
+       51,
+       67,
+       87,
+       88,
+       91,
+       131,
+       151
+      ],
+      "gained_merges": {
+       "cars": 45,
+       "rows": 16,
+       "sooner_s": 6.18,
+       "sooner_sum_s": 278.3
+      },
+      "lost": []
+     },
+     "from_stop_line": {
+      "against_v05": {
+       "better": 4,
+       "passing": 115,
+       "patterns": 36,
+       "patterns_passing": 32,
+       "rows": 120,
+       "sign_test_p": 0.6875,
+       "v05_passing": 112,
+       "v05_patterns_passing": 29,
+       "worse": 2
+      },
+      "all": {
+       "passing": 115,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 34,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 48,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 20,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 47,
+        "rows": 48
+       }
+      },
+      "gained": [
+       1,
+       3,
+       4,
+       5,
+       7,
+       8,
+       9,
+       11,
+       21,
+       29,
+       31,
+       47,
+       51,
+       67,
+       87,
+       88,
+       91,
+       131,
+       151
+      ],
+      "gained_merges": {
+       "cars": 56,
+       "rows": 19,
+       "sooner_s": 5.92,
+       "sooner_sum_s": 331.6
+      },
+      "lost": []
+     },
+     "restart_at_commit": {
+      "against_v05": {
+       "better": 4,
+       "passing": 103,
+       "patterns": 36,
+       "patterns_passing": 24,
+       "rows": 120,
+       "sign_test_p": 0.5488,
+       "v05_passing": 104,
+       "v05_patterns_passing": 25,
+       "worse": 7
+      },
+      "all": {
+       "passing": 103,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 27,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 46,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 20,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 37,
+        "rows": 48
+       }
+      },
+      "gained": [
+       5,
+       7,
+       11,
+       31,
+       51,
+       131,
+       151
+      ],
+      "gained_merges": {
+       "cars": 20,
+       "rows": 7,
+       "sooner_s": 6.03,
+       "sooner_sum_s": 120.5
+      },
+      "lost": []
+     },
+     "today": {
+      "against_v05": {
+       "better": 6,
+       "passing": 96,
+       "patterns": 36,
+       "patterns_passing": 22,
+       "rows": 120,
+       "sign_test_p": 0.7905,
+       "v05_passing": 98,
+       "v05_patterns_passing": 23,
+       "worse": 8
+      },
+      "all": {
+       "passing": 96,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 23,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 43,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 20,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 33,
+        "rows": 48
+       }
+      },
+      "gained": [],
+      "gained_merges": {
+       "cars": 0,
+       "rows": 0,
+       "sooner_s": null,
+       "sooner_sum_s": 0
+      },
+      "lost": []
+     }
+    },
+    "rule:hivemind-v06-early": {
+     "agreed_request": {
+      "against_v05": {
+       "better": 8,
+       "passing": 113,
+       "patterns": 36,
+       "patterns_passing": 32,
+       "rows": 120,
+       "sign_test_p": 0.0391,
+       "v05_passing": 101,
+       "v05_patterns_passing": 25,
+       "worse": 1
+      },
+      "all": {
+       "passing": 113,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 34,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 48,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 20,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 45,
+        "rows": 48
+       }
+      },
+      "gained": [
+       1,
+       3,
+       4,
+       5,
+       7,
+       8,
+       9,
+       11,
+       21,
+       28,
+       29,
+       30,
+       31,
+       42,
+       47,
+       65,
+       67,
+       85,
+       87,
+       88,
+       102,
+       145,
+       150
+      ],
+      "gained_merges": {
+       "cars": 59,
+       "rows": 23,
+       "sooner_s": 6.21,
+       "sooner_sum_s": 366.1
+      },
+      "lost": []
+     },
+     "from_commit": {
+      "against_v05": {
+       "better": 3,
+       "passing": 112,
+       "patterns": 36,
+       "patterns_passing": 29,
+       "rows": 120,
+       "sign_test_p": 0.7266,
+       "v05_passing": 113,
+       "v05_patterns_passing": 30,
+       "worse": 5
+      },
+      "all": {
+       "passing": 112,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 31,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 48,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 20,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 44,
+        "rows": 48
+       }
+      },
+      "gained": [
+       3,
+       5,
+       7,
+       8,
+       11,
+       21,
+       28,
+       29,
+       30,
+       31,
+       42,
+       47,
+       51,
+       65,
+       67,
+       85,
+       87,
+       88,
+       91,
+       102,
+       145,
+       150
+      ],
+      "gained_merges": {
+       "cars": 53,
+       "rows": 22,
+       "sooner_s": 6.24,
+       "sooner_sum_s": 330.8
+      },
+      "lost": []
+     },
+     "from_stop_line": {
+      "against_v05": {
+       "better": 4,
+       "passing": 115,
+       "patterns": 36,
+       "patterns_passing": 32,
+       "rows": 120,
+       "sign_test_p": 0.6875,
+       "v05_passing": 112,
+       "v05_patterns_passing": 29,
+       "worse": 2
+      },
+      "all": {
+       "passing": 115,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 34,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 48,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 20,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 47,
+        "rows": 48
+       }
+      },
+      "gained": [
+       1,
+       3,
+       4,
+       5,
+       7,
+       8,
+       9,
+       11,
+       21,
+       28,
+       29,
+       30,
+       31,
+       42,
+       47,
+       51,
+       65,
+       67,
+       85,
+       87,
+       88,
+       91,
+       102,
+       145,
+       150
+      ],
+      "gained_merges": {
+       "cars": 64,
+       "rows": 25,
+       "sooner_s": 5.82,
+       "sooner_sum_s": 372.6
+      },
+      "lost": []
+     },
+     "restart_at_commit": {
+      "against_v05": {
+       "better": 4,
+       "passing": 100,
+       "patterns": 36,
+       "patterns_passing": 23,
+       "rows": 120,
+       "sign_test_p": 0.5488,
+       "v05_passing": 104,
+       "v05_patterns_passing": 25,
+       "worse": 7
+      },
+      "all": {
+       "passing": 100,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 27,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 47,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 20,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 33,
+        "rows": 48
+       }
+      },
+      "gained": [
+       5,
+       7,
+       21,
+       28,
+       30,
+       31,
+       51,
+       102,
+       145,
+       150
+      ],
+      "gained_merges": {
+       "cars": 23,
+       "rows": 10,
+       "sooner_s": 5.91,
+       "sooner_sum_s": 135.9
+      },
+      "lost": []
+     },
+     "today": {
+      "against_v05": {
+       "better": 5,
+       "passing": 90,
+       "patterns": 36,
+       "patterns_passing": 17,
+       "rows": 120,
+       "sign_test_p": 0.0963,
+       "v05_passing": 98,
+       "v05_patterns_passing": 23,
+       "worse": 13
+      },
+      "all": {
+       "passing": 90,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 21,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 40,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 20,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 30,
+        "rows": 48
+       }
+      },
+      "gained": [],
+      "gained_merges": {
+       "cars": 0,
+       "rows": 0,
+       "sooner_s": null,
+       "sooner_sum_s": 0
+      },
+      "lost": []
+     }
+    },
+    "rule:hivemind-v06-first": {
+     "agreed_request": {
+      "against_v05": {
+       "better": 3,
+       "passing": 73,
+       "patterns": 24,
+       "patterns_passing": 19,
+       "rows": 80,
+       "sign_test_p": 0.25,
+       "v05_passing": 69,
+       "v05_patterns_passing": 17,
+       "worse": 0
+      },
+      "all": {
+       "passing": 73,
+       "rows": 80
+      },
+      "all_ours": {
+       "passing": 22,
+       "rows": 24
+      },
+      "by_road": {
+       "adams": {
+        "passing": 32,
+        "rows": 32
+       },
+       "i110": {
+        "passing": 13,
+        "rows": 16
+       },
+       "pasadena": {
+        "passing": 28,
+        "rows": 32
+       }
+      },
+      "gained": [
+       1,
+       3,
+       107,
+       145
+      ],
+      "gained_merges": {
+       "cars": 11,
+       "rows": 4,
+       "sooner_s": 5.63,
+       "sooner_sum_s": 61.9
+      },
+      "lost": []
+     },
+     "from_commit": {
+      "against_v05": {
+       "better": 1,
+       "passing": 77,
+       "patterns": 24,
+       "patterns_passing": 21,
+       "rows": 80,
+       "sign_test_p": 1.0,
+       "v05_passing": 76,
+       "v05_patterns_passing": 20,
+       "worse": 0
+      },
+      "all": {
+       "passing": 77,
+       "rows": 80
+      },
+      "all_ours": {
+       "passing": 24,
+       "rows": 24
+      },
+      "by_road": {
+       "adams": {
+        "passing": 32,
+        "rows": 32
+       },
+       "i110": {
+        "passing": 13,
+        "rows": 16
+       },
+       "pasadena": {
+        "passing": 32,
+        "rows": 32
+       }
+      },
+      "gained": [
+       1,
+       3,
+       5,
+       7,
+       65,
+       85,
+       107,
+       145
+      ],
+      "gained_merges": {
+       "cars": 20,
+       "rows": 8,
+       "sooner_s": 3.16,
+       "sooner_sum_s": 63.2
+      },
+      "lost": []
+     },
+     "from_stop_line": {
+      "against_v05": {
+       "better": 1,
+       "passing": 76,
+       "patterns": 24,
+       "patterns_passing": 20,
+       "rows": 80,
+       "sign_test_p": 1.0,
+       "v05_passing": 75,
+       "v05_patterns_passing": 19,
+       "worse": 0
+      },
+      "all": {
+       "passing": 76,
+       "rows": 80
+      },
+      "all_ours": {
+       "passing": 23,
+       "rows": 24
+      },
+      "by_road": {
+       "adams": {
+        "passing": 32,
+        "rows": 32
+       },
+       "i110": {
+        "passing": 13,
+        "rows": 16
+       },
+       "pasadena": {
+        "passing": 31,
+        "rows": 32
+       }
+      },
+      "gained": [
+       3,
+       5,
+       7,
+       65,
+       85,
+       107,
+       145
+      ],
+      "gained_merges": {
+       "cars": 16,
+       "rows": 7,
+       "sooner_s": 3.69,
+       "sooner_sum_s": 59.0
+      },
+      "lost": []
+     },
+     "restart_at_commit": {
+      "against_v05": {
+       "better": 3,
+       "passing": 73,
+       "patterns": 24,
+       "patterns_passing": 19,
+       "rows": 80,
+       "sign_test_p": 0.25,
+       "v05_passing": 69,
+       "v05_patterns_passing": 17,
+       "worse": 0
+      },
+      "all": {
+       "passing": 73,
+       "rows": 80
+      },
+      "all_ours": {
+       "passing": 22,
+       "rows": 24
+      },
+      "by_road": {
+       "adams": {
+        "passing": 32,
+        "rows": 32
+       },
+       "i110": {
+        "passing": 13,
+        "rows": 16
+       },
+       "pasadena": {
+        "passing": 28,
+        "rows": 32
+       }
+      },
+      "gained": [
+       1,
+       3,
+       107,
+       145
+      ],
+      "gained_merges": {
+       "cars": 11,
+       "rows": 4,
+       "sooner_s": 5.63,
+       "sooner_sum_s": 61.9
+      },
+      "lost": []
+     },
+     "today": {
+      "against_v05": {
+       "better": 3,
+       "passing": 69,
+       "patterns": 24,
+       "patterns_passing": 15,
+       "rows": 80,
+       "sign_test_p": 1.0,
+       "v05_passing": 66,
+       "v05_patterns_passing": 15,
+       "worse": 2
+      },
+      "all": {
+       "passing": 69,
+       "rows": 80
+      },
+      "all_ours": {
+       "passing": 20,
+       "rows": 24
+      },
+      "by_road": {
+       "adams": {
+        "passing": 30,
+        "rows": 32
+       },
+       "i110": {
+        "passing": 13,
+        "rows": 16
+       },
+       "pasadena": {
+        "passing": 26,
+        "rows": 32
+       }
+      },
+      "gained": [],
+      "gained_merges": {
+       "cars": 0,
+       "rows": 0,
+       "sooner_s": null,
+       "sooner_sum_s": 0
+      },
+      "lost": []
+     }
+    },
+    "rule:hivemind-v06-near": {
+     "agreed_request": {
+      "against_v05": {
+       "better": 8,
+       "passing": 115,
+       "patterns": 36,
+       "patterns_passing": 32,
+       "rows": 120,
+       "sign_test_p": 0.1094,
+       "v05_passing": 101,
+       "v05_patterns_passing": 25,
+       "worse": 2
+      },
+      "all": {
+       "passing": 115,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 33,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 48,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 20,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 47,
+        "rows": 48
+       }
+      },
+      "gained": [
+       1,
+       3,
+       5,
+       8,
+       9,
+       11,
+       71,
+       88,
+       91
+      ],
+      "gained_merges": {
+       "cars": 27,
+       "rows": 9,
+       "sooner_s": 3.62,
+       "sooner_sum_s": 97.8
+      },
+      "lost": []
+     },
+     "from_commit": {
+      "against_v05": {
+       "better": 3,
+       "passing": 116,
+       "patterns": 36,
+       "patterns_passing": 33,
+       "rows": 120,
+       "sign_test_p": 0.625,
+       "v05_passing": 113,
+       "v05_patterns_passing": 30,
+       "worse": 1
+      },
+      "all": {
+       "passing": 116,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 34,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 48,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 20,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 48,
+        "rows": 48
+       }
+      },
+      "gained": [
+       1,
+       3,
+       4,
+       5,
+       8,
+       9,
+       11,
+       71,
+       88,
+       91
+      ],
+      "gained_merges": {
+       "cars": 30,
+       "rows": 10,
+       "sooner_s": 4.31,
+       "sooner_sum_s": 129.4
+      },
+      "lost": []
+     },
+     "from_stop_line": {
+      "against_v05": {
+       "better": 4,
+       "passing": 116,
+       "patterns": 36,
+       "patterns_passing": 33,
+       "rows": 120,
+       "sign_test_p": 0.375,
+       "v05_passing": 112,
+       "v05_patterns_passing": 29,
+       "worse": 1
+      },
+      "all": {
+       "passing": 116,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 34,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 48,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 20,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 48,
+        "rows": 48
+       }
+      },
+      "gained": [
+       1,
+       3,
+       4,
+       5,
+       8,
+       9,
+       11,
+       71,
+       88,
+       91
+      ],
+      "gained_merges": {
+       "cars": 30,
+       "rows": 10,
+       "sooner_s": 4.31,
+       "sooner_sum_s": 129.4
+      },
+      "lost": []
+     },
+     "restart_at_commit": {
+      "against_v05": {
+       "better": 5,
+       "passing": 107,
+       "patterns": 36,
+       "patterns_passing": 27,
+       "rows": 120,
+       "sign_test_p": 1.0,
+       "v05_passing": 104,
+       "v05_patterns_passing": 25,
+       "worse": 5
+      },
+      "all": {
+       "passing": 107,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 28,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 48,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 20,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 39,
+        "rows": 48
+       }
+      },
+      "gained": [
+       5
+      ],
+      "gained_merges": {
+       "cars": 2,
+       "rows": 1,
+       "sooner_s": 4.9,
+       "sooner_sum_s": 9.8
+      },
+      "lost": []
+     },
+     "today": {
+      "against_v05": {
+       "better": 8,
+       "passing": 106,
+       "patterns": 36,
+       "patterns_passing": 26,
+       "rows": 120,
+       "sign_test_p": 0.3877,
+       "v05_passing": 98,
+       "v05_patterns_passing": 23,
+       "worse": 4
+      },
+      "all": {
+       "passing": 106,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 27,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 48,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 20,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 38,
+        "rows": 48
+       }
+      },
+      "gained": [],
+      "gained_merges": {
+       "cars": 0,
+       "rows": 0,
+       "sooner_s": null,
+       "sooner_sum_s": 0
+      },
+      "lost": []
+     }
+    },
+    "rule:hivemind-v06-near-fast": {
+     "agreed_request": {
+      "against_v05": {
+       "better": 8,
+       "passing": 107,
+       "patterns": 36,
+       "patterns_passing": 26,
+       "rows": 120,
+       "sign_test_p": 0.5811,
+       "v05_passing": 101,
+       "v05_patterns_passing": 25,
+       "worse": 5
+      },
+      "all": {
+       "passing": 107,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 30,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 44,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 20,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 43,
+        "rows": 48
+       }
+      },
+      "gained": [
+       71
+      ],
+      "gained_merges": {
+       "cars": 2,
+       "rows": 1,
+       "sooner_s": 2.45,
+       "sooner_sum_s": 4.9
+      },
+      "lost": []
+     },
+     "from_commit": {
+      "against_v05": {
+       "better": 3,
+       "passing": 109,
+       "patterns": 36,
+       "patterns_passing": 28,
+       "rows": 120,
+       "sign_test_p": 0.5078,
+       "v05_passing": 113,
+       "v05_patterns_passing": 30,
+       "worse": 6
+      },
+      "all": {
+       "passing": 109,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 32,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 44,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 20,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 45,
+        "rows": 48
+       }
+      },
+      "gained": [
+       5,
+       11,
+       71
+      ],
+      "gained_merges": {
+       "cars": 8,
+       "rows": 3,
+       "sooner_s": -0.24,
+       "sooner_sum_s": -1.9
+      },
+      "lost": []
+     },
+     "from_stop_line": {
+      "against_v05": {
+       "better": 4,
+       "passing": 109,
+       "patterns": 36,
+       "patterns_passing": 28,
+       "rows": 120,
+       "sign_test_p": 0.7539,
+       "v05_passing": 112,
+       "v05_patterns_passing": 29,
+       "worse": 6
+      },
+      "all": {
+       "passing": 109,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 32,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 44,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 20,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 45,
+        "rows": 48
+       }
+      },
+      "gained": [
+       5,
+       11,
+       71
+      ],
+      "gained_merges": {
+       "cars": 8,
+       "rows": 3,
+       "sooner_s": -0.24,
+       "sooner_sum_s": -1.9
+      },
+      "lost": []
+     },
+     "restart_at_commit": {
+      "against_v05": {
+       "better": 7,
+       "passing": 106,
+       "patterns": 36,
+       "patterns_passing": 26,
+       "rows": 120,
+       "sign_test_p": 1.0,
+       "v05_passing": 104,
+       "v05_patterns_passing": 25,
+       "worse": 6
+      },
+      "all": {
+       "passing": 106,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 30,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 44,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 20,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 42,
+        "rows": 48
+       }
+      },
+      "gained": [],
+      "gained_merges": {
+       "cars": 0,
+       "rows": 0,
+       "sooner_s": null,
+       "sooner_sum_s": 0
+      },
+      "lost": []
+     },
+     "today": {
+      "against_v05": {
+       "better": 10,
+       "passing": 106,
+       "patterns": 36,
+       "patterns_passing": 26,
+       "rows": 120,
+       "sign_test_p": 0.3018,
+       "v05_passing": 98,
+       "v05_patterns_passing": 23,
+       "worse": 5
+      },
+      "all": {
+       "passing": 106,
+       "rows": 120
+      },
+      "all_ours": {
+       "passing": 30,
+       "rows": 36
+      },
+      "by_road": {
+       "adams": {
+        "passing": 44,
+        "rows": 48
+       },
+       "i110": {
+        "passing": 20,
+        "rows": 24
+       },
+       "pasadena": {
+        "passing": 42,
+        "rows": 48
+       }
+      },
+      "gained": [],
+      "gained_merges": {
+       "cars": 0,
+       "rows": 0,
+       "sooner_s": null,
+       "sooner_sum_s": 0
+      },
+      "lost": []
+     }
+    }
+   },
+   "title": "Development rows (Phase 2)"
+  },
+  "hivemind-val2": {
+   "drivers": {
+    "rule:hivemind-v05": {
+     "agreed_request": {
+      "against_v05": null,
+      "all": {
+       "passing": 71,
+       "rows": 100
+      },
+      "all_ours": {
+       "passing": 15,
+       "rows": 30
+      },
+      "by_road": {
+       "adams": {
+        "passing": 34,
+        "rows": 40
+       },
+       "i110": {
+        "passing": 9,
+        "rows": 20
+       },
+       "pasadena": {
+        "passing": 28,
+        "rows": 40
+       }
+      },
+      "gained": [
+       21,
+       31,
+       76
+      ],
+      "gained_merges": null,
+      "lost": []
+     },
+     "from_commit": {
+      "against_v05": null,
+      "all": {
+       "passing": 85,
+       "rows": 100
+      },
+      "all_ours": {
+       "passing": 22,
+       "rows": 30
+      },
+      "by_road": {
+       "adams": {
+        "passing": 39,
+        "rows": 40
+       },
+       "i110": {
+        "passing": 9,
+        "rows": 20
+       },
+       "pasadena": {
+        "passing": 37,
+        "rows": 40
+       }
+      },
+      "gained": [
+       0,
+       3,
+       4,
+       7,
+       9,
+       15,
+       19,
+       21,
+       31,
+       40,
+       44,
+       45,
+       46,
+       50,
+       60,
+       70,
+       76
+      ],
+      "gained_merges": null,
+      "lost": []
+     },
+     "from_stop_line": {
+      "against_v05": null,
+      "all": {
+       "passing": 86,
+       "rows": 100
+      },
+      "all_ours": {
+       "passing": 23,
+       "rows": 30
+      },
+      "by_road": {
+       "adams": {
+        "passing": 39,
+        "rows": 40
+       },
+       "i110": {
+        "passing": 9,
+        "rows": 20
+       },
+       "pasadena": {
+        "passing": 38,
+        "rows": 40
+       }
+      },
+      "gained": [
+       0,
+       3,
+       4,
+       6,
+       7,
+       9,
+       15,
+       19,
+       21,
+       31,
+       40,
+       44,
+       45,
+       46,
+       50,
+       60,
+       70,
+       76
+      ],
+      "gained_merges": null,
+      "lost": []
+     },
+     "restart_at_commit": {
+      "against_v05": null,
+      "all": {
+       "passing": 76,
+       "rows": 100
+      },
+      "all_ours": {
+       "passing": 16,
+       "rows": 30
+      },
+      "by_road": {
+       "adams": {
+        "passing": 38,
+        "rows": 40
+       },
+       "i110": {
+        "passing": 9,
+        "rows": 20
+       },
+       "pasadena": {
+        "passing": 29,
+        "rows": 40
+       }
+      },
+      "gained": [
+       15,
+       21,
+       31,
+       40,
+       50,
+       60,
+       70,
+       76
+      ],
+      "gained_merges": null,
+      "lost": []
+     },
+     "today": {
+      "against_v05": null,
+      "all": {
+       "passing": 68,
+       "rows": 100
+      },
+      "all_ours": {
+       "passing": 15,
+       "rows": 30
+      },
+      "by_road": {
+       "adams": {
+        "passing": 33,
+        "rows": 40
+       },
+       "i110": {
+        "passing": 9,
+        "rows": 20
+       },
+       "pasadena": {
+        "passing": 26,
+        "rows": 40
+       }
+      },
+      "gained": [],
+      "gained_merges": null,
+      "lost": []
+     }
+    },
+    "rule:hivemind-v06-first": {
+     "agreed_request": {
+      "against_v05": {
+       "better": 11,
+       "passing": 82,
+       "patterns": 30,
+       "patterns_passing": 16,
+       "rows": 100,
+       "sign_test_p": 0.0063,
+       "v05_passing": 71,
+       "v05_patterns_passing": 11,
+       "worse": 1
+      },
+      "all": {
+       "passing": 82,
+       "rows": 100
+      },
+      "all_ours": {
+       "passing": 25,
+       "rows": 30
+      },
+      "by_road": {
+       "adams": {
+        "passing": 36,
+        "rows": 40
+       },
+       "i110": {
+        "passing": 15,
+        "rows": 20
+       },
+       "pasadena": {
+        "passing": 31,
+        "rows": 40
+       }
+      },
+      "gained": [
+       1,
+       2,
+       4,
+       6,
+       9,
+       10,
+       12,
+       15,
+       46,
+       72,
+       75,
+       77
+      ],
+      "gained_merges": {
+       "cars": 38,
+       "rows": 12,
+       "sooner_s": 2.46,
+       "sooner_sum_s": 93.4
+      },
+      "lost": []
+     },
+     "from_commit": {
+      "against_v05": {
+       "better": 7,
+       "passing": 91,
+       "patterns": 30,
+       "patterns_passing": 22,
+       "rows": 100,
+       "sign_test_p": 0.0703,
+       "v05_passing": 85,
+       "v05_patterns_passing": 18,
+       "worse": 1
+      },
+      "all": {
+       "passing": 91,
+       "rows": 100
+      },
+      "all_ours": {
+       "passing": 27,
+       "rows": 30
+      },
+      "by_road": {
+       "adams": {
+        "passing": 39,
+        "rows": 40
+       },
+       "i110": {
+        "passing": 15,
+        "rows": 20
+       },
+       "pasadena": {
+        "passing": 37,
+        "rows": 40
+       }
+      },
+      "gained": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       6,
+       9,
+       10,
+       12,
+       15,
+       40,
+       42,
+       44,
+       45,
+       46,
+       50,
+       60,
+       70,
+       72,
+       75,
+       77
+      ],
+      "gained_merges": {
+       "cars": 67,
+       "rows": 21,
+       "sooner_s": 1.84,
+       "sooner_sum_s": 123.1
+      },
+      "lost": []
+     },
+     "from_stop_line": {
+      "against_v05": {
+       "better": 6,
+       "passing": 91,
+       "patterns": 30,
+       "patterns_passing": 22,
+       "rows": 100,
+       "sign_test_p": 0.125,
+       "v05_passing": 86,
+       "v05_patterns_passing": 19,
+       "worse": 1
+      },
+      "all": {
+       "passing": 91,
+       "rows": 100
+      },
+      "all_ours": {
+       "passing": 27,
+       "rows": 30
+      },
+      "by_road": {
+       "adams": {
+        "passing": 39,
+        "rows": 40
+       },
+       "i110": {
+        "passing": 15,
+        "rows": 20
+       },
+       "pasadena": {
+        "passing": 37,
+        "rows": 40
+       }
+      },
+      "gained": [
+       0,
+       1,
+       2,
+       3,
+       4,
+       6,
+       9,
+       10,
+       12,
+       15,
+       40,
+       42,
+       44,
+       45,
+       46,
+       50,
+       60,
+       70,
+       72,
+       75,
+       77
+      ],
+      "gained_merges": {
+       "cars": 67,
+       "rows": 21,
+       "sooner_s": 1.84,
+       "sooner_sum_s": 123.1
+      },
+      "lost": []
+     },
+     "restart_at_commit": {
+      "against_v05": {
+       "better": 10,
+       "passing": 84,
+       "patterns": 30,
+       "patterns_passing": 16,
+       "rows": 100,
+       "sign_test_p": 0.0386,
+       "v05_passing": 76,
+       "v05_patterns_passing": 13,
+       "worse": 2
+      },
+      "all": {
+       "passing": 84,
+       "rows": 100
+      },
+      "all_ours": {
+       "passing": 25,
+       "rows": 30
+      },
+      "by_road": {
+       "adams": {
+        "passing": 39,
+        "rows": 40
+       },
+       "i110": {
+        "passing": 15,
+        "rows": 20
+       },
+       "pasadena": {
+        "passing": 30,
+        "rows": 40
+       }
+      },
+      "gained": [
+       1,
+       2,
+       4,
+       6,
+       9,
+       10,
+       12,
+       15,
+       50,
+       60,
+       70,
+       72,
+       75,
+       77
+      ],
+      "gained_merges": {
+       "cars": 42,
+       "rows": 14,
+       "sooner_s": 2.1,
+       "sooner_sum_s": 88.3
+      },
+      "lost": []
+     },
+     "today": {
+      "against_v05": {
+       "better": 9,
+       "passing": 70,
+       "patterns": 30,
+       "patterns_passing": 10,
+       "rows": 100,
+       "sign_test_p": 0.424,
+       "v05_passing": 68,
+       "v05_patterns_passing": 9,
+       "worse": 5
+      },
+      "all": {
+       "passing": 70,
+       "rows": 100
+      },
+      "all_ours": {
+       "passing": 17,
+       "rows": 30
+      },
+      "by_road": {
+       "adams": {
+        "passing": 30,
+        "rows": 40
+       },
+       "i110": {
+        "passing": 15,
+        "rows": 20
+       },
+       "pasadena": {
+        "passing": 25,
+        "rows": 40
+       }
+      },
+      "gained": [],
+      "gained_merges": {
+       "cars": 0,
+       "rows": 0,
+       "sooner_s": null,
+       "sooner_sum_s": 0
+      },
+      "lost": []
+     }
+    },
+    "rule:hivemind-v06-near": {
+     "agreed_request": {
+      "against_v05": {
+       "better": 15,
+       "passing": 89,
+       "patterns": 30,
+       "patterns_passing": 21,
+       "rows": 100,
+       "sign_test_p": 0.0005,
+       "v05_passing": 71,
+       "v05_patterns_passing": 11,
+       "worse": 1
+      },
+      "all": {
+       "passing": 89,
+       "rows": 100
+      },
+      "all_ours": {
+       "passing": 28,
+       "rows": 30
+      },
+      "by_road": {
+       "adams": {
+        "passing": 35,
+        "rows": 40
+       },
+       "i110": {
+        "passing": 16,
+        "rows": 20
+       },
+       "pasadena": {
+        "passing": 38,
+        "rows": 40
+       }
+      },
+      "gained": [
+       1,
+       2,
+       3,
+       4,
+       6,
+       8,
+       9,
+       10,
+       42,
+       44,
+       45,
+       49,
+       77
+      ],
+      "gained_merges": {
+       "cars": 39,
+       "rows": 13,
+       "sooner_s": 1.04,
+       "sooner_sum_s": 40.5
+      },
+      "lost": []
+     },
+     "from_commit": {
+      "against_v05": {
+       "better": 8,
+       "passing": 91,
+       "patterns": 30,
+       "patterns_passing": 21,
+       "rows": 100,
+       "sign_test_p": 0.2266,
+       "v05_passing": 85,
+       "v05_patterns_passing": 18,
+       "worse": 3
+      },
+      "all": {
+       "passing": 91,
+       "rows": 100
+      },
+      "all_ours": {
+       "passing": 27,
+       "rows": 30
+      },
+      "by_road": {
+       "adams": {
+        "passing": 37,
+        "rows": 40
+       },
+       "i110": {
+        "passing": 16,
+        "rows": 20
+       },
+       "pasadena": {
+        "passing": 38,
+        "rows": 40
+       }
+      },
+      "gained": [
+       1,
+       2,
+       3,
+       6,
+       7,
+       8,
+       9,
+       42,
+       44,
+       45,
+       49,
+       50,
+       60,
+       70,
+       77
+      ],
+      "gained_merges": {
+       "cars": 42,
+       "rows": 15,
+       "sooner_s": 0.71,
+       "sooner_sum_s": 29.8
+      },
+      "lost": []
+     },
+     "from_stop_line": {
+      "against_v05": {
+       "better": 7,
+       "passing": 93,
+       "patterns": 30,
+       "patterns_passing": 23,
+       "rows": 100,
+       "sign_test_p": 0.0703,
+       "v05_passing": 86,
+       "v05_patterns_passing": 19,
+       "worse": 1
+      },
+      "all": {
+       "passing": 93,
+       "rows": 100
+      },
+      "all_ours": {
+       "passing": 29,
+       "rows": 30
+      },
+      "by_road": {
+       "adams": {
+        "passing": 38,
+        "rows": 40
+       },
+       "i110": {
+        "passing": 16,
+        "rows": 20
+       },
+       "pasadena": {
+        "passing": 39,
+        "rows": 40
+       }
+      },
+      "gained": [
+       1,
+       2,
+       3,
+       4,
+       6,
+       7,
+       8,
+       9,
+       10,
+       42,
+       44,
+       45,
+       49,
+       50,
+       60,
+       70,
+       77
+      ],
+      "gained_merges": {
+       "cars": 50,
+       "rows": 17,
+       "sooner_s": 0.54,
+       "sooner_sum_s": 26.9
+      },
+      "lost": []
+     },
+     "restart_at_commit": {
+      "against_v05": {
+       "better": 12,
+       "passing": 84,
+       "patterns": 30,
+       "patterns_passing": 16,
+       "rows": 100,
+       "sign_test_p": 0.0768,
+       "v05_passing": 76,
+       "v05_patterns_passing": 13,
+       "worse": 4
+      },
+      "all": {
+       "passing": 84,
+       "rows": 100
+      },
+      "all_ours": {
+       "passing": 22,
+       "rows": 30
+      },
+      "by_road": {
+       "adams": {
+        "passing": 37,
+        "rows": 40
+       },
+       "i110": {
+        "passing": 16,
+        "rows": 20
+       },
+       "pasadena": {
+        "passing": 31,
+        "rows": 40
+       }
+      },
+      "gained": [
+       1,
+       8,
+       44,
+       45,
+       50,
+       60,
+       70,
+       77
+      ],
+      "gained_merges": {
+       "cars": 20,
+       "rows": 8,
+       "sooner_s": 2.0,
+       "sooner_sum_s": 40.0
+      },
+      "lost": []
+     },
+     "today": {
+      "against_v05": {
+       "better": 13,
+       "passing": 76,
+       "patterns": 30,
+       "patterns_passing": 13,
+       "rows": 100,
+       "sign_test_p": 0.1671,
+       "v05_passing": 68,
+       "v05_patterns_passing": 9,
+       "worse": 6
+      },
+      "all": {
+       "passing": 76,
+       "rows": 100
+      },
+      "all_ours": {
+       "passing": 20,
+       "rows": 30
+      },
+      "by_road": {
+       "adams": {
+        "passing": 33,
+        "rows": 40
+       },
+       "i110": {
+        "passing": 16,
+        "rows": 20
+       },
+       "pasadena": {
+        "passing": 27,
+        "rows": 40
+       }
+      },
+      "gained": [],
+      "gained_merges": {
+       "cars": 0,
+       "rows": 0,
+       "sooner_s": null,
+       "sooner_sum_s": 0
+      },
+      "lost": []
+     }
+    }
+   },
+   "title": "Fresh rows (Phase 3)"
+  }
+ },
+ "variants": [
+  "restart_at_commit",
+  "from_commit",
+  "agreed_request",
+  "from_stop_line"
+ ]
+}

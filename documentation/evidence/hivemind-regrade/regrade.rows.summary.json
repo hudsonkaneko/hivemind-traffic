@@ -1,0 +1,24 @@
+{
+ "content_sha256": "67e47cab056f0c81c2cf9a4efa91f4b07d3364f8a13d375d8908cba61bb1f9b2",
+ "entries": 1440,
+ "gzip_sha256": "38ab8286333546abfdb6ed9c036c87032f73492bc855169a11b15617096b14ca",
+ "results": "regrade.rows.json.gz",
+ "schema": "highway_merge_v15_results_summary_v01",
+ "summary": {
+  "steps": [
+   "d2-02",
+   "d2-04",
+   "d2-05",
+   "tl-01",
+   "d3-01",
+   "tc-01",
+   "p4-01"
+  ],
+  "variants": [
+   "restart_at_commit",
+   "from_commit",
+   "agreed_request",
+   "from_stop_line"
+  ]
+ }
+}

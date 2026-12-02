@@ -1,0 +1,1551 @@
+{
+ "road_time": {
+  "hivemind-confirm-i110": {
+   "rule:hivemind-v05-30s": {
+    "agreed_request": {
+     "all_rows": 40,
+     "all_seconds": -45.1,
+     "newly_passing": 0,
+     "seconds": 0.0,
+     "slower": 0
+    },
+    "from_commit": {
+     "all_rows": 40,
+     "all_seconds": -45.1,
+     "newly_passing": 0,
+     "seconds": 0.0,
+     "slower": 0
+    },
+    "from_stop_line": {
+     "all_rows": 40,
+     "all_seconds": -45.1,
+     "newly_passing": 0,
+     "seconds": 0.0,
+     "slower": 0
+    },
+    "restart_at_commit": {
+     "all_rows": 40,
+     "all_seconds": -45.1,
+     "newly_passing": 0,
+     "seconds": 0.0,
+     "slower": 0
+    }
+   }
+  },
+  "hivemind-train": {
+   "rule:hivemind-v05-30s": {
+    "agreed_request": {
+     "all_rows": 120,
+     "all_seconds": 15.0,
+     "newly_passing": 3,
+     "seconds": 0.0,
+     "slower": 0
+    },
+    "from_commit": {
+     "all_rows": 120,
+     "all_seconds": 15.0,
+     "newly_passing": 15,
+     "seconds": 0.0,
+     "slower": 0
+    },
+    "from_stop_line": {
+     "all_rows": 120,
+     "all_seconds": 15.0,
+     "newly_passing": 14,
+     "seconds": 0.0,
+     "slower": 0
+    },
+    "restart_at_commit": {
+     "all_rows": 120,
+     "all_seconds": 15.0,
+     "newly_passing": 6,
+     "seconds": 0.0,
+     "slower": 0
+    }
+   },
+   "rule:hivemind-v06": {
+    "agreed_request": {
+     "all_rows": 120,
+     "all_seconds": -222.1,
+     "newly_passing": 17,
+     "seconds": -124.4,
+     "slower": 8
+    },
+    "from_commit": {
+     "all_rows": 120,
+     "all_seconds": -222.1,
+     "newly_passing": 16,
+     "seconds": -120.6,
+     "slower": 7
+    },
+    "from_stop_line": {
+     "all_rows": 120,
+     "all_seconds": -222.1,
+     "newly_passing": 19,
+     "seconds": -125.1,
+     "slower": 9
+    },
+    "restart_at_commit": {
+     "all_rows": 120,
+     "all_seconds": -222.1,
+     "newly_passing": 7,
+     "seconds": -65.7,
+     "slower": 3
+    }
+   },
+   "rule:hivemind-v06-early": {
+    "agreed_request": {
+     "all_rows": 120,
+     "all_seconds": -323.6,
+     "newly_passing": 23,
+     "seconds": -82.6,
+     "slower": 14
+    },
+    "from_commit": {
+     "all_rows": 120,
+     "all_seconds": -323.6,
+     "newly_passing": 22,
+     "seconds": -82.3,
+     "slower": 13
+    },
+    "from_stop_line": {
+     "all_rows": 120,
+     "all_seconds": -323.6,
+     "newly_passing": 25,
+     "seconds": -83.4,
+     "slower": 15
+    },
+    "restart_at_commit": {
+     "all_rows": 120,
+     "all_seconds": -323.6,
+     "newly_passing": 10,
+     "seconds": -6.2,
+     "slower": 7
+    }
+   },
+   "rule:hivemind-v06-first": {
+    "agreed_request": {
+     "all_rows": 80,
+     "all_seconds": -135.4,
+     "newly_passing": 4,
+     "seconds": -36.4,
+     "slower": 1
+    },
+    "from_commit": {
+     "all_rows": 80,
+     "all_seconds": -135.4,
+     "newly_passing": 8,
+     "seconds": -36.4,
+     "slower": 3
+    },
+    "from_stop_line": {
+     "all_rows": 80,
+     "all_seconds": -135.4,
+     "newly_passing": 7,
+     "seconds": -36.6,
+     "slower": 2
+    },
+    "restart_at_commit": {
+     "all_rows": 80,
+     "all_seconds": -135.4,
+     "newly_passing": 4,
+     "seconds": -36.4,
+     "slower": 1
+    }
+   },
+   "rule:hivemind-v06-near": {
+    "agreed_request": {
+     "all_rows": 120,
+     "all_seconds": 1.7,
+     "newly_passing": 9,
+     "seconds": 44.1,
+     "slower": 6
+    },
+    "from_commit": {
+     "all_rows": 120,
+     "all_seconds": 1.7,
+     "newly_passing": 10,
+     "seconds": 27.4,
+     "slower": 6
+    },
+    "from_stop_line": {
+     "all_rows": 120,
+     "all_seconds": 1.7,
+     "newly_passing": 10,
+     "seconds": 27.4,
+     "slower": 6
+    },
+    "restart_at_commit": {
+     "all_rows": 120,
+     "all_seconds": 1.7,
+     "newly_passing": 1,
+     "seconds": 4.7,
+     "slower": 1
+    }
+   },
+   "rule:hivemind-v06-near-fast": {
+    "agreed_request": {
+     "all_rows": 120,
+     "all_seconds": -121.5,
+     "newly_passing": 1,
+     "seconds": 15.6,
+     "slower": 1
+    },
+    "from_commit": {
+     "all_rows": 120,
+     "all_seconds": -121.5,
+     "newly_passing": 3,
+     "seconds": 26.6,
+     "slower": 3
+    },
+    "from_stop_line": {
+     "all_rows": 120,
+     "all_seconds": -121.5,
+     "newly_passing": 3,
+     "seconds": 26.6,
+     "slower": 3
+    },
+    "restart_at_commit": {
+     "all_rows": 120,
+     "all_seconds": -121.5,
+     "newly_passing": 0,
+     "seconds": 0.0,
+     "slower": 0
+    }
+   }
+  },
+  "hivemind-val2": {
+   "rule:hivemind-v06-first": {
+    "agreed_request": {
+     "all_rows": 100,
+     "all_seconds": -55.1,
+     "newly_passing": 12,
+     "seconds": -18.7,
+     "slower": 5
+    },
+    "from_commit": {
+     "all_rows": 100,
+     "all_seconds": -55.1,
+     "newly_passing": 21,
+     "seconds": -23.6,
+     "slower": 9
+    },
+    "from_stop_line": {
+     "all_rows": 100,
+     "all_seconds": -55.1,
+     "newly_passing": 21,
+     "seconds": -23.6,
+     "slower": 9
+    },
+    "restart_at_commit": {
+     "all_rows": 100,
+     "all_seconds": -55.1,
+     "newly_passing": 14,
+     "seconds": -19.3,
+     "slower": 5
+    }
+   },
+   "rule:hivemind-v06-near": {
+    "agreed_request": {
+     "all_rows": 100,
+     "all_seconds": 325.6,
+     "newly_passing": 13,
+     "seconds": 103.9,
+     "slower": 8
+    },
+    "from_commit": {
+     "all_rows": 100,
+     "all_seconds": 325.6,
+     "newly_passing": 15,
+     "seconds": 99.6,
+     "slower": 9
+    },
+    "from_stop_line": {
+     "all_rows": 100,
+     "all_seconds": 325.6,
+     "newly_passing": 17,
+     "seconds": 137.4,
+     "slower": 10
+    },
+    "restart_at_commit": {
+     "all_rows": 100,
+     "all_seconds": 325.6,
+     "newly_passing": 8,
+     "seconds": -9.9,
+     "slower": 3
+    }
+   }
+  }
+ },
+ "roads": {
+  "hivemind-confirm-i110": {
+   "i110": {
+    "rule:hivemind-v05": {
+     "agreed_request": {
+      "passing": 29,
+      "rows": 40
+     },
+     "from_commit": {
+      "passing": 29,
+      "rows": 40
+     },
+     "from_stop_line": {
+      "passing": 29,
+      "rows": 40
+     },
+     "restart_at_commit": {
+      "passing": 29,
+      "rows": 40
+     },
+     "today": {
+      "passing": 29,
+      "rows": 40
+     }
+    },
+    "rule:hivemind-v05-30s": {
+     "agreed_request": {
+      "better": 2,
+      "compared": 40,
+      "on_those": 30,
+      "passing": 30,
+      "rows": 40,
+      "sign_test_p": 1.0,
+      "v05_on_those": 29,
+      "worse": 1
+     },
+     "from_commit": {
+      "better": 2,
+      "compared": 40,
+      "on_those": 30,
+      "passing": 30,
+      "rows": 40,
+      "sign_test_p": 1.0,
+      "v05_on_those": 29,
+      "worse": 1
+     },
+     "from_stop_line": {
+      "better": 2,
+      "compared": 40,
+      "on_those": 30,
+      "passing": 30,
+      "rows": 40,
+      "sign_test_p": 1.0,
+      "v05_on_those": 29,
+      "worse": 1
+     },
+     "restart_at_commit": {
+      "better": 2,
+      "compared": 40,
+      "on_those": 30,
+      "passing": 30,
+      "rows": 40,
+      "sign_test_p": 1.0,
+      "v05_on_those": 29,
+      "worse": 1
+     },
+     "today": {
+      "better": 2,
+      "compared": 40,
+      "on_those": 30,
+      "passing": 30,
+      "rows": 40,
+      "sign_test_p": 1.0,
+      "v05_on_those": 29,
+      "worse": 1
+     }
+    }
+   }
+  },
+  "hivemind-held-out": {
+   "i110": {
+    "rule:expert-v12": {
+     "agreed_request": {
+      "better": 2,
+      "compared": 16,
+      "on_those": 8,
+      "passing": 8,
+      "rows": 16,
+      "sign_test_p": 0.6875,
+      "v05_on_those": 11,
+      "worse": 4
+     },
+     "from_commit": {
+      "better": 2,
+      "compared": 16,
+      "on_those": 8,
+      "passing": 8,
+      "rows": 16,
+      "sign_test_p": 0.6875,
+      "v05_on_those": 11,
+      "worse": 4
+     },
+     "from_stop_line": {
+      "better": 2,
+      "compared": 16,
+      "on_those": 8,
+      "passing": 8,
+      "rows": 16,
+      "sign_test_p": 0.6875,
+      "v05_on_those": 11,
+      "worse": 4
+     },
+     "restart_at_commit": {
+      "better": 2,
+      "compared": 16,
+      "on_those": 8,
+      "passing": 8,
+      "rows": 16,
+      "sign_test_p": 0.6875,
+      "v05_on_those": 11,
+      "worse": 4
+     },
+     "today": {
+      "better": 2,
+      "compared": 16,
+      "on_those": 8,
+      "passing": 8,
+      "rows": 16,
+      "sign_test_p": 0.6875,
+      "v05_on_those": 11,
+      "worse": 4
+     }
+    },
+    "rule:hivemind-v05": {
+     "agreed_request": {
+      "passing": 11,
+      "rows": 16
+     },
+     "from_commit": {
+      "passing": 11,
+      "rows": 16
+     },
+     "from_stop_line": {
+      "passing": 11,
+      "rows": 16
+     },
+     "restart_at_commit": {
+      "passing": 11,
+      "rows": 16
+     },
+     "today": {
+      "passing": 11,
+      "rows": 16
+     }
+    },
+    "rule:hivemind-v05-notice": {
+     "agreed_request": {
+      "better": 2,
+      "compared": 16,
+      "on_those": 8,
+      "passing": 8,
+      "rows": 16,
+      "sign_test_p": 0.6875,
+      "v05_on_those": 11,
+      "worse": 4
+     },
+     "from_commit": {
+      "better": 2,
+      "compared": 16,
+      "on_those": 8,
+      "passing": 8,
+      "rows": 16,
+      "sign_test_p": 0.6875,
+      "v05_on_those": 11,
+      "worse": 4
+     },
+     "from_stop_line": {
+      "better": 2,
+      "compared": 16,
+      "on_those": 8,
+      "passing": 8,
+      "rows": 16,
+      "sign_test_p": 0.6875,
+      "v05_on_those": 11,
+      "worse": 4
+     },
+     "restart_at_commit": {
+      "better": 2,
+      "compared": 16,
+      "on_those": 8,
+      "passing": 8,
+      "rows": 16,
+      "sign_test_p": 0.6875,
+      "v05_on_those": 11,
+      "worse": 4
+     },
+     "today": {
+      "better": 2,
+      "compared": 16,
+      "on_those": 8,
+      "passing": 8,
+      "rows": 16,
+      "sign_test_p": 0.6875,
+      "v05_on_those": 11,
+      "worse": 4
+     }
+    }
+   },
+   "ramps": {
+    "rule:expert-v12": {
+     "agreed_request": {
+      "better": 0,
+      "compared": 64,
+      "on_those": 48,
+      "passing": 48,
+      "rows": 64,
+      "sign_test_p": 0.25,
+      "v05_on_those": 55,
+      "worse": 3
+     },
+     "from_commit": {
+      "better": 0,
+      "compared": 64,
+      "on_those": 57,
+      "passing": 57,
+      "rows": 64,
+      "sign_test_p": 0.5,
+      "v05_on_those": 62,
+      "worse": 2
+     },
+     "from_stop_line": {
+      "better": 1,
+      "compared": 64,
+      "on_those": 56,
+      "passing": 56,
+      "rows": 64,
+      "sign_test_p": 1.0,
+      "v05_on_those": 60,
+      "worse": 2
+     },
+     "restart_at_commit": {
+      "better": 0,
+      "compared": 64,
+      "on_those": 49,
+      "passing": 49,
+      "rows": 64,
+      "sign_test_p": 0.25,
+      "v05_on_those": 56,
+      "worse": 3
+     },
+     "today": {
+      "better": 0,
+      "compared": 64,
+      "on_those": 48,
+      "passing": 48,
+      "rows": 64,
+      "sign_test_p": 0.25,
+      "v05_on_those": 55,
+      "worse": 3
+     }
+    },
+    "rule:hivemind-v05": {
+     "agreed_request": {
+      "passing": 55,
+      "rows": 64
+     },
+     "from_commit": {
+      "passing": 62,
+      "rows": 64
+     },
+     "from_stop_line": {
+      "passing": 60,
+      "rows": 64
+     },
+     "restart_at_commit": {
+      "passing": 56,
+      "rows": 64
+     },
+     "today": {
+      "passing": 55,
+      "rows": 64
+     }
+    },
+    "rule:hivemind-v05-notice": {
+     "agreed_request": {
+      "better": 0,
+      "compared": 64,
+      "on_those": 52,
+      "passing": 52,
+      "rows": 64,
+      "sign_test_p": 0.5,
+      "v05_on_those": 55,
+      "worse": 2
+     },
+     "from_commit": {
+      "better": 0,
+      "compared": 64,
+      "on_those": 60,
+      "passing": 60,
+      "rows": 64,
+      "sign_test_p": 1.0,
+      "v05_on_those": 62,
+      "worse": 1
+     },
+     "from_stop_line": {
+      "better": 1,
+      "compared": 64,
+      "on_those": 59,
+      "passing": 59,
+      "rows": 64,
+      "sign_test_p": 1.0,
+      "v05_on_those": 60,
+      "worse": 1
+     },
+     "restart_at_commit": {
+      "better": 0,
+      "compared": 64,
+      "on_those": 53,
+      "passing": 53,
+      "rows": 64,
+      "sign_test_p": 0.5,
+      "v05_on_those": 56,
+      "worse": 2
+     },
+     "today": {
+      "better": 0,
+      "compared": 64,
+      "on_those": 52,
+      "passing": 52,
+      "rows": 64,
+      "sign_test_p": 0.5,
+      "v05_on_those": 55,
+      "worse": 2
+     }
+    }
+   }
+  },
+  "hivemind-train": {
+   "i110": {
+    "rule:hivemind-v05": {
+     "agreed_request": {
+      "passing": 18,
+      "rows": 24
+     },
+     "from_commit": {
+      "passing": 18,
+      "rows": 24
+     },
+     "from_stop_line": {
+      "passing": 18,
+      "rows": 24
+     },
+     "restart_at_commit": {
+      "passing": 18,
+      "rows": 24
+     },
+     "today": {
+      "passing": 18,
+      "rows": 24
+     }
+    },
+    "rule:hivemind-v05-30s": {
+     "agreed_request": {
+      "better": 1,
+      "compared": 24,
+      "on_those": 19,
+      "passing": 19,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 0
+     },
+     "from_commit": {
+      "better": 1,
+      "compared": 24,
+      "on_those": 19,
+      "passing": 19,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 0
+     },
+     "from_stop_line": {
+      "better": 1,
+      "compared": 24,
+      "on_those": 19,
+      "passing": 19,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 0
+     },
+     "restart_at_commit": {
+      "better": 1,
+      "compared": 24,
+      "on_those": 19,
+      "passing": 19,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 0
+     },
+     "today": {
+      "better": 1,
+      "compared": 24,
+      "on_those": 19,
+      "passing": 19,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 0
+     }
+    },
+    "rule:hivemind-v06": {
+     "agreed_request": {
+      "better": 2,
+      "compared": 24,
+      "on_those": 20,
+      "passing": 20,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 1
+     },
+     "from_commit": {
+      "better": 2,
+      "compared": 24,
+      "on_those": 20,
+      "passing": 20,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 1
+     },
+     "from_stop_line": {
+      "better": 2,
+      "compared": 24,
+      "on_those": 20,
+      "passing": 20,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 1
+     },
+     "restart_at_commit": {
+      "better": 2,
+      "compared": 24,
+      "on_those": 20,
+      "passing": 20,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 1
+     },
+     "today": {
+      "better": 2,
+      "compared": 24,
+      "on_those": 20,
+      "passing": 20,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 1
+     }
+    },
+    "rule:hivemind-v06-early": {
+     "agreed_request": {
+      "better": 2,
+      "compared": 24,
+      "on_those": 20,
+      "passing": 20,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 1
+     },
+     "from_commit": {
+      "better": 2,
+      "compared": 24,
+      "on_those": 20,
+      "passing": 20,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 1
+     },
+     "from_stop_line": {
+      "better": 2,
+      "compared": 24,
+      "on_those": 20,
+      "passing": 20,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 1
+     },
+     "restart_at_commit": {
+      "better": 2,
+      "compared": 24,
+      "on_those": 20,
+      "passing": 20,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 1
+     },
+     "today": {
+      "better": 2,
+      "compared": 24,
+      "on_those": 20,
+      "passing": 20,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 1
+     }
+    },
+    "rule:hivemind-v06-first": {
+     "agreed_request": {
+      "better": 0,
+      "compared": 16,
+      "on_those": 13,
+      "passing": 13,
+      "rows": 16,
+      "sign_test_p": 1.0,
+      "v05_on_those": 13,
+      "worse": 0
+     },
+     "from_commit": {
+      "better": 0,
+      "compared": 16,
+      "on_those": 13,
+      "passing": 13,
+      "rows": 16,
+      "sign_test_p": 1.0,
+      "v05_on_those": 13,
+      "worse": 0
+     },
+     "from_stop_line": {
+      "better": 0,
+      "compared": 16,
+      "on_those": 13,
+      "passing": 13,
+      "rows": 16,
+      "sign_test_p": 1.0,
+      "v05_on_those": 13,
+      "worse": 0
+     },
+     "restart_at_commit": {
+      "better": 0,
+      "compared": 16,
+      "on_those": 13,
+      "passing": 13,
+      "rows": 16,
+      "sign_test_p": 1.0,
+      "v05_on_those": 13,
+      "worse": 0
+     },
+     "today": {
+      "better": 0,
+      "compared": 16,
+      "on_those": 13,
+      "passing": 13,
+      "rows": 16,
+      "sign_test_p": 1.0,
+      "v05_on_those": 13,
+      "worse": 0
+     }
+    },
+    "rule:hivemind-v06-near": {
+     "agreed_request": {
+      "better": 2,
+      "compared": 24,
+      "on_those": 20,
+      "passing": 20,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 1
+     },
+     "from_commit": {
+      "better": 2,
+      "compared": 24,
+      "on_those": 20,
+      "passing": 20,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 1
+     },
+     "from_stop_line": {
+      "better": 2,
+      "compared": 24,
+      "on_those": 20,
+      "passing": 20,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 1
+     },
+     "restart_at_commit": {
+      "better": 2,
+      "compared": 24,
+      "on_those": 20,
+      "passing": 20,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 1
+     },
+     "today": {
+      "better": 2,
+      "compared": 24,
+      "on_those": 20,
+      "passing": 20,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 1
+     }
+    },
+    "rule:hivemind-v06-near-fast": {
+     "agreed_request": {
+      "better": 2,
+      "compared": 24,
+      "on_those": 20,
+      "passing": 20,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 1
+     },
+     "from_commit": {
+      "better": 2,
+      "compared": 24,
+      "on_those": 20,
+      "passing": 20,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 1
+     },
+     "from_stop_line": {
+      "better": 2,
+      "compared": 24,
+      "on_those": 20,
+      "passing": 20,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 1
+     },
+     "restart_at_commit": {
+      "better": 2,
+      "compared": 24,
+      "on_those": 20,
+      "passing": 20,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 1
+     },
+     "today": {
+      "better": 2,
+      "compared": 24,
+      "on_those": 20,
+      "passing": 20,
+      "rows": 24,
+      "sign_test_p": 1.0,
+      "v05_on_those": 18,
+      "worse": 1
+     }
+    }
+   },
+   "ramps": {
+    "rule:hivemind-v05": {
+     "agreed_request": {
+      "passing": 83,
+      "rows": 96
+     },
+     "from_commit": {
+      "passing": 95,
+      "rows": 96
+     },
+     "from_stop_line": {
+      "passing": 94,
+      "rows": 96
+     },
+     "restart_at_commit": {
+      "passing": 86,
+      "rows": 96
+     },
+     "today": {
+      "passing": 80,
+      "rows": 96
+     }
+    },
+    "rule:hivemind-v05-30s": {
+     "agreed_request": {
+      "better": 0,
+      "compared": 96,
+      "on_those": 83,
+      "passing": 83,
+      "rows": 96,
+      "sign_test_p": 1.0,
+      "v05_on_those": 83,
+      "worse": 0
+     },
+     "from_commit": {
+      "better": 0,
+      "compared": 96,
+      "on_those": 95,
+      "passing": 95,
+      "rows": 96,
+      "sign_test_p": 1.0,
+      "v05_on_those": 95,
+      "worse": 0
+     },
+     "from_stop_line": {
+      "better": 0,
+      "compared": 96,
+      "on_those": 94,
+      "passing": 94,
+      "rows": 96,
+      "sign_test_p": 1.0,
+      "v05_on_those": 94,
+      "worse": 0
+     },
+     "restart_at_commit": {
+      "better": 0,
+      "compared": 96,
+      "on_those": 86,
+      "passing": 86,
+      "rows": 96,
+      "sign_test_p": 1.0,
+      "v05_on_those": 86,
+      "worse": 0
+     },
+     "today": {
+      "better": 0,
+      "compared": 96,
+      "on_those": 80,
+      "passing": 80,
+      "rows": 96,
+      "sign_test_p": 1.0,
+      "v05_on_those": 80,
+      "worse": 0
+     }
+    },
+    "rule:hivemind-v06": {
+     "agreed_request": {
+      "better": 6,
+      "compared": 96,
+      "on_those": 93,
+      "passing": 93,
+      "rows": 96,
+      "sign_test_p": 0.0312,
+      "v05_on_those": 83,
+      "worse": 0
+     },
+     "from_commit": {
+      "better": 1,
+      "compared": 96,
+      "on_those": 92,
+      "passing": 92,
+      "rows": 96,
+      "sign_test_p": 0.375,
+      "v05_on_those": 95,
+      "worse": 4
+     },
+     "from_stop_line": {
+      "better": 2,
+      "compared": 96,
+      "on_those": 95,
+      "passing": 95,
+      "rows": 96,
+      "sign_test_p": 1.0,
+      "v05_on_those": 94,
+      "worse": 1
+     },
+     "restart_at_commit": {
+      "better": 2,
+      "compared": 96,
+      "on_those": 83,
+      "passing": 83,
+      "rows": 96,
+      "sign_test_p": 0.2891,
+      "v05_on_those": 86,
+      "worse": 6
+     },
+     "today": {
+      "better": 4,
+      "compared": 96,
+      "on_those": 76,
+      "passing": 76,
+      "rows": 96,
+      "sign_test_p": 0.5488,
+      "v05_on_those": 80,
+      "worse": 7
+     }
+    },
+    "rule:hivemind-v06-early": {
+     "agreed_request": {
+      "better": 6,
+      "compared": 96,
+      "on_those": 93,
+      "passing": 93,
+      "rows": 96,
+      "sign_test_p": 0.0312,
+      "v05_on_those": 83,
+      "worse": 0
+     },
+     "from_commit": {
+      "better": 1,
+      "compared": 96,
+      "on_those": 92,
+      "passing": 92,
+      "rows": 96,
+      "sign_test_p": 0.375,
+      "v05_on_those": 95,
+      "worse": 4
+     },
+     "from_stop_line": {
+      "better": 2,
+      "compared": 96,
+      "on_those": 95,
+      "passing": 95,
+      "rows": 96,
+      "sign_test_p": 1.0,
+      "v05_on_those": 94,
+      "worse": 1
+     },
+     "restart_at_commit": {
+      "better": 2,
+      "compared": 96,
+      "on_those": 80,
+      "passing": 80,
+      "rows": 96,
+      "sign_test_p": 0.2891,
+      "v05_on_those": 86,
+      "worse": 6
+     },
+     "today": {
+      "better": 3,
+      "compared": 96,
+      "on_those": 70,
+      "passing": 70,
+      "rows": 96,
+      "sign_test_p": 0.0352,
+      "v05_on_those": 80,
+      "worse": 12
+     }
+    },
+    "rule:hivemind-v06-first": {
+     "agreed_request": {
+      "better": 3,
+      "compared": 64,
+      "on_those": 60,
+      "passing": 60,
+      "rows": 64,
+      "sign_test_p": 0.25,
+      "v05_on_those": 56,
+      "worse": 0
+     },
+     "from_commit": {
+      "better": 1,
+      "compared": 64,
+      "on_those": 64,
+      "passing": 64,
+      "rows": 64,
+      "sign_test_p": 1.0,
+      "v05_on_those": 63,
+      "worse": 0
+     },
+     "from_stop_line": {
+      "better": 1,
+      "compared": 64,
+      "on_those": 63,
+      "passing": 63,
+      "rows": 64,
+      "sign_test_p": 1.0,
+      "v05_on_those": 62,
+      "worse": 0
+     },
+     "restart_at_commit": {
+      "better": 3,
+      "compared": 64,
+      "on_those": 60,
+      "passing": 60,
+      "rows": 64,
+      "sign_test_p": 0.25,
+      "v05_on_those": 56,
+      "worse": 0
+     },
+     "today": {
+      "better": 3,
+      "compared": 64,
+      "on_those": 56,
+      "passing": 56,
+      "rows": 64,
+      "sign_test_p": 1.0,
+      "v05_on_those": 53,
+      "worse": 2
+     }
+    },
+    "rule:hivemind-v06-near": {
+     "agreed_request": {
+      "better": 6,
+      "compared": 96,
+      "on_those": 95,
+      "passing": 95,
+      "rows": 96,
+      "sign_test_p": 0.125,
+      "v05_on_those": 83,
+      "worse": 1
+     },
+     "from_commit": {
+      "better": 1,
+      "compared": 96,
+      "on_those": 96,
+      "passing": 96,
+      "rows": 96,
+      "sign_test_p": 1.0,
+      "v05_on_those": 95,
+      "worse": 0
+     },
+     "from_stop_line": {
+      "better": 2,
+      "compared": 96,
+      "on_those": 96,
+      "passing": 96,
+      "rows": 96,
+      "sign_test_p": 0.5,
+      "v05_on_those": 94,
+      "worse": 0
+     },
+     "restart_at_commit": {
+      "better": 3,
+      "compared": 96,
+      "on_those": 87,
+      "passing": 87,
+      "rows": 96,
+      "sign_test_p": 1.0,
+      "v05_on_those": 86,
+      "worse": 4
+     },
+     "today": {
+      "better": 6,
+      "compared": 96,
+      "on_those": 86,
+      "passing": 86,
+      "rows": 96,
+      "sign_test_p": 0.5078,
+      "v05_on_those": 80,
+      "worse": 3
+     }
+    },
+    "rule:hivemind-v06-near-fast": {
+     "agreed_request": {
+      "better": 6,
+      "compared": 96,
+      "on_those": 87,
+      "passing": 87,
+      "rows": 96,
+      "sign_test_p": 0.7539,
+      "v05_on_those": 83,
+      "worse": 4
+     },
+     "from_commit": {
+      "better": 1,
+      "compared": 96,
+      "on_those": 89,
+      "passing": 89,
+      "rows": 96,
+      "sign_test_p": 0.2188,
+      "v05_on_those": 95,
+      "worse": 5
+     },
+     "from_stop_line": {
+      "better": 2,
+      "compared": 96,
+      "on_those": 89,
+      "passing": 89,
+      "rows": 96,
+      "sign_test_p": 0.4531,
+      "v05_on_those": 94,
+      "worse": 5
+     },
+     "restart_at_commit": {
+      "better": 5,
+      "compared": 96,
+      "on_those": 86,
+      "passing": 86,
+      "rows": 96,
+      "sign_test_p": 1.0,
+      "v05_on_those": 86,
+      "worse": 5
+     },
+     "today": {
+      "better": 8,
+      "compared": 96,
+      "on_those": 86,
+      "passing": 86,
+      "rows": 96,
+      "sign_test_p": 0.3877,
+      "v05_on_those": 80,
+      "worse": 4
+     }
+    }
+   }
+  },
+  "hivemind-val2": {
+   "i110": {
+    "rule:hivemind-v05": {
+     "agreed_request": {
+      "passing": 9,
+      "rows": 20
+     },
+     "from_commit": {
+      "passing": 9,
+      "rows": 20
+     },
+     "from_stop_line": {
+      "passing": 9,
+      "rows": 20
+     },
+     "restart_at_commit": {
+      "passing": 9,
+      "rows": 20
+     },
+     "today": {
+      "passing": 9,
+      "rows": 20
+     }
+    },
+    "rule:hivemind-v06-first": {
+     "agreed_request": {
+      "better": 6,
+      "compared": 20,
+      "on_those": 15,
+      "passing": 15,
+      "rows": 20,
+      "sign_test_p": 0.0312,
+      "v05_on_those": 9,
+      "worse": 0
+     },
+     "from_commit": {
+      "better": 6,
+      "compared": 20,
+      "on_those": 15,
+      "passing": 15,
+      "rows": 20,
+      "sign_test_p": 0.0312,
+      "v05_on_those": 9,
+      "worse": 0
+     },
+     "from_stop_line": {
+      "better": 6,
+      "compared": 20,
+      "on_those": 15,
+      "passing": 15,
+      "rows": 20,
+      "sign_test_p": 0.0312,
+      "v05_on_those": 9,
+      "worse": 0
+     },
+     "restart_at_commit": {
+      "better": 6,
+      "compared": 20,
+      "on_those": 15,
+      "passing": 15,
+      "rows": 20,
+      "sign_test_p": 0.0312,
+      "v05_on_those": 9,
+      "worse": 0
+     },
+     "today": {
+      "better": 6,
+      "compared": 20,
+      "on_those": 15,
+      "passing": 15,
+      "rows": 20,
+      "sign_test_p": 0.0312,
+      "v05_on_those": 9,
+      "worse": 0
+     }
+    },
+    "rule:hivemind-v06-near": {
+     "agreed_request": {
+      "better": 6,
+      "compared": 20,
+      "on_those": 16,
+      "passing": 16,
+      "rows": 20,
+      "sign_test_p": 0.0312,
+      "v05_on_those": 9,
+      "worse": 0
+     },
+     "from_commit": {
+      "better": 6,
+      "compared": 20,
+      "on_those": 16,
+      "passing": 16,
+      "rows": 20,
+      "sign_test_p": 0.0312,
+      "v05_on_those": 9,
+      "worse": 0
+     },
+     "from_stop_line": {
+      "better": 6,
+      "compared": 20,
+      "on_those": 16,
+      "passing": 16,
+      "rows": 20,
+      "sign_test_p": 0.0312,
+      "v05_on_those": 9,
+      "worse": 0
+     },
+     "restart_at_commit": {
+      "better": 6,
+      "compared": 20,
+      "on_those": 16,
+      "passing": 16,
+      "rows": 20,
+      "sign_test_p": 0.0312,
+      "v05_on_those": 9,
+      "worse": 0
+     },
+     "today": {
+      "better": 6,
+      "compared": 20,
+      "on_those": 16,
+      "passing": 16,
+      "rows": 20,
+      "sign_test_p": 0.0312,
+      "v05_on_those": 9,
+      "worse": 0
+     }
+    }
+   },
+   "ramps": {
+    "rule:hivemind-v05": {
+     "agreed_request": {
+      "passing": 62,
+      "rows": 80
+     },
+     "from_commit": {
+      "passing": 76,
+      "rows": 80
+     },
+     "from_stop_line": {
+      "passing": 77,
+      "rows": 80
+     },
+     "restart_at_commit": {
+      "passing": 67,
+      "rows": 80
+     },
+     "today": {
+      "passing": 59,
+      "rows": 80
+     }
+    },
+    "rule:hivemind-v06-first": {
+     "agreed_request": {
+      "better": 5,
+      "compared": 80,
+      "on_those": 67,
+      "passing": 67,
+      "rows": 80,
+      "sign_test_p": 0.2188,
+      "v05_on_those": 62,
+      "worse": 1
+     },
+     "from_commit": {
+      "better": 1,
+      "compared": 80,
+      "on_those": 76,
+      "passing": 76,
+      "rows": 80,
+      "sign_test_p": 1.0,
+      "v05_on_those": 76,
+      "worse": 1
+     },
+     "from_stop_line": {
+      "better": 0,
+      "compared": 80,
+      "on_those": 76,
+      "passing": 76,
+      "rows": 80,
+      "sign_test_p": 1.0,
+      "v05_on_those": 77,
+      "worse": 1
+     },
+     "restart_at_commit": {
+      "better": 4,
+      "compared": 80,
+      "on_those": 69,
+      "passing": 69,
+      "rows": 80,
+      "sign_test_p": 0.6875,
+      "v05_on_those": 67,
+      "worse": 2
+     },
+     "today": {
+      "better": 3,
+      "compared": 80,
+      "on_those": 55,
+      "passing": 55,
+      "rows": 80,
+      "sign_test_p": 0.7266,
+      "v05_on_those": 59,
+      "worse": 5
+     }
+    },
+    "rule:hivemind-v06-near": {
+     "agreed_request": {
+      "better": 9,
+      "compared": 80,
+      "on_those": 73,
+      "passing": 73,
+      "rows": 80,
+      "sign_test_p": 0.0215,
+      "v05_on_those": 62,
+      "worse": 1
+     },
+     "from_commit": {
+      "better": 2,
+      "compared": 80,
+      "on_those": 75,
+      "passing": 75,
+      "rows": 80,
+      "sign_test_p": 1.0,
+      "v05_on_those": 76,
+      "worse": 3
+     },
+     "from_stop_line": {
+      "better": 1,
+      "compared": 80,
+      "on_those": 77,
+      "passing": 77,
+      "rows": 80,
+      "sign_test_p": 1.0,
+      "v05_on_those": 77,
+      "worse": 1
+     },
+     "restart_at_commit": {
+      "better": 6,
+      "compared": 80,
+      "on_those": 68,
+      "passing": 68,
+      "rows": 80,
+      "sign_test_p": 0.7539,
+      "v05_on_those": 67,
+      "worse": 4
+     },
+     "today": {
+      "better": 7,
+      "compared": 80,
+      "on_those": 60,
+      "passing": 60,
+      "rows": 80,
+      "sign_test_p": 1.0,
+      "v05_on_those": 59,
+      "worse": 6
+     }
+    }
+   }
+  }
+ },
+ "schema": "hivemind_regrade_v01"
+}
