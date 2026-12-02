@@ -2,16 +2,18 @@
 
 Written by the main session on December 2, 2026, on branch `2026-11-17-policy-candidate` after commit `33b67a9`.
 
-**Status (December 2, 2026): Phases A and B done; Phase C not built; the traffic variant (v17-3) tested, nothing
-adopted; decision v17-7 answered "Score all merges", its run fixed and starting.**
+**Status (December 2, 2026): Phases A and B done; Phase C not built; the traffic variant (v17-3) tested and all
+merges scored under it (v17-7); nothing adopted.**
 - Decision v17-1 ("Yes, start A–C") started Phases A to C.
 - Phase B found no passing drive on any of its 13 rows. Under the rule fixed below, Phase C isn't built.
 - Decision v17-3 was answered "Test traffic variant".
   - Under its rule, fixed before the run, 7 of the 9 rows of causes 1 and 2 pass with the variant.
   - On 4 of them, the merge happens at the same moment as under IDM.
   - See [Decision v17-3](#decision-v17-3-the-traffic-variant-december-2-2026).
-- Decision v17-7 was answered "Score all merges": expert v11 on all 240 study merge rows under the variant, with the
-  rule fixed before the run. See [Decision v17-7](#decision-v17-7-all-merges-under-the-variant-december-2-2026).
+- Decision v17-7 was answered "Score all merges": expert v11 on all 240 study merge rows under the variant.
+  - It passes 219 of them, against 225 under IDM, but 24 rows change verdict.
+  - Under the rule fixed before the run: "the total holds, the rows don't".
+  - See [Decision v17-7](#decision-v17-7-all-merges-under-the-variant-december-2-2026).
 
 **User request (December 2, 2026):** "using both viewpoints, find compromise and compaare what the best way could
 be. then write a plan that includes implementation and verification methods." The two viewpoints are those of the
@@ -189,6 +191,26 @@ pass (`documentation/evidence/v17-merge/baseline/baseline.json`).
 - **Safety:** every collision and SUMO emergency braking under the variant is listed by row.
 - **Nothing is adopted either way.** Recorded results, the gate, the expert and the recorded background stay as they
   are. The 5% line is my choice, under your "just do what you think".
+
+**Result (December 2, 2026).** All SUMO. Evidence in `documentation/evidence/v17-merge/variant-all/`.
+- **Charged:** 122.0 s of the 200 s cap, over 242 episodes. Study time left: 80.9 s.
+  - The canary and the parity row matched.
+  - The 25 repeated rows reproduced the variant step's traces.
+- **Expert v11 passes 219 of the 240 merge rows under the variant, against 225 under IDM.**
+  - 24 rows change verdict: 15 fail only under the variant, and 9 pass only under it.
+  - **By the rule: "the total holds, the rows don't."** Both totals are quoted, 93.8% and 91.3%, and which rows fail
+    depends on the background.
+- **Like for like:**
+  - IDM's braking fails 2 rows at the same moment (70, 84).
+  - The variant's traffic fails 7 rows at the same moment (14, 62, 162, 174, 248, 332, 386). On 4 of them a
+    background car brakes below −3 m/s²; on 3 our car is too slow.
+  - The other 15 changes come with merges that move by more than 2 s.
+- **The variant moves the nearby-braking failures; it doesn't remove them.** 7 rows fail on them under IDM, 9 under
+  the variant, and only row 266 under both.
+  - The hardest braking is −4.5 m/s², a car's normal full braking (`decel` 4.5 in every vehicle type), on 4 of the 7
+    rows under IDM and 5 of the 9 under the variant.
+- **No collision and no SUMO emergency braking** on any of the 240 rows, under either background.
+- **Nothing adopted.**
 
 ## In short
 
@@ -629,8 +651,9 @@ All of it is SUMO and labelled so.
 - **v17-4 (after E):** the learned student.
 - **v17-5 (any time):** cooperation, through the hive-mind track.
 - **v17-6 (later):** physics.
-- **v17-7 (answered "Score all merges", December 2, 2026):** what follows from the variant, if anything. The run and
-  its rule are in [Decision v17-7](#decision-v17-7-all-merges-under-the-variant-december-2-2026).
+- **v17-7 (answered "Score all merges", December 2, 2026; run the same day):** what follows from the variant, if
+  anything. The run, its rule and its result are in
+  [Decision v17-7](#decision-v17-7-all-merges-under-the-variant-december-2-2026).
   - **Stop here (my recommendation):** keep the recorded background and grades.
     - The result goes into the paper as a sensitivity finding: on 4 of the 13 failing merge rows, how SUMO's IDM
       cars brake is what fails the row.

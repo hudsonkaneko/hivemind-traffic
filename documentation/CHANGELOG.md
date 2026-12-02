@@ -4,6 +4,25 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-02 - Decision v17-7: under the variant 219 of 240 merges pass against 225 under IDM, but 24 rows change; nothing adopted
+
+- **Asked:** "Score all merges" (decision v17-7). All SUMO.
+  - Expert v11 drove the 240 study merge rows with the background cars on the v17-3 variant (`eidm-cah`). It is
+    scored apart, as a second background.
+  - The 50 s raise that came with the option is in `experiments/v16_benchmark.STUDY_RAISE_S` (1,100 s to 1,150 s).
+  - Charged to ledger phase `v17-7`: 122.0 s of its 200 s cap, over 242 episodes. Study time left: 80.9 s.
+  - The 204 s quoted with the option was wrong: it counted episodes, and these rows are shorter.
+  - No gate or verdict changed, no held-out row was run, and the recorded background stays IDM.
+- **Result, by the rule fixed before the run: "the total holds, the rows don't".**
+  - 219 of 240 pass under the variant and 225 under IDM, so both totals are quoted.
+  - 24 rows change verdict: 15 fail only under the variant, and 9 pass only under it.
+  - Like for like, IDM's braking fails 2 rows (70, 84), and the variant's traffic fails 7.
+  - The nearby-braking failures move rather than go away: 7 rows under IDM, 9 under the variant, and only row 266
+    under both.
+- **Checks:** the canary, the parity row and the 25 repeated rows reproduced. `collect.py` checks 516 cars against
+  the option-1 grade.
+- **Evidence:** `documentation/evidence/v17-merge/variant-all/`.
+
 ## 2026-12-02 - Decision v17-3: the traffic variant passes 7 of 9 rows by its rule, 4 like for like; nothing adopted
 
 - **Asked:** "Test traffic variant" (decision v17-3). All SUMO.
