@@ -47,6 +47,12 @@ open while the car is in that gap. Candidates 1 and 2 ask for it whenever the ch
 After the line (or the lane change), every candidate tracks the gate's reference with the free-road term raised to
 the ceiling (about 2 m/s^2, not v3's 1.8 m/s^2 cap).
 
+**What our other cars see.** v12 leaves a merging car of ours out of another car's leaders while its junction
+decision says it is yielding (v3's `projections`: it won't cross its line before its rear has passed). No candidate
+waits at the line, so from the branch time on, every other car of ours sees the subject's decision as committed and
+follows it, as it would follow a car of ours that goes (the subject's own v12 decision is left as it is). Without
+this, b-search's first runs on the 8-of-16 rows had our own cars ignore the subject (a collision on row 106).
+
 Every decision of the subject after the branch time adds a `branch` record to v12's expert.jsonl record (candidate,
 phase, piece, the request asked for, the gap, the planned crossing time and cap, lane request); the helper's add
 `branch_helper`. This module is imported by the pool's workers (experiments/v16_pool.py) for 'branch:' driver ids.
@@ -129,6 +135,20 @@ class BranchDriver(v12.RuleExpert):
         decision = super()._junction(env, agent, state, entry, rears, in_maneuver)
         self._junctions[agent] = (decision, entry)
         return decision
+
+    def projections(self, env, agent):
+        """v12's projections, with the subject's junction decision shown as committed to every other car of ours once
+        the branch has begun (module docstring: no candidate waits at the line)."""
+        spec = self.spec
+        subject = None if spec is None else spec['subject']
+        decision = self._commit.get(subject) if subject is not None else None
+        if agent == subject or self._phase == 'pre' or decision is None or decision.get('committed'):
+            return super().projections(env, agent)
+        self._commit[subject] = dict(decision, committed=True)
+        try:
+            return super().projections(env, agent)
+        finally:
+            self._commit[subject] = decision
 
     # ----------------------------------------------------------------------------------------------- decide
     def decide(self, env, agent, ceiling):
