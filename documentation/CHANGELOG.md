@@ -24,8 +24,9 @@ authority for historical measurements and failures.
 - **Reading:** the distance to the end goal's two main marks is mostly this one check. The goal performance is
   still not reached: the end goal fixes the grading, and these are what-ifs.
 - **Written:** `documentation/hivemind-gate-question-v01.md`.
-- **Needs the user:** decision H-21 (ask the main session to review how the gate grades the approach, or leave
-  the gate as it is).
+- **Decision H-21, answered the same day:** "Yes, ask it", to "Ask the main session to review how the gate
+  grades the approach?" One message went to the main session with the request, the numbers and the document's
+  place. Nothing in the gate has changed.
 
 ## 2026-12-01 - Hive-mind plan v02 closed: the end goal's performance was not reached; analysis v02 written
 

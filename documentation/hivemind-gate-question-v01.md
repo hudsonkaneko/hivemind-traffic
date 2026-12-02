@@ -190,7 +190,10 @@ On the fresh rows. Only the first column is a grading anyone has adopted.
 
 ## Decisions for you
 
-- **H-21, the gate's grading of the approach** (open since Phase 2, now sized).
+- **H-21, the gate's grading of the approach** (answered on December 1: "Yes, ask it", to "Ask the main session
+  to review how the gate grades the approach?"). I sent the main session one message that day with the request,
+  the numbers and where this document is. Nothing has changed, and nothing will unless you and that session
+  decide it should. The two ways were:
   - **Ask the main session to review it** (recommended), with this document. Nothing changes unless you and
     that session decide it should.
   - **Leave the gate as it is.** v05 stays the track's result under today's grading, and the end goal's marks

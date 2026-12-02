@@ -55,7 +55,9 @@ stays this track's driver. Phase 4, the last unseen rows, has not been run and I
   [hivemind-gate-question-v01.md](hivemind-gate-question-v01.md). The grading of a car's approach decides 15 to
   21 fresh rows in 100 for every driver that ran them, v05 included, and 9 of expert v12's 80 first held-out
   rows.
-- **Waiting for you:** decision H-21 in that document, whether to ask the main session to review that grading.
+- **The review is asked** (decision H-21, December 1: "Yes, ask it"). The main session, which owns the gate, has
+  the request and the numbers. Nothing has changed in the gate.
+- **Waiting for:** the main session's view, which goes to you. Nothing of this track is running.
 The end goal this work is judged against is [hivemind-end-goal-v01.md](hivemind-end-goal-v01.md).
 
 The plan itself was written before Phase 0 and is kept as written. Two scratch scripts read saved decision
