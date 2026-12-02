@@ -4,6 +4,25 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-01 - Hive-mind showcase plan v01: six scenes for a portfolio, each with a check fixed before filming
+
+- **Asked:** "i think i want to be able to showcase different scenarios for the portfolio. includeing things like
+  a syncronized merge with communication, the close following distance etc. how can we optimize the training to
+  get to that point?", then "Yes, write it" to "Write the showcase plan (a document, no runs)?"
+- **Written:** `documentation/hivemind-showcase-plan-v01.md`. Nothing was built, run or filmed.
+- **The scenes:** a synchronized merge with communication (v06 beside v05), close following at 0.6 s with the
+  lead car braking hard, a human driver near the line, the radio failing, a cooperative lane change on I-110,
+  and a close-following line opening a gap for a ramp car. Four can be filmed from saved runs; one needs two
+  scripted tests; the last needs building.
+- **Each scene has a check in numbers** taken from saved runs. For the merge scene, on development rows 8 and
+  31 with every car ours: three ramp cars merge through helpers' gaps, none drops under 2 m/s, and all vehicles
+  spend 16 and 24 s less on the road than under v05.
+- **Films are kinematic replays** and say so; a physics scene would need its own plan.
+- **Training is optional.** The plan names one learned piece (when a merge is worth helping, and how wide a
+  gap), with a cheap hand test first.
+- **Needs the user:** decisions SC-1 to SC-6 in the plan; recording and rendering the first four scenes
+  (Phases B and C) wait for a yes.
+
 ## 2026-12-01 - Hive-mind: the merge gate's grading of the approach sized offline; it decides 15 to 21 fresh rows in 100 for every driver
 
 - **Asked:** "Yes, size it", in answer to "Size the gate question offline from saved runs (no new runs)?"
