@@ -188,12 +188,37 @@ On the fresh rows. Only the first column is a grading anyone has adopted.
   gains most is the one that slows traffic most.
 - **Any claim after a change needs new rows,** with the gate fixed first.
 
+## The main session's review (December 1)
+
+It came back the same day, in a message to this session, and went to you directly. The numbers in it are the
+main session's, from its own saved episodes. I have not checked them.
+
+- **Its view: keep grading the approach, and regrade nothing claimed so far.**
+  - Not "from the commit": it reads the driver's own commit, so a driver could commit late to avoid the grading.
+  - Not "from the stop line": it cannot see a car crawling up to its line.
+  - If the gate changes, it should be a measure of what the approach costs, read from the environment only. Its
+    examples are the delay at the line beyond the plan's crossing time, the entry speed, and what the cars behind
+    lose. It would be designed on its own merits, fixed before any run, and measured on fresh rows for both
+    tracks. It has put that to you as your decision.
+- **The finding holds on its own benchmark.** Expert v12 on its held-out-7 set fails 9 LA rows on the speed match,
+  and every miss is before the stop line. Graded from the stop line, v12 would pass 196 of 210 where it passes
+  189. It reports that as a regrade of rows already seen, not a result.
+- **For v12 the cause is mostly a slow approach, not a wait where the planner says go.**
+  - Of v12's 310 missed samples before the line, in 249 the car was heading for the same gap as the plan, only
+    slower. It holds about 3 m/s near the line, creeps up at about 0.4 m/s² and crosses at 4 to 8 m/s where the
+    plan wanted 9 to 20.
+  - In the other 61 it waited for a car the plan does not name.
+  - So for v12 the check mostly catches a real fault, with a crude yardstick.
+- **What this changes here.** No count above changes. It does correct how I described the cause: the wait I saw
+  in two rows of v06 is one cause, and for v12 a different one is the main one.
+
 ## Decisions for you
 
 - **H-21, the gate's grading of the approach** (answered on December 1: "Yes, ask it", to "Ask the main session
   to review how the gate grades the approach?"). I sent the main session one message that day with the request,
-  the numbers and where this document is. Nothing has changed, and nothing will unless you and that session
-  decide it should. The two ways were:
+  the numbers and where this document is. Its review is above; the decision it leaves is yours, and it has asked
+  you in its own session. Nothing has changed, and nothing will unless you and that session decide it should.
+  The two ways were:
   - **Ask the main session to review it** (recommended), with this document. Nothing changes unless you and
     that session decide it should.
   - **Leave the gate as it is.** v05 stays the track's result under today's grading, and the end goal's marks

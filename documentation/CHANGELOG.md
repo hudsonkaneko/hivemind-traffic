@@ -27,6 +27,11 @@ authority for historical measurements and failures.
 - **Decision H-21, answered the same day:** "Yes, ask it", to "Ask the main session to review how the gate
   grades the approach?" One message went to the main session with the request, the numbers and the document's
   place. Nothing in the gate has changed.
+- **The main session's review, the same day** (its numbers, not checked here): keep grading the approach and
+  regrade nothing. The finding holds on its benchmark too (expert v12 would go from 189 to 196 of 210 on
+  held-out-7 if graded from the stop line), but for v12 the misses are mostly a slow approach, which the check
+  is right to catch. If the gate changes, it should be a new environment-only measure of what the approach
+  costs, tried on fresh rows for both tracks; that is the user's decision.
 
 ## 2026-12-01 - Hive-mind plan v02 closed: the end goal's performance was not reached; analysis v02 written
 

@@ -57,7 +57,11 @@ stays this track's driver. Phase 4, the last unseen rows, has not been run and I
   rows.
 - **The review is asked** (decision H-21, December 1: "Yes, ask it"). The main session, which owns the gate, has
   the request and the numbers. Nothing has changed in the gate.
-- **Waiting for:** the main session's view, which goes to you. Nothing of this track is running.
+- **The main session's view** (December 1, the same day): keep grading the approach and regrade nothing. If the
+  gate changes, it should be a new measure of what the approach costs, read from the environment only and tried
+  on fresh rows for both tracks. That decision is yours, in the main session. See "The main session's review" in
+  the gate document.
+- **Waiting for:** nothing of this track is running or planned.
 The end goal this work is judged against is [hivemind-end-goal-v01.md](hivemind-end-goal-v01.md).
 
 The plan itself was written before Phase 0 and is kept as written. Two scratch scripts read saved decision
