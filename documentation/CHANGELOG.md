@@ -4,6 +4,28 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-02 - Merge plan v17 proposed: measure the ceiling, then a driver that predicts
+
+- **Asked:** "using both viewpoints, find compromise and compaare what the best way could be. then write a plan that
+  includes implementation and verification methods." The two viewpoints are those of the merge analysis given in chat
+  the same day: a machine-learning and self-driving expert's, and an outsider's looking for workarounds.
+- **Written:** `documentation/highway-merge-training-plan-v17.md`. Nothing was built, run or charged.
+  - It compares six strategies and says where each idea from both lists lands.
+  - **The compromise:**
+    - Phase B, a ceiling search: on the failing study merge rows, try other drives for the failing car from the moment
+      its merge starts.
+    - Phase C, expert v15: a planner that predicts the cars around it and chooses the gap, the crossing time and the
+      speed together.
+    - Phase D checks it on study rows; Phase E checks it once on fresh merge rows, paired against v12.
+  - Every phase has its implementation, its checks and a pass rule fixed before it runs.
+  - Learning, cooperation, road or traffic changes and physics come later, each the user's decision.
+- **Cost:**
+  - Phases A to C: at most 235 s of the 344.6 s of study time left.
+  - Phases D and E: about 361 s more, so a raise of about 250 s, asked after Phase C.
+- **Found while sizing it:** every expert since v3 reads each background car's own SUMO settings, which a real car
+  can't. The planner is built in a privileged and a nominal form to measure what that knowledge is worth.
+- **Waiting on:** decision v17-1, to start Phases A to C.
+
 ## 2026-12-01 - Merge gate: the approach at a yield entry stays graded (v16-16)
 
 - **Asked:** the hive-mind track asked this session to review how the gate grades a car's approach at a yield

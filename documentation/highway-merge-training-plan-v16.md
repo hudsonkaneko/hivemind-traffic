@@ -10,6 +10,10 @@ charged, and each needs your go-ahead.
 **Benchmark goal: met** (November 28, 2026), at the bar: expert v12 passes 189 of 210 (90.0%) of the seventh fresh
 held-out set, the 189 needed. See [Benchmark results](#benchmark-results-the-90-goal-november-28).
 
+**Next for merges: [plan v17](highway-merge-training-plan-v17.md)** (proposed December 2, 2026; nothing run). It
+first measures how many failing merges driving alone can fix, then builds a driver that predicts the cars around it.
+Nothing in v16 changes.
+
 **User request (November 28, 2026):** "Yes, plan v16", in answer to "Move the remaining work into a
 v16 plan?". In the same message: "lookat how we previosuly fixed the merge speed. would that method
 help what we are currently doing?" That question is answered in

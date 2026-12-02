@@ -1,0 +1,484 @@
+# Highway merge plan v17: merges only
+
+Written by the main session on December 2, 2026, on branch `2026-11-17-policy-candidate` after commit `33b67a9`.
+
+**Status: proposed. Nothing in it has been built, run or charged.** Phases A to C wait on decision v17-1.
+
+**User request (December 2, 2026):** "using both viewpoints, find compromise and compaare what the best way could
+be. then write a plan that includes implementation and verification methods." The two viewpoints are those of the
+merge analysis given in chat the same day:
+- someone with deep knowledge of machine learning and self-driving cars;
+- an outsider with ideas for workarounds.
+
+Every number here is SUMO, from saved runs, unless it says physics. The grading stays as it is (decision v16-16,
+"Keep it as is"): no gate, verdict or recorded result changes.
+
+## In short
+
+- **The best way is a compromise: first measure how much driving alone can fix, then teach the driver to
+  predict.**
+  1. **Phase B, the ceiling search.** SUMO here has no randomness. So for each failing study merge row we can replay
+     the run up to the moment the merge starts and try other drives for the failing car. A drive that passes proves
+     the row can be fixed by driving.
+     - This is the outsider's "find the ceiling first", run with the expert's controls.
+  2. **Phase C, expert v15.** If the search fixes at least half the rows, build a planner. It simulates the cars
+     around ours a few seconds ahead and chooses the gap, the crossing time and the speed together.
+     - The outsider's moves (runway launch, group release) are what it chooses between. Its predictions decide
+       which move pays.
+     - This is the expert's planner with the outsider's moves.
+  3. **Phases D and E.** Check it on the study rows, then once on fresh merge rows, paired against expert v12. The
+     pass rules are fixed in this plan before anything runs.
+- **Learning, cooperation and changes to roads or traffic come later**, and only where the search shows they're
+  needed. Each is your decision.
+- **Cost:**
+  - Phases A to C: at most 235 s of the 344.6 s of study time left, so no raise.
+  - Phases D and E: about 361 s more, so a raise of about 250 s, asked after Phase C.
+
+## What the failing merges look like
+
+**Where they fail.** Held-out-6 and -7 share the same merge driving and grading, so they pool to 150 LA merge rows.
+- 122 of 150 pass (81%; with 150 rows that means roughly 74–87%).
+- Pasadena in dense traffic with 8 of 16 cars ours passes 19 of 30. The I-110 lane drop passes 20 of 30. Those two
+  hold 21 of the 28 failures.
+- 22 of the 28 failing rows have a car below the speed band, and every one traced was too slow. The other 6 fail only
+  because a nearby car braked harder than 3 m/s².
+
+**The study rows this plan works on** (step study-01, expert v11; v12 drives merge rows as v11 does, per v13's
+notes in `traffic/v16_rule_expert_v13.py`). Under the grading recorded then, before option 1, 23 of the 150 LA merge
+rows fail:
+
+| Case | Failing rows | Failing cars |
+|---|---|---|
+| Pasadena, dense, 8 of 16 ours | 8 | 9 |
+| Pasadena, moderate, 1 of 16 ours | 8 | 8 |
+| I-110 lane drop | 7 | 7 |
+| Adams, both cases | 0 | 0 |
+
+The three test-road ramp cases pass 88 of 90 study rows.
+
+**Why the cars are slow:**
+- **Short ramps.**
+  - A ramp car starts 42–50 m before the yield line at about 13 m/s. It can accelerate at about 2 m/s² at most, so
+    it reaches roughly 17–19 m/s at the line. The gaps need 18–31 m/s.
+  - Unless a gap arrives when the car does, the car waits, and a waiting car has no runway left.
+- **No prediction, and hesitation.**
+  - The environment's gap plan looks only at the nearest car ahead and behind, and assumes both hold their speed.
+  - The driver passes up gaps, waits, then commits late: 21 commit-then-abort flips per driver in study-03's 60 rows.
+  - It speeds up slowly even after committing: 195 of the 310 too-slow samples on held-out-7 came after the commit.
+  - v13's timed approach engaged on only 6 of 68 ramp cars in study-03, and each ended while braking. In the longest
+    case the gap it aimed for failed the gap test 2.3 s in. It couldn't predict whether the gap would still be there.
+- **I-110.**
+  - The through lane carries a platoon of 3–5 cars. The environment's lane-change check stayed shut on 51–96% of
+    decisions, because the car ahead in the target lane was too close.
+  - The car must also stay behind the slow car in the lane it is leaving, often one of ours at about 5.6 m/s. So it
+    enters at 5.7–7.5 m/s where the band wants 10–12.
+- **Nearby braking.**
+  - The check takes the hardest braking of any car around ours: ahead or behind, in our lane or either side lane
+    (`environments/highway_flow_rl_v04_env.py:94`).
+  - In the failure study only 3 of 10 such brakes happened near our lane change.
+  - The background cars are SUMO IDM drivers with a 4.5 m/s² braking limit and no randomness. The −4.5 readings are
+    cars braking at that limit.
+- **Learning never had the levers.** Imitation copied the rules. MAPPO chose only when to ask for room and when to
+  help, and every trained policy ended up making the rules' choice.
+
+**Two more facts that shape the plan:**
+- **The experts read the background cars' own settings.** Expert v3's code, which every later expert inherits,
+  looks up each car's SUMO acceleration, braking, time gap and minimum gap (`traffic/v15_rule_expert.py:390`). A
+  real car can't do that, so the planner is built two ways and the value of that knowledge is measured.
+- **Physics is a separate problem.** All 5 merges driven in PhysX failed the settled-merge check, mostly at sharp
+  slope changes in the road model.
+
+## The options compared
+
+| Strategy | Gain on the failing merges | Can the result be trusted? | Fair to a real car? | Cost | Needs you |
+|---|---|---|---|---|---|
+| Keep patching the rules | Small: v13 gained 1 row of 60 | Yes | As today | Low | No |
+| Predictive planner on its own | Unknown until the ceiling is known; it is exactly what v13 lacked | Yes: a white box with tests | Yes, with the nominal model | Medium | Budget |
+| Cooperation with our other cars | Some, where several cars are ours: the hive-mind's v05 passes 66 of 80 of its rows against v12's 56. Its later ideas didn't beat v05 at the yield ramps, and the I-110 lead didn't confirm (H-23) | Yes, on its own rows | Needs car-to-car radio | Medium | Yes; the hive-mind track's |
+| Learning (RL or imitation) | Small until there is a better teacher: MAPPO converged to the rules | Hard to check; it can learn to game the checks | Yes, if its inputs are realistic | High | Yes (training) |
+| Change roads or traffic | Large in places, but the extra lane didn't help | Scores stop being comparable | Depends on the change | Medium | Yes, each change |
+| **Compromise: ceiling first, then the planner with the outsider's moves** | **The search shows the headroom before we pay for more; the planner targets the measured cause** | **Yes: every step has a check fixed in advance** | **Yes, with the nominal model** | **≤ 235 s, then about 361 s** | **Budget only, for now** |
+
+**Where each idea lands:**
+
+| Idea | From | Evidence so far | In v17 |
+|---|---|---|---|
+| Find the ceiling first: search with perfect knowledge for any merge that passes | Outsider | It worked for Adams passing: 6 of 11 rows there turned out to be impossible, and the waiver followed | Phase B |
+| Predict, then choose gap, crossing time and speed together | Expert | v13 failed for lack of it; the background has no randomness | Phase C, the core |
+| Commit discipline: full-rate run-up, abort only for safety | Expert | 195 of 310 slow samples after the commit; 21 flips | Phase C |
+| The ramp as a runway: wait back and launch on a timer | Outsider | Failed without prediction (v13) | A move in B and C |
+| Release a ramp queue into one gap together | Outsider | Queues at Pasadena with 8 of 16 ours, and the I-110 platoon | A move in C |
+| Send a gap downstream: our upstream car eases off | Outsider | Phase 0 row 22: 8.5 s sooner at 16.7 m/s; 3 cars each lost 1.5–2.9 s | One candidate in B; a move only after v17-5 |
+| Book slots, virtual car, clear the right lane | Outsider | The hive-mind's early merge order (v06-first) passed 55 of 80 yield-ramp rows against v05's 59 | Hive-mind track; v17 offers it the planner's crossing times |
+| Teacher and student ("learning by cheating") | Expert | Learning has had nothing better than the rules to copy | After E (v17-4) |
+| RL with the real levers | Expert | MAPPO converged with only 2 yes/no levers | Only if the student stalls below its teacher |
+| Log which nearby car braked and why | Expert | 6 of 28 failures are braking-only | Phase A, logging only |
+| Background that doesn't over-brake, or SUMO's zipper merging | Both | Changes the environment and raises a realism question | Only if B shows braking blocks every drive (v17-3) |
+| Faster ramp acceleration with the lane-change check | Expert | About 2 m/s more at the line; the extra lane failed on gap acceptance (5 of 33 gaps) | Only if B shows the ramps block every drive (v17-3) |
+| SUMO's own drivers as a baseline | Expert | Needed for the paper; SUMO's ramp cars merged at about 6.6 m/s on the extra-lane roads | A candidate in B; optional in E |
+| Change how merges are graded | Neither | You decided to keep it (v16-16) | Not in v17 |
+
+## Where the two views meet, and the compromise
+
+- **They agree on the cause.** The car arrives too slowly and too late because the driver can't see ahead. Both
+  lists start from "find the ceiling first", and both want the car to cross the line already moving.
+- **They disagree in four places:**
+  - **How to see ahead.**
+    - The expert wants a model of the other cars; the outsider wants to try moves in the simulator.
+    - **Compromise:** the simulator search is the measuring tool and the teacher, never a driver, because it sees
+      the future. The model is the driver, and the search checks the model.
+  - **Who moves.**
+    - The outsider wants freeway cars to help (slots, sending gaps). The expert counts what that costs them.
+    - Both have a point. Where most cars are ours, the hive-mind's v05 beats v12 (66 against 56 of 80 of its rows).
+      But at the ramps cooperation mostly moved the waiting: our other cars lost three seconds for every four the
+      ramp cars gained. And with half the cars ours, v05 still fails about 4 in 10 I-110 rows, because requests
+      between our cars can't fix a merge among SUMO's drivers (hive-mind analysis v02).
+    - **Compromise:** a cooperative move is only a candidate whose cost to every car is predicted and counted, and
+      only once the one-car ceiling is known. Cooperation stays the hive-mind track's.
+  - **Learning.**
+    - The expert wants a learned policy in the end; the outsider wants a workaround now.
+    - **Compromise:** build the white-box planner first, since it is cheap and testable. Learning then copies it, so
+      for the first time it has something better than the rules to copy.
+  - **Changing the world.**
+    - The outsider's polite SUMO cars and the expert's ACC-style background both change the environment.
+    - **Compromise:** only where Phase B shows no drive passes. Each change is then scored as a separate variant,
+      and each is your call.
+- **Why this is the best of the options:**
+  1. It goes after the measured cause, slow and unpredicted merges, not a new place.
+  2. Every step has a check that can fail, written before it runs.
+  3. The first phases cost at most 235 s and tell us whether the later ones are worth paying for.
+  4. The measuring stick stays fixed: no gate, road or traffic change.
+  5. The search's examples become the teacher if we train later.
+
+## Phase A: measurement
+
+### A1. Log which nearby car braked
+
+**Built:**
+- In `environments/highway_flow_rl_v04_env.py`, where the hardest nearby braking is taken (line 94), any reading
+  below −3 m/s² also writes one line to a new `neighbour-braking.jsonl` in the episode folder. The line records:
+  - the time, our car and the braking car;
+  - where the braking car is relative to ours (our lane or a side lane; ahead or behind);
+  - the braking car's leader and the gap to it (SUMO's `getLeader`), and whether that leader is one of ours;
+  - whether our car is mid lane change, and whether the braking car is the rear car of the gap ours is merging
+    into.
+- The step's sample, the decisions and the grades don't change. Nothing reads the new file except the analysis.
+
+**Checked:**
+- **Parity:** expert v11 drives 6 study rows (2 failing rows from each failing case) with the log on. Each trace
+  hash must equal study-01's recorded one.
+- **The log fires:** the 2 I-110 rows are 70 and 84, where a nearby car braked below −3 m/s². Their logs must have
+  those brakes.
+- **Unit test:** a made-up set of neighbours gives the expected record.
+- **Cost:** 6 episodes, about 5 s.
+
+### A2. The development baseline, offline
+
+**Built:** a script that regrades study-01's 240 merge rows under option 1, the grading used since held-out-6.
+They are the 150 LA merge rows and the 90 test-road ramp rows. It reads saved episodes only, as
+`documentation/evidence/v16-benchmark/held-out-7/approach-review.py` does. It writes to
+`documentation/evidence/v17-merge/baseline/`:
+- rows and merging cars passing per case, with Wilson 95% intervals;
+- for each failing car, its time below the band before and after the stop line, its commit flips and its holding
+  time.
+
+**Checked:** before it reports option 1, it must reproduce study-01's recorded counts exactly: 385 of 420, and the 23
+failing LA merge rows.
+
+**Phase B's rows** are the LA merge rows that still fail under option 1: at most 23.
+
+## Phase B: the ceiling search
+
+**The question:** for each failing car, is there a drive that passes today's checks, with every other car unchanged
+until the moment the search takes over?
+
+**Built:**
+- **`experiments/v17_branch.py`**, a driver wrapper (driver id `branch:v12`).
+  - Up to the branch time it is expert v12, exactly.
+  - From then on one car, the subject, follows a candidate drive. Every other car of ours stays with v12, reacting
+    as usual.
+  - The environment's safety bounds, lane-change check and overrides apply as always, so a candidate can't do
+    anything v12 couldn't request.
+  - The subject, branch time and candidate travel in the pool task.
+  - On each row's first run it also saves a snapshot of every car within 300 m at the branch time: id, lane,
+    position, speed, acceleration and SUMO settings. Phase C's offline tests use these.
+- **The branch time** is the decision at which v12 first plans the subject's merge. That is its first decision with
+  an active yield entry, or, at I-110, its first with the lane end within 300 m.
+- **`traffic/v17_profiles.py`**: speed profiles made of braking, holding and run-up pieces. They keep jerk within 3
+  m/s³ (the rate band of the expert's `compose`) and acceleration within the drive ceiling. Each is solved to cross a
+  point at a chosen time and speed, or as fast as the limits allow.
+- **`experiments/v17_ceiling.py`** runs the search on the pool and writes the evidence to
+  `documentation/evidence/v17-merge/ceiling/`.
+
+**Candidates for each failing car**, tried in this order. The first one that passes ends that car's search.
+1. **Go now:** run up at the ceiling from the branch time into whichever gap the environment's gap plan names,
+   with no gap-test veto.
+2. **Follow the environment's merge speed:** track the target the environment's own speed-match sample uses, as
+   closely as the limits allow. This asks whether that target can be driven at all.
+3. **Runway launch into the plan's gap:** hold back, then launch so the car crosses the line as the gap arrives, at
+   the fastest line speed the car ahead of the gap allows. It is v13's timed approach without v3's gap test.
+4. **Runway launch into the next gap.**
+5. **Runway launch into the gap before,** if the car can reach it at the ceiling.
+6. **SUMO drives the car** from the branch time, with its own car-following and junction rules and our car's
+   settings. This is also the first look at a SUMO-driver baseline.
+   - Not verified yet: the environment may need a way to hand a car back to SUMO.
+   - If that would change anything for other drivers, this candidate is dropped.
+7. **Send a gap,** on the 8-of-16 rows only: the nearest car of ours upstream in the target lane eases off at 1 m/s²
+   from 5 s before the branch time, until the gap in front of it fits the subject. The subject runway-launches into
+   that gap, and the time the helper and the cars behind it lose is reported.
+
+**At I-110**, candidates 3 to 5 become:
+- pace below the platoon, so a gap comes alongside;
+- line up with the 1st, 2nd or 3rd gap behind the car alongside, and ask for the lane change as soon as the
+  environment's lane check opens;
+- never crawl in the old lane.
+
+**More rules:**
+- **Found drives:** each is run again from scratch in a fresh worker. It must give the same verdict and trace hash.
+- **The row with two failing cars:** each car is searched with the other on v12. The row counts as found only if a
+  joint run with both found drives passes, which costs one more episode.
+
+**Checked:**
+- **Code check on 2 rows, before the search:**
+  - a wrapper that never branches reproduces v12's trace hash;
+  - each row's v12 run matches study-01's v11 trace hash. A mismatch is reported, and that row then uses v12's own
+    run as its base.
+- **Unit tests:** profiles reach their crossing time within 0.1 s and speed within 0.2 m/s, inside the limits.
+- **Same grading:** every branch run is graded by the same option-1 pipeline as the benchmark.
+- **The report:**
+  - for each car: found or not found, and by which candidate;
+  - for cars not found, why the best candidate failed: the rear car braked below −3, too slow before or after the
+    line, a stop, the car ahead, or the environment's bounds or lane check.
+- **Honesty:** a found drive proves the row can be fixed by driving. "Not found" only means none of the tried drives
+  passed, not that none exists. So v12's passes plus the found rows give a lower bound on the ceiling.
+
+**Rule for what follows, fixed now.** Counted over Phase B's rows:
+- **At least half found:** Phase C goes ahead as planned.
+- **At least 5 found, but fewer than half:** Phase C keeps only the moves that found drives. The causes on the other
+  rows are written up for you (v17-3).
+- **Fewer than 5 found:** Phase C isn't built. The causes go to you with the evidence (v17-3).
+
+**Cost:**
+- At most 200 episodes: 23 first runs, 6 candidates for each of 24 cars, the gap candidate for 9 cars, up to 23
+  repeat runs and one joint run. The code check adds 4.
+- About 175 s at most; capped at 200 s.
+
+## Phase C: expert v15, the predictive planner
+
+The next number in the expert line, unrelated to plan v15. Driver id `rule:expert-v15`, registered in
+`experiments/v16_pool.py`.
+
+**Built:**
+- **`traffic/v17_forward.py`, the forward model.** It rolls the cars around ours about 10 s ahead with IDM, each car
+  keeping its lane, vectorised over all candidates with numpy. It has two settings:
+  - **privileged:** each car's own SUMO settings, which the experts read today;
+  - **nominal:** one setting for every car, that of the middle of the three background driver types (time gap 1.75
+    s, acceleration 2.0 m/s², braking 4.5 m/s²). It uses the lane's speed limit, not each car's own speed factor.
+    This is the setting a real car could use.
+- **`traffic/v17_rule_expert_v15.py`,** built on v12. It changes only what happens at an active yield entry and at the
+  I-110 lane drop; everything else is v12's.
+  - **Candidates:** every half second it plans again. It builds candidates from three gaps (the plan's, the one
+    before, the one after), crossing times from the earliest possible to 4 s later in 0.5 s steps, and three run-up
+    shapes (launch at the ceiling, hold then launch, steady). Each becomes a profile from `v17_profiles`.
+  - **Kept only if, in the forward model:**
+    - the rear car of the gap brakes no harder than 2.5 m/s², a margin of 0.5 on the check's 3;
+    - our car never comes closer to the car ahead than the environment's following bound;
+    - there is no stop longer than 1 s;
+    - the profile stays within the ceiling and 3 m/s³.
+  - **Chosen by cost:** our delay plus the predicted delay of the cars behind in both lanes, with comfort as a
+    tie-breaker.
+    - The grade is not part of the cost.
+    - The environment's gap plan is the default choice; another gap is chosen only if it costs less.
+  - **Commitment:** once the run-up toward a chosen gap and time has begun, they are kept. The car picks again only if
+    the rear car's predicted braking passes 3 m/s² or the car ahead blocks. Each new pick is logged as a flip.
+  - **After the line:** it runs up at the ceiling (about 2 m/s², not the 1.5 m/s² run-up the experts use today)
+    toward the road target, within the environment's bounds.
+  - **Queues (group release):** a car whose leader on the ramp is ours plans against that leader's committed
+    profile, so both can take one gap when it fits.
+  - **I-110:**
+    - It chooses a through-lane gap and a pace that brings our car alongside it with the environment's lane check
+      open, using the check's own thresholds (`_projected_mask` in `environments/highway_merge_v15_env.py`). It asks
+      for the change then.
+    - In the old lane it keeps at least the slower of the band's lower edge and the car ahead's speed, so the cars
+      behind aren't held up.
+  - **Moves Phase B didn't find useful are left out,** per its rule.
+  - **Every plan is logged:** gap, crossing time, line speed, the rear car's predicted braking and predicted delays.
+    So prediction errors can be measured.
+
+**Checked:**
+- **Unit tests** (`tests/test_v17_forward.py`, `tests/test_v17_profiles.py`, `tests/test_v17_expert_v15.py`):
+  - **Forward model against SUMO,** on a small straight test road built in the test with netconvert. Cars of the
+    three driver types follow a braking leader and take a cut-in at 10 m. With privileged settings, predicted speeds
+    must be within 0.2 m/s and gaps within 0.5 m over 8 s. With nominal settings the error is measured and reported.
+  - **Profiles:** crossing time within 0.1 s, speed within 0.2 m/s, jerk within 3 m/s³, never above the ceiling or
+    the curve speed cap.
+- **Against the search, offline:** from Phase B's snapshot of each found row, the planner must rank a passing move
+  among its top 3. Otherwise the model is fixed before anything runs.
+- **No change elsewhere:** on 8 study rows, one per case without a merge (passing, cruise, following and the rest),
+  v15's trace hashes must equal v12's.
+- **Code check** on the found rows (at most 12), in both settings:
+  - The nominal setting must pass at least half of them.
+  - No safety event: no collision, time to collision never under 3 s, headway never under 1.5 s, no car braking
+    harder than 4.5 m/s².
+  - Prediction errors, privileged setting: median crossing-time error within 0.5 s and median rear-car braking error
+    within 0.5 m/s². For the nominal setting they're reported.
+  - If the nominal setting is more than 1 row behind the privileged one, Phase D runs both on the LA rows.
+  - It also measures v15's extra worker time per episode. If v15 costs more than 1.3× v12, the D and E budget is
+    re-sized before it's asked for.
+- **Trip records:** 2 rows run with SUMO's trip records on must give the same trace hashes as without, before Phase
+  E relies on them.
+- **Cost:** at most 34 episodes (12 rows in two settings, 8 rows for the no-change check and 2 for the trip records),
+  about 29 s.
+
+## Phase D: the study check
+
+**Run:** v15 on the 240 study merge rows (150 LA and 90 test-road ramps), in the nominal setting, plus the privileged
+setting on the LA rows if Phase C calls for it. They are compared row by row with v11's study-01 runs under option
+1.
+- That comparison stands in for v12, which drives merges as v11 does: v12 changed only the passing lane change on
+  passing tasks (per v13's notes and the driver list in `experiments/v16_pool.py`). Phase B checks it on the traces of
+  its rows.
+- If any of those traces differ, Phase D also runs v12 on the 150 LA rows (about 129 s more) and compares with that
+  instead.
+
+**Rule, fixed now.** These rows are the ones B and C were developed on, so the result is optimistic. Phase E runs
+only if all of these hold:
+- v15 passes at least half of the rows Phase B found;
+- it breaks at most 2 merge rows that v11 passed;
+- there is no safety event.
+
+If they don't all hold, Phase E isn't run and I report.
+
+**Cost:** 240 episodes, about 206 s (plus about 129 s if both settings run).
+
+## Phase E: the fresh check
+
+**Run:**
+- **A new row set, `v17-fresh-merge`.** The five LA merge cases at 15 new seeds each (75 rows) and the three
+  test-road ramp cases at 5 each (15 rows), so 90 rows.
+- **Fresh seeds:** each row gets its own seed, checked against every seed used so far, so each row is its own
+  traffic pattern.
+- **Drivers:** v12 and v15 each drive all 90 once. SUMO's trip records are switched on for both; they record the
+  run and don't change it, as Phase C checks.
+- **Never rerun.**
+- **Optional:** SUMO's own drivers on the same rows, as the paper's baseline.
+
+**Rule for adopting v15 at merges, fixed now:**
+- **Gain:** let b be the rows v15 passes and v12 fails, and c the reverse. v15 needs b − c ≥ 5, and a one-sided
+  exact sign test on the b + c rows that differ of p ≤ 0.05. For example, 7 against 1 gives p = 0.035; 6 against 1
+  gives 0.06 and doesn't pass.
+- **Safety:** no safety event on a row whose v12 run doesn't have it.
+- **The other cars:** the total road time of every car that isn't merging rises by at most 10%. That's the
+  hive-mind track's lesson: a quick merge can be paid for by the cars behind.
+- **If the gain fails** but the rest holds, v15 isn't adopted and the result is reported as it is. No second fresh
+  set without your decision.
+
+**Reported:**
+- rows passing per case, with Wilson intervals;
+- b and c with the test;
+- per-car pass rates;
+- prediction errors;
+- how many of Phase B's found rows v15 fixed;
+- privileged against nominal, if both ran.
+
+All of it is SUMO and labelled so.
+
+**Cost:** 180 episodes, about 155 s (plus about 77 s for the baseline).
+
+## Later, each your decision
+
+- **v17-3, the roads or the traffic,** only if Phase B shows driving alone can't reach the rows. In order of evidence:
+  - (a) faster ramp acceleration (3 m/s²) together with a wider lane-change check;
+  - (b) a background driver that doesn't over-brake on cut-ins (Treiber and Kesting's ACC model), or SUMO's zipper
+    merging.
+  - Each is scored as a separate variant and never mixed with today's scores.
+- **v17-4, a learned student:** a policy with realistic inputs (positions and speeds within sensor range, no SUMO
+  settings) learns from v15 by DAgger (the student drives and v15 labels). It is trained in SUMO only, and measured
+  against v15 on new rows. The budget is sized then.
+- **v17-5, cooperation:** the hive-mind track's drivers (slots, sending gaps, the virtual car) use v15's predicted
+  crossing times. That session owns it.
+- **v17-6, physics:** drive 2–3 of the fixed merges in PhysX, labelled physics. This needs the road model's slope
+  breaks fixed first, which is a 3D-model change.
+
+## How each step is verified
+
+| Step | Check | Pass rule | Phase |
+|---|---|---|---|
+| Braking log | Trace hashes on 6 study rows; the log on rows 70 and 84 | Equal to study-01's; both brakes logged | A |
+| Option-1 baseline | Reproduce the recorded counts first | Exact | A |
+| Branch wrapper | A never-branching run | Equal to v12's trace | B |
+| v12 = v11 on merges | v12's run of each failing row | Equal to study-01's trace; else v12's own run is the base | B |
+| Found drives | Run again from scratch | Same verdict and trace | B |
+| Profiles | Unit tests | Within 0.1 s and 0.2 m/s; jerk ≤ 3 m/s³ | B, C |
+| Forward model | Against SUMO test scenes | Within 0.2 m/s and 0.5 m over 8 s (privileged) | C |
+| Planner against the search | Phase B's snapshots, offline | A passing move in its top 3 on every found row | C |
+| No change elsewhere | 8 study rows without a merge | Equal to v12's traces | C |
+| Predictions | Logged plans against what happened | Median errors ≤ 0.5 s and ≤ 0.5 m/s² (privileged) | C, D |
+| Study check | Row by row against v11 | Half of the found rows fixed, ≤ 2 broken, no safety event | D |
+| Fresh check | Row by row against v12 | b − c ≥ 5, p ≤ 0.05, no new safety event, others' time ≤ +10% | E |
+
+## Budget
+
+**What it's based on:**
+- Merge episodes took 11.1 (study-01) and 11.6 (held-out-7) worker-seconds on average, for 80 simulated seconds.
+- Held-out-7 charged 177.1 s for 2,381.9 worker-seconds.
+- So a merge episode costs about 0.86 s of charge at 16 workers.
+
+| Phase | SUMO episodes | Charge |
+|---|---|---|
+| A | 6 | about 5 s |
+| B | at most 200, plus 4 in its code check | at most 175 s; capped at 200 s |
+| C | at most 34 | about 29 s |
+| **A to C** | | **at most 235 s of the 344.6 s left** |
+| D | 240 (plus 150 if both settings) | about 206 s (plus 129 s) |
+| E | 180 (plus 90 for the baseline) | about 155 s (plus 77 s) |
+| **D and E** | | **about 361 s, so a raise of about 250 s; about 330 s with the baseline** |
+
+**How it runs:**
+- Every SUMO run in this plan is charged, code checks included, to a new ledger phase, v17-1, capped at 235 s.
+- Runs go only when the hive-mind session has no SUMO run going, checked in the coordination file and with the
+  machine's load. They use at most 16 workers, below normal priority.
+- The coordination file gets a start and a done line for each run.
+
+## Decisions for you
+
+- **v17-1 (now):** start Phases A to C, charged to ledger phase v17-1, capped at 235 s from the 344.6 s left. Phase
+  B's rule decides whether C is built.
+- **v17-2 (after C):** a raise of about 250 s for D and E (about 330 s with the SUMO-driver baseline).
+- **v17-3 (only if B shows it):** changes to the roads or the traffic.
+- **v17-4 (after E):** the learned student.
+- **v17-5 (any time):** cooperation, through the hive-mind track.
+- **v17-6 (later):** physics.
+
+## What this plan doesn't do
+
+- **Not touched:** no change to the gate or any recorded verdict (v16-16), and no held-out row run.
+- **Not changed:** the roads, the 3D model and the background traffic.
+- **Not done:** no Isaac Lab training, no merge to main, and no run before your yes.
+- **No cooperative driver** in this track; that's the hive-mind session's.
+- **No driving from the search:** its drives see the future, so they measure and teach but never drive.
+
+## Risks and how they're handled
+
+- **The nominal model may be too wrong:** one setting stands in for three driver types. It is measured in Phase C
+  before any study run, and Phase D runs both settings if needed.
+- **The planner may not carry over to new traffic:** it is shaped on the study's failing rows. Phase E is a fresh
+  set, run once, paired, with its rule fixed now.
+- **Quicker merges may cost the cars behind:** the hive-mind track saw 3 s lost for every 4 gained. Phase E's third
+  rule caps it.
+- **Found drives may pass only just:** for example a speed match of 0.90 against the 0.90 needed. The report gives
+  each found drive's margin.
+- **The planner's best gap may differ from the environment's gap plan, which the grade uses:** the plan's gap is the
+  default, and how often v15 picks another is reported.
+
+## Files (when approved)
+
+- **New:**
+  - `experiments/v17_branch.py`, `experiments/v17_ceiling.py`;
+  - `traffic/v17_profiles.py`, `traffic/v17_forward.py`, `traffic/v17_rule_expert_v15.py`;
+  - `tests/test_v17_*.py`;
+  - evidence under `documentation/evidence/v17-merge/`, and runs under `outputs/highway-merge-v17/`, which stays out
+    of Git.
+- **Changed:**
+  - `environments/highway_flow_rl_v04_env.py`: the braking log only;
+  - `experiments/v16_pool.py`: driver ids `branch:v12` and `rule:expert-v15`, and the row set `v17-fresh-merge`.
