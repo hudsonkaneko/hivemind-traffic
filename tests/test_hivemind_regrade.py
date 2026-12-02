@@ -156,3 +156,33 @@ def test_the_tables_count_each_way_and_compare_with_v05_under_the_same_grading()
     text = RG._markdown(dict(rows=7, tables=RG.tables(found)))
     assert '| `rule:hivemind-v06` | 3 | 1 | 3 (+2, -0) |' in text and '3 to 1; 2 and 0; p = 0.5' in text
     assert 'today\'s grading reproduced the saved verdict on all 7 rows' in text
+
+
+def flat_row(today, alt, road='pasadena', seed=1, share=16, fault=False):
+    gradings = {RG.TODAY: dict(passed=today)}
+    gradings.update({v: dict(passed=alt) for v in RG.VARIANTS})
+    return dict(gradings, road=road, seed=seed, share=share, fault=fault)
+
+
+def test_the_added_cuts_split_by_road_and_set_newly_passing_rows_beside_their_road_time():
+    v05, v06, rows = 'rule:hivemind-v05', 'rule:hivemind-v06', 'hivemind-val2'
+    flat = {f'{v05}|{rows}|0': flat_row(True, True), f'{v05}|{rows}|1': flat_row(False, True, seed=2),
+            f'{v05}|{rows}|2': flat_row(False, False, road='i110', seed=3),
+            f'{v06}|{rows}|0': flat_row(False, True), f'{v06}|{rows}|1': flat_row(False, True, seed=2),
+            f'{v06}|{rows}|2': flat_row(True, True, road='i110', seed=3),
+            f'{v06}|{rows}|3': flat_row(True, True, fault=True, seed=4)}             # a fault row is left out
+    found = RG.roads(flat)[rows]
+    assert found['ramps'][v05]['today'] == dict(rows=2, passing=1)
+    assert found['ramps'][v06]['today'] == dict(rows=2, passing=0, compared=2, on_those=0, v05_on_those=1, better=0,
+                                                worse=1, sign_test_p=1.)
+    assert found['ramps'][v06]['from_commit'] == dict(rows=2, passing=2, compared=2, on_those=2, v05_on_those=2,
+                                                      better=0, worse=0, sign_test_p=1.)
+    assert found['i110'][v06]['agreed_request']['on_those'] == 1 and found['i110'][v06]['today']['better'] == 1
+    seconds = {f'{v05}|{rows}|0': 400., f'{v06}|{rows}|0': 390., f'{v05}|{rows}|1': 400., f'{v06}|{rows}|1': 412.5,
+               f'{v05}|{rows}|2': 300.}                                              # v06's I-110 row has none saved
+    timed = RG.road_time(flat, seconds)[rows][v06]
+    assert timed['from_commit'] == dict(newly_passing=2, seconds=2.5, slower=1, all_rows=2, all_seconds=2.5)
+    assert v05 not in RG.road_time(flat, seconds)[rows]
+    text = RG._extras_markdown(dict(roads=RG.roads(flat), road_time=RG.road_time(flat, seconds)))
+    assert '| `rule:hivemind-v06` | 2 | 0 to 1 (0 and 1, p = 1.0) | 2 to 2 (0 and 0, p = 1.0) |' in text
+    assert '| Fresh rows (Phase 3) | `rule:hivemind-v06` | from_commit | 2 | +2.5 | 1 | +2.5 over 2 |' in text

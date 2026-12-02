@@ -409,11 +409,137 @@ def run(steps=STEPS, processes=None):
     return result, found
 
 
+# --------------------------------------------------------------------------- added after the run
+# Two more cuts of the saved regrade, written after its tables were read (so they were not fixed beforehand): the
+# two yield ramps apart from I-110, since no alternative touches an I-110 row; and the seconds on the road of the
+# rows that newly pass. Both read saved evidence only.
+
+ROAD_TIME = ('hivemind-phase2/d2-02+d2-04.rows.summary.json',
+             'hivemind-phase2/d2-02+d2-04+d2-05.first-8-seeds.rows.summary.json',
+             'hivemind-phase3/d3-01.rows.summary.json', 'hivemind-time-limit/tl-01.rows.summary.json',
+             'hivemind-confirm/tc-01.rows.summary.json')
+
+
+def _split(flat):
+    """{(driver, row set, row): row} of the saved regrade's rows, without the rows with a radio fault."""
+    out = {}
+    for key, row in flat.items():
+        driver, row_set, number = key.split('|')
+        if not row['fault']:
+            out[(driver, row_set, int(number))] = row
+    return out
+
+
+def roads(flat):
+    """{row set: {'ramps' or 'i110': {driver: {grading: rows passing, v05's on the same rows, patterns better and
+    worse, sign test p}}}} from the saved regrade's rows."""
+    rows, out = _split(flat), {}
+    for row_set, _ in SETS:
+        drivers = sorted({k[0] for k in rows if k[1] == row_set})
+        for group in ('ramps', 'i110'):
+            def chosen(driver):
+                return {k[1:]: r for k, r in rows.items() if k[0] == driver and k[1] == row_set
+                        and (r['road'] == 'i110') == (group == 'i110')}
+            base = chosen(BASELINE)
+            for d in drivers:
+                mine = chosen(d)
+                same = {k: base[k] for k in mine if k in base}
+                if not mine:
+                    continue
+                per = {}
+                for grading in (TODAY,) + VARIANTS:
+                    entry = dict(rows=len(mine), passing=sum(r[grading]['passed'] for r in mine.values()))
+                    if d != BASELINE and same:
+                        p = patterns({k: mine[k] for k in same}, same, grading)
+                        entry.update(compared=len(same), on_those=sum(mine[k][grading]['passed'] for k in same),
+                                     v05_on_those=sum(r[grading]['passed'] for r in same.values()),
+                                     better=p['better'], worse=p['worse'], sign_test_p=p['sign_test_p'])
+                    per[grading] = entry
+                out.setdefault(row_set, {}).setdefault(group, {})[d] = per
+    return out
+
+
+def road_time(flat, seconds):
+    """{row set: {driver: {grading: the rows that newly pass, and all 16 vehicles' seconds on the road on them
+    against v05 (negative is less time), and how many of them take longer}}}. `seconds` is
+    {'driver|row set|row': seconds on the road} from the saved comparisons; rows without it are left out."""
+    rows, out = _split(flat), {}
+    for (driver, row_set, row), r in rows.items():
+        mine, base = seconds.get(f'{driver}|{row_set}|{row}'), seconds.get(f'{BASELINE}|{row_set}|{row}')
+        if driver == BASELINE or mine is None or base is None:
+            continue
+        for grading in VARIANTS:
+            entry = out.setdefault(row_set, {}).setdefault(driver, {}).setdefault(
+                grading, dict(newly_passing=0, seconds=0., slower=0, all_rows=0, all_seconds=0.))
+            entry['all_rows'] += 1
+            entry['all_seconds'] += mine - base
+            if r[grading]['passed'] and not r[TODAY]['passed']:
+                entry['newly_passing'] += 1
+                entry['seconds'] += mine - base
+                entry['slower'] += mine - base > .05
+    for drivers in out.values():
+        for per in drivers.values():
+            for entry in per.values():
+                entry['seconds'], entry['all_seconds'] = round(entry['seconds'], 1), round(entry['all_seconds'], 1)
+    return out
+
+
+def _extras_markdown(result):
+    titles = dict(SETS)
+    lines = ['# The offline regrade, two more cuts (added after its tables were read)', '',
+             'From the saved regrade and the saved comparisons; nothing was simulated or graded again.', '',
+             '## By road: rows passing, and each driver against v05 under the same grading', '',
+             'A cell is rows passing; for a driver other than v05, "a to b" is its rows to v05\'s on the rows both '
+             'ran, then the patterns better and worse and the sign test p. No alternative touches an I-110 row.', '']
+    for row_set, groups in result['roads'].items():
+        for group, drivers in groups.items():
+            lines += [f'**{titles[row_set]}: {"the two yield ramps" if group == "ramps" else "the I-110 lane end"}**', '',
+                      '| Driver | Rows | Today | ' + ' | '.join(VARIANTS) + ' |', '|---|---|---|' + '---|' * len(VARIANTS)]
+            for d, per in drivers.items():
+                cells = []
+                for g in (TODAY,) + VARIANTS:
+                    e = per[g]
+                    cells.append(f'{e["passing"]}' if 'better' not in e else
+                                 f'{e["on_those"]} to {e["v05_on_those"]} ({e["better"]} and {e["worse"]}, p = '
+                                 f'{e["sign_test_p"]})')
+                lines.append(f'| `{d}` | {per[TODAY]["rows"]} | ' + ' | '.join(cells) + ' |')
+            lines.append('')
+    lines += ['## The rows that newly pass: seconds on the road against v05', '',
+              'All 16 vehicles, summed over the rows that pass under the alternative and not today; negative is less '
+              'time than v05 on the same rows. The first held-out set has no saved seconds on the road.', '',
+              '| Rows | Driver | Alternative | Newly passing | Seconds on them | Of them slower | All rows |',
+              '|---|---|---|---|---|---|---|']
+    for row_set, drivers in result['road_time'].items():
+        for d, per in drivers.items():
+            for g, e in per.items():
+                lines.append(f'| {titles[row_set]} | `{d}` | {g} | {e["newly_passing"]} | {e["seconds"]:+} | '
+                             f'{e["slower"]} | {e["all_seconds"]:+} over {e["all_rows"]} |')
+    return '\n'.join(lines) + '\n'
+
+
+def extras():
+    """Write the two added cuts beside the regrade's own evidence. Reads saved evidence only."""
+    from experiments import v15_runner as R
+    flat = R.read_results(EVIDENCE / 'regrade.rows.summary.json')
+    seconds = {}
+    for path in ROAD_TIME:
+        for key, item in R.read_results(EVIDENCE.parent / path).items():
+            seconds[key] = item['on_road_all_s']
+    result = dict(schema=SCHEMA, roads=roads(flat), road_time=road_time(flat, seconds))
+    (EVIDENCE / 'regrade.extras.json').write_text(json.dumps(result, indent=1, sort_keys=True) + '\n',
+                                                  encoding='utf-8', newline='\n')
+    (EVIDENCE / 'regrade.extras.md').write_text(_extras_markdown(result), encoding='utf-8', newline='\n')
+    return result
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    parser.add_argument('command', choices=('run',))
+    parser.add_argument('command', choices=('run', 'extras'))
     parser.add_argument('--processes', type=int)
     args = parser.parse_args(argv)
+    if args.command == 'extras':
+        print(_extras_markdown(extras()))
+        return
     result, _ = run(processes=args.processes)
     print(_markdown(result))
 
