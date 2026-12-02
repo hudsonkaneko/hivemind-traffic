@@ -136,7 +136,9 @@ ALLOWANCE[HELD_4] = dict(decisions=460_000, seconds=400.)
 # Phase v16-7, the study set: about 819,000 decisions and 656 s at the runner's estimate (held-out-4: 182 s for 210).
 # After held-out-6 (plan v16's decision v16-8, the user's answer "just do what you think", November 28, 2026; Claude
 # chose option 1): 300 s more, the cost quoted with option 1 (308.3 s were left, so 608.3 s).
-STUDY_RAISE_S = 800. + 300.
+# Plan v17's decision v17-7 (the user's answer "Score all merges", December 2, 2026): 50 s more, the raise that option
+# came with (152.9 s were left, so 202.9 s), for experiments/v17_variant_all.py's phase v17-7, capped at 200 s.
+STUDY_RAISE_S = 800. + 300. + 50.
 # Phase v16-7's decision cap: 900,000 until expert v13's study check, then 1,000,000 with the user's approval of plan
 # v16's decision v16-10 ("Yes, raise it", November 29, 2026); its 700 s time cap and the study total are unchanged.
 ALLOWANCE[STUDY] = dict(decisions=1_000_000, seconds=700.)

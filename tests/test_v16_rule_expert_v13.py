@@ -370,5 +370,5 @@ def test_the_study_phase_decision_cap_rises_for_v13s_check():
     from experiments import v16_benchmark as B
     assert B.PHASES[B.STUDY] == 'v16-7' and B.STUDY not in B.HELD_SETS
     assert B.ALLOWANCE[B.STUDY] == dict(decisions=1_000_000, seconds=700.)   # decision v16-10: 900,000 + 100,000
-    assert B.STUDY_RAISE_S == 800. + 300.                                    # the study total is unchanged
+    assert B.STUDY_RAISE_S == 800. + 300. + 50.        # unchanged by v16-10; 50 s more later with decision v17-7
     assert 'decision v16-10' in B.AUTHORIZATION and "phase v16-7's decision cap" in B.AUTHORIZATION

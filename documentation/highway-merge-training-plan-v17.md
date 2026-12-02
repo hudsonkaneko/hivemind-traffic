@@ -3,13 +3,15 @@
 Written by the main session on December 2, 2026, on branch `2026-11-17-policy-candidate` after commit `33b67a9`.
 
 **Status (December 2, 2026): Phases A and B done; Phase C not built; the traffic variant (v17-3) tested, nothing
-adopted; decision v17-7 waits.**
+adopted; decision v17-7 answered "Score all merges", its run fixed and starting.**
 - Decision v17-1 ("Yes, start A–C") started Phases A to C.
 - Phase B found no passing drive on any of its 13 rows. Under the rule fixed below, Phase C isn't built.
 - Decision v17-3 was answered "Test traffic variant".
   - Under its rule, fixed before the run, 7 of the 9 rows of causes 1 and 2 pass with the variant.
   - On 4 of them, the merge happens at the same moment as under IDM.
   - See [Decision v17-3](#decision-v17-3-the-traffic-variant-december-2-2026).
+- Decision v17-7 was answered "Score all merges": expert v11 on all 240 study merge rows under the variant, with the
+  rule fixed before the run. See [Decision v17-7](#decision-v17-7-all-merges-under-the-variant-december-2-2026).
 
 **User request (December 2, 2026):** "using both viewpoints, find compromise and compaare what the best way could
 be. then write a plan that includes implementation and verification methods." The two viewpoints are those of the
@@ -146,6 +148,47 @@ found when v12 or one of its candidates passes under the variant.
   - 1 of the 25 sampled rows fails (347: too slow before the line, 0.838).
 - **The yield passes are marginal:** −2.92 and −2.94 m/s², against the −3 m/s² line.
 - **Nothing adopted.** What follows is decision v17-7.
+
+## Decision v17-7: all merges under the variant (December 2, 2026)
+
+**Your answer:** "Score all merges". The option was expert v11 on all 240 study merge rows under the variant, scored
+apart as a second background, with a raise of at least about 50 s.
+
+**The cost, corrected:**
+- **My 204 s quote was wrong.** It counted episodes at the variant step's cost per episode, but these rows average
+  fewer decisions (1,341 against 2,084).
+- **From study-01's worker time for the same rows:**
+  - 156.6 s at study-01's pace;
+  - about 121 s at the variant step's pace, measured today on the 25 rows both runs share.
+- **The 50 s raise is taken,** since 156.6 s doesn't fit in the 152.9 s left.
+  - The study's raise (`STUDY_RAISE_S`) goes from 1,100 s to 1,150 s, so 202.9 s are left.
+  - The new ledger phase, v17-7, is capped at 200 s, under the 204 s quoted. Whatever isn't used stays in the study.
+
+**The run.** One step, `experiments/v17_variant_all.py`, with 242 episodes including the canary:
+- expert v11 on the 240 study merge rows, 8 cases of 30;
+- expert v3's parity row, on the recorded background.
+
+The 25 rows the variant step already ran with v11 run again, as a repeat check. Every run is graded by option 1, as
+recorded runs are. All of it is SUMO.
+
+**Rule, fixed now.** It compares v11's verdict on each row under the variant with its recorded IDM verdict: 225 of 240
+pass (`documentation/evidence/v17-merge/baseline/baseline.json`).
+- **Holds:** at most 12 rows (5%) change verdict. The IDM score stands, with the variant's beside it as a robustness
+  check.
+- **The total holds, the rows don't:** more than 12 rows change, but the totals differ by at most 12. Both totals
+  are quoted, and which rows fail depends on the background.
+- **Depends on the background:** the totals differ by more than 12 rows. Both scores are quoted as equals, never one
+  alone.
+- **Each row that changes** is reported with the checks that changed. Offline, it is classed by whether its cars
+  merge within 2 s of their IDM time:
+  - at the same moment, a row that passes only under the variant failed on IDM's braking;
+  - at the same moment, a row that fails only under the variant fails on the variant's own driving;
+  - otherwise the traffic itself differs, and the row isn't credited to either.
+- **Repeat check:** the 25 repeated rows must give the same traces as the variant step. If any differs, nothing is
+  read until the cause is found.
+- **Safety:** every collision and SUMO emergency braking under the variant is listed by row.
+- **Nothing is adopted either way.** Recorded results, the gate, the expert and the recorded background stay as they
+  are. The 5% line is my choice, under your "just do what you think".
 
 ## In short
 
@@ -586,7 +629,8 @@ All of it is SUMO and labelled so.
 - **v17-4 (after E):** the learned student.
 - **v17-5 (any time):** cooperation, through the hive-mind track.
 - **v17-6 (later):** physics.
-- **v17-7 (now):** what follows from the variant, if anything.
+- **v17-7 (answered "Score all merges", December 2, 2026):** what follows from the variant, if anything. The run and
+  its rule are in [Decision v17-7](#decision-v17-7-all-merges-under-the-variant-december-2-2026).
   - **Stop here (my recommendation):** keep the recorded background and grades.
     - The result goes into the paper as a sensitivity finding: on 4 of the 13 failing merge rows, how SUMO's IDM
       cars brake is what fails the row.
