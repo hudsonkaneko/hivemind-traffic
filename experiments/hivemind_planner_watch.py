@@ -220,9 +220,9 @@ class Watch(H.RuleExpert):
                     'SUMO\'s default for a passenger car: routes.rou.xml sets none',
                     when=WHEN, seen=SEEN, mode='watch', planner=PL.SETTINGS, shapes=list(PL.SHAPES),
                     checks=PL.CHECKS, not_checked=PL.NOT_CHECKED,
-                    cost='seconds: own time to merge + what every other predicted car loses inside the horizon '
-                         '(a second run, for the soonest candidates that pass) + weight_comfort x seconds at the '
-                         'comfort limit',
+                    cost='seconds: own time to merge + own lost progress (metres short of the road target speed over the horizon, / that speed) + what every other predicted car loses inside the horizon '
+                         '(a second run, for five passing candidates: those above the speed floor first) + weight_comfort x seconds at the '
+                         'comfort limit; a plan under floor_share x the road target (or the present speed if lower) is chosen only if no costed plan stays above it',
                     network=Path(env.graph.path).name, sumo_types=len(self._watch_types),
                     # lanes whose limit in the environment's map is not the network file's (an episode speed limit)
                     lane_limits_differ=differ,

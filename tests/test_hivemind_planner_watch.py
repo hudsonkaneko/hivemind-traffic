@@ -250,7 +250,7 @@ def test_the_record_is_the_build_specs_and_the_planner_screen_reads_it(tmp_path,
     assert 0. < chosen['line_s'] < chosen['cross_s'] and chosen['line_m_s'] > 0.        # the stop line comes first
     assert chosen['shape'] in PL.SHAPES and chosen['lane_change_s'] is None and 0. < chosen['cross_s'] <= 10.
     assert len(chosen['profile']) == 21 and chosen['profile'][0] == [0., 0., 12.]
-    assert set(chosen['cost']) == {'own_s', 'others_s', 'comfort', 'total'} and chosen['checks']['speed_match'] is None
+    assert set(chosen['cost']) == {'own_s', 'lost_s', 'others_s', 'comfort', 'total'} and chosen['checks']['speed_match'] is None
     assert max(p[2] for p in chosen['profile'] if p[1] <= 68.89) <= 13.11 + 1e-6
     # the planner screen reads it: the record, the planned path, a predicted path, the gap and the panel's words
     record = V.Record.read(tmp_path / W.LOG)

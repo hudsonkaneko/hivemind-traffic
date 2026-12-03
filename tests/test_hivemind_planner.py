@@ -74,6 +74,7 @@ def test_every_number_is_the_one_the_code_it_cites_has():
     assert gate['maneuver_horizon_s'] == s['change_s'] == 3.1 and F.SETTINGS['tolerance_m_s'] == 2.
     assert s['horizon_s'] == 10. and s['step_s'] == .5 and s['seen_m'] == s['neighbour_m'] == 120.
     assert (s['weight_own'], s['weight_others'], s['cost_candidates'], s['gaps_each_side']) == (1., 1., 5, 3)
+    assert (s['weight_lost'], s['floor_share']) == (1., .5)
     assert set(PL.CHECKS) >= {'reach', 'following_bound', 'cross_after_front', 'rear_brake', 'runway',
                               'env_gap_front', 'env_gap_rear', 'new_front', 'headway', 'ttc', 'stop', 'speed_match'}
 
@@ -221,7 +222,9 @@ def test_an_open_road_gives_the_soonest_crossing_that_passes_every_check():
     assert max(p[2] for p in profile if p[1] <= 85.) <= 19.8 + 1e-6               # the ramp's cap up to the point
     cost = chosen['cost']
     assert cost['own_s'] == chosen['cross_s'] and cost['others_s'] == 0.
-    assert cost['total'] == pytest.approx(cost['own_s'] + cost['others_s'] + cost['comfort'], abs=2e-3)
+    assert cost['total'] == pytest.approx(cost['own_s'] + cost['lost_s'] + cost['others_s'] + cost['comfort'], abs=2e-3)
+    target = min(task['cap'], lim['cap'])                                   # the ramp's 19.8 m/s
+    assert cost['lost_s'] == pytest.approx(max(0., target * 10. - profile[-1][1]) / target, abs=2e-3)
     assert chosen['checks']['stop'] == 0. and chosen['checks']['speed_match'] >= .9
     assert chosen['checks']['speed_match_before_line'] is None and chosen['checks']['rear_brake'] is None
 
@@ -402,7 +405,8 @@ def test_the_chosen_plan_is_the_cheapest_of_the_soonest_five_that_pass(monkeypat
     chosen = found['chosen']
     # the fifth costs nobody anything but crosses half a second later; the third, 0.25 s to the others, is cheapest
     assert chosen['cost']['others_s'] == .25 and chosen['cross_s'] == times[0]
-    assert chosen['cost']['total'] == pytest.approx(times[0] + .25 + chosen['cost']['comfort'], abs=2e-3)
+    assert chosen['cost']['total'] == pytest.approx(times[0] + chosen['cost']['lost_s'] + .25 + chosen['cost']['comfort'],
+                                                    abs=2e-3)
     for entry in asked:                                                     # what the forward model is handed
         assert entry['id'] == 'agent_0#planned' and entry['lane'] == 'm2_0' and entry['pos'] == pytest.approx(0., abs=1e-3)
         assert entry['path'][0][0] == 'm2_0' and entry['path'][0][1] <= 0. and entry['plan'][0][0] == entry['t']
@@ -498,6 +502,75 @@ def test_a_car_on_the_road_before_the_lane_beside_us_is_the_car_behind():
     beside = PL.tracks(scene, PL._starts(task['target_path']), ('agent_0',))
     assert beside['h1']['joins'] == 'd_1' and beside['h1']['mid'][0] == pytest.approx(-95.)
     assert set(PL.tracks(scene, PL._starts(task['own_path']), ('agent_0',))) == set()
+
+
+# --------------------------------------------------------------------------- the car's own lost progress and the floor
+
+def lane_end_candidates(task, lim, plans):
+    """Passing candidates for `_choose` by hand: (name, family profile, change time s), as `plan_lane_end` adds them."""
+    out = []
+    for i, (name, profile, change_s) in enumerate(plans):
+        n = round(change_s / PL.DT)
+        out.append(dict(order=i, front=name, rear=None, cross_s=change_s, cross_m_s=profile[1][n], shape='steady',
+                        lane_change_s=change_s, profile=profile, n=n, own_s=change_s + 3.1,
+                        comfort_s=PL._comfort(profile, lim), checks={}, path=task['target_path']))
+    return out
+
+
+def drop_back_and_steady(speed=15.5):
+    """Row 181's agent_6 (pw-01, t 18.6 s) made up: braking to the crawl to fall in behind a car, changing at 3 s,
+    and the present speed held into a gap beside it, changing at 4 s."""
+    task, scene, lim = drop_scene(speed=speed)
+    grown = PL.families(lim, 100)
+    back, held = grown['wait then run up'][0], grown['late and quick'][0]
+    return task, scene, lim, lane_end_candidates(task, lim, [('back', back, 3.), ('beside', held, 4.)])
+
+
+def test_lost_progress_makes_the_steady_plan_beside_the_car_cheaper_than_dropping_back(monkeypatch):
+    monkeypatch.setattr(PL, 'others_lost_s', lambda scene_, entry: 0.)
+    task, scene, lim, passing = drop_back_and_steady()
+    back, held = passing[0]['profile'], passing[1]['profile']
+    assert min(back[1]) < .5 * min(task['cap'], lim['cap']) and min(held[1]) == pytest.approx(15.5)
+    # counting only the time to merge (the old cost, and no floor), dropping back is the sooner merge and is chosen
+    old = dict(PL.SETTINGS, weight_lost=0., floor_share=0.)
+    assert PL._choose(lane_end_candidates(task, lim, [('back', back, 3.), ('beside', held, 4.)]), scene, task, lim, 5,
+                      old)['front'] == 'back'
+    chosen = PL._choose(passing, scene, task, lim, 5, PL.SETTINGS)
+    assert chosen['front'] == 'beside' and chosen['lane_change_s'] == 4.
+    target = min(task['cap'], lim['cap'])
+    by = {c['front']: c for c in passing}                                   # `_choose` sorts the list it is given
+    for c, profile in ((by['back'], back), (by['beside'], held)):          # by hand: metres short over the target
+        assert c['cost']['lost_s'] == pytest.approx((target * 10. - profile[0][-1]) / target, abs=2e-3)
+        assert c['cost']['total'] == pytest.approx(c['cost']['own_s'] + c['cost']['lost_s'] + c['cost']['comfort'],
+                                                   abs=2e-3)
+    assert by['back']['cost']['lost_s'] > by['beside']['cost']['lost_s'] + 2.
+    assert PL.lost_progress_s(([0.] * 100 + [200.],), 19.8, 10.) == 0.     # never below nothing
+
+
+def test_a_plan_under_the_floor_is_chosen_only_when_no_passing_plan_stays_above_it(monkeypatch):
+    # the steady plan costs the others 20 s, so by cost alone the drop-back plan, under the floor, is the cheaper
+    monkeypatch.setattr(PL, 'others_lost_s', lambda scene_, entry: 20. if entry['t'] == pytest.approx(4.) else 0.)
+    task, scene, lim, passing = drop_back_and_steady()
+    back, held = passing[0]['profile'], passing[1]['profile']
+    chosen = PL._choose(passing, scene, task, lim, 5, PL.SETTINGS)
+    by = {c['front']: c for c in passing}
+    assert by['back']['cost']['total'] < by['beside']['cost']['total'] and chosen['front'] == 'beside'
+    alone = lane_end_candidates(task, lim, [('back', back, 3.)])
+    assert PL._choose(alone, scene, task, lim, 5, PL.SETTINGS)['front'] == 'back'          # none above it: cheapest
+    # with the floor at nothing, the cheaper is chosen
+    again = lane_end_candidates(task, lim, [('back', back, 3.), ('beside', held, 4.)])
+    assert PL._choose(again, scene, task, lim, 5, dict(PL.SETTINGS, floor_share=0.))['front'] == 'back'
+    # the floor goes before the time to merge when picking the plans to cost: five quick plans under the floor
+    # and one slow one above it, and the slow one is still costed and chosen
+    many = lane_end_candidates(task, lim, [('back', back, 3.)] * 5 + [('beside', held, 6.)])
+    assert PL._choose(many, scene, task, lim, 5, PL.SETTINGS)['front'] == 'beside'
+    # a car already slower than the floor: a plan that holds its speed is not under it
+    task, scene, lim = drop_scene(speed=6.)
+    grown = PL.families(lim, 100)
+    slow = lane_end_candidates(task, lim, [('back', grown['steady'][0], 3.), ('held', grown['late and quick'][0], 4.)])
+    monkeypatch.setattr(PL, 'others_lost_s', lambda scene_, entry: 20. if entry['t'] == pytest.approx(4.) else 0.)
+    assert PL._choose(slow, scene, task, lim, 5, PL.SETTINGS)['front'] == 'held'
+    assert {c['front']: c['low'] for c in slow} == dict(back=True, held=False)
 
 
 def test_the_plan_is_a_yield_or_a_lane_end_and_nothing_else():

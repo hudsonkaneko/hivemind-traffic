@@ -29,10 +29,18 @@ move. After the crossing the profile drives as expert v3's own Level 1 would on 
 
 **Checks** (`CHECKS` says each rule and where it comes from). A candidate is refused by the first one it fails.
 
-**Cost,** in seconds: the car's own time to merge, plus the time every other predicted car loses inside the horizon
-(a second run of the nominal model with the car put into the lane it enters, `extra`), plus a small comfort term.
-The second run is made only for candidates that pass every check, soonest merge first, at most
-`SETTINGS['cost_candidates']` of them; `chosen` is the cheapest of those.
+**Cost,** in seconds: the car's own time to merge, plus its own lost progress, plus the time every other
+predicted car loses inside the horizon (a second run of the nominal model with the car put into the lane it enters,
+`extra`), plus a small comfort term. Lost progress (`lost_s`) is the distance the car's profile falls short, at
+the end of the horizon, of driving the whole horizon at the road target, over that target: the road target is the
+lower of the lane's limit and the cap the task carries (`task['cap']`, already under the limit; the lower of it
+and the profile cap). The time to merge alone stops counting at the merge, so it made a plan that crawls to drop
+back behind a car almost as cheap as one that keeps its speed; lost progress counts that crawl.
+**A speed floor:** a plan whose lowest speed falls under `SETTINGS['floor_share']` of the road target (or under
+the car's present speed, if that is lower) is not chosen while any plan that passes stays above it; when none
+does, the cheapest may still be chosen. The second run is made only for candidates that pass every check, those
+above the floor first and then the cheapest by own time, lost progress and comfort, at most
+`SETTINGS['cost_candidates']` of them; `chosen` is the cheapest of those, above the floor if any of them is.
 
 **What the speed-match check is, and is not.** It uses the merge gate's own reference code
 (traffic/highway_flow_rl_v14_follow_gate.py `start`, `advance`, `band`, `matches`, `rise_rate`, as
@@ -99,6 +107,9 @@ SETTINGS = dict(
     launch_grid_s=.5,                        # the launch times the two launching families are driven at
     cost_candidates=5,                       # second runs of the forward model per plan
     weight_own=1., weight_others=1.,         # seconds for seconds
+    weight_lost=1.,                          # the car's own lost progress, seconds for seconds
+    floor_share=.5,                          # a plan under this share of the road target is chosen only when no
+    #                                          plan that passes stays above it
     weight_comfort=.1,                       # a tie-breaker: one second at the comfort limit costs 0.1 s
 )
 CHECKS = dict(
@@ -474,18 +485,38 @@ def _entry(task, path, profile, n, per, step_s):
                 length=task['length'], path=lanes, plan=points)
 
 
+def road_target(task, lim):
+    """The road target the car's own lost progress is measured against: the lower of the lane's limit and the cap
+    the task carries (`task['cap']` is already under the limit), and under the profile's own cap."""
+    return min(float(task['cap']), lim['cap'])
+
+
+def lost_progress_s(profile, target, horizon_s):
+    """The car's own lost progress: the metres its profile falls short, at the end of the horizon, of driving the
+    whole horizon at `target`, over `target` (at least 1 m/s), in seconds; at least 0."""
+    return max(0., target * horizon_s - profile[0][-1]) / max(target, 1.)
+
+
 def _choose(passing, scene, task, lim, per, s):
-    """Cost the soonest candidates that passed and return the cheapest as the record's `chosen` (None: none)."""
-    passing.sort(key=lambda c: (c['own_s'], c['comfort_s'], c['order']))
+    """Cost the passing candidates, those above the speed floor first and then the cheapest by own time, lost
+    progress and comfort, and return the cheapest as the record's `chosen` (None: none): the cheapest above the
+    floor if any costed one is (module text)."""
+    target = road_target(task, lim)
+    floor = min(s['floor_share'] * target, lim['v0'])
+    for c in passing:
+        c['lost_s'] = lost_progress_s(c['profile'], target, scene['horizon_s'])
+        c['low'] = min(c['profile'][1]) < floor - 1e-6
+        c['cheap'] = s['weight_own'] * c['own_s'] + s['weight_lost'] * c['lost_s'] + s['weight_comfort'] * c['comfort_s']
+    passing.sort(key=lambda c: (c['low'], c['cheap'], c['own_s'], c['order']))
     best = None
     for candidate in passing[:s['cost_candidates']]:
         entry = _entry(task, candidate['path'], candidate['profile'], candidate['n'], per, scene['step_s'])
         others = others_lost_s(scene, entry)
         comfort = s['weight_comfort'] * candidate['comfort_s']
-        total = s['weight_own'] * candidate['own_s'] + s['weight_others'] * others + comfort
-        candidate['cost'] = dict(own_s=round(candidate['own_s'], 3), others_s=round(others, 3),
-                                 comfort=round(comfort, 3), total=round(total, 3))
-        if best is None or total < best[0] - 1e-9:
+        total = candidate['cheap'] + s['weight_others'] * others
+        candidate['cost'] = dict(own_s=round(candidate['own_s'], 3), lost_s=round(candidate['lost_s'], 3),
+                                 others_s=round(others, 3), comfort=round(comfort, 3), total=round(total, 3))
+        if best is None or (candidate['low'], total) < (best[1]['low'], best[0] - 1e-9):
             best = (total, candidate)
     if best is None:
         return None
