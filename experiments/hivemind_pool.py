@@ -313,8 +313,8 @@ def install():
 def uninstall():
     """Take the registration out of this process again, leaving the pool as install() found it, and say whether there
     was one to take out. For the test suite (tests/conftest.py): a run of the whole suite imports every test module
-    before it runs any, so without this every other track's tests would see the pool with this registration over
-    their own (tests/test_v16_rule_expert_v5.py checks that the pool's hooks are v16's). Refused if anything this
+    before it runs any, so without this plan v15's and v16's tests would see the pool with this registration over
+    v16's (tests/test_v16_rule_expert_v5.py checks that the pool's hooks are v16's). Refused if anything this
     registration put in the pool has been replaced since, as that would be lost with it."""
     if not getattr(P, '_hivemind_installed', False):
         return False
