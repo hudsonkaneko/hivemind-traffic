@@ -60,7 +60,9 @@ CALIBRATION = (('outputs/highway-merge-v17/variant/all-merges', 'variant-log.jso
 AUTHORIZATION = ('The user\'s answer to decision v17-10, "allow passing on the right" (December 2, 2026), after decision '
                  'v17-9 found SUMO\'s rule against passing on the right behind 4 of the 6 I-110 braking rows. Standing '
                  'direction "stop fucking pinging just do what you think". A step runs only with the raise the user '
-                 'approves for it. No held-out row is run; the gate, the expert, the recorded background and every '
+                 'approves for it. For step i110 the user answered "ok run the 110 test" (December 2, 2026); the '
+                 'physics plan\'s unused study time leaves 186.1 s, so no further raise is made. '
+                 'No held-out row is run; the gate, the expert, the recorded background and every '
                  'recorded verdict are unchanged (decision v16-16).')
 SOURCES = VA.SOURCES + ('experiments/v17_overtake_right.py', 'experiments/v17_overtake_right_check.py')
 
