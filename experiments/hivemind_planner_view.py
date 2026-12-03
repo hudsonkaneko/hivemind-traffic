@@ -10,14 +10,16 @@ What a frame shows:
 - the road, from the network's own lane shapes, turned so the followed car travels to the right (the turn is the
   car's heading averaged over a few seconds, so the road does not spin); north is marked;
 - every car as a box at its recorded place and angle: human grey, ours cyan, the followed car orange;
-- each seen human car's predicted path for the next 5 s (grey dashes that fade) and, at the 5 s end, the band the
-  prediction gives (a faint stroke between its low and high place);
+- each seen human car's predicted path for the next 5 s (a thin violet line that fades) and, at the 5 s end, the
+  band the prediction gives (a faint stroke between its low and high place);
 - the planner's path for the followed car, in blue. In watch mode the car does NOT follow it (it drives as v05), so
   the path is a dashed outline with the words "planned, not driven"; another mode draws it solid;
 - what the car really did, in orange: a solid line where it has been, and dots where it went next (from the later
   `frame` lines, one every 0.5 s);
 - the plan's gap as a green box between its two cars where they are now, with its length measured now;
-- radio messages as a dashed arc between two cars for one second, with the kind in capitals;
+- radio messages: one sent for the first time is a dashed arc between two cars for one second, with the kind in
+  capitals (the driver's repeats are not drawn); a call that is agreed and still being confirmed is one thin line
+  marked "agreed"; a car outside the picture gets a short stub and its name, never a line across the frame;
 - a panel: time, the car's speed, the plan's state and v05's own state.
 
 Usage (with .venv-traffic's Python, from this worktree):
@@ -57,6 +59,9 @@ CAR_WIDTH_M = 1.8          # SUMO's default width of a passenger car. The record
 LANE_CHANGE_S = 3.1        # environments/highway_environment_v05.py:111 (lane_change_duration=3.) and :352 (+ DT)
 PATH_AHEAD_S = 5.          # the spec: "each seen human car's predicted path 5 s ahead"
 MSG_S = 1.                 # a message stays on the picture for about a second
+AGREED_S = 3 * DT          # the driver sends `confirm` and `ack` again every decision (experiments/
+#                            hivemind_planner_watch.py, `first`): a call counts as still being confirmed while one
+#                            has come in the last three decisions
 HORIZON_S, STEP_S, EVERY = 10., .5, 5   # used only when the `head` line does not say (the spec's record table)
 
 # Choices of the drawing only: none of them is a measurement.
@@ -69,7 +74,7 @@ TRAIL_S = 12.              # how far back the driven line goes
 NEXT_EVERY_S = .5          # one dot of "where it went next" every this long
 OPEN_END_M = 30.           # how long a gap with no car at one end is drawn (its length is then not stated)
 LANE_DASH_M, LANE_SPACE_M = 3., 9.
-PREDICT_DASH_M, PREDICT_SPACE_M = 2.4, 1.8
+STUB_PX = 46               # a message to or from a car outside the picture: a stub this long, with the car's name
 MODES = ('watch', 'drive')
 WATCH_LABEL = 'SUMO motion replayed; plans as recorded by the planner; watch-only mode: the car drives as v05'
 DRIVE_LABEL = 'SUMO motion replayed; plans as recorded by the planner'
@@ -77,7 +82,7 @@ NOT_DRIVEN = 'planned, not driven'
 FIXTURE_LABEL = 'FIXTURE: not a planner result'
 FONT_DIR = Path('C:/Windows/Fonts')
 C = dict(bg='#131822', panel='#1a2030', rule='#2c3446', road='#2b303c', edge='#8d93a0', lane='#5d6472',
-         human='#9c9c9c', predict='#d0d3da', ours='#3cc8e8', followed='#ff9a2e', plan='#3b82f6', plan_text='#6aa5ff',
+         human='#9c9c9c', predict='#c8a2ff', ours='#3cc8e8', followed='#ff9a2e', plan='#3b82f6', plan_text='#6aa5ff',
          gap='#4ade80',
          message='#ffffff', text='#e8ecf3', muted='#9aa4b5', warn='#fbbf24', refused='#f87171', ink='#10141c')
 # Where the repository's other scripts keep an ffmpeg (scripts/render_highway_flow_comparison.py:14).
@@ -248,6 +253,7 @@ class Record:
 
     def __init__(self, lines):
         self.head, self.frames, self.predicts, self.plans, self.msgs = {}, [], [], {}, []
+        self.errors = 0                                 # the planner's own `error` lines: counted, never drawn
         for row in lines:
             kind = row.get('kind')
             if kind == 'head':
@@ -260,6 +266,8 @@ class Record:
                 self.plans.setdefault(row['agent'], []).append(row)
             elif kind == 'msg':
                 self.msgs.append(row)
+            elif kind == 'error':
+                self.errors += 1
         if self.head.get('schema') not in (None, SCHEMA):
             raise ValueError(f'{self.head.get("schema")!r} is not {SCHEMA}')
         self.frames.sort(key=lambda f: f['t'])
@@ -274,7 +282,10 @@ class Record:
         # A plan or a prediction older than this is not drawn: one is written every `every` decisions.
         self.stale_s = float(self.head.get('every') or EVERY) * DT + DT
         self.car_width_m = float(self.head.get('car_width_m') or CAR_WIDTH_M)
-        self._tracks = {}
+        self._tracks, self._calls = {}, {}
+        for m in self.msgs:                             # what settles or ends each call, in order
+            if m.get('call') is not None and m.get('what') in ('confirm', 'ack', 'cancel', 'done'):
+                self._calls.setdefault(m['call'], []).append((m['t'], m['what'], m.get('from'), m.get('to')))
 
     @classmethod
     def read(cls, path):
@@ -319,8 +330,32 @@ class Record:
     def predict(self, t):
         return self._latest(self.predicts, t)
 
-    def messages(self, t):
-        return [m for m in self.msgs if m['t'] - 1e-6 <= t < m['t'] + MSG_S - 1e-6]
+    def pulses(self, t):
+        """The messages to draw as a pulse at a time: those of the last second that were sent for the first time.
+        The driver sends a message again every decision; the writer marks the first of each sender, kind, call and
+        receivers with `first`. A line without the field counts as a first."""
+        return [m for m in self.msgs
+                if m.get('first', True) is not False and m['t'] - 1e-6 <= t < m['t'] + MSG_S - 1e-6]
+
+    def agreed(self, t):
+        """The calls that are agreed and still being confirmed at a time, as [(asker, helper, call)]. A call is
+        agreed once its `ack` has been sent. It is drawn as agreed from when that first `ack`'s pulse has faded,
+        for as long as a `confirm` or `ack` of it keeps coming (`AGREED_S`) and no `cancel` or `done` has."""
+        out = []
+        for call, rows in self._calls.items():
+            past = [r for r in rows if r[0] <= t + 1e-6]
+            acks = [r for r in past if r[1] == 'ack']
+            if not acks or t < acks[0][0] + MSG_S - 1e-6:
+                continue
+            kept = [r for r in past if r[1] in ('confirm', 'ack')]
+            ended = any(r[1] in ('cancel', 'done') and r[0] >= acks[0][0] for r in past)
+            if ended or t - kept[-1][0] > AGREED_S + 1e-6:
+                continue
+            helper, asker = acks[-1][2], acks[-1][3]
+            asker = asker[0] if isinstance(asker, (list, tuple)) and asker else asker
+            if isinstance(asker, str) and isinstance(helper, str):
+                out.append((asker, helper, call))
+        return out
 
 
 def heading_of(car, lanes):
@@ -379,11 +414,11 @@ def profile_of(plan):
 
 
 def plan_chains(plan):
-    """(the car's own lanes, the lanes it changes into) of a plan's path. A lane-end path lists the ending lane
-    and then the target lane beside it; a yield path is one line of lanes and the second chain is empty."""
+    """(the car's own lanes, the lanes it changes into) of a plan's path. A lane-end path lists the car's own lanes
+    to where its lane ends and then, from the target lane on, the lanes beside them; a yield path is one line of
+    lanes and the second chain is empty."""
     path = plan.get('path') or []
-    change = (plan.get('chosen') or {}).get('lane_change_s')
-    if plan.get('task') != 'lane_end' or change is None:
+    if plan.get('task') != 'lane_end':
         return path, []
     split = next((i for i, entry in enumerate(path) if entry[0] == plan.get('target_lane')), None)
     return (path, []) if not split else (path[:split], path[split:])
@@ -395,12 +430,13 @@ def plan_point(plan, travelled_m, after_s, lanes):
     even rate as SUMO moves it."""
     own, into = plan_chains(plan)
     a = path_point(own, travelled_m, lanes)
-    if not into:
+    change = (plan.get('chosen') or {}).get('lane_change_s')
+    if not into or change is None:
         return a
     b = path_point(into, travelled_m, lanes)
     if a is None or b is None:
         return b if a is None else a
-    w = min(1., max(0., (after_s - plan['chosen']['lane_change_s']) / LANE_CHANGE_S))
+    w = min(1., max(0., (after_s - change) / LANE_CHANGE_S))
     hx, hy = a[2] + (b[2] - a[2]) * w, a[3] + (b[3] - a[3]) * w
     n = math.hypot(hx, hy) or 1.
     return a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, hx / n, hy / n
@@ -468,7 +504,9 @@ def _seconds(value):
 
 
 def plan_words(plan, after_s=0.):
-    """The panel's lines for the followed car's plan record (None: it has none now). The first is the headline."""
+    """The panel's lines for the followed car's plan record (None: it has none now). The first is the headline.
+    A yield plan gives two times: to the car's stop line (`line_s`, what v05's own `arrive_s` compares with) and
+    to the merge point (`cross_s`)."""
     if plan is None:
         return ['no plan record now', 'the planner writes one only while the car has to merge']
     task = plan.get('task')
@@ -495,12 +533,18 @@ def plan_words(plan, after_s=0.):
             lines.append(f'gap chosen: ahead of {rear}, no car ahead')
         else:
             lines.append('gap chosen: open road, no car either side')
-        what = 'lane change starts' if task == 'lane_end' else 'crossing'
-        if chosen.get('cross_s') is None:
-            lines.append(f'{what}: time not recorded')
+
+        def when(words, seconds, speed):
+            if chosen.get(seconds) is None:
+                return f'{words}: time not recorded'
+            at = '' if chosen.get(speed) is None else f' at {_speed(chosen[speed])}'
+            return f'{words} in {_seconds(chosen[seconds] - after_s)}{at}'
+        if task == 'lane_end':
+            lines.append(when('lane change starts', 'cross_s', 'cross_m_s'))
         else:
-            at = '' if chosen.get('cross_m_s') is None else f' at {_speed(chosen["cross_m_s"])}'
-            lines.append(f'{what} in {_seconds(chosen["cross_s"] - after_s)}{at}')
+            if chosen.get('line_s') is not None:
+                lines.append(when('at the line', 'line_s', 'line_m_s'))
+            lines.append(when('at the merge point', 'cross_s', 'cross_m_s'))
     about = {'yield': 'task: yield at the ramp', 'lane_end': 'task: leave the lane that ends'}.get(
         task, 'task: not recorded' if task is None else f'task: {task}')
     if plan.get('target_lane'):
@@ -512,21 +556,37 @@ def plan_words(plan, after_s=0.):
     return lines
 
 
+def _said(value, yes, no, unknown):
+    return unknown if value is None else yes if value else no
+
+
 def v05_words(plan):
-    """The panel's lines for what v05's own record says at this decision (`plan.v05`)."""
+    """The panel's lines for what v05's own record says at this decision (`plan.v05`). At a yield line that is its
+    junction plan, whose `go_s` and `arrive_s` are to its stop line. At a lane end v05 has no such plan: the record
+    says whether it asks for the change now (`committed`, `lane_request`: +1 left, -1 right, as the environment's
+    lane mask counts), whether the environment's own check allows it (`mask_allows`) and its own gap test (`safe`)."""
     v05 = (plan or {}).get('v05')
     if plan is None:
         return ['no plan record now']
     if not v05:
         return ['not recorded']
     committed = v05.get('committed')
-    lines = ['committed: going' if committed else
-             'state not recorded' if committed is None else 'not committed: waiting']
+    if plan.get('task') == 'lane_end':
+        lines = [_said(committed, 'asking for the lane change now', 'not asking for the change yet',
+                       'state not recorded'),
+                 "environment's check: " + _said(v05.get('mask_allows'), 'allowed now', 'not allowed now',
+                                                 'not recorded'),
+                 'its own gap test: ' + _said(v05.get('safe'), 'yes', 'no', 'not recorded')]
+        asks = {0: 'its own lane', 1: 'the lane on its left', -1: 'the lane on its right'}.get(v05.get('lane_request'))
+        if asks:
+            lines.append(f'it asks for: {asks}')
+        return lines
+    lines = [_said(committed, 'committed: going', 'not committed: waiting', 'state not recorded')]
     parts = []
     if v05.get('go_s') is not None:
         parts.append(f'go in {_seconds(v05["go_s"])}')
     if v05.get('arrive_s') is not None:
-        parts.append(f'arrive in {_seconds(v05["arrive_s"])}')
+        parts.append(f'arrive at the line in {_seconds(v05["arrive_s"])}')
     lines.append(', '.join(parts) if parts else 'go and arrival times: not recorded')
     lines.append('entry speed: not recorded' if v05.get('entry_m_s') is None
                  else f'entry at {_speed(v05["entry_m_s"])}')
@@ -778,6 +838,13 @@ def draw_gap(canvas, camera, lanes, plan, found, within, notes):
         canvas.dashed([left[0], right[0]], C['gap'], 2., 7., 4.)
     if open_end != 'ahead':
         canvas.dashed([left[-1], right[-1]], C['gap'], 2., 7., 4.)
+    last = None
+    for l, r in zip(left, right):                       # no car's name is written inside the gap
+        spot = ((l[0] + r[0]) / 2, (l[1] + r[1]) / 2)
+        seen = within[0] <= spot[0] <= within[2] and within[1] <= spot[1] <= within[3]
+        if seen and (last is None or math.dist(spot, last) >= 12.):
+            canvas.taken.append((spot[0] - 9, spot[1] - 9, spot[0] + 9, spot[1] + 9))
+            last = spot
     words = 'target gap' if found['length_m'] is None else f'target gap {found["length_m"]:.1f} m'
     if open_end:
         words = f'target gap: no car {open_end}'
@@ -785,6 +852,8 @@ def draw_gap(canvas, camera, lanes, plan, found, within, notes):
 
 
 def draw_predictions(canvas, camera, record, lanes, frame, t, within):
+    """Each seen human car's predicted next 5 s: a thin unbroken line that fades, in a colour nothing else on the
+    road has (lane markings are grey dashes), and at its end the band as a faint stroke between two ticks."""
     predict = record.predict(t)
     if predict is None:
         return []
@@ -796,20 +865,15 @@ def draw_predictions(canvas, camera, record, lanes, frame, t, within):
         if len(points) < 2:
             continue
         drawn.append(car)
-        metres, ahead = [0.], [p[4] for p in points]
-        for a, b in zip(points, points[1:]):
-            metres.append(metres[-1] + math.dist(a[:2], b[:2]))
-        done = 0.
-        for piece in dashes([(p[0], p[1]) for p in points], PREDICT_DASH_M, PREDICT_SPACE_M):   # dashes that fade
-            s0 = interpolate(metres, ahead, min(done, metres[-1])) or 0.
-            canvas.line([camera(x, y) for x, y in piece], C['predict'], 2.4, alpha=70 + 185 * (1. - s0 / PATH_AHEAD_S))
-            done += PREDICT_DASH_M + PREDICT_SPACE_M
+        line = [camera(p[0], p[1]) for p in points]
+        for a, b, p in zip(line, line[1:], points):
+            canvas.line([a, b], C['predict'], 1.8, alpha=55 + 185 * (1. - p[4] / PATH_AHEAD_S))
         if low is not None and high is not None:
             for end in (low, high):                    # a tick across the lane at each end of the band
                 l, r = _band([end], 1.1)
-                canvas.line([camera(*l[0]), camera(*r[0])], C['human'], 1.6, alpha=210)
+                canvas.line([camera(*l[0]), camera(*r[0])], C['predict'], 1.6, alpha=200)
             l, r = _band([low, high], .55)
-            canvas.polygon([camera(*l[0]), camera(*l[1]), camera(*r[1]), camera(*r[0])], fill=C['human'], alpha=85)
+            canvas.polygon([camera(*l[0]), camera(*l[1]), camera(*r[1]), camera(*r[0])], fill=C['predict'], alpha=70)
     return drawn
 
 
@@ -873,8 +937,9 @@ def draw_plan(canvas, camera, record, lanes, plan, t, mode, within, notes):
 
     point = None if plan.get('to_point_m') is None else path_point(own, plan['to_point_m'], lanes)
     if task == 'lane_end':
-        if point is not None:                           # what `to_point_m` means on this task is not in the spec
-            ring(point, 'to_point_m')
+        if point is not None:                           # named only where the record itself shows what it is
+            ends_here = own and abs(plan['to_point_m'] - (own[-1][1] + own[-1][2])) <= .5
+            ring(point, 'lane ends' if ends_here else 'to_point_m')
         if chosen.get('lane_change_s') is not None:
             for at_s, words in ((chosen['lane_change_s'], 'lane change starts'),
                                 (chosen['lane_change_s'] + LANE_CHANGE_S, 'lane change ends')):
@@ -926,46 +991,128 @@ def _centre(box):
     return (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
 
 
+def _toward(a, b, start, end):
+    """Two points on the way from a to b, `start` and `end` from a, and the direction."""
+    span = math.dist(a, b) or 1.
+    u = ((b[0] - a[0]) / span, (b[1] - a[1]) / span)
+    return (a[0] + u[0] * start, a[1] + u[1] * start), (a[0] + u[0] * end, a[1] + u[1] * end), u
+
+
+def _arrow(canvas, tip, u, colour, alpha=255):
+    canvas.polygon([tip, (tip[0] - u[0] * 8 - u[1] * 4, tip[1] - u[1] * 8 + u[0] * 4),
+                    (tip[0] - u[0] * 8 + u[1] * 4, tip[1] - u[1] * 8 - u[0] * 4)], fill=colour, alpha=alpha)
+
+
 def draw_messages(canvas, record, t, spots, within):
-    """Each message of the last second: a dashed arc from its sender to its receiver with the kind in capitals.
-    `spots` is every car's middle on the picture, also of cars outside it: an arc then runs off the edge. An arc
-    bends to the left of its own direction, so a question and its answer do not lie on each other."""
+    """Radio messages. `spots` is every car's middle on the picture, also of cars outside it.
+    - A message sent for the first time in the last second is a pulse: a dashed arc from its sender to its receiver
+      with the kind in capitals. An arc bends to the left of its own direction, so a question and its answer do
+      not lie on each other; several messages one way in that second share one arc and one tag. The driver's
+      repeats of a message are not drawn.
+    - A call that is agreed and still being confirmed is one thin quiet line between its two cars, marked "agreed".
+    - Where the other car is outside the picture there is no line across the frame: a short stub points to it from
+      the car that is in the picture, and the tag names it."""
     named, tags = [], []
-    for message in record.messages(t):
-        a = spots.get(message.get('from'))
-        to = message.get('to')
-        receivers = [r for r in (to if isinstance(to, (list, tuple)) else [to]) if r in spots]
-        if a is None or not _seen([a] + [spots[r] for r in receivers], within):
+
+    def inside(spot, edge=18.):
+        """Whether a car is in the picture: its middle may be `edge` outside, where half of it still shows."""
+        if spot is None:
+            return False
+        return within[0] - edge <= spot[0] <= within[2] + edge and within[1] - edge <= spot[1] <= within[3] + edge
+
+    def beside(start, end, u, w):
+        """Places for a stub's tag: past its end, stacked above and below that, then beside the car."""
+        x, y = end[0] + u[0] * (w / 2 + 8), end[1] + u[1] * 16
+        return [(x, y)] + [(x, y + step) for step in (24, -24, 48, -48, 72, -72)] + [
+            (start[0] - u[1] * 24, start[1] + u[0] * 24), (start[0] + u[1] * 24, start[1] - u[0] * 24)]
+
+    def kinds(sent):
+        return ', '.join(dict.fromkeys(kind for kind, *_ in sent))
+
+    for asker, helper, _ in record.agreed(t):
+        a, b = spots.get(asker), spots.get(helper)
+        if a is None or b is None or not (inside(a) or inside(b)):
             continue
-        age = (t - message['t']) / MSG_S
-        places = []                                     # where the kind may be written, best first
-        if not receivers:                               # sent to every car, or to one that is not in the frame
-            canvas.circle(a, 16 + 14 * age, outline=C['message'], width=1.6)
-            places = [(a[0], a[1] - 44), (a[0], a[1] + 44), (a[0] - 60, a[1] - 44), (a[0] + 60, a[1] - 44)]
-        for receiver in receivers:
-            b = spots[receiver]
-            span = math.dist(a, b) or 1.
-            lift = 46 + .4 * span
-            control = ((a[0] + b[0]) / 2 + (b[1] - a[1]) / span * lift * 2,
-                       (a[1] + b[1]) / 2 - (b[0] - a[0]) / span * lift * 2)
-            curve = [((1 - s) ** 2 * a[0] + 2 * s * (1 - s) * control[0] + s * s * b[0],
-                      (1 - s) ** 2 * a[1] + 2 * s * (1 - s) * control[1] + s * s * b[1])
-                     for s in (i / 40 for i in range(41))]
-            canvas.dashed(curve, C['message'], 1.8, 7., 5., alpha=255 * (1. - .6 * age))
+        if inside(a) and inside(b):
+            canvas.line([a, b], C['ours'], 1.2, alpha=150)
+            middle = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+            places = [middle, (middle[0], middle[1] - 16), (middle[0], middle[1] + 16), (middle[0] + 40, middle[1])]
+            tags.append(('agreed', places, False))
+        else:
+            here, there, name = (a, b, helper) if inside(a) else (b, a, asker)
+            start, end, u = _toward(here, there, 12, STUB_PX)
+            canvas.line([start, end], C['ours'], 1.2, alpha=150)
+            words = f'agreed with {name}'
+            tags.append((words, beside(start, end, u, canvas.text_width(words, 11) + 10), False))
+        named += [asker, helper]
+    arcs, stubs, rings = {}, {}, {}                     # this second's first messages, by the line they share
+    for message in record.pulses(t):
+        sender, to = message.get('from'), message.get('to')
+        a = spots.get(sender)
+        if a is None:                                   # a sender that is in no frame now: nothing to draw from
+            continue
+        sent = (str(message.get('what') or 'message').upper(), (t - message['t']) / MSG_S)
+        names = [n for n in (to if isinstance(to, (list, tuple)) else [to]) if n is not None]
+        if inside(a) and not names:                     # sent to every car
+            rings.setdefault((sender, None), []).append(sent)
+        for name in names:
+            b = spots.get(name)
+            if inside(a) and inside(b):
+                arcs.setdefault((sender, name), []).append(sent)
+            elif inside(a) and b is None:               # to a car that is not on the road
+                rings.setdefault((sender, name), []).append(sent)
+            elif inside(a):                             # to a car outside the picture
+                stubs.setdefault((sender, name), []).append(sent + ('to',))
+            elif inside(b):                             # from a car outside the picture
+                stubs.setdefault((name, sender), []).append(sent + ('from',))
+    for (sender, name), sent in arcs.items():
+        a, b = spots[sender], spots[name]
+        span = math.dist(a, b) or 1.
+        lift = min(64., 18. + .16 * span)               # how far the arc stands off the straight line
+        control = ((a[0] + b[0]) / 2 + (b[1] - a[1]) / span * lift * 2,
+                   (a[1] + b[1]) / 2 - (b[0] - a[0]) / span * lift * 2)
+        curve = [((1 - s) ** 2 * a[0] + 2 * s * (1 - s) * control[0] + s * s * b[0],
+                  (1 - s) ** 2 * a[1] + 2 * s * (1 - s) * control[1] + s * s * b[1])
+                 for s in (i / 40 for i in range(41))]
+        canvas.dashed(curve, C['message'], 1.8, 7., 5., alpha=255 * (1. - .6 * min(age for _, age in sent)))
+        for _, age in sent:
             canvas.circle(curve[min(40, int(80 * age))], 3.5, fill=C['message'])     # the pulse, on its way over
-            canvas.circle(b, 3., fill=C['message'])
-            places += [q for _, q in sorted((abs(i - 20), q) for i, q in enumerate(curve))]
-        tags.append((str(message.get('what') or 'message').upper(), places))
-        named += [message.get('from')] + receivers
-    inside = (within[0] + 4, within[1] + 4, within[2] - 4, within[3] - 4)
-    for kind, places in tags:                           # written after every arc, so no arc crosses a kind
-        w = canvas.text_width(kind, 13, True) + 14
-        rects = [(x - w / 2, y - 11, x + w / 2, y + 11) for x, y in places]
-        rect = next((r for r in rects if canvas.free(r, inside)), None)
+        _arrow(canvas, curve[37], _toward(curve[34], curve[37], 0, 1)[2], C['message'])
+        tags.append((kinds(sent), [q for _, q in sorted((abs(i - 20), q) for i, q in enumerate(curve))], True))
+        named += [sender, name]
+    for (here, other), sent in stubs.items():
+        start, end, u = _toward(spots[here], spots[other], 14, STUB_PX)
+        canvas.dashed([start, end], C['message'], 1.8, 7., 5., alpha=255 * (1. - .6 * min(x[1] for x in sent)))
+        ways = {x[2] for x in sent}
+        if 'to' in ways:
+            _arrow(canvas, end, u, C['message'])
+        if 'from' in ways:
+            _arrow(canvas, start, (-u[0], -u[1]), C['message'])
+        words = f'{kinds(sent)} {ways.pop() if len(ways) == 1 else "with"} {other}'
+        tags.append((words, beside(start, end, u, canvas.text_width(words, 13, True) + 14), True))
+        named += [here, other]
+    for (sender, name), sent in rings.items():
+        a = spots[sender]
+        canvas.circle(a, 16 + 14 * min(age for _, age in sent), outline=C['message'], width=1.6)
+        words = kinds(sent) + (f' to {name}' if name else '')
+        places = [(a[0], a[1] - 44), (a[0], a[1] + 44), (a[0] - 70, a[1] - 44), (a[0] + 70, a[1] - 44)]
+        tags.append((words, places, True))
+        named.append(sender)
+    room = (within[0] + 4, within[1] + 4, within[2] - 4, within[3] - 4)
+    for words, places, loud in sorted(tags, key=lambda tag: not tag[2]):    # after every line, the loud ones first
+        size = 13 if loud else 11
+        w = canvas.text_width(words, size, loud) + (14 if loud else 10)
+        h = 11 if loud else 9
+        rects = [(x - w / 2, y - h, x + w / 2, y + h) for x, y in places]
+        rect = next((r for r in rects if canvas.free(r, room)), None)
         if rect is None:
             continue
-        canvas.box(rect, fill=C['ink'], outline=C['message'], width=1.5, radius=8)
-        canvas.text(((rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2 - 1), kind, 13, True, C['message'], anchor='mm')
+        if loud:
+            canvas.box(rect, fill=C['ink'], outline=C['message'], width=1.5, radius=8)
+        else:
+            canvas.box(rect, fill=C['ink'], radius=5, alpha=200)
+        canvas.text(((rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2 - 1), words, size, loud,
+                    C['message'] if loud else C['ours'], anchor='mm')
         canvas.taken.append(rect)
     return named
 
@@ -1033,13 +1180,13 @@ def draw_key(canvas, mode):
     plan_key = NOT_DRIVEN if mode == 'watch' else 'the plan the car follows'
     items = (('human', 'human car, its next 5 s predicted'), ('ours', 'our car'), ('followed', 'the followed car'),
              ('gap', "the plan's gap, measured now"), ('trail', 'driven: where the car has been'),
-             ('next', 'driven: where it went next'), ('plan', plan_key), ('message', 'radio message'))
+             ('next', 'driven: where it went next'), ('plan', plan_key), ('message', 'radio message, sent once'))
     for i, (what, words) in enumerate(items):
         x, y = 24 + (i % 4) * 310, rows[i // 4]
         if what in ('human', 'ours', 'followed'):
             canvas.box((x, y - 6, x + 26, y + 6), fill=C[what], radius=2)
             if what == 'human':
-                canvas.dashed([(x + 30, y), (x + 54, y)], C['human'], 2., 5., 3.)
+                canvas.line([(x + 30, y), (x + 56, y)], C['predict'], 1.8)
         elif what == 'gap':
             canvas.box((x, y - 7, x + 44, y + 7), fill=C['gap'], alpha=62)
             canvas.box((x, y - 7, x + 44, y + 7), outline=C['gap'], width=1.5)
@@ -1344,9 +1491,12 @@ def fixture_from_room(source, out, agent=None):
             (c for c, row in tick['cars'].items() if row[0] and c != agent),
             key=lambda c: math.hypot(tick['cars'][c][5] - me[5], tick['cars'][c][6] - me[6]))
         if asked and round((tick['t'] - first_plan) / STEP_S) % 8 == 2:
-            lines.append(dict(kind='msg', t=tick['t'], **{'from': agent}, to=asked[0], what='ask'))
-            lines.append(dict(kind='msg', t=round(tick['t'] + STEP_S, 3), **{'from': asked[0]}, to=agent, what='ok'))
-            lines.append(dict(kind='msg', t=round(tick['t'] + 2 * STEP_S, 3), **{'from': agent}, to=None, what='plan'))
+            call = dict(call=f'{agent}#fixture-{i}', first=True)
+            lines.append(dict(kind='msg', t=tick['t'], **{'from': agent}, to=asked[0], what='ask', **call))
+            lines.append(dict(kind='msg', t=round(tick['t'] + STEP_S, 3), **{'from': asked[0]}, to=agent, what='ok',
+                              **call))
+            lines.append(dict(kind='msg', t=round(tick['t'] + 2 * STEP_S, 3), **{'from': agent}, to=None,
+                              what='plan', **call))
     with open(out / RECORD, 'w', encoding='utf-8') as handle:
         for row in lines:
             handle.write(json.dumps(row, separators=(',', ':')) + '\n')
@@ -1381,10 +1531,13 @@ def main(argv=None):
     if args.car is None and args.center is None:
         parser.error('give --car or --center')
     record, lanes = load(args.episode)
+    if record.errors:
+        print(f'the record has {record.errors} planner error lines: they are not drawn')
     view = dict(car=args.car, center=args.center, span_m=args.span, rotate=args.rotate, mode=args.mode)
     name = args.car or 'window'
     note = dict(schema=VIEW_SCHEMA, source=str(args.episode.resolve()), fixture=record.fixture, mode=args.mode,
                 record_sha256=hashlib.sha256((args.episode / RECORD).read_bytes()).hexdigest(),
+                planner_error_lines=record.errors,
                 view={k: v for k, v in view.items() if k != 'mode'}, stills=[], clip=None,
                 label=WATCH_LABEL if args.mode == 'watch' else DRIVE_LABEL)
     for path, facts in render_stills(record, lanes, args.stills, args.out, name, **view):

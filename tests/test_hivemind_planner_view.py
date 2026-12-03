@@ -60,7 +60,8 @@ def yield_plan(t=1., **changes):
                 stop_line_m=55. - 10. * t, path=[['a_0', -40. - 10. * t, 100.], [':j_0_0', 60. - 10. * t, 10.],
                                                  ['b_0', 70. - 10. * t, 200.]],
                 candidates=54, feasible=7, refused=dict(rear_brake=31, headway=4),
-                chosen=dict(front='h2', rear='h1', cross_s=5., cross_m_s=15., shape='steady', profile=profile(),
+                chosen=dict(front='h2', rear='h1', cross_s=5., cross_m_s=15., line_s=4., line_m_s=13.,
+                            shape='steady', profile=profile(),
                             lane_change_s=None, cost=dict(own_s=5., others_s=.4, comfort=.1, total=5.5), checks={}),
                 v05=dict(committed=False, go_s=2.5, arrive_s=6., entry_m_s=12., waited_for=['h1']))
     plan.update(changes)
@@ -151,7 +152,10 @@ def test_lane_end_plan_moves_sideways_over_the_lane_change(lanes):
     line = V.planned(plan, 0., lanes)
     assert line[0][:2] == pytest.approx((130., 0.)) and line[-1][:2] == pytest.approx((280., 3.2))
     assert all(b[1] >= a[1] - 1e-9 for a, b in zip(line, line[1:]))                       # never back again
-    assert V.plan_chains(dict(plan, chosen=dict(lane_change_s=None))) == (plan['path'], [])
+    unchanged = dict(plan, chosen=dict(lane_change_s=None, profile=profile(15., 0.)))     # no change planned
+    assert V.plan_chains(unchanged) == V.plan_chains(plan) and V.plan_chains(dict(plan, chosen=None))[1]
+    assert V.plan_point(unchanged, 80., 6., lanes)[:2] == pytest.approx((210., 0.))       # it stays in its lane
+    assert V.plan_chains(dict(plan, task='yield')) == (plan['path'], [])
 
 
 def test_profile_times_are_seconds_after_the_plan_or_clock_time():
@@ -217,9 +221,10 @@ def test_watch_mode_marks_the_plan_as_not_driven(tmp_path):
                              'drives as v05')
     assert V.FIXTURE_LABEL not in facts['said']
     assert 'gap chosen: behind h2, ahead of h1' in facts['said']
-    assert 'crossing in 4.8 s at 33.6 mph (15.0 m/s)' in facts['said']               # 5.0 s as of 1.0 s, now 1.2 s
+    assert 'at the merge point in 4.8 s at 33.6 mph (15.0 m/s)' in facts['said']     # 5.0 s as of 1.0 s, now 1.2 s
+    assert 'at the line in 3.8 s at 29.1 mph (13.0 m/s)' in facts['said']            # beside v05's own arrival
     assert 'not committed: waiting' in facts['said'] and 'waiting for: h1' in facts['said']
-    assert 'go in 2.5 s, arrive in 6.0 s' in facts['said']
+    assert 'go in 2.5 s, arrive at the line in 6.0 s' in facts['said']
     assert {'agent_0', 't = 1.2 s', '22.4 mph', '10.00 m/s', 'merge point', 'stop line'} <= set(facts['said'])
     assert facts['predicted'] == ['h1', 'h2']
     blue = V.rgba(V.C['plan'])[:3]
@@ -252,7 +257,7 @@ def test_missing_optional_fields_do_not_stop_a_frame(tmp_path):
     assert V.heading_of(record.frames[0]['cars']['agent_0'], lanes) == pytest.approx(90.)   # the lane's direction
     picture, facts = V.render_frame(record, lanes, 1., car='agent_0')
     said = facts['said']
-    assert 'gap chosen: ahead of h1, no car ahead' in said and 'crossing: time not recorded' in said
+    assert 'gap chosen: ahead of h1, no car ahead' in said and 'at the merge point: time not recorded' in said
     assert 'not recorded' in said and 'target gap: no car ahead' in said
     assert 'PLAN' in said and 'MESSAGE' in said and 'OK' not in said        # a sender that is in no frame is skipped
     assert V.v05_words(dict(v05=dict(committed=True))) == [
@@ -274,6 +279,80 @@ def test_a_message_shows_for_one_second(tmp_path):
     record, lanes = V.load(episode(tmp_path / 'e', messages=[ask]))
     said = {t: V.render_frame(record, lanes, t, car='agent_0')[1]['said'] for t in (.9, 1., 1.9, 2.)}
     assert ['ASK' in said[t] for t in (.9, 1., 1.9, 2.)] == [False, True, True, False]
+
+
+def handshake(repeat_until=2., cancel=2.5):
+    """A call as the driver's channel sees it: ask, offer, confirm and ack 0.1 s apart, then confirm and ack sent
+    again every decision (`first` false) until `repeat_until`, then a cancel."""
+    def msg(t, sender, to, what, first):
+        return dict(kind='msg', t=round(t, 1), **{'from': sender}, to=to, what=what, call='agent_0#1', first=first)
+    out = [msg(.1, 'agent_0', 'agent_1', 'ask', True), msg(.2, 'agent_0', 'agent_1', 'ask', False),
+           msg(.2, 'agent_1', 'agent_0', 'offer', True), msg(.3, 'agent_1', 'agent_0', 'offer', False),
+           msg(.3, 'agent_0', 'agent_1', 'confirm', True), msg(.4, 'agent_1', 'agent_0', 'ack', True)]
+    for i in range(4, round(repeat_until * 10) + 1):
+        out += [msg(i / 10, 'agent_0', 'agent_1', 'confirm', False)] + (
+            [msg(i / 10, 'agent_1', 'agent_0', 'ack', False)] if i > 4 else [])
+    return out + [msg(cancel, 'agent_0', 'agent_1', 'cancel', True)]
+
+
+def test_repeats_draw_no_pulse_and_an_agreed_call_is_one_quiet_link(tmp_path):
+    record, lanes = V.load(episode(tmp_path / 'e', messages=handshake()))
+    assert len(record.msgs) == 40 and len(record.pulses(.5)) == 4 and record.pulses(1.6) == []
+    said = {t: V.render_frame(record, lanes, t, car='agent_0')[1]['said'] for t in (.5, 1.2, 1.6, 2.3, 2.4, 2.6)}
+    assert 'ASK, CONFIRM' in said[.5] and 'OFFER, ACK' in said[.5]      # one arc each way, one tag on each
+    assert sum('CONFIRM' in text for text in said[.5]) == 1 and 'agreed' not in said[.5]
+    assert 'CONFIRM' in said[1.2] and 'ACK' in said[1.2] and 'agreed' not in said[1.2]   # the first ones still fade
+    for t in (1.6, 2.3):                                # repeats keep coming (the last at 2.0 s, three decisions ago)
+        assert said[t].count('agreed') == 1 and not any('CONFIRM' in text or 'ACK' in text for text in said[t])
+        assert record.agreed(t) == [('agent_0', 'agent_1', 'agent_0#1')]
+    assert 'agreed' not in said[2.4] and record.agreed(2.4) == []       # the repeats have stopped
+    assert 'CANCEL' in said[2.6] and 'agreed' not in said[2.6]
+    still = V.Record(handshake(repeat_until=3., cancel=2.5))            # a cancel ends it though acks still come
+    assert still.agreed(2.4) == [('agent_0', 'agent_1', 'agent_0#1')] and still.agreed(2.6) == []
+
+
+def test_a_car_outside_the_picture_gets_a_short_stub_with_its_name(tmp_path):
+    record, lanes = V.load(episode(tmp_path / 'e', messages=handshake()))
+    view = dict(car='agent_0', span_m=100.)             # agent_1, 100 m ahead, is now outside the picture
+    said = {t: V.render_frame(record, lanes, t, **view)[1]['said'] for t in (.15, .5, 1.6)}
+    assert 'ASK to agent_1' in said[.15]
+    assert 'ASK, OFFER, CONFIRM, ACK with agent_1' in said[.5] and 'agent_1' not in said[.5]   # one tag, no car label
+    assert 'agreed with agent_1' in said[1.6] and 'agreed' not in said[1.6]
+    back = V.render_frame(record, lanes, .25, center=(150., 0.), span_m=60.)[1]['said']   # only agent_1 is in view
+    assert 'OFFER from agent_0' not in back and 'ASK, OFFER with agent_0' in back
+    picture, _ = V.render_frame(record, lanes, .5, **view)
+    white = [x for x in range(900, 1280) for y in range(V.TOP + 4, V.BOTTOM - 4, 3)
+             if picture.getpixel((x, y)) == (255, 255, 255)]
+    assert not white                                    # the stub and its tag end near the car: no line to the edge
+
+
+def test_the_panel_words_for_a_lane_end_and_a_yield_line():
+    def lane_end(**v05):
+        return V.v05_words(dict(task='lane_end', v05=v05))
+    assert lane_end(committed=False, go_s=None, arrive_s=None, entry_m_s=None, waited_for=None, lane_request=0,
+                    mask_allows=False, safe=False) == [
+        'not asking for the change yet', "environment's check: not allowed now", 'its own gap test: no',
+        'it asks for: its own lane']
+    assert lane_end(committed=True, lane_request=1, mask_allows=True, safe=True) == [
+        'asking for the lane change now', "environment's check: allowed now", 'its own gap test: yes',
+        'it asks for: the lane on its left']
+    assert lane_end(committed=None) == [
+        'state not recorded', "environment's check: not recorded", 'its own gap test: not recorded']
+    assert not any('arriv' in line or 'entry' in line or 'waiting' in line for line in lane_end(committed=False))
+    words = V.plan_words(yield_plan(1.), .5)
+    assert words[:3] == ['gap chosen: behind h2, ahead of h1', 'at the line in 3.5 s at 29.1 mph (13.0 m/s)',
+                         'at the merge point in 4.5 s at 33.6 mph (15.0 m/s)']
+    lane = V.plan_words(dict(task='lane_end', target_lane='b_1', chosen=dict(front='h2', rear=None, cross_s=1.5)))
+    assert lane == ['gap chosen: behind h2, no car behind', 'lane change starts in 1.5 s',
+                    'task: leave the lane that ends, into b_1']
+
+
+def test_planner_error_lines_are_counted_and_not_drawn(tmp_path):
+    folder = episode(tmp_path / 'e')
+    with open(folder / V.RECORD, 'a', encoding='utf-8') as handle:
+        handle.write(json.dumps(dict(kind='error', t=1., agent='agent_0', error='ValueError: made up')) + '\n')
+    record, lanes = V.load(folder)
+    assert record.errors == 1 and V.render_frame(record, lanes, 1., car='agent_0')[0].size == (1280, 720)
 
 
 def test_a_fixture_says_so_on_the_frame(tmp_path):
