@@ -164,3 +164,36 @@ is the only check that car fails.)
 Read: option 1 removes the braking spike that gw-01 found, but a tighter merge rule still conflicts with the grading's
 1.5 s minimum headway. Whether a merge may sit at 1.0-1.5 s for a few seconds is a gate question for the user, not a
 driving fix. Not adopted; nothing changed.
+
+## Options 4 and 5: the planner steers a lane-end merge and names the helper (step st-01, December 3, 2026)
+
+The user: "do 1 4 5". Charged **42.2 s** of phase `hivemind-13` (120 s, quoted about 120 s), canary matched, the
+same 8 I-110 rows. Driver `rule:hivemind-v08-steer` (`experiments/hivemind_steer.py`), v05 with the planner beside it:
+- **4:** at a lane end the last chosen plan adds a speed term (plan speed 1 s ahead, never under -2 m/s²) to v12's
+  terms; v12 takes the smallest, so the plan can only slow the car. It aims no lower than the merge gate's speed
+  reference less 1.0 m/s and leaves a car already under that alone. The planner's cost now counts the car's own lost
+  progress and keeps a speed floor (commit df9cf76: in pw-01, 115 of 273 chosen lane-end plans crawled below half
+  the road speed). Lane-change rules stay at 1.5 s; v12 and the environment still decide the change.
+- **5:** when the planned gap's rear car is ours, v05's call names it as the helper.
+
+Code checks steer-check-01 to -03 (uncharged, row 181) found the trade-off before the run:
+
+| Version (row 181) | Cars' time saved in all | Merge quality |
+|---|---|---|
+| Plan speed with no limit | 18.2 s | fails (speed match 0.64-0.69, gate 0.90) |
+| Floor at the reference less 1.5 m/s | 20.2 s | fails (0.78 on two cars) |
+| Floor less 1.0 m/s, no steering under it (run) | 3.0 s | passes |
+
+**st-01 against v05 (pw-01), same rows:**
+- **Gates:** 6 of 8 rows pass, as v05's (the same rows; 160 and 161 fail merge quality on a human neighbour
+  braking at -4.5, as v05's do). No safety event; the hardest request on each row is v05's or gentler.
+- **Merges:** 9 lane-end changes earlier (0.5-2.6 s), 3 later (0.3 s, 1.7 s, and 5.5 s on row 163). Our cars
+  finish 1.8 s sooner in all over the 8 rows (7 rows sooner or equal, row 163 10.3 s later).
+- **Steering:** 838 decisions steered, the plan the binding term on 744; 484 decisions left alone because the car
+  was already at the band's floor.
+- **Helpers:** 11 named by the plan (the planned gap's rear car, ours); helpers lost 8.1 s in all.
+
+Read: with the merge gate grading the approach speed (the user's "Keep it as is", H-21), the planner can line a car
+up only within about 1-2 m/s of the environment's target, and that buys little: about the same gates as v05, merges
+about a second earlier. Lining up by slowing harder saves much more time (18-20 s on row 181) but fails the gate's
+speed match. Not adopted; nothing changed.
