@@ -80,9 +80,9 @@ def test_the_two_drivers_are_registered_as_v05_with_the_rule_at_their_headway():
 
 def test_the_charged_step_has_its_own_phase_and_the_users_words():
     from experiments import hivemind_benchmark as B
-    assert B.PHASES['gw'] == 'hivemind-11' and B.ALLOWANCE['hivemind-11'] == dict(decisions=109_000, seconds=60.)
+    assert B.PHASES['gw'] == 'hivemind-11' and B.ALLOWANCE['hivemind-11'] == dict(decisions=136_000, seconds=75.)
     words = B.AUTHORIZATIONS['hivemind-11']
-    assert '"Yes, test 1.0 s"' in words and G.GAP10 in words and 'No fresh validation row and no held-out row' in words
+    assert '"Yes, test 1.0 s"' in words and '"raise"' in words and G.GAP10 in words and 'No fresh validation row and no held-out row' in words
     assert 'experiments/hivemind_gap_rule.py' in B.SOURCES
 
 

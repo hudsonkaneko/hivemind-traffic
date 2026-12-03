@@ -119,8 +119,9 @@ ALLOWANCE = {'hivemind-2': dict(decisions=2_360_000, seconds=1_300.),
              # ratio. Forty development rows are sized near 98 s by the estimate below; two code checks measured
              # the watch driver at 3 to 12% more worker time than driver v05
              'hivemind-10': dict(decisions=218_000, seconds=120.),
-             # the gap rule at 1.0 s ("Yes, test 1.0 s", to "about 60 s"): 60 s, at the same ratio
-             'hivemind-11': dict(decisions=109_000, seconds=60.)}
+             # the gap rule at 1.0 s ("Yes, test 1.0 s", to "about 60 s"), raised to 75 s ("raise", to "Raise the cap
+             # to 75 s for all 8 rows?": the longest row and the start-up set about 70 s), at the same ratio
+             'hivemind-11': dict(decisions=136_000, seconds=75.)}
 # Expert v11's decisions on the 70 development rows in plan v16's dev-06, as the mean of each case's five rows (the
 # row's index modulo 14), and per car of ours on the three merge roads (the 8-of-16 cases): estimates for sizing only.
 DEV_MEAN = {0: 3182, 1: 1648, 2: 1623, 3: 3080, 4: 779, 5: 6666, 6: 841, 7: 815, 8: 2216, 9: 2434, 10: 303, 11: 443,
@@ -182,7 +183,8 @@ AUTHORIZATIONS = {
                     'cars can merge more freely" and an offline count. rule:hivemind-v07-watch-gap10, driver v05 with '
                     'the three 1.5 s lane-change checks at 1.0 s, is run once on the eight I-110 development rows of '
                     'step pw-01 (160-163 and 180-183 of hivemind-train), compared with driver v05 there. No fresh '
-                    'validation row and no held-out row is run.')}
+                    'validation row and no held-out row is run. Raised from 60 s to 75 s: "raise", to "Raise the cap '
+                    'to 75 s for all 8 rows?".')}
 SOURCES = ('traffic/hivemind_channel.py', 'traffic/hivemind_call.py', 'traffic/hivemind_group.py',
            'traffic/hivemind_ghost.py', 'traffic/hivemind_gaps.py', 'traffic/hivemind_metrics.py',
            'traffic/hivemind_driver.py', 'traffic/hivemind_scenarios.py', 'environments/hivemind_env.py',
