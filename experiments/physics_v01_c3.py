@@ -179,12 +179,12 @@ def resolve():
                 charge=charge)
 
 
-def _remote(row, out):
+def _remote(row, out, server_extra=()):
     from traffic.physics_link import RemoteDriver, server_command
     network = ROOT / PV.dev_rows()[row]['case']['network']
     manifest = network.parent / 'corridor-manifest.json'
     command = server_command(Path(out) / 'isaac', network=network, manifest=manifest, render_hz=0,
-                             extra=('--controller', CONTROLLER, '--tick-log'))
+                             extra=('--controller', CONTROLLER, '--tick-log', *server_extra))
     return RemoteDriver(command, log_path=Path(out) / 'isaac-server.log', cwd=ROOT)
 
 
@@ -198,10 +198,12 @@ def _check_server(server):
     return dict(controller=CONTROLLER, bias_paused_decisions=report.get('bias_paused_decisions'))
 
 
-def drive_rows(resolved, sha, out, *, phase, estimate, allowance, step, env_kwargs=None):
+def drive_rows(resolved, sha, out, *, phase, estimate, allowance, step, env_kwargs=None, server_extra=(), check=None):
     """One unrendered C3 drive per row of resolved['order'] under one ledger segment, by the stop rule; writes each
     drive's summary.json and the step's charge.json in `out`. Returns the stop reason (None: all rows driven).
-    env_kwargs go to the physical environment (decision P-5); none keeps every earlier drive's."""
+    env_kwargs go to the physical environment (decision P-5; since P-6 its default is ego_occupancy='body').
+    server_extra are more physics-server options (decision P-6: the tire stiffness); none keeps every earlier drive's.
+    check(row, drive_out), when given, runs after each drive with a result and returns a stop reason or None."""
     out = Path(out)
     reference = PV.sumo_reference()
     results, longest, most, stopped = {}, None, 0, None
@@ -217,7 +219,7 @@ def drive_rows(resolved, sha, out, *, phase, estimate, allowance, step, env_kwar
             started = time.monotonic()
             physical = server = record = failure = None
             try:
-                physical = _remote(row, drive_out)
+                physical = _remote(row, drive_out, server_extra)
                 record = PV.drive(row, drive_out, physical, run_name=f'physics-v01-{step}-{name}', env_kwargs=env_kwargs)
             except Exception as error:          # a link or physics failure ends that drive; it is reported
                 failure = f'{type(error).__name__}: {error}'[:1000]
@@ -241,7 +243,7 @@ def drive_rows(resolved, sha, out, *, phase, estimate, allowance, step, env_kwar
                 results[row] = dict(PV.compare(row, drive_out, record, physics, reference), seconds=seconds,
                                     failure=failure)
             summary = dict(results[row], schema=SCHEMA + '_drive', motion=PV.MOTION, charged=True, render_hz=0,
-                           controller=CONTROLLER, env_kwargs=env_kwargs or {})
+                           controller=CONTROLLER, env_kwargs=env_kwargs or {}, server_extra=list(server_extra))
             S5P._write(drive_out, 'summary.json', summary)
             try:
                 results[row]['server'] = _check_server(server) if server else None
@@ -256,6 +258,11 @@ def drive_rows(resolved, sha, out, *, phase, estimate, allowance, step, env_kwar
             if PV.collided(results[row]):
                 stopped = f'{name}: a collision in physics; the run stops'
                 break
+            if check is not None:
+                reason = check(row, drive_out)
+                if reason:
+                    stopped = f'{name}: {reason}; the run stops'
+                    break
         session.segment.update(stopped=stopped)
     segment = session.segment
     S5P._write(out, 'charge.json', {k: segment.get(k) for k in (

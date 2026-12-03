@@ -22,7 +22,7 @@ def test_the_drives_go_through_the_c3_loop_with_its_own_phase_and_cap():
     source = inspect.getsource(N.run)
     assert 'C.drive_rows(resolved, sha, OUT, phase=PHASE' in source
     assert 'PV._check_no_isaac()' in source and 'PV._committed(SOURCES)' in source
-    assert "extra=('--controller', CONTROLLER, '--tick-log')" in inspect.getsource(C._remote)
+    assert "extra=('--controller', CONTROLLER, '--tick-log', *server_extra)" in inspect.getsource(C._remote)
     assert 'C.budget(PHASE, CAP_S)' in inspect.getsource(N.resolve)
 
 

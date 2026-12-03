@@ -32,7 +32,7 @@ from environments.highway_flow_rl_v14_env import HighwayFlowRLV14Env
 from traffic.physical_drive import LaneNetwork, reference_path
 
 DT = .1
-EGO_OCCUPANCY = ('measured', 'body')   # 'measured': v05's rule for every car (the default); 'body': see below
+EGO_OCCUPANCY = ('measured', 'body')   # 'body' (the default since decision P-6): see below; 'measured': v05's rule for every car
 SHADOW_KEEP_ROUTE = 3          # exact position, including lateral offset, within 100 m of the route
 SHADOW_MATCH_THRESHOLD_M = 100.
 MAX_SHADOW_ERROR_M = 1e-3
@@ -113,7 +113,8 @@ class _ShadowConnection:
 
 
 class PhysicalEgoLaneGraph(ContinuousMotionLaneGraph):
-    """ego_occupancy='body' (physics plan v01, decision P-5, December 2, 2026; selectable, not the default).
+    """ego_occupancy='body' (physics plan v01, decision P-5, December 2, 2026; the default since decision P-6, the user's
+    "Default fix, test tires" the same day; 'measured', every drive's rule before P-6, stays selectable).
 
     v05's rule puts any car more than 0.02 m off its lane's centre into the next lane too. A SUMO car outside a lane
     change sits on the centre, so in SUMO the rule only marks lane changes. A physics car is never exactly centred: its
@@ -135,7 +136,7 @@ class PhysicalEgoLaneGraph(ContinuousMotionLaneGraph):
 
 
 class HighwayFlowRLV14PhysicalEnv(HighwayFlowRLV14Env):
-    def __init__(self, *args, driver, physical_agents=('agent_0',), ego_occupancy='measured', **kwargs):
+    def __init__(self, *args, driver, physical_agents=('agent_0',), ego_occupancy='body', **kwargs):
         if ego_occupancy not in EGO_OCCUPANCY:
             raise ValueError(f'ego_occupancy must be one of {EGO_OCCUPANCY}')
         super().__init__(*args, **kwargs)

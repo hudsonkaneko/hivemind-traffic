@@ -13,7 +13,9 @@ the bias learner stuck at its limit). P-5 was answered "Split it" the same night
 row 52 traced here): 60.6 s in phases `physics-4` and `physics-5`, 155.2 s of study time left. Row 52's sudden stop
 came from the lane-occupancy rule (fixed as a selectable option, not yet the default); its drag is a rear wheel
 locked by the sudden brake. With the option row 52 fails 2 gates instead of 5 but still differs, so the count stays
-3 of 10. P-6 waits on the user.
+3 of 10. P-6 was answered "Default fix, test tires": the fix is now the physics default, and a stiffer tire (24,525 N
+per unit slip, PhysX's own sample value, instead of 5,000) drives rows 66, 52 and 11 in phase `physics-6` (cap 125 s,
+no raise).
 
 ## Results (December 2, 2026)
 
@@ -320,4 +322,5 @@ Decision v17-11 (the passing-on-the-right raise) stays open and separate. SUMO r
   The table and the row 52 and 66 analyses are in the findings document's "C3 on all 10 rows".
 - **P-5 answered "Split it"** on December 2, 2026: the road's slope joints went to a separate offline session, and
   row 52 was traced here, with the fix the trace pointed to. Done; see the findings document's "Row 52 traced".
-- **P-6 (waits on the user):** see the findings document.
+- **P-6 answered "Default fix, test tires"** on December 2, 2026: `ego_occupancy='body'` is the physics default
+  (code only); the tire is sized and its drives are set out in the findings document's "Decision P-6".

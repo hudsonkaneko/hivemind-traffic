@@ -138,7 +138,8 @@ def direction(row):
 def drive(row, out, physical, *, run_name, record=True, env_kwargs=None):
     """One episode of expert v12 on a development row with the controlled car handed to `physical`
     (experiments/v15_physics_gap.drive with this plan's driver; a rule driver needs no published weights).
-    env_kwargs go to the physical environment (decision P-5: ego_occupancy='body'); none keeps every earlier drive's."""
+    env_kwargs go to the physical environment. Since decision P-6 its default is ego_occupancy='body'; drives before
+    P-6 ran ego_occupancy='measured' (pass it to repeat them)."""
     from environments.highway_flow_rl_v14_physical_env import HighwayFlowRLV14PhysicalEnv
     from experiments import run_highway_flow_rl_v14 as runner14
     if row not in ROWS:

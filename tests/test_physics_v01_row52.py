@@ -91,11 +91,11 @@ def test_body_occupancy_keeps_a_centred_physics_car_in_its_lane_and_leaves_the_r
     assert _graph().occupied_lanes(dict(row52, id='main_14')) == ['sb2_0', 'sb2_1']          # other cars: v05's rule
 
 
-def test_the_option_is_selectable_and_off_by_default():
+def test_the_option_is_selectable_and_body_is_the_default_since_p6():
     import pytest
     from environments import highway_flow_rl_v14_physical_env as PE
     assert PE.EGO_OCCUPANCY == ('measured', 'body')
-    assert inspect.signature(PE.HighwayFlowRLV14PhysicalEnv.__init__).parameters['ego_occupancy'].default == 'measured'
+    assert inspect.signature(PE.HighwayFlowRLV14PhysicalEnv.__init__).parameters['ego_occupancy'].default == 'body'
     with pytest.raises(ValueError):
         PE.HighwayFlowRLV14PhysicalEnv(driver=None, ego_occupancy='centred')
     assert inspect.signature(PV.drive).parameters['env_kwargs'].default is None

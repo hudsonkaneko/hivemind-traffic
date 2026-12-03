@@ -18,7 +18,7 @@ def test_settings_are_as_approved():
 
 
 def test_the_server_is_asked_for_c3_and_the_tick_log():
-    assert "extra=('--controller', CONTROLLER, '--tick-log')" in inspect.getsource(C._remote)
+    assert "extra=('--controller', CONTROLLER, '--tick-log', *server_extra)" in inspect.getsource(C._remote)
     assert "parser.add_argument('--tick-log', action='store_true')" in inspect.getsource(server.main)
     source = inspect.getsource(server.Server.advance)
     assert 'if self.args.tick_log:' in source

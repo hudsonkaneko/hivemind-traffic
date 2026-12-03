@@ -35,6 +35,12 @@ the body's state it saw), for physics plan v01's decision P-3. Off by default; i
 P-5 (December 2, 2026) each row also carries the body's velocity vector and, per wheel in the file's wheel_paths
 order, PhysX's spin speed, longitudinal slip, tire force, tire longitudinal direction and suspension force: read only,
 for the force balance of row 52's braking drag.
+
+--tire-longitudinal-stiffness (physics plan v01, decision P-6: the user's "Default fix, test tires", December 2, 2026)
+sets physxVehicleTire:longitudinalStiffness (N per unit slip) on the package's FrontTire and RearTire in this drive's
+stage before physics starts, as the asphalt friction join above does; the package's files are not changed. Omitted, the
+package's value (5,000, the Omniverse vehicle samples' default) is used, as in every drive before P-6. The scene report
+records the package's value and the value used, read back from the stage.
 """
 from __future__ import annotations
 
@@ -93,6 +99,28 @@ def wheel_rows(states, keys):
         except TypeError:
             return round(float(v), 5)
     return {name: [value(s.get(key)) for s in states] for name, key in keys.items()}
+
+
+TIRES = ('FrontTire', 'RearTire')
+TIRE_LONGITUDINAL_STIFFNESS = 'physxVehicleTire:longitudinalStiffness'
+
+
+def tire_longitudinal_stiffness(stage, physics_path, value=None):
+    """The package's longitudinal tire stiffness per tire and, when `value` is given, the same attribute set to it in
+    this stage (decision P-6), read back. Returns dict(package=..., used=..., override=bool)."""
+    package, used = {}, {}
+    for name in TIRES:
+        prim = stage.GetPrimAtPath(physics_path + '/' + name)
+        attribute = prim.GetAttribute(TIRE_LONGITUDINAL_STIFFNESS) if prim and prim.IsValid() else None
+        if attribute is None or not attribute.IsValid() or attribute.Get() is None:
+            raise RuntimeError(f'The package has no {TIRE_LONGITUDINAL_STIFFNESS} on {name}')
+        package[name] = float(attribute.Get())
+        if value is not None:
+            attribute.Set(float(value))
+        used[name] = float(attribute.Get())
+    if value is not None and any(abs(v - float(value)) > 1e-3 * float(value) for v in used.values()):
+        raise RuntimeError(f'The tire stiffness did not take: {used}')
+    return dict(package=package, used=used, override=value is not None)
 
 
 def spawn_velocity(speed, forward):
@@ -237,6 +265,8 @@ class Server:
         mass = float(mass_api.GetMassAttr().Get())
         front_x = max(float(c[0]) for c in meta['wheel_centers_m'].values())
         rear_x = min(float(c[0]) for c in meta['wheel_centers_m'].values())
+        self.tire_longitudinal = tire_longitudinal_stiffness(stage, PATHS.vehicle + '/Physics',
+                                                             args.tire_longitudinal_stiffness)
         tires = {}
         for name in ('FrontTire', 'RearTire'):        # per-tire lateral stiffness at rest load: latStiffY / latStiffX
             graph = stage.GetPrimAtPath(PATHS.vehicle + '/Physics/' + name).GetAttribute(
@@ -268,7 +298,8 @@ class Server:
                           asphalt_tire_friction=ASPHALT_FRICTION, tire_friction_table=dict(
                               materials=[str(t) for t in materials.GetTargets()], values=values + [ASPHALT_FRICTION]),
                           surface=self.surface_info, physics_hz=PHYSICS_HZ, background='visual only, SUMO poses',
-                          cornering=self.cornering, controller=args.controller, wheel_moi_kg_m2=moi)
+                          cornering=self.cornering, controller=args.controller, wheel_moi_kg_m2=moi,
+                          tire_longitudinal_stiffness=self.tire_longitudinal)
         self.paths = PATHS
 
     def spawn(self, pose):
@@ -575,7 +606,10 @@ def main():
     parser.add_argument('--link-port', type=int, required=True)
     parser.add_argument('--controller', default=DEFAULT_CONTROLLER, choices=sorted(CONTROLLERS))
     parser.add_argument('--tick-log', action='store_true')
+    parser.add_argument('--tire-longitudinal-stiffness', type=float, default=None)
     args = parser.parse_args()
+    if args.tire_longitudinal_stiffness is not None and not args.tire_longitudinal_stiffness > 0:
+        parser.error('--tire-longitudinal-stiffness must be positive')
     args.output = args.output.resolve()
     if not args.output.is_relative_to(ROOT / 'outputs') or args.output.exists():
         parser.error('Use a fresh output directory under outputs/')

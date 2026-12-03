@@ -26,7 +26,11 @@
   - The tires are very soft: 20–40% slip in ordinary driving.
   - With the fix row 52 fails 2 gates instead of 5, but still differs from SUMO: **still 3 of 10**. See "Row 52
     traced" at the end.
-- **What is unchanged:** the 3D model and the vehicle package.
+- **P-6 answered "Default fix, test tires"** the same night. The occupancy fix is now the physics default (code
+  only). A stiffer tire, 24,525 N per unit slip instead of 5,000, was sized offline from PhysX's own sample car and
+  is set per drive in the drive's stage. Rows 66, 52 and 11 drive with it once the machine is free (phase
+  `physics-6`, cap 125 s, no raise). See "Decision P-6" at the end.
+- **What is unchanged:** the 3D model and the vehicle package's files.
 
 **Physics** here means the Isaac Sim PhysX car on the LA I-10/I-110 3D model, driven by expert v12 through controller
 C2, from physics plan v01's Step 1 drives. Every other car is SUMO. Nothing here is a kinematic replay.
@@ -424,7 +428,7 @@ log accounts for all of the drag.
 
 **Evidence:** `documentation/evidence/physics-v01/row52-trace.json`.
 
-## Decision P-6 (waits on the user)
+## Decision P-6 (answered "Default fix, test tires", December 2, 2026)
 
 **Recommended: "Default fix, test tires".**
 1. Make `ego_occupancy='body'` the physics default. Code only, uncharged.
@@ -434,3 +438,42 @@ log accounts for all of the drag.
 - Changing the vehicle package's tire is a change to the physics model, so it needs your yes.
 
 **Or stop the physics track here** at 3 of 10, with these findings written up.
+
+**Asked:** "Default fix, test tires", answering "Make the fix the default and test stiffer tires on rows 11, 52 and
+66?".
+
+**1. The fix is the default (code only, uncharged).** `ego_occupancy='body'` is now the default of
+`HighwayFlowRLV14PhysicalEnv`. `'measured'`, the rule of every physics drive before P-6, stays selectable.
+
+**2. The tire, sized offline before any drive.**
+- **Value:** `physxVehicleTire:longitudinalStiffness = 24,525` N per unit slip on both tires (FrontTire and RearTire).
+- **Source:** PhysX 5's own vehicle sample data (NVIDIA-Omniverse/PhysX, `physx/snippets/media/vehicledata/Base.json`)
+  sets `LongitudinalStiffness` to 24,525 on all four wheels of a 2,014 kg car, about 5 times its mean static wheel load.
+- **Why the package has 5,000:** it is the Omniverse vehicle samples' default (`omni.physx.vehicle` BasicSetup uses
+  `5000 * forceScale`; the wizard's reference is 500 × 9.81 for an 1,800 kg car).
+- **What it does:** PhysX's vehicle guide gives the force as "longitudinalTireForce = longStiff * longitudinalSlip",
+  limited by the tire's load. In P-5's row 52 drive the measured force over slip was 4,860–4,880 per wheel and the
+  driven front tires ran at 21% median slip. At 24,525 the same forces need about a fifth of that slip.
+- **How it is set:** `scripts/physics_drive_server.py --tire-longitudinal-stiffness` sets the attribute in each drive's
+  stage before physics starts and reads it back. The vehicle package's files are not changed. Without the option the
+  package's 5,000 is used, as in every drive before P-6.
+- **Open risk, not checked in the docs:** a stiffer tire settles faster than one 120 Hz physics step at low speed,
+  which can make the wheel jitter. PhysX's guide says larger timesteps make low-speed wheel oscillation worse, but
+  not how the wheel speed is integrated. So the drive's own log is the check (stop rule below).
+
+**3. The drives** (`experiments/physics_v01_tires.py`): rows 66, 52 and 11 in that order (short rows first), C3,
+unrendered, with the per-tick wheel log, every other car SUMO. Ledger phase `physics-6`, cap 125 s, no raise (155.2 s
+left). Each drive is budgeted at 62.5 s.
+- **Stop rule, after each drive:**
+  - the server didn't report the stiffness as set;
+  - the measured force over slip is outside 0.85–1.15 of 24,525 on any wheel (PhysX didn't take it as expected);
+  - any wheel chatters (slip changing direction three ticks running, each change above 0.01) in more than 1% of its
+    moving ticks. P-5's drive had none.
+- **Reading, fixed before the drives:**
+  - Each row matches or differs by the usual rule: the same verdict as SUMO under both gate sets, and no collision.
+    Before: 0 of 3. The rows compare with row 11's P-3 drive, row 66's northbound drive and row 52's P-5 fix drive.
+  - **Stiffer tires help** if the three rows' window plus route flags fall by at least a third in sum (47 before), no
+    row fails a gate it passed before, and there is no collision or chatter.
+  - **They hurt** if that sum rises by a third or a row fails a new gate. Otherwise "no clear change".
+  - The 10-row count is not redone: 7 rows are not driven. Adopting the tire as the default stays your call.
+
