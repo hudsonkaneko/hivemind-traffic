@@ -505,14 +505,28 @@ class _Tally:
 
     def __init__(self):
         self.candidates, self.refused, self.passing = 0, {}, []
+        self.gap, self.by_gap = None, {}                 # the gap the loop is on, and each gap's own tally
 
     def refuse(self, check, count=1):
         self.refused[check] = self.refused.get(check, 0) + count
+        if self.gap is not None:
+            mine = self.by_gap.setdefault(self.gap, {})
+            mine[check] = mine.get(check, 0) + count
 
     def result(self, chosen, s):
+        by_gap = {gap: dict(tally) for gap, tally in self.by_gap.items()}
+        for one in self.passing:                         # the candidates that passed, per gap
+            mine = by_gap.setdefault(gap_label(one.get('front'), one.get('rear')), {})
+            mine['passed'] = mine.get('passed', 0) + 1
         return dict(candidates=self.candidates, feasible=len(self.passing),
                     costed=min(len(self.passing), s['cost_candidates']), chosen=chosen,
-                    refused=dict(sorted(self.refused.items())))
+                    refused=dict(sorted(self.refused.items())),
+                    by_gap={gap: dict(sorted(t.items())) for gap, t in sorted(by_gap.items())})
+
+
+def gap_label(front, rear):
+    """A gap's name in the record: the car ahead of it and the car behind it ('-' for none), as 'front|rear'."""
+    return f"{front or '-'}|{rear or '-'}"
 
 
 def _road(along, ahead_of, s=SETTINGS):
@@ -594,6 +608,7 @@ def plan_yield(task, scene, lim, s=SETTINGS):
             continue
         front = order[place - 1] if place else None
         rear = order[place] if place < len(order) else None
+        tally.gap = gap_label(front and front['id'], rear and rear['id'])
         for shape in SHAPES:
             tally.candidates += 1
             pre = blend(grown[shape], n, point)
@@ -690,6 +705,7 @@ def plan_lane_end(task, scene, lim, s=SETTINGS):
         for place in range(max(0, home - s['gaps_each_side']), min(len(order), home + s['gaps_each_side']) + 1):
             front = order[place - 1] if place else None
             rear = order[place] if place < len(order) else None
+            tally.gap = gap_label(front and front['id'], rear and rear['id'])
             low = rear['hi'][j] + length if rear else None
             high = front['lo'][j] - front['length'] if front else None
             # where to be: as near to where it would be at its present speed as the environment's own gaps at
@@ -776,7 +792,7 @@ def plan_lane_end(task, scene, lim, s=SETTINGS):
 
 
 def plan(task, scene, lim, s=SETTINGS):
-    """One car's plan for the record: dict(candidates, feasible, costed, chosen, refused). `task['kind']` is
+    """One car's plan for the record: dict(candidates, feasible, costed, chosen, refused, by_gap). `task['kind']` is
     'yield' (`plan_yield`) or 'lane_end' (`plan_lane_end`); `chosen` is None when no candidate passes every check,
     and `refused` counts each refused candidate under the first check it failed."""
     if task['kind'] not in ('yield', 'lane_end'):

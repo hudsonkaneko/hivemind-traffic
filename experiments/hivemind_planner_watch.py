@@ -50,6 +50,7 @@ from __future__ import annotations
 import copy
 import json
 import math
+import time
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -141,7 +142,10 @@ class Watch(H.RuleExpert):
             for what, make in (('head', first), ('frame', self._watch_frame)):
                 try:
                     if make is not None:
-                        self._watch_write(env, [make(env)])
+                        line = make(env)
+                        if what == 'frame' and self.planner_errors:     # the running total, past the error lines' cap
+                            line['errors'] = self.planner_errors
+                        self._watch_write(env, [line])
                 except Exception as error:              # the planner never stops a drive
                     self._watch_fail(env, what, error)
 
@@ -169,7 +173,7 @@ class Watch(H.RuleExpert):
         self.planner_errors += 1
         if self.planner_errors <= MAX_ERRORS:
             try:
-                self._watch_write(env, [dict(kind='error', t=round(env.time, 3), where=where,
+                self._watch_write(env, [dict(kind='error', t=round(env.time, 3), where=where, count=self.planner_errors,
                                              error=f'{type(error).__name__}: {error}')])
             except Exception:                           # not even the note could be written: the count stands
                 pass
@@ -250,8 +254,9 @@ class Watch(H.RuleExpert):
                                          s['route'], s.get('length', P.LENGTH)))
             except ValueError:                          # a lane or a road the network file does not have
                 left_out.append(vid)
+        began = time.perf_counter()
         scene = PL.predict(cars)
-        line = dict(kind='predict', t=round(env.time, 3), seen=[c['id'] for c in cars if not c['ours']],
+        line = dict(kind='predict', t=round(env.time, 3), ms=round(1e3 * (time.perf_counter() - began), 2), seen=[c['id'] for c in cars if not c['ours']],
                     ours=[c['id'] for c in cars if c['ours']], left_out=left_out,
                     paths={c['id']: [[lane, round(start, 2), round(length, 2)] for lane, start, length, _ in c['path']]
                            for c in cars},
@@ -308,12 +313,14 @@ class Watch(H.RuleExpert):
                        mask_allows=None if not mask else bool(mask[mandatory + 1]),
                        safe=(record.get('safety') or {}).get('safe'))
         lim = PL.limits(state['speed'], state.get('acceleration', 0.), ceiling, task['cap'])
+        began = time.perf_counter()
         found = PL.plan(task, scene, lim)
-        return [dict(kind='plan', t=round(env.time, 3), agent=agent, task=kind, target_lane=lane,
+        spent = round(1e3 * (time.perf_counter() - began), 2)
+        return [dict(kind='plan', t=round(env.time, 3), ms=spent, agent=agent, task=kind, target_lane=lane,
                      to_point_m=round(task['to_point_m'], 2),
                      stop_line_m=round(task['stop_line_m'], 2) if kind == 'yield' else None, path=path,
                      candidates=found['candidates'], feasible=found['feasible'], costed=found['costed'],
-                     chosen=found['chosen'], refused=found['refused'], v05=v05,
+                     chosen=found['chosen'], refused=found['refused'], by_gap=found['by_gap'], v05=v05,
                      limits=dict(accel_m_s2=round(lim['accel'], 3), cap_m_s=round(lim['cap'], 3),
                                  ceiling_m_s2=round(lim['ceiling'], 3), graded=task.get('graded')))]
 

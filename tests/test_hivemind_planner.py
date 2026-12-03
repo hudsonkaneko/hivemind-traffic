@@ -504,7 +504,22 @@ def test_the_plan_is_a_yield_or_a_lane_end_and_nothing_else():
     task, scene, lim = ramp_scene()
     with pytest.raises(ValueError):
         PL.plan(dict(task, kind='passing'), scene, lim)
-    assert set(PL.plan(task, scene, lim)) == {'candidates', 'feasible', 'costed', 'chosen', 'refused'}
+    assert set(PL.plan(task, scene, lim)) == {'candidates', 'feasible', 'costed', 'chosen', 'refused', 'by_gap'}
+
+
+def test_each_gap_has_its_own_tally_that_adds_up_to_the_plans():
+    task, scene, lim = ramp_scene()
+    found = PL.plan(task, scene, lim)
+    refused = {}
+    for gap, tally in found['by_gap'].items():
+        assert '|' in gap
+        for check, n in tally.items():
+            if check != 'passed':
+                refused[check] = refused.get(check, 0) + n
+    assert refused == found['refused']
+    assert sum(t.get('passed', 0) for t in found['by_gap'].values()) == found['feasible']
+    if found['chosen'] is not None:
+        assert found['by_gap'][PL.gap_label(found['chosen']['front'], found['chosen']['rear'])]['passed'] >= 1
 
 
 def test_the_timing_scene_and_its_table():

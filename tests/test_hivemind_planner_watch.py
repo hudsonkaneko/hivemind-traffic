@@ -266,7 +266,7 @@ def test_the_record_is_the_build_specs_and_the_planner_screen_reads_it(tmp_path,
     assert gap is None or gap['path'] is not None or (chosen['front'] is None and chosen['rear'] is None)
     words = V.plan_words(plan)
     assert words[0].startswith('gap chosen') and any('yield' in w for w in words) and any('candidates pass' in w for w in words)
-    assert V.v05_words(plan) == ['not committed: waiting', 'go in 5.6 s, arrive in 8.6 s',
+    assert V.v05_words(plan) == ['not committed: waiting', 'go in 5.6 s, arrive at the line in 8.6 s',
                                  f'entry at {6.5 * V.MPH:.1f} mph (6.5 m/s)', 'waiting for: stream']
     picture, facts = V.render_frame(record, LANES, 1., car='agent_0')
     assert picture.size == V.SIZE and V.NOT_DRIVEN in facts['said'] and V.WATCH_LABEL in facts['said']
@@ -277,7 +277,7 @@ def test_the_record_is_the_build_specs_and_the_planner_screen_reads_it(tmp_path,
     assert len(by['msg']) == driver.channel.counts['sent'] and len(record.msgs) == len(by['msg'])
     asks = [m for m in by['msg'] if m['what'] == 'ask']
     assert asks[0]['from'] == 'agent_0' and asks[0]['to'] == 'agent_1' and sum(m['first'] for m in asks) == 1
-    assert record.messages(asks[0]['t'] + .2)
+    assert record.pulses(asks[0]["t"] + .2)
 
 
 def test_the_cars_own_sumo_numbers_come_from_the_episodes_route_file(tmp_path):
@@ -332,7 +332,7 @@ def test_a_car_that_must_leave_its_lane_gets_a_lane_end_plan_in_the_screens_layo
         assert V.plan_words(plan)[1].startswith('lane change starts')
     else:
         assert V.plan_words(plan)[0] == 'no plan passes'
-    assert V.v05_words(plan)[0] == 'not committed: waiting'           # v05 does not ask for the change at this decision
+    assert V.v05_words(plan)[0] == 'not asking for the change yet'    # v05 does not ask for the change at this decision
     # the car behind is on the road before the lane beside us: it is in the prediction, placed along that lane
     predict = next(line for line in lines if line['kind'] == 'predict')
     assert set(predict['seen']) == {'ahead', 'behind'} and predict['paths']['behind'][0][0] == 'sb1_1'
@@ -399,7 +399,7 @@ def test_a_failing_planner_is_written_down_and_the_car_drives_on_as_v05(tmp_path
     lines = read(tmp_path)
     errors = [line for line in lines if line['kind'] == 'error']
     assert watch.planner_errors == 3 == len(errors) and errors[0] == dict(
-        kind='error', t=0., where='plan agent_0', error='ZeroDivisionError: made up')
+        kind='error', t=0., where='plan agent_0', count=1, error='ZeroDivisionError: made up')
     assert sum(line['kind'] == 'frame' for line in lines) == 12 and sum(line['kind'] == 'predict' for line in lines) == 3
     assert not any(line['kind'] == 'plan' for line in lines)
     assert V.Record.read(tmp_path / W.LOG).plans == {}                 # the screen passes over the error lines
