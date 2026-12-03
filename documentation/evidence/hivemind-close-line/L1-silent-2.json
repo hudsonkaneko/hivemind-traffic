@@ -1,0 +1,219 @@
+{
+ "arithmetic": {
+  "contact": false,
+  "hardest_m_s2": [
+   0.0,
+   -0.0,
+   -0.0,
+   -0.0,
+   -1.5,
+   -1.48,
+   -1.45,
+   -1.43
+  ],
+  "lowest_m_s": [
+   26.82,
+   26.82,
+   26.82,
+   26.82,
+   23.26,
+   23.29,
+   23.32,
+   23.35
+  ],
+  "margin_m": 1.71,
+  "messages_late_steps": 1,
+  "note": "Arithmetic on a line of points (traffic/hivemind_gaps.Line). Not SUMO.",
+  "opened_after_s": 3.7,
+  "smallest_gap_m": 7.37,
+  "steady_gap_m": 7.86
+ },
+ "check": "silent",
+ "clock_seconds": 23.8,
+ "decisions": 3600,
+ "driver": "rule:hivemind-v05-close02-silent",
+ "events": {
+  "collisions": 0,
+  "controlled_emergencies": 0,
+  "cut_ins": 0,
+  "emergencies": 0,
+  "free_road_stops": 0,
+  "override_episodes": 0,
+  "stops": 0
+ },
+ "gate_failures": [
+  "per_car_route_comfort_or_control"
+ ],
+ "kind": "A staged demonstration in SUMO. Not a benchmark result; no physics.",
+ "limits": {
+  "beside_gap_s": 1.5,
+  "block_gap_m": [
+   6.5,
+   9.0
+  ],
+  "ease_m_s2": 2.0,
+  "gap_m": [
+   7.0,
+   9.0
+  ],
+  "lowest_m_s": 22.0,
+  "margin_m": -0.5,
+  "open_s": 6.0,
+  "recover_s": 15.0,
+  "speed_m_s": 26.0,
+  "steady": [
+   10.0,
+   19.9
+  ]
+ },
+ "lines": [
+  {
+   "line": "no collision, emergency braking or stop",
+   "passed": true,
+   "value": {
+    "collisions": 0,
+    "controlled_emergencies": 0,
+    "cut_ins": 0,
+    "emergencies": 0,
+    "stops": 0
+   }
+  },
+  {
+   "line": "every car of the line stays in its lane",
+   "passed": true,
+   "value": true
+  },
+  {
+   "line": "from 10 to 19.9 s the eight cars are 7 to 9 m apart (1.5 to 1.9 car lengths)",
+   "passed": true,
+   "value": [
+    7.88,
+    7.91
+   ]
+  },
+  {
+   "line": "and none is slower than 26 m/s (58 mph)",
+   "passed": true,
+   "value": [
+    26.8,
+    26.81
+   ]
+  },
+  {
+   "line": "at every moment, if the car ahead braked as hard as it can and the car behind 0.1 s later, they would stop 2 m apart or more",
+   "passed": true,
+   "value": {
+    "gap_m": 7.57,
+    "margin_m": 0.81,
+    "pair": [
+     "agent_5",
+     "agent_6"
+    ],
+    "stop_apart_m": 3.31,
+    "t": 22.0
+   }
+  },
+  {
+   "line": "with a radio stopped, no car brakes harder than 2 m/s2",
+   "passed": false,
+   "value": -3.01
+  },
+  {
+   "line": "within 6 s the gap behind the silent car is what sensors alone allow",
+   "passed": true,
+   "value": 3.6
+  },
+  {
+   "line": "the other gaps stay 6.5 to 9 m",
+   "passed": false,
+   "value": [
+    7.38,
+    9.89
+   ]
+  },
+  {
+   "line": "no car drops under 22 m/s (49 mph)",
+   "passed": true,
+   "value": 22.53
+  }
+ ],
+ "measured": {
+  "after_braking_s": null,
+  "frames": 451,
+  "hardest_m_s2": [
+   -0.0,
+   -0.05,
+   -0.05,
+   -0.05,
+   -1.55,
+   -3.01,
+   -2.96,
+   -2.91
+  ],
+  "last_t": 45.1,
+  "lowest_m_s": [
+   26.0,
+   26.0,
+   25.99,
+   25.99,
+   23.26,
+   22.53,
+   22.53,
+   22.55
+  ],
+  "margin": {
+   "gap_m": 7.57,
+   "margin_m": 0.81,
+   "pair": [
+    "agent_5",
+    "agent_6"
+   ],
+   "t": 22.0
+  },
+  "silent": {
+   "car": "agent_3",
+   "gap_end_m": 42.0,
+   "opened_after_s": 3.6,
+   "other_gaps_m": [
+    7.38,
+    9.89
+   ]
+  },
+  "smallest": {
+   "gap_m": 7.38,
+   "pair": [
+    "agent_5",
+    "agent_6"
+   ],
+   "speed_m_s": 22.55,
+   "t": 23.0
+  },
+  "stayed_in_lane": true,
+  "steady": {
+   "car_lengths": 1.64,
+   "gap_m": [
+    7.88,
+    7.91
+   ],
+   "line_m": 93.7,
+   "mean_gap_m": 7.89,
+   "seconds": [
+    10.0,
+    19.9
+   ],
+   "speed_m_s": [
+    26.8,
+    26.81
+   ]
+  }
+ },
+ "passed": false,
+ "passed_recorded_gates": false,
+ "record": "L1-silent-2",
+ "row": 0,
+ "row_set": "hivemind-stage",
+ "schema": "hivemind_close_line_v01",
+ "simulated_seconds": 45.1,
+ "trace_sha": "c1da3e0738d0694c401b47ebcafae5585d7a59171ef346f5b2daf5119b708214",
+ "what": "the fourth car's radio stops at 20 s; the car behind it opens the gap"
+}

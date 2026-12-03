@@ -4,6 +4,33 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-03 - Hive-mind showcase: the close line. Eight of our cars 7.9 m apart at 60 mph in SUMO
+
+- **Asked:** "Yes, build it", in answer to "Build the close line first, about 8 m apart at 60 mph, with up to 200 s
+  of SUMO checks?".
+- **Built, in this track's own code:** staged traffic (`traffic/hivemind_stage.py`), two staged rows on the 60 mph
+  cruise road, driver names `rule:hivemind-v05-close02*` (a 0.2 s gap with 0.1 s allowed for the radio and the
+  brakes), a check runner that counts its SUMO seconds (`experiments/hivemind_line.py`) and the control loop run
+  offline (`experiments/hivemind_line_offline.py`). Everything new is off for every earlier driver name.
+- **In SUMO, staged, not a benchmark result:**
+  - the eight cars hold 7.88 to 7.91 m (1.6 car lengths) at 60 mph;
+  - when the first car brakes from 60 to 30 mph the smallest gap is 6.0 m and the line is steady again 10.5 s later;
+  - when one car's radio stops, the car behind it opens to the ordinary gap braking no harder than 1.55 m/s².
+  - No collision, emergency braking or stop in any run. Every staged run fails the benchmark's own gate, as any gap
+    under 1.5 s does.
+- **Three of the seven runs failed first,** each on a fault in how the close-following driver sat on the main
+  driver: the scene started before the close rule was attached; every car slowed for the car behind it; a car braked
+  for the car two ahead at each road join; and the main driver's own speed target took over behind a silent car.
+  All four are fixed.
+- **165.0 of the 200 s is used.** Three checks did not fit and are reported from the offline loop only: messages
+  late, 10% of messages lost, every radio stopping at once.
+- **No earlier driver changed:** an earlier close-following episode gives its saved trace with today's code.
+- **Not shown:** a step to full braking, a human driver near the line, a car joining the line, a real car's delays,
+  physics.
+- **One still picture, before any film:** two rendered views of one moment of the staged run, a kinematic replay.
+  No film is rendered.
+- **Write-up:** `documentation/hivemind-close-line-v01.md`. Evidence: `documentation/evidence/hivemind-close-line/`.
+
 ## 2026-12-02 - Hive-mind showcase: the first films do not show it; what the driving would have to do, worked out without a run
 
 - **Asked:** "ok to me it looks like none of the cars even remotely passed. the syncronized merge doesn't even

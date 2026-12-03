@@ -1,0 +1,13 @@
+{
+ "check": "earlier-id",
+ "clock_seconds": 27.7,
+ "driver": "rule:hivemind-v04-gap06-brake",
+ "expected_trace_sha": "24933eb2530d4cba609fb8ac414baad26b76b7476d5f1a2e8d5c24961d2b2110",
+ "row": 61,
+ "row_set": "v15-development",
+ "same_trace": true,
+ "schema": "hivemind_close_line_v01",
+ "step": "p2-05",
+ "trace_sha": "24933eb2530d4cba609fb8ac414baad26b76b7476d5f1a2e8d5c24961d2b2110",
+ "what": "An earlier close-following episode with today's code: its trace must be the saved one."
+}

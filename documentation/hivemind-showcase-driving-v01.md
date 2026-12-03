@@ -6,6 +6,15 @@ Written by Claude (the "hivemind mappo solver" session) on December 2, 2026, on 
 **Status: worked out from the code, the saved runs and arithmetic. Nothing was run in SUMO, nothing was rendered,
 trained or driven with physics, and no setting was changed.**
 
+**Update (December 3, 2026): piece 1, the close line, is built and checked in SUMO.** Eight of our cars hold 7.9 m
+at 60 mph. The write-up is [the close line](hivemind-close-line-v01.md). Two things below are corrected by it:
+
+- **The 5.4 m in the arithmetic table is not a dip during the braking.** In that arithmetic the first car stays at
+  30 mph afterwards, and 5.4 m is the gap the line was settling to at that speed (the rule's gap there is 5.2 m).
+  In SUMO the smallest gap was 6.0 m.
+- **"Whether SUMO's cars hold 7.9 m" is settled:** they do, after four corrections to my driver that the
+  arithmetic could not show.
+
 **User request (December 2, 2026):** "ok to me it looks like none of the cars even remotely passed. the
 syncronized merge doesn't even show. the following distance doesn't even show cars following closely. explain
 that", and then "Yes, work it out", in answer to "Work out what it would take to make the driving itself do this

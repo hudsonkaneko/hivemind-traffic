@@ -1,0 +1,198 @@
+{
+ "kind": "Kinematic pictures of staged SUMO runs. Not a physics drive; not a benchmark result.",
+ "note": "The picture files are under outputs/ and are not in Git. `python -m experiments.hivemind_line_sheet` draws both again from the runs and the two rendered frames.",
+ "schema": "hivemind_close_line_v01",
+ "sheet": {
+  "file": "outputs/hivemind-mappo/close-line-01/sheets/close-line-moments.png",
+  "runs": {
+   "brake": "L1-brake-2",
+   "silent": "L1-silent-3",
+   "steady": "L1-beside"
+  },
+  "said": {
+   "brake": [
+    {
+     "gaps_m": [
+      7.91,
+      7.89,
+      7.89,
+      7.89,
+      7.89,
+      7.89,
+      7.89
+     ],
+     "note": "20 s: 7.9 m apart at 60 mph.",
+     "t": 20.0
+    },
+    {
+     "gaps_m": [
+      5.99,
+      6.02,
+      6.07,
+      6.13,
+      6.21,
+      6.28,
+      6.36
+     ],
+     "note": "24.5 s: 6.0 to 6.4 m apart at 30 to 35 mph.",
+     "t": 24.5
+    },
+    {
+     "gaps_m": [
+      7.97,
+      7.97,
+      7.98,
+      7.98,
+      7.97,
+      7.94,
+      7.91
+     ],
+     "note": "33.6 s: 7.9 m apart at 59 to 60 mph.",
+     "t": 33.6
+    }
+   ],
+   "silent": [
+    {
+     "gaps_m": [
+      7.91,
+      7.89,
+      7.89,
+      7.89,
+      7.89,
+      7.89,
+      7.89
+     ],
+     "note": "20 s: 7.9 m apart at 60 mph.",
+     "t": 20.0
+    },
+    {
+     "gaps_m": [
+      7.89,
+      7.89,
+      7.89,
+      15.71,
+      7.43,
+      7.44,
+      7.46
+     ],
+     "note": "24 s: 15.7 m behind the silent car; the other gaps 7.4 to 7.9 m. The four behind it at 52 mph, the four ahead at 60 mph.",
+     "t": 24.0
+    },
+    {
+     "gaps_m": [
+      7.89,
+      7.89,
+      7.89,
+      41.82,
+      7.84,
+      7.84,
+      7.84
+     ],
+     "note": "44 s: 41.8 m behind the silent car; the other gaps 7.8 m. All eight at 60 mph.",
+     "t": 44.0
+    }
+   ],
+   "steady": {
+    "beside_m": [
+     51.9,
+     52.1
+    ],
+    "gaps_m": [
+     7.89,
+     7.89
+    ],
+    "note": "15 s in: the line is 7.9 m apart (1.6 car lengths) at 60 mph. The cars beside it are 51.9 m apart.",
+    "t": 15.0
+   }
+  },
+  "size": [
+   1700,
+   1447
+  ]
+ },
+ "still": {
+  "file": "outputs/hivemind-mappo/close-line-01/sheets/close-line-still.png",
+  "head": "Eight of our cars 7.9 m apart at 60 mph",
+  "lines": [
+   "Yellow: the close line, 1.6 car lengths apart. Cyan: the same cars under the ordinary rule, 51.9 m apart.",
+   "A staged SUMO run at 15 s, drawn as a kinematic replay. Not physics and not a benchmark result."
+  ],
+  "renders": {
+   "still-01": {
+    "camera_mode": "follow",
+    "camera_offset": [
+     -50.0,
+     0.0,
+     60.0
+    ],
+    "focal_agent": "agent_4",
+    "frames": 1,
+    "highlighted_agents": [
+     "agent_0",
+     "agent_1",
+     "agent_2",
+     "agent_3",
+     "agent_4",
+     "agent_5",
+     "agent_6",
+     "agent_7"
+    ],
+    "max_position_error_m": 0.0,
+    "passed": true,
+    "recording_sha256": "45a14639cbe6d5d83a6302cf8fc90f5120882526c425497d25e869a2d0fb68a7",
+    "renderer_sha256": "6519b8fda670a007ff8d9455f3c53a45c34c9fed5716bfa84c2a0f30585f04fb",
+    "rows_kept": [
+     262,
+     492
+    ],
+    "time": 15.0,
+    "updates_per_renderer_update": 4,
+    "what": "From the side: all eight cars of the line, and two in each lane beside it"
+   },
+   "still-02": {
+    "camera_mode": "follow",
+    "camera_offset": [
+     -26.0,
+     78.0,
+     16.0
+    ],
+    "focal_agent": "agent_4",
+    "frames": 1,
+    "highlighted_agents": [
+     "agent_0",
+     "agent_1",
+     "agent_2",
+     "agent_3",
+     "agent_4",
+     "agent_5",
+     "agent_6",
+     "agent_7"
+    ],
+    "max_position_error_m": 0.0,
+    "passed": true,
+    "recording_sha256": "45a14639cbe6d5d83a6302cf8fc90f5120882526c425497d25e869a2d0fb68a7",
+    "renderer_sha256": "6519b8fda670a007ff8d9455f3c53a45c34c9fed5716bfa84c2a0f30585f04fb",
+    "rows_kept": [
+     150,
+     720
+    ],
+    "time": 15.0,
+    "updates_per_renderer_update": 4,
+    "what": "From behind the last car"
+   }
+  },
+  "size": [
+   1280,
+   1070
+  ],
+  "t": 15.0,
+  "views": [
+   "still-01",
+   "still-02"
+  ]
+ },
+ "watched": [
+  "still-01: eight cars of the line, two in each lane beside it; no car drawn twice, no trail.",
+  "still-02: the line seen from behind its last car; the far cars overlap in the distance."
+ ]
+}

@@ -11,7 +11,11 @@ Every number below is from runs already saved.
 watching them. This plan's checks counted numbers and never asked whether a viewer can see the behaviour. What
 holds the driving back, and what a close line and a merge at matched speed would take, is worked out in
 [hivemind-showcase-driving-v01.md](hivemind-showcase-driving-v01.md). Its pieces 1 to 4 replace Phases D to G
-as the next steps, and none is started.
+as the next steps.
+
+**Update (December 3, 2026): piece 1, the close line, is built.** Eight of our cars hold 7.9 m at 60 mph in SUMO,
+through a braking check and through one radio stopping. One still picture is made for the user to judge, and no
+film is rendered. See [the close line](hivemind-close-line-v01.md). Pieces 2 to 4 are not started.
 
 **What changed in the making:** S4 became one film of three panels and S2 one film of three bands, where this
 plan spoke of pairs of clips. S2 and S5 are seen from the side, not from the first video's camera. The clips took

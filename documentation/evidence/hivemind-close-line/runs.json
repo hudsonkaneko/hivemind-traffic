@@ -1,0 +1,94 @@
+{
+ "schema": "hivemind_close_line_v01",
+ "allowance_s": 200.0,
+ "used_s": 165.0,
+ "note": "Clock seconds of each SUMO run of the close line, counted against the user's allowance for this piece (\"Yes, build it\", December 2, 2026). Not charged to the study's ledger. Staged rows only.",
+ "runs": [
+  {
+   "name": "brake",
+   "attempt": 1,
+   "record": "L1-brake",
+   "driver": "rule:hivemind-v05-close02-brake",
+   "row": 0,
+   "clock_seconds": 18.6,
+   "finished": "2026-12-02T23:36:58",
+   "completed": true,
+   "trace_sha": "02907920d1e245c0b901e9870e3919f77320f409b7c5f36d59ebf41762719ce9",
+   "decisions": 3600
+  },
+  {
+   "name": "brake",
+   "attempt": 2,
+   "record": "L1-brake-2",
+   "driver": "rule:hivemind-v05-close02-brake",
+   "row": 0,
+   "clock_seconds": 21.4,
+   "finished": "2026-12-02T23:47:57",
+   "completed": true,
+   "trace_sha": "deee48ae49e41bea12fd492c14f94b2ee6609b7afe0ee14921985a709c9a40b2",
+   "decisions": 3600
+  },
+  {
+   "name": "silent",
+   "attempt": 1,
+   "record": "L1-silent",
+   "driver": "rule:hivemind-v05-close02-silent",
+   "row": 0,
+   "clock_seconds": 20.8,
+   "finished": "2026-12-02T23:49:53",
+   "completed": true,
+   "trace_sha": "49affaac696ecdf03f8a11fd8d3d02a56c136355c0a0478c903de8a4165c61f0",
+   "decisions": 3600
+  },
+  {
+   "name": "silent",
+   "attempt": 2,
+   "record": "L1-silent-2",
+   "driver": "rule:hivemind-v05-close02-silent",
+   "row": 0,
+   "clock_seconds": 23.8,
+   "finished": "2026-12-02T23:52:03",
+   "completed": true,
+   "trace_sha": "c1da3e0738d0694c401b47ebcafae5585d7a59171ef346f5b2daf5119b708214",
+   "decisions": 3600
+  },
+  {
+   "name": "silent",
+   "attempt": 3,
+   "record": "L1-silent-3",
+   "driver": "rule:hivemind-v05-close02-silent",
+   "row": 0,
+   "clock_seconds": 23.7,
+   "finished": "2026-12-02T23:54:02",
+   "completed": true,
+   "trace_sha": "abac4dc849c3483c635bb0144ede64d90b57cc674c7b5633a32e37cf726469c6",
+   "decisions": 3600
+  },
+  {
+   "name": "beside",
+   "attempt": 1,
+   "record": "L1-beside",
+   "driver": "rule:hivemind-v05-close02",
+   "row": 1,
+   "clock_seconds": 29.0,
+   "finished": "2026-12-02T23:55:12",
+   "completed": true,
+   "trace_sha": "4ac9349f9de06b4052e0c82a092c505fa2444b4a6513065bcebde354a463ca92",
+   "decisions": 4000
+  },
+  {
+   "name": "earlier-id",
+   "attempt": 1,
+   "record": "earlier-id",
+   "driver": "rule:hivemind-v04-gap06-brake",
+   "row": 61,
+   "row_set": "v15-development",
+   "clock_seconds": 27.7,
+   "finished": "2026-12-02T23:55:54",
+   "completed": true,
+   "trace_sha": "24933eb2530d4cba609fb8ac414baad26b76b7476d5f1a2e8d5c24961d2b2110",
+   "expected_trace_sha": "24933eb2530d4cba609fb8ac414baad26b76b7476d5f1a2e8d5c24961d2b2110",
+   "same_trace": true
+  }
+ ]
+}
