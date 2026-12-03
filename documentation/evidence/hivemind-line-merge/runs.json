@@ -1,0 +1,56 @@
+{
+ "schema": "hivemind_close_line_v01",
+ "allowance_s": 600.0,
+ "used_s": 84.9,
+ "note": "Clock seconds of each SUMO run of the merge into the close line, and of the three line checks left over from the first allowance, counted against the 600 s the user allowed (\"Yes, start it\", December 3, 2026). Not charged to the study's ledger. Staged rows only.",
+ "runs": [
+  {
+   "name": "brake-late",
+   "attempt": 1,
+   "record": "L1-brake-late",
+   "driver": "rule:hivemind-v05-close02-brake-late",
+   "row": 0,
+   "clock_seconds": 22.0,
+   "finished": "2026-12-03T00:32:48",
+   "completed": true,
+   "trace_sha": "425490afe3055cc77433f53993758bda39cb5d6fc82d0e1c8d0a0eab2ee9410d",
+   "decisions": 3600
+  },
+  {
+   "name": "brake-loss10",
+   "attempt": 1,
+   "record": "L1-brake-loss10",
+   "driver": "rule:hivemind-v05-close02-brake-loss10",
+   "row": 0,
+   "clock_seconds": 21.0,
+   "finished": "2026-12-03T00:33:09",
+   "completed": true,
+   "trace_sha": "6de5ad4898f5c782aa4cdfb2270561098e0f4f4c0d6cea3ed16b5e829e1a947c",
+   "decisions": 3600
+  },
+  {
+   "name": "silent-all",
+   "attempt": 1,
+   "record": "L1-silent-all",
+   "driver": "rule:hivemind-v05-close02-silent-all",
+   "row": 0,
+   "clock_seconds": 20.6,
+   "finished": "2026-12-03T00:33:29",
+   "completed": true,
+   "trace_sha": "11e1bf51ce2e6b6435e41b27452f554b40ba72242293b71d59e6bbfc4c0fa38f",
+   "decisions": 3600
+  },
+  {
+   "name": "brake-loss10",
+   "attempt": 2,
+   "record": "L1-brake-loss10-2",
+   "driver": "rule:hivemind-v05-close02-brakefirst-loss10",
+   "row": 0,
+   "clock_seconds": 21.3,
+   "finished": "2026-12-03T00:35:56",
+   "completed": true,
+   "trace_sha": "ed2a7d8240675bd32a08a88a8a4e1c965946e1249380839e0844be53085c9cae",
+   "decisions": 3600
+  }
+ ]
+}

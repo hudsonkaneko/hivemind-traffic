@@ -1,0 +1,194 @@
+{
+ "arithmetic": {
+  "contact": false,
+  "hardest_m_s2": [
+   -4.5,
+   -4.42,
+   -4.35,
+   -4.27,
+   -4.2,
+   -4.13,
+   -4.06,
+   -3.99
+  ],
+  "lowest_m_s": [
+   13.32,
+   13.25,
+   13.23,
+   13.24,
+   13.28,
+   13.33,
+   13.35,
+   13.35
+  ],
+  "margin_m": -0.02,
+  "messages_late_steps": 1,
+  "note": "Arithmetic on a line of points (traffic/hivemind_gaps.Line). Not SUMO.",
+  "opened_after_s": null,
+  "smallest_gap_m": 5.19,
+  "steady_gap_m": 7.86
+ },
+ "check": "brake-loss10",
+ "clock_seconds": 21.0,
+ "counted_against": "merge",
+ "decisions": 3600,
+ "driver": "rule:hivemind-v05-close02-brake-loss10",
+ "events": {
+  "collisions": 0,
+  "controlled_emergencies": 0,
+  "cut_ins": 0,
+  "emergencies": 0,
+  "free_road_stops": 2,
+  "override_episodes": 10,
+  "stops": 8
+ },
+ "gate_failures": [
+  "per_car_route_comfort_or_control",
+  "raw_request_jerk"
+ ],
+ "kind": "A staged demonstration in SUMO. Not a benchmark result; no physics.",
+ "limits": {
+  "beside_gap_s": 1.5,
+  "block_gap_m": [
+   6.5,
+   9.0
+  ],
+  "ease_m_s2": 2.0,
+  "gap_m": [
+   7.0,
+   9.0
+  ],
+  "lowest_m_s": 22.0,
+  "margin_m": -0.5,
+  "open_s": 6.0,
+  "recover_s": 15.0,
+  "speed_m_s": 26.0,
+  "steady": [
+   10.0,
+   19.9
+  ]
+ },
+ "lines": [
+  {
+   "line": "no collision, emergency braking or stop",
+   "passed": false,
+   "value": {
+    "collisions": 0,
+    "controlled_emergencies": 0,
+    "cut_ins": 0,
+    "emergencies": 0,
+    "stops": 8
+   }
+  },
+  {
+   "line": "every car of the line stays in its lane",
+   "passed": true,
+   "value": true
+  },
+  {
+   "line": "from 10 to 19.9 s the eight cars are 7 to 9 m apart (1.5 to 1.9 car lengths)",
+   "passed": true,
+   "value": [
+    7.88,
+    7.95
+   ]
+  },
+  {
+   "line": "and none is slower than 26 m/s (58 mph)",
+   "passed": true,
+   "value": [
+    26.74,
+    26.8
+   ]
+  },
+  {
+   "line": "at every moment, if the car ahead braked as hard as it can and the car behind 0.1 s later, they would stop 2 m apart or more",
+   "passed": true,
+   "value": {
+    "gap_m": 4.67,
+    "margin_m": -0.01,
+    "pair": [
+     "agent_2",
+     "agent_3"
+    ],
+    "stop_apart_m": 2.49,
+    "t": 26.0
+   }
+  },
+  {
+   "line": "within 15 s of the braking the line is steady again",
+   "passed": false,
+   "value": null
+  }
+ ],
+ "measured": {
+  "after_braking_s": null,
+  "frames": 451,
+  "hardest_m_s2": [
+   -4.5,
+   -4.5,
+   -4.5,
+   -4.5,
+   -4.5,
+   -4.5,
+   -4.5,
+   -4.5
+  ],
+  "last_t": 45.1,
+  "lowest_m_s": [
+   13.29,
+   9.29,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "margin": {
+   "gap_m": 4.67,
+   "margin_m": -0.01,
+   "pair": [
+    "agent_2",
+    "agent_3"
+   ],
+   "t": 26.0
+  },
+  "smallest": {
+   "gap_m": 2.97,
+   "pair": [
+    "agent_6",
+    "agent_7"
+   ],
+   "speed_m_s": 0.0,
+   "t": 36.0
+  },
+  "stayed_in_lane": true,
+  "steady": {
+   "car_lengths": 1.65,
+   "gap_m": [
+    7.88,
+    7.95
+   ],
+   "line_m": 93.8,
+   "mean_gap_m": 7.9,
+   "seconds": [
+    10.0,
+    19.9
+   ],
+   "speed_m_s": [
+    26.74,
+    26.8
+   ]
+  }
+ },
+ "passed": false,
+ "passed_recorded_gates": false,
+ "record": "L1-brake-loss10",
+ "row": 0,
+ "row_set": "hivemind-stage",
+ "schema": "hivemind_close_line_v01",
+ "simulated_seconds": 45.1,
+ "trace_sha": "6de5ad4898f5c782aa4cdfb2270561098e0f4f4c0d6cea3ed16b5e829e1a947c",
+ "what": "the same with 10% of status messages lost, as on the cruise case's own rows"
+}
