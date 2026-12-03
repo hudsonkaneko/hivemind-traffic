@@ -72,6 +72,9 @@ PROBE = V05 + '-probe'
 # (experiments/hivemind_planner_watch.Watch). Every decision is v05's and its trace on a row must equal v05's; the
 # planner only writes its predictions and plans to planner.jsonl. Its own id, because results are keyed by driver id.
 WATCH = 'rule:hivemind-v07-watch'
+# The watch driver with the lane-change gap rule's three 1.5 s checks at another headway (experiments/hivemind_gap_rule.py;
+# the user, December 3, 2026: "Yes, test 1.0 s"). gap15 must drive exactly as v05; gap10 is the test.
+WATCH_GAP15, WATCH_GAP10 = 'rule:hivemind-v07-watch-gap15', 'rule:hivemind-v07-watch-gap10'
 # Driver v06, first part (plan v02, Phase 1; the user: "ok lets continuie while continually looking at the tests and
 # metrics"): v05, and a ramp car behind another car of ours in its line plans its own place in the merge order and
 # asks for it at once (traffic/hivemind_order.py, traffic/hivemind_driver._turn). The plan's name for this part is
@@ -122,6 +125,8 @@ DRIVERS = {
     f'{V05}-notice': dict(_V05, stream_calls=False, ahead_s=None, refused_s=1e9),     # no call is ever asked
     PROBE: dict(_V05),
     WATCH: dict(_V05),
+    WATCH_GAP15: dict(_V05),
+    WATCH_GAP10: dict(_V05),
     V05_30S: dict(_V05, call_timeout_s=30.),
     V06_ORDER: dict(_V06_ORDER),
     V06: dict(_V06),
@@ -279,6 +284,8 @@ def _driver(driver, task=None, key=None):
             from experiments.hivemind_room import Probe as make
         elif driver == WATCH:
             from experiments.hivemind_planner_watch import Watch as make
+        elif driver in (WATCH_GAP15, WATCH_GAP10):
+            from experiments.hivemind_gap_rule import GapWatch as make
         return make(lambda: P._W.get('env'), hive=hive_settings(driver, row), name=driver)
     return _ORIGINAL['driver'](driver, task, key)
 
