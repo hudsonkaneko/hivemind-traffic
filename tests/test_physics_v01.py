@@ -14,7 +14,7 @@ def test_rows_caps_and_raise():
     assert len(set(F.ROWS)) == 10 and F.DRIVER == 'rule:expert-v12' and F.PHASE == 'physics-1'
     assert F.CAPS == dict(sumo=35., drives=410., render=145.) and F.PHASE_CAP == 590.
     assert F.RAISE_S == 571. == F.PHASE_CAP - 19.             # the plan: the cap less the 19.0 s left
-    assert B.STUDY_RAISE_S == 800. + 300. + 50. + F.RAISE_S
+    assert B.STUDY_RAISE_S == 800. + 300. + 50. + F.RAISE_S + 5.5
     assert 'Yes, run Steps 0–2' in F.AUTHORIZATION and 'P-2' in F.AUTHORIZATION
 
 

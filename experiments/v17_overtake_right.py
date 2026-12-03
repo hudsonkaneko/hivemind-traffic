@@ -38,7 +38,8 @@ from experiments import v17_variant_all as VA           # noqa: E402
 
 P = V.P
 SCHEMA = 'highway_merge_v17_overtake_right_v01'
-PHASE = 'v17-10'
+PHASE = 'v17-10'                # step i110 (decision v17-11)
+PHASES = {'i110': PHASE, 'all-merges': 'v17-12'}   # all-merges is decision v17-12's, its own phase and cap
 BACKGROUND = 'idm-overtake-right'
 ROW_SET = C.ROW_SET
 OUT_ROOT = ROOT / 'outputs/highway-merge-v17/overtake-right'
@@ -61,7 +62,8 @@ AUTHORIZATION = ('The user\'s answer to decision v17-10, "allow passing on the r
                  'v17-9 found SUMO\'s rule against passing on the right behind 4 of the 6 I-110 braking rows. Standing '
                  'direction "stop fucking pinging just do what you think". A step runs only with the raise the user '
                  'approves for it. For step i110 the user answered "ok run the 110 test" (December 2, 2026); the '
-                 'physics plan\'s unused study time leaves 186.1 s, so no further raise is made. '
+                 'physics plan\'s unused study time leaves 186.1 s, so no further raise is made. For step '
+                 'all-merges the user answered "Yes, run all 240" (December 2, 2026), a raise of 5.5 s. '
                  'No held-out row is run; the gate, the expert, the recorded background and every '
                  'recorded verdict are unchanged (decision v16-16).')
 SOURCES = VA.SOURCES + ('experiments/v17_overtake_right.py', 'experiments/v17_overtake_right_check.py')
@@ -171,7 +173,7 @@ def resolve(step):
     totals = L.totals(ledger)
     hivemind = sum(v['seconds'] for k, v in totals['v15'].items() if str(k).startswith('hivemind-'))
     total_wall = cfg['budget']['total_wall_seconds'] + B.STUDY_RAISE_S + hivemind
-    used = totals['v15'].get(PHASE, dict(segments=0, decisions=0, seconds=0.))
+    used = totals['v15'].get(PHASES[step], dict(segments=0, decisions=0, seconds=0.))
     study_left = total_wall - totals['total']
     seconds_left = min(study_left, cap - used['seconds'])
     charge = dict(expected_decisions=expected, projected_decisions=round(R.projected(expected)),
@@ -200,7 +202,7 @@ def resolve(step):
             per_case.setdefault(case, dict(rows=0, idm_passed=0))
             per_case[case]['rows'] += 1
             per_case[case]['idm_passed'] += bool(data['per_row'][str(t['row'])]['option_1'])
-    return dict(schema=SCHEMA, step=step, phase=PHASE, row_set=ROW_SET, round_index=B.ROUND_INDEX,
+    return dict(schema=SCHEMA, step=step, phase=PHASES[step], row_set=ROW_SET, round_index=B.ROUND_INDEX,
                 backend='libsumo', workers=B.WORKERS, priority=B.PRIORITY, mode='validate',
                 allowance=dict(decisions=1_000_000, seconds=cap),
                 backgrounds=dict(runs=BACKGROUND, parity_row='idm'),
@@ -237,11 +239,11 @@ def run(step):
     batch = resolved['batches'][0]
     if P.set_priority(B.PRIORITY) != B.PRIORITY:
         raise RuntimeError(f'The learner does not run at {B.PRIORITY} priority')
-    with R.session(resolved, sha, out, phase=PHASE, decision_allowance=resolved['allowance']['decisions']) as session:
+    with R.session(resolved, sha, out, phase=PHASES[step], decision_allowance=resolved['allowance']['decisions']) as session:
         session.segment['v17_step'] = step
         with P.WorkerPool(B.WORKERS, out, backend='libsumo', round_index=B.ROUND_INDEX, priority=B.PRIORITY) as pool:
             session.segment['worker_priorities'] = sorted(set(pool.worker_priorities.values()))
-            pool.charged_by = f'cost-ledger phase {PHASE} step {step}'
+            pool.charged_by = f'cost-ledger phase {PHASES[step]} step {step}'
             result, _ = R.dispatch(session, pool, batch['tasks'], index=0, run=f'v17-overtake-right-{step}',
                                    background=BACKGROUND, projected=R.projected(batch['expected_decisions']))
             log(dict(step=step, clock_seconds=result.clock_seconds, decisions=result.charged_decisions,
@@ -315,7 +317,7 @@ def report(step):
                                 if v['events']['overtake_right'].get('emergencies')
                                 and not v['events']['idm'].get('emergencies'))
     target_passed = sum(per_row[str(r)]['passed']['overtake_right'] for r in TARGET_ROWS)
-    result = dict(schema=SCHEMA, step=step, phase=PHASE, background=BACKGROUND, simulator='SUMO (libsumo); no physics',
+    result = dict(schema=SCHEMA, step=step, phase=PHASES[step], background=BACKGROUND, simulator='SUMO (libsumo); no physics',
                   charge=json.loads((out / 'charge.json').read_text()) if (out / 'charge.json').exists() else None,
                   rows=per_row, per_case=per_case, passed=passed, merge_rows=len(per_row), net=net,
                   changed=len(broken) + len(fixed), broken_by_the_option=broken, passing_only_with_the_option=fixed,
