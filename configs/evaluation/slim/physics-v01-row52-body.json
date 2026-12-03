@@ -3,7 +3,7 @@
   "rows"
  ],
  "note": "Generated sections are rebuilt by the runner at run time; the full resolved configuration is written to the run's outputs/ folder (experiments/v15_runner.py).",
- "resolved_sha256": "912cd97237f068d398f967dddab4c97c693aea373ecf349f08be902834e75156",
+ "resolved_sha256": "9309cf0d5349ffdb32ba59dc53ca330cd36adb80cd7253619b6f5e332041624d",
  "schema": "highway_merge_v15_slim_config_v01",
  "settings": {
   "authorization": "Physics plan v01, decision P-5: the user's \"Split it\" (December 2, 2026). Expert v12 with controller C3 and the per-tick log (now with per-wheel spin, slip, tire and suspension forces) in PhysX on development row 52 once, unrendered, at most 90 s in ledger phase physics-4, no raise. Not authorized here: rendering, any road or 3D-model change, held-out rows, training, gate changes, other drivers, SUMO alongside physics, merging to main.",
@@ -30,7 +30,7 @@
    "projected_decisions": 191,
    "reserve_seconds": 90.0,
    "seconds_left": 90.0,
-   "study_seconds_left": 215.837,
+   "study_seconds_left": 178.165,
    "total_wall_seconds": 75385.1380000002
   },
   "controller": "c3",
