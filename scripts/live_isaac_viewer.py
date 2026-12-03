@@ -798,7 +798,7 @@ class Viewer:
 
 # --- scripted test and bench ---------------------------------------------------------------------------------------
 def scripted_test(steps):
-    """steps: [(seconds, action, value)], action in total, ours, view, shot, detail, restart."""
+    """steps: [(seconds, action, value)], action in total, ours, view, look, shot, detail, restart."""
     pending = list(sorted(steps, key=lambda s: s[0]))
 
     def script(viewer, elapsed, frame):
@@ -808,6 +808,12 @@ def scripted_test(steps):
                 viewer.panel.set(action, value)
             elif action == 'view':
                 viewer.set_view(value)
+            elif action == 'look':                      # value: [eye xyz, target xyz], model metres
+                from omni.kit.viewport.utility import get_active_viewport
+                viewer._look('overview', value[0], value[1])
+                viewer.view = 'overview'
+                get_active_viewport().camera_path = '/World/Cameras/overview'
+                viewer.log('look', eye=value[0], target=value[1])
             elif action == 'shot':
                 viewer.screenshot(value)
             elif action == 'detail':
@@ -908,6 +914,9 @@ def main():
     parser.add_argument('--no-window-process', action='store_true', help='do not start scripts/live_window.py')
     parser.add_argument('--width', type=int, default=1280)
     parser.add_argument('--height', type=int, default=720)
+    parser.add_argument('--denoiser', choices=('on', 'off'), default='off',
+                        help="Isaac Sim's real-time denoiser; on, it leaves a trail of earlier frames behind each "
+                             'moving car (seen December 3, 2026, as in experiments/hivemind_film.py)')
     args = parser.parse_args()
     global NETWORK
     if args.scene.startswith('la'):
@@ -920,6 +929,9 @@ def main():
     headless = args.window == 'desktop' or bool(args.bench)
     app = SimulationApp({'headless': headless, 'width': args.width, 'height': args.height,
                          'window_width': args.width + 40, 'window_height': args.height + 80})
+    if args.denoiser == 'off':
+        import carb.settings
+        carb.settings.get_settings().set('/rtx-transient/dldenoiser/enabled', False)
     server = window = None
     try:
         if args.launch_server and not args.bench:
