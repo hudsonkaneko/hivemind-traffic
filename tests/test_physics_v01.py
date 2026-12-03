@@ -18,11 +18,13 @@ def test_rows_caps_and_raise():
     assert 'Yes, run Steps 0–2' in F.AUTHORIZATION and 'P-2' in F.AUTHORIZATION
 
 
-def test_controller_is_the_servers_default():
+def test_controller_was_the_servers_default_and_is_asked_for_by_name():
     import re
     from pathlib import Path
     text = (Path(F.ROOT) / 'scripts/physics_drive_server.py').read_text(encoding='utf-8')
-    assert re.search(r"^DEFAULT_CONTROLLER = '(\w+)'", text, re.M).group(1) == F.CONTROLLER == 'c2'
+    # C2 was the default when Step 1 ran; since decision P-4 the default is C3, and Step 1 names C2 explicitly
+    assert re.search(r"^DEFAULT_CONTROLLER = '(\w+)'", text, re.M).group(1) == 'c3' and F.CONTROLLER == 'c2'
+    assert "extra=('--controller', CONTROLLER)" in (Path(F.ROOT) / 'experiments/physics_v01.py').read_text(encoding='utf-8')
 
 
 def _drive(recorded, rebaselined, flags=0, collisions=0, window=0, at_break=0, jerk=3.):

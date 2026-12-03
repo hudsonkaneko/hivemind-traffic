@@ -5,7 +5,8 @@ charged of the 590 s cap; 186.1 s of study time left. The 3D model is unchanged.
 controller" on December 2, 2026: Step 3 doesn't run. The offline controller analysis that followed is in
 `documentation/physics-controller-findings-v01.md`. P-3 ("Yes, test C3") drove controller C3 in PhysX the same day
 (243.0 s in phase `physics-2`, 357.0 s of study time left): it lowers the flags on every row but passes 0 of the 5
-southbound windows. Decision P-4 (make C3 the default) waits on the user.
+southbound windows. P-4 ("Yes, make C3 the default") made C3 the physics server's default controller (code
+only).
 
 ## Results (December 2, 2026)
 
@@ -306,4 +307,5 @@ Decision v17-11 (the passing-on-the-right raise) stays open and separate. SUMO r
   - **P-2 answered "Keep model, controller"** on December 2, 2026. The 3D model stays as it is and Step 3 doesn't
     run. The controller analysis (offline, nothing charged) is in `documentation/physics-controller-findings-v01.md`.
 - **P-3 answered "Yes, test C3"** on December 2, 2026. Done; the result is in the findings document.
-- **P-4 (open):** whether C3 becomes the physics server's default controller (recommended, code only).
+- **P-4 answered "Yes, make C3 the default"** on December 2, 2026. C3 is the physics server's default controller;
+  C2 and stage5 stay selectable.

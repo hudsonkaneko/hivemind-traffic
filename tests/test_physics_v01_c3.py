@@ -14,7 +14,7 @@ def test_settings_are_as_approved():
     assert C.CAP_S == 600. and C.RAISE_S == 571.7 and C.DRIVE_ESTIMATE_S * len(C.ROWS) <= C.CAP_S
     assert B.STUDY_RAISE_S == C.EARLIER_RAISES_S + C.RAISE_S
     assert CONTROLLERS['c3'] == replace(CONTROLLERS['c2'], speed_kp=20.)
-    assert server.DEFAULT_CONTROLLER == 'c2'
+    assert server.DEFAULT_CONTROLLER == 'c3'      # decision P-4
 
 
 def test_the_server_is_asked_for_c3_and_the_tick_log():

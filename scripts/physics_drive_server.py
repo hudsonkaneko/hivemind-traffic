@@ -22,8 +22,9 @@ physics car's pose equals its SUMO shadow's and the background is SUMO's for tha
 runs 12 physics ticks and replies with the new front-bumper pose, forward speed and telemetry.
 
 --controller picks the low-level controller version (traffic/physical_controller.CONTROLLERS; plan v15
-"Physics gap proposal", decision 11). 'c2' is the default (decision 17, November 27, 2026); 'stage5', the
-controller of every drive before decision 11 and the default until decision 17, stays selectable. For
+"Physics gap proposal", decision 11). 'c3' is the default (physics plan v01, decision P-4, December 2, 2026);
+'c2', the default from decision 17 (November 27, 2026), and 'stage5', the controller of every drive before
+decision 11 and the default until decision 17, stay selectable. For
 the versions that take the grade from the road model ('c1', 'c2', 'c3') the server gives the controller, at
 every tick, road_grade: the sine of the slope between the model's lane surface under the front and the
 rear axle, both taken speed * grade_preview_s ahead along the heading. The wheels' moment of inertia is
@@ -51,7 +52,8 @@ from traffic import physics_link  # noqa: E402
 from traffic.physical_controller import (CONTROLLERS, LowLevelController, VehicleSpec, controller_gains,  # noqa: E402
                                          cornering_terms)
 
-DEFAULT_CONTROLLER = 'c2'          # decision 17 (plan v15, "Physics gap options", option 4); was 'stage5'
+DEFAULT_CONTROLLER = 'c3'          # physics plan v01 decision P-4 ("Yes, make C3 default", December 2, 2026);
+                                   # 'c2' from decision 17 (plan v15, "Physics gap options", option 4), 'stage5' before
 
 PHYSICS_HZ = 120
 DECISION_S = .1

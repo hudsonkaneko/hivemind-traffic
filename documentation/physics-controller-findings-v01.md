@@ -9,7 +9,9 @@
     every row.
   - The per-tick log shows the remaining window flags are short jolts where the road's slope breaks. See "C3 test
     result" at the end.
-- **What is unchanged:** the 3D model; C2 is still the default. Decision P-4 waits on the user.
+- **P-4 answered "Yes, make C3 the default"** the same day. C3 is now the physics server's default controller.
+  C2 and stage5 stay selectable. It was a code change only: nothing ran, and recorded results are unchanged.
+- **What is unchanged:** the 3D model.
 
 **Physics** here means the Isaac Sim PhysX car on the LA I-10/I-110 3D model, driven by expert v12 through controller
 C2, from physics plan v01's Step 1 drives. Every other car is SUMO. Nothing here is a kinematic replay.
@@ -203,3 +205,11 @@ whether it holds across rows.
 **Or keep C2 as the default:** C3 stays selectable.
 
 Either way, I'd stop the controller work for the southbound merge windows here.
+
+**Answered "Yes, make C3 the default"** on December 2, 2026.
+- `scripts/physics_drive_server.DEFAULT_CONTROLLER` is now `'c3'`, and the tests are updated.
+- Physics plan v01's Step 1 and plan v15's physics gap name their controller explicitly, so their records still
+  stand for C2.
+- Runners that use the server's default will drive with C3 from now on: `experiments/v15_stage5_physics.py`,
+  `scripts/record_highway_flow_v14_physics.py` and `scripts/run_physics_drive_stage1.py`.
+- The controller work on the southbound windows stops here.

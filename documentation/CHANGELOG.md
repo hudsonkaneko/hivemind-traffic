@@ -4,6 +4,18 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-02 - Physics plan v01 P-4 "Yes, make C3 default": C3 is the physics server's default controller
+
+- **Asked:** "Yes, make C3 default". Code only: nothing ran and nothing was charged.
+- **Changed:**
+  - `scripts/physics_drive_server.DEFAULT_CONTROLLER` is `'c3'` (C2 with speed gain 20); `'c2'` and `'stage5'` stay
+    selectable;
+  - comments in `traffic/physical_controller.py`;
+  - tests `test_physics_default_controller.py`, `test_physics_v01.py` and `test_physics_v01_c3.py`.
+- **Not changed:** recorded results. Physics plan v01's Step 1 and plan v15's physics gap name C2 explicitly.
+- **Picks up C3 from now on:** `experiments/v15_stage5_physics.py`, `scripts/record_highway_flow_v14_physics.py` and
+  `scripts/run_physics_drive_stage1.py`, which use the default.
+
 ## 2026-12-02 - Physics plan v01 P-3 "Yes, test C3": controller C3 in PhysX (run)
 
 - **Asked:** "Yes, test C3". A 571.7 s raise of the study total. Expert v12 with C3 (C2 with speed gain 20) in Isaac
