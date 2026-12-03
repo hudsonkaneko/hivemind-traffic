@@ -312,15 +312,44 @@ def _worker_main(*args, **kwargs):
     return _ORIGINAL['worker_main'](*args, **kwargs)
 
 
+_SWAPPED = {}      # what install() found in the pool and what it put there, for uninstall()
+
+
+def _in_pool():
+    return dict(rule_drivers=P.RULE_DRIVERS, row_sets=P.ROW_SETS, row_set=P._row_set, driver=P._driver,
+                worker_main=P._worker_main, env_for=runner14.env_for)
+
+
 def install():
     """Register the drivers, the row set and the environment class in this process (once)."""
     if getattr(P, '_hivemind_installed', False):
         return
+    before = _in_pool()
     P.RULE_DRIVERS = _Drivers(tuple(P.RULE_DRIVERS) + tuple(DRIVERS))
     P.ROW_SETS = tuple(P.ROW_SETS) + tuple(scenarios.ROW_SETS)
     P._row_set, P._driver, P._worker_main = _row_set, _driver, _worker_main
     runner14.env_for = _env_for            # read by runner14.install() when a worker sets itself up
     P._hivemind_installed = True
+    _SWAPPED.update(before=before, after=_in_pool())
+
+
+def uninstall():
+    """Take the registration out of this process again, leaving the pool as install() found it, and say whether there
+    was one to take out. For the test suite (tests/conftest.py): a run of the whole suite imports every test module
+    before it runs any, so without this every other track's tests would see the pool with this registration over
+    their own (tests/test_v16_rule_expert_v5.py checks that the pool's hooks are v16's). Refused if anything this
+    registration put in the pool has been replaced since, as that would be lost with it."""
+    if not getattr(P, '_hivemind_installed', False):
+        return False
+    now, after = _in_pool(), _SWAPPED['after']
+    if any(now[key] is not after[key] for key in after):
+        raise RuntimeError('the worker pool has changed since the hive-mind registration; it cannot be taken out')
+    before = _SWAPPED['before']
+    P.RULE_DRIVERS, P.ROW_SETS = before['rule_drivers'], before['row_sets']
+    P._row_set, P._driver, P._worker_main = before['row_set'], before['driver'], before['worker_main']
+    runner14.env_for = before['env_for']
+    P._hivemind_installed = False
+    return True
 
 
 install()
