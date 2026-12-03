@@ -1,6 +1,5 @@
 """The hive-mind registration in the benchmark's worker pool comes out and goes back in (experiments/hivemind_pool.py).
-tests/conftest.py takes it out around every other track's test module, so that each sees the pool as its own track
-leaves it."""
+tests/conftest.py takes it out around plan v15's and v16's test modules, so that they see the pool as v16 leaves it."""
 import pytest
 
 from experiments import hivemind_pool as H
