@@ -118,3 +118,49 @@ version gives v05's trace exactly; the first check found the environment's refus
 Read: a tighter lane-change rule alone trades a large time gain for a moment of hard braking that the grading counts
 as a failed merge. The rule and the car following have to change together (for example: after a change into a
 short gap, open it at a capped deceleration while the new leader is not slower). Not adopted; nothing changed.
+
+## Option 1: the 1.0 s rule with the spacing relaxed after a change (step rx-01, December 3, 2026)
+
+The user, after gw-01: "ok suggest some solutions", then "do 1 4 5". This is option 1 (options 4 and 5 follow).
+Charged **43.9 s** of phase `hivemind-12` (75 s cap; quoted about 45 s), canary matched, the same 8 I-110 rows.
+Driver `rule:hivemind-v07-watch-gap10-relax` (`experiments/hivemind_relax.py`): gw-01's 1.0 s lane-change rule, and
+from the start of the environment's lane-change maneuver the 1.5 s in the environment's following guard and in v12's
+own following term is the car's entry headway (never under 1.0 s), rising to 1.5 s over 6 s; it ends early if the
+leader changes or gets slower by more than 1 m/s. It only loosens. The grades, the environment's speed target (the
+merge gate's reference) and SUMO's human cars keep 1.5 s.
+
+Code checks relax-check-01 to -05 (uncharged, row 181) first: the first four changed nothing, because the start was
+keyed on things that come too late (`last_change` never moves in this environment; the lane id flips 1.5 s into a
+3 s maneuver, after the guard has already asked -18 m/s²). Check 05 keyed it on the maneuver and worked.
+
+| Row | v05 (pw-01) | 1.0 s rule (gw-01) | 1.0 s + relaxation (rx-01) |
+|---|---|---|---|
+| 160 | merge quality | quality, comfort, jerk | quality, headway |
+| 161 | merge quality | quality, comfort, jerk | quality, headway |
+| 162 | pass | quality, comfort, jerk | headway |
+| 163 | pass | pass | pass |
+| 180 | pass | pass | pass |
+| 181 | pass | quality, comfort, jerk | headway |
+| 182 | pass | quality, comfort, jerk | headway |
+| 183 | pass | quality, comfort, jerk | quality, headway |
+| Rows passing | 6 of 8 | 2 of 8 | 2 of 8 |
+| Hardest request | -2.8 m/s² | -4.5 m/s² | -2.8 m/s² |
+
+("headway": the route-comfort gate's own minimum headway of 1.5 s, `experiments/run_highway_flow_rl_v05.py:373`,
+is the only check that car fails.)
+
+- **The hard braking is gone:** the hardest request on every row is -2.8 m/s², the same as v05's worst; the jerk
+  gate passes on all 8 rows (gw-01: failed on 6). No safety event.
+- **The merges stay early:** every lane change starts when it did in gw-01 (within 0.3 s), e.g. row 183's agent_15
+  at 8.0 s against v05's 39.2 s.
+- **What still fails is mostly the rule itself:** on 6 rows a car sits 1.19-1.40 s behind its leader for a few
+  seconds (nine cars), and the route-comfort gate asks at least 1.5 s at every moment. A merge into a gap under
+  1.5 s fails that check however smoothly it is driven. Rows 160 and 161 fail merge quality as v05's do (a human
+  neighbour brakes at -4.5); row 183 fails it on speed match (0.80 and 0.83 against 0.90).
+- **The relaxation itself:** 14 changes, 13 started one; entry headways 1.02-2.78 s (8 under 1.2 s); 1,440 decisions
+  relaxed; ended early once (the leader changed), never for a slower leader.
+- **What-if only, no gate changed:** without the 1.5 s minimum-headway check, 5 of 8 rows would pass (v05: 6).
+
+Read: option 1 removes the braking spike that gw-01 found, but a tighter merge rule still conflicts with the grading's
+1.5 s minimum headway. Whether a merge may sit at 1.0-1.5 s for a few seconds is a gate question for the user, not a
+driving fix. Not adopted; nothing changed.
