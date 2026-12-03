@@ -1,0 +1,1013 @@
+{
+ "background": "idm-overtake-right",
+ "broken_by_the_option": [
+  14
+ ],
+ "changed": 5,
+ "charge": {
+  "batches": 1,
+  "canary_decisions": 3103,
+  "charged_seconds": 41.64099999994505,
+  "clock_seconds": 41.64099999994505,
+  "config_sha256": "fcbdb06a421bf1947a22096e12976973c9e08f3290414675d71bf66c48058b94",
+  "decision_allowance": 1000000,
+  "decisions": 93972,
+  "evaluation_episodes": 32,
+  "expected_decisions": 93931,
+  "failure": null,
+  "ledger": "C:\\Users\\hudso\\Documents\\highwaysim\\outputs\\highway-flow-rl\\v02\\cost-ledger.json",
+  "simulated_seconds": 2483.0999999999985,
+  "started_at_unix": 1796256568.8583474,
+  "status": "complete",
+  "worker_seconds": 492.38757329969667,
+  "workers": 16
+ },
+ "collisions": {
+  "idm": 0,
+  "overtake_right": 0
+ },
+ "emergencies": {
+  "idm": 0,
+  "overtake_right": 0
+ },
+ "merge_rows": 30,
+ "net": 3,
+ "new_collision_rows": [],
+ "new_emergency_rows": [],
+ "passed": {
+  "idm": 23,
+  "overtake_right": 26
+ },
+ "passing_only_with_the_option": [
+  70,
+  84,
+  294,
+  392
+ ],
+ "per_case": {
+  "v05-validation-i110-merge": {
+   "idm": 23,
+   "overtake_right": 26,
+   "rows": 30
+  }
+ },
+ "phase": "v17-10",
+ "reading": {
+  "adopt": "not yet: no new collision or SUMO emergency braking at I-110, but adoption needs all 240 merge rows scored with it",
+  "target": "4 of the 5 rows decision v17-9 named pass with passing on the right allowed"
+ },
+ "row_266_passed": false,
+ "rows": {
+  "0": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3103,
+    "overtake_right": 3103
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "112": {
+   "cars": {
+    "idm": {
+     "agent_0": true,
+     "agent_4": false
+    },
+    "overtake_right": {
+     "agent_4": {
+      "approach_stop_s": 0.0,
+      "counted": 159,
+      "neighbor_below_3": 0,
+      "neighbor_min": -1.99,
+      "samples": 161,
+      "speed_match": 0.805,
+      "stop_s": 0.0
+     }
+    }
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3098,
+    "overtake_right": 3038
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [
+     "rolling_merge_quality"
+    ],
+    "overtake_right": [
+     "rolling_merge_quality"
+    ]
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": false,
+    "overtake_right": false
+   },
+   "trace_differs_from_idm": true
+  },
+  "126": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3083,
+    "overtake_right": 3082
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "14": {
+   "cars": {
+    "idm": {
+     "agent_0": true,
+     "agent_6": true
+    },
+    "overtake_right": {
+     "agent_6": {
+      "approach_stop_s": 0.0,
+      "counted": 135,
+      "neighbor_below_3": 9,
+      "neighbor_min": -4.5,
+      "samples": 161,
+      "speed_match": 0.963,
+      "stop_s": 0.0
+     }
+    }
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3257,
+    "overtake_right": 3156
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": [
+     "rolling_merge_quality"
+    ]
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": false
+   },
+   "trace_differs_from_idm": true
+  },
+  "140": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3019,
+    "overtake_right": 3018
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "154": {
+   "cars": {
+    "idm": {
+     "agent_0": true,
+     "agent_6": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3229,
+    "overtake_right": 3289
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "168": {
+   "cars": {
+    "idm": {
+     "agent_0": true,
+     "agent_6": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2979,
+    "overtake_right": 2979
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "182": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2895,
+    "overtake_right": 2892
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "196": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2978,
+    "overtake_right": 2978
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "210": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2848,
+    "overtake_right": 2848
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "224": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2951,
+    "overtake_right": 2951
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "238": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3055,
+    "overtake_right": 3055
+   },
+   "events": {
+    "idm": {
+     "cut_ins": 1
+    },
+    "overtake_right": {
+     "cut_ins": 1
+    }
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "252": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2998,
+    "overtake_right": 2998
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "266": {
+   "cars": {
+    "idm": {
+     "agent_0": false
+    },
+    "overtake_right": {
+     "agent_0": {
+      "approach_stop_s": 0.0,
+      "counted": 136,
+      "neighbor_below_3": 7,
+      "neighbor_min": -4.5,
+      "samples": 161,
+      "speed_match": 0.801,
+      "stop_s": 0.0
+     }
+    }
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3095,
+    "overtake_right": 3080
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {
+    "agent_0": {
+     "failed": [
+      "peak_jerk"
+     ],
+     "intervention_fraction": 0.0,
+     "minimum_headway_s": 1.7366818066525667,
+     "minimum_ttc_s": 16.67475583822802,
+     "peak_abs_jerk_m_s3": 29.29036170244217
+    }
+   },
+   "failures": {
+    "idm": [
+     "per_car_route_comfort_or_control",
+     "rolling_merge_quality",
+     "raw_request_jerk"
+    ],
+    "overtake_right": [
+     "per_car_route_comfort_or_control",
+     "rolling_merge_quality",
+     "raw_request_jerk"
+    ]
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": false,
+    "overtake_right": false
+   },
+   "trace_differs_from_idm": true
+  },
+  "28": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2930,
+    "overtake_right": 2930
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "280": {
+   "cars": {
+    "idm": {
+     "agent_0": true,
+     "agent_3": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3236,
+    "overtake_right": 3236
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "294": {
+   "cars": {
+    "idm": {
+     "agent_0": true,
+     "agent_4": false
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2956,
+    "overtake_right": 3049
+   },
+   "events": {
+    "idm": {
+     "cut_ins": 1
+    },
+    "overtake_right": {
+     "cut_ins": 1
+    }
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [
+     "rolling_merge_quality"
+    ],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": false,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "308": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2872,
+    "overtake_right": 2872
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "322": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2939,
+    "overtake_right": 2939
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "336": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3053,
+    "overtake_right": 3053
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "350": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3090,
+    "overtake_right": 3089
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "364": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2953,
+    "overtake_right": 2953
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "378": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3135,
+    "overtake_right": 3120
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "392": {
+   "cars": {
+    "idm": {
+     "agent_0": false
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3070,
+    "overtake_right": 3070
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [
+     "rolling_merge_quality"
+    ],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": false,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "406": {
+   "cars": {
+    "idm": {
+     "agent_0": false
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3004,
+    "overtake_right": 3089
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {
+    "agent_0": {
+     "failed": [
+      "headway"
+     ],
+     "intervention_fraction": 0.0,
+     "minimum_headway_s": 0.4695007659817014,
+     "minimum_ttc_s": 372.8672479590335,
+     "peak_abs_jerk_m_s3": 3.0000007897616143
+    }
+   },
+   "failures": {
+    "idm": [
+     "rolling_merge_quality"
+    ],
+    "overtake_right": [
+     "per_car_route_comfort_or_control"
+    ]
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": false,
+    "overtake_right": false
+   },
+   "trace_differs_from_idm": true
+  },
+  "42": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2721,
+    "overtake_right": 2721
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "56": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3318,
+    "overtake_right": 3316
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "70": {
+   "cars": {
+    "idm": {
+     "agent_0": false
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2965,
+    "overtake_right": 2965
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [
+     "rolling_merge_quality"
+    ],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": false,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "84": {
+   "cars": {
+    "idm": {
+     "agent_0": false
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2756,
+    "overtake_right": 2756
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [
+     "rolling_merge_quality"
+    ],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": false,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "98": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3051,
+    "overtake_right": 3053
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  }
+ },
+ "rows_with_sumo_emergency_braking": [],
+ "schema": "highway_merge_v17_overtake_right_v01",
+ "simulator": "SUMO (libsumo); no physics",
+ "step": "i110",
+ "target": {
+  "passed": 4,
+  "rows": [
+   70,
+   84,
+   294,
+   392,
+   406
+  ],
+  "which": [
+   70,
+   84,
+   294,
+   392
+  ]
+ },
+ "traces_differing_from_idm": 28
+}

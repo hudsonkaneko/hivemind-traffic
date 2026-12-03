@@ -4,6 +4,18 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-02 - Plan v17 decision v17-11: passing on the right, I-110 rows (run)
+
+- **Asked:** "ok run the 110 test". Run once, SUMO only, expert v11, ledger phase `v17-10`; 41.6 s charged, 144.5 s of
+  study time left. No raise was needed.
+- **Result:** the 30 I-110 merge rows pass 26 against 23 under SUMO's default. Four of the five rows decision v17-9
+  named pass (70, 84, 294, 392); row 14 breaks; rows 112, 266 and 406 still fail. No collision, no SUMO emergency
+  braking.
+- **Not adopted.** Adopting needs all 240 merge rows scored with it (decision v17-12). No gate, verdict or recorded
+  result changed.
+- **Files:** `experiments/v17_overtake_right.py` (authorization text), the re-resolved
+  `configs/evaluation/slim/v17-overtake-right-i110.json`, `documentation/evidence/v17-merge/overtake-right/i110-report.json`.
+
 ## 2026-12-02 - Physics plan v01 Steps 0–2: expert v12 in PhysX, and whether a standard road fits
 
 - **Asked:** "Yes, run Steps 0–2" (decision P-1, a 571 s raise). Charged 403.9 s of the 590 s cap: SUMO 9.0 s,
