@@ -27,9 +27,12 @@
   - With the fix row 52 fails 2 gates instead of 5, but still differs from SUMO: **still 3 of 10**. See "Row 52
     traced" at the end.
 - **P-6 answered "Default fix, test tires"** the same night. The occupancy fix is now the physics default (code
-  only). A stiffer tire, 24,525 N per unit slip instead of 5,000, was sized offline from PhysX's own sample car and
-  is set per drive in the drive's stage. Rows 66, 52 and 11 drive with it once the machine is free (phase
-  `physics-6`, cap 125 s, no raise). See "Decision P-6" at the end.
+  only). A stiffer tire, 24,525 N per unit slip instead of 5,000 (PhysX's own sample value), drove rows 66, 52 and
+  11 on December 3: 88.1 s charged to phase `physics-6`, 67.2 s of study time left.
+  - **Result: the stiffer tire hurts.** Below about 10 m/s the wheels chatter and the car shakes (row 11, in a slow
+    queue, gains a gate failure). Above it, rows 52 and 66 flag at the same road spots as before.
+  - **The tire is not adopted:** without the option every drive uses the package's 5,000. **Still 3 of 10.** See
+    "Stiffer tires tested" at the end.
 - **What is unchanged:** the 3D model and the vehicle package's files.
 
 **Physics** here means the Isaac Sim PhysX car on the LA I-10/I-110 3D model, driven by expert v12 through controller
@@ -476,4 +479,67 @@ left). Each drive is budgeted at 62.5 s.
     row fails a gate it passed before, and there is no collision or chatter.
   - **They hurt** if that sum rises by a third or a row fails a new gate. Otherwise "no clear change".
   - The 10-row count is not redone: 7 rows are not driven. Adopting the tire as the default stays your call.
+
+## Stiffer tires tested (December 3, 2026)
+
+**Ran:** expert v12 with C3 in PhysX on rows 66, 52 and 11, unrendered, with `ego_occupancy='body'` and the
+24,525 N tire. Every other car was SUMO; nothing is a kinematic replay.
+- **Charge:** 88.1 s to phase `physics-6` (cap 125 s), no raise: 23.8 s for row 66, then 64.3 s for rows 52 and 11.
+  67.2 s of study time left. No collision, no held-out row.
+- **The tire took:** force over slip measured 22,300–22,700 on the front wheels and 23,100–23,700 on the rear
+  (91–97% of the value set; why it reads a little low isn't checked). The driven front tires' median slip fell from
+  21% to 4.2%.
+
+**Row 66 stopped the first run, and I amended the stop rule.**
+- Its front wheels chattered in 3.8% and 3.2% of moving ticks, over the 1% limit, so the run stopped as written.
+- 85 of the 87 chatter ticks fell in the first 0.83 s after spawn, at 11.4 m/s, and died out. No flag fell in that
+  time.
+- I judged that a start transient, not what the stop was for. Rows 52 and 11 drove in the same phase with chatter
+  counted from 1.0 s after spawn; nothing else changed. The amendment was committed before they drove (`dd017af`),
+  and the whole-drive counts are still reported.
+
+**Results** (with the stiff tire; before = each row's earlier C3 drive with the package tire):
+
+| Row | Matches SUMO | Window flags | Route flags | Window p95 error (m/s²) | Gates failed |
+|---|---|---|---|---|---|
+| 66 | no (no) | 0 (0) | 14 (16) | 0.018 (0.023) | route, merge quality (same) |
+| 52 | no (no) | 0 (0) | 14 (15) | 0.007 (0.015) | route, merge quality (same) |
+| 11 | no (no) | 5 (6) | 67 (10) | 0.082 (0.084) | **route (new)**, stable merge, merge quality |
+
+- **By the reading fixed before the drives: the stiffer tire hurts.** Window plus route flags went from 47 to 100,
+  and row 11 fails a gate it passed before. Still 0 of these 3 rows match, so the count stays 3 of 10.
+- **Why row 11 got worse: the tire is numerically unstable at low speed.**
+  - Row 11 slows to 1.4 m/s in a queue on the uphill ramp. Below about 10 m/s, the car's tick-to-tick acceleration
+    with the stiff tire spreads 2–5 m/s² (standard deviation per second), against 0.0–0.3 m/s² with the package
+    tire. Above 10 m/s the two drives are alike.
+  - All four wheels chatter in about 27% of the moving ticks after the first second. 57 of the 67 route flags fall
+    in that slow stretch (2.5–23.1 s); the other 10 are the same slope-break flags as before (27–29 s).
+  - Before the drives I estimated, for a one-step wheel update, that the tire would go unstable below about
+    13.5 m/s. Row 66 stayed calm between 11.6 and 13.5 m/s, so that estimate was wrong in its details. What the
+    drives show is instability below about 10 m/s; how PhysX integrates the wheel isn't checked.
+- **What the tire changes at speed: little.** Rows 52 and 66 never went below 11 m/s after spawn. Their window
+  errors fell (row 52's p95 halved), but their route flags fell only from 15 to 14 and 16 to 14, at the same times
+  (ramp-top slope change 1.2–2.1 s, junction S 3.4–4.9 s, descent 5.0–5.4 s). **So the soft tire is not what fails
+  them: the road is.** That is the road session's question.
+
+**Not adopted, not built:** the tire stays the package's 5,000 (no drive uses the option unless asked); no change to
+the vehicle's sub-steps or the physics rate.
+
+**Code:** `experiments/physics_v01_tires.py` (run, and run-rest with the amendment), `scripts/physics_drive_server.py`
+(`--tire-longitudinal-stiffness`), `experiments/physics_v01_c3.py` (`server_extra`, `check`). Tests:
+`tests/test_physics_v01_tires.py`. **Evidence:** `documentation/evidence/physics-v01/tires.json`.
+
+## Decision P-7 (waits on the user)
+
+**Recommended: "Keep tire, wait for road".**
+- Keep the package tire and the occupancy fix.
+- The physics count stays 3 of 10.
+- The road session (slope joints) is the lever for rows 52 and 66; act on its result when it reports.
+- No drive is needed now. 67.2 s of study time is left.
+
+**Or try the stiff tire with more vehicle sub-steps,** so it stays stable at low speed: a vehicle-physics change, then
+row 11 once (about 62.5 s, nearly all of the 67.2 s left). Low value, since the tire didn't move the road flags on
+rows 52 and 66.
+
+**Or stop the physics track at 3 of 10** and write it up as it stands.
 

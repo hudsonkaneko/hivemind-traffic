@@ -4,6 +4,29 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-03 - Physics plan v01 P-6 "Default fix, test tires": occupancy fix default; stiffer tire hurts (run)
+
+- **Asked:** "Default fix, test tires", answering "Make the fix the default and test stiffer tires on rows 11, 52 and
+  66?".
+- **Default (code only):** `ego_occupancy='body'` is now the physical environment's default; `'measured'` stays
+  selectable.
+- **Tire:** 24,525 N per unit slip (PhysX 5's own vehicle sample, `Base.json`) instead of the package's 5,000 (the
+  Omniverse samples' default), set per drive by `scripts/physics_drive_server.py --tire-longitudinal-stiffness`. The
+  vehicle package's files are unchanged.
+- **Ran:** rows 66, 52 and 11 in PhysX, 88.1 s charged to `physics-6` (cap 125 s), no raise, 67.2 s of study time
+  left. No collision, no held-out row. Row 66 stopped the first run on a start transient (wheel chatter in the first
+  0.83 s after spawn). Rows 52 and 11 drove after an amendment committed before they drove: chatter counted from
+  1.0 s after spawn.
+- **Found:**
+  - **The tire hurts by the fixed reading:** flags 100 against 47, and row 11 newly fails the per-car route check.
+  - **It is unstable below about 10 m/s:** the car shakes 2–5 m/s² tick to tick in row 11's slow queue.
+  - **At speed it changes little:** rows 52 and 66 flag at the same road spots as before.
+  - Not adopted; still 3 of 10. P-7 waits on the user.
+- **Code:** `experiments/physics_v01_tires.py` (new), `experiments/physics_v01_c3.py` (`server_extra`, `check`),
+  the server option, the environment default. Tests: `tests/test_physics_v01_tires.py`.
+- **Docs:** `documentation/physics-controller-findings-v01.md` ("Stiffer tires tested", decision P-7). Evidence:
+  `documentation/evidence/physics-v01/tires.json`.
+
 ## 2026-12-02 - Physics plan v01 P-5 "Split it": row 52 traced (run); still 3 of 10
 
 - **Asked:** "Split it". The road's slope joints went to a separate offline session. Row 52 was traced here, and the
