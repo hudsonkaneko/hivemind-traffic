@@ -289,7 +289,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('resolve', 'run', 'resolve-fix', 'run-fix', 'report'))
     action = parser.parse_args().action
-    result = {'resolve': resolve, 'run': run, 'resolve-fix': resolve_fix, 'run-fix': run_fix, 'report': report}[action]()
+    if action in ('resolve', 'resolve-fix'):                      # records the slim configuration that run pins
+        resolved = resolve() if action == 'resolve' else resolve_fix()
+        R.check_limits(resolved)
+        form = R.write_slim(CONFIG if action == 'resolve' else FIX_CONFIG, resolved)
+        result = dict(resolved_sha256=form['resolved_sha256'], charge=resolved['charge'])
+    else:
+        result = {'run': run, 'run-fix': run_fix, 'report': report}[action]()
     print(json.dumps(result, indent=1, default=str)[:20000])
 
 

@@ -1,0 +1,107 @@
+{
+ "generated": [
+  "rows"
+ ],
+ "note": "Generated sections are rebuilt by the runner at run time; the full resolved configuration is written to the run's outputs/ folder (experiments/v15_runner.py).",
+ "resolved_sha256": "8cc9dd27408430c5c7e7ba023c36062bc9dc48a00fe3f22b41caa633b3a74492",
+ "schema": "highway_merge_v15_slim_config_v01",
+ "settings": {
+  "authorization": "Physics plan v01, decision P-5: the user's \"Split it\" (December 2, 2026). Expert v12 with controller C3 and the per-tick log (now with per-wheel spin, slip, tire and suspension forces) in PhysX on development row 52 once, unrendered, at most 90 s in ledger phase physics-4, no raise. Not authorized here: rendering, any road or 3D-model change, held-out rows, training, gate changes, other drivers, SUMO alongside physics, merging to main.",
+  "backend": "libsumo",
+  "background": "idm",
+  "cases": {
+   "northbound": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "southbound": "v12-val-la-sb-adams-model-merge-focused-1of16-medium"
+  },
+  "charge": {
+   "cap_seconds": 90.0,
+   "decisions_left": 5000,
+   "estimate_source": "the longest C3 drive so far (62.5 s, row 11 with start-up), per drive",
+   "expected_clock_seconds": 62.5,
+   "expected_decisions": 191,
+   "expected_episodes": 1,
+   "per_drive_estimate_seconds": 62.5,
+   "phase_cap_seconds": 90.0,
+   "phase_used": {
+    "decisions": 0,
+    "seconds": 0.0,
+    "segments": 0
+   },
+   "projected_decisions": 191,
+   "reserve_seconds": 90.0,
+   "seconds_left": 90.0,
+   "study_seconds_left": 215.837,
+   "total_wall_seconds": 75385.1380000002
+  },
+  "controller": "c3",
+  "controllers": {
+   "c3": {
+    "gains": {
+     "bias_gain": 0.3,
+     "bias_limit_m_s2": 1.0,
+     "bias_pause_hold_s": 0.5,
+     "bias_pause_slope_change": 0.005,
+     "curvature_preview_s": 0.3,
+     "curvature_window_m": 6.0,
+     "grade_preview_s": 0.05,
+     "grade_source": "road",
+     "heading_gain": 1.0,
+     "integral_band_m": 0.2,
+     "lateral_gain": 3.0,
+     "lateral_integral_limit": 2.0,
+     "lateral_soft_speed_m_s": 2.0,
+     "path_smoothing_m": 8.0,
+     "speed_kp": 20.0,
+     "steady_command_m_s2": 0.2,
+     "stop_speed_m_s": 0.3,
+     "wheel_inertia_feedforward": true
+    },
+    "sha256": "a2ed7126303ed901e0603a8978916713a656c10b2cbca88f5527ff46586c54c3"
+   }
+  },
+  "driver": "rule:expert-v12",
+  "held_out": "none: development row 52 only",
+  "motion": "controlled car: Isaac Sim PhysX rigid-body vehicle (Americano v14, provisional physics) on the LA model's deck colliders, driven by the low-level controller; other cars: SUMO poses (kinematic). Physics, not a replay",
+  "order": [
+   52
+  ],
+  "phase": "physics-4",
+  "priority": "below_normal",
+  "reading": "Per second of the drive: the tires' push along the car's travel, the brake and drive torques' ask, and unexplained_n (mass times acceleration less tires, suspensions and gravity). The drag is the tires' if, in seconds with more than 1,000 N of drag beyond brake and slope, the tires carry it and unexplained_n stays under a third of it; outside the tires if unexplained_n carries at least two thirds; not reproduced if no second has more than 1,000 N of drag. The per-wheel spin and slip name the wheel. No gate, verdict or recorded result changes.",
+  "render_hz": 0,
+  "road_model": "highway_usd/la_10_110/la_10_110_flat.usdc (unchanged)",
+  "round_index": 24,
+  "schema": "highway_physics_v01_row52_trace",
+  "sources": {
+   "environments/highway_flow_rl_v14_physical_env.py": "4adae3141524d9278869e80f27c6e1ae24f915006de99e4aeeccaf37f07c6333",
+   "experiments/physics_v01.py": "608b0abe8cd6cabd6d3991673c198710827a60e239e681f3b6153986f0d107de",
+   "experiments/physics_v01_c3.py": "9a18fca37a2405ce1f45c3674748d348af3f0fcf6b77036d9cf3dbe91a8ce68f",
+   "experiments/physics_v01_c3_north.py": "e0a202d20750784b87a69cd52e8ae17eff5d280ef5fd701e8d900b53b67d34c0",
+   "experiments/physics_v01_flags.py": "2b1498aed24ca2d40d0e6570ae84b025618c29a103313bccb28ec1ed2df3c03f",
+   "experiments/physics_v01_row52.py": "21d1a6852eed38f5a4823a48b1dd8866442524d5b81c7b544403b8c83727376e",
+   "experiments/v15_physics_gap.py": "63547a8ba26e85146330cbd73b09fc512806ff298f9383fae9195e34c17341c1",
+   "experiments/v15_pool.py": "9e2c3f831b9721eafb7fc0f598d7cd96128a95814d0a9a04157eaa44e964326c",
+   "experiments/v15_regrade.py": "515c3b7cccdf8598f18a9449341e7bf57dd12a4052d3e67ee42dfe3a86f0932d",
+   "experiments/v15_stage5_physics.py": "d6b3798ce4ccfa49bd501c1ebe71333b98301fd70ad7f09eba3f93e0eb5544b5",
+   "experiments/v16_pool.py": "b6ec288b7ea797a2b9fbb2eca65118fbee33bfc146e5d929aadf57a0c5d59be5",
+   "scripts/physics_drive_server.py": "8138ae5b3ac1de30bc73ebe8262fa55de393af163491ec40b40c1f4b4548330f",
+   "traffic/physical_controller.py": "9464b8d8d17ef16ecaa623dd35304c6938edefd79c8acfe74d9acc3555f34e59",
+   "traffic/physics_link.py": "c4b96e837ed09908f3e2038cc4dd995a2b6f41ee8869edc9cd2a9acb83098bef",
+   "traffic/v16_rule_expert_v12.py": "92e8173e45ca73044919ba3125d3723e8a47b5c1696a7e48bae79aee3ff325cd"
+  },
+  "step": "row52-trace",
+  "stop_rule": "Before the drive: the lock is free, no SUMO run, no Isaac Sim this run did not start (stop and ask, never close it), and 62.5 s fits what is left of the 90 s cap (never trimmed). Never held-out rows.",
+  "sumo": {
+   "52": {
+    "decisions": 191,
+    "key": "42ac934c64d0178e37bd962108fdd792b32b55b15a15a3c40cb049c6b598c946",
+    "report_sha": "a90cafb65e70321f4efcdabf699bb76b78edd99ad83ccb34cafaa8e56ba29e03",
+    "seed": 6952004,
+    "trace_sha": "405b9736ac3c38c9ac01f49f6a668118f0739df61c4f628d8d35b177b80950bf"
+   }
+  },
+  "tick_log": true,
+  "wheel_detail": true,
+  "workers": 1
+ }
+}
