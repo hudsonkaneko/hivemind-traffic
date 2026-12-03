@@ -1,0 +1,232 @@
+{
+ "schema": "physics-v01-controller-flags",
+ "offline": true,
+ "simulated": 0,
+ "rows": {
+  "southbound": [
+   11,
+   25,
+   39,
+   53,
+   67
+  ],
+  "northbound": [
+   10,
+   24,
+   38
+  ]
+ },
+ "definition": "flag: |realized - applied| > 0.05 m/s^2 per 0.1 s decision; realized is the physics car's horizontal forward speed change over the decision, applied the command C2 was given",
+ "checks": {
+  "decisions": 3362,
+  "flags": 149,
+  "flag_is_error_over_tolerance": true,
+  "max_abs_realized_minus_physics_measured": 4.1949815532404955e-06,
+  "max_abs_applied_minus_physics_commanded": 0.0
+ },
+ "windows": {
+  "11": {
+   "decisions": 81,
+   "flags": 6,
+   "passes": false
+  },
+  "25": {
+   "decisions": 81,
+   "flags": 7,
+   "passes": false
+  },
+  "39": {
+   "decisions": 81,
+   "flags": 9,
+   "passes": false
+  },
+  "53": {
+   "decisions": 81,
+   "flags": 6,
+   "passes": false
+  },
+  "67": {
+   "decisions": 81,
+   "flags": 7,
+   "passes": false
+  },
+  "10": {
+   "decisions": 81,
+   "flags": 0,
+   "passes": true
+  },
+  "24": {
+   "decisions": 81,
+   "flags": 4,
+   "passes": true
+  },
+  "38": {
+   "decisions": 81,
+   "flags": 0,
+   "passes": true
+  }
+ },
+ "groups": {
+  "southbound_window": {
+   "flags": 35,
+   "decisions": 405,
+   "tags": {
+    "suspension pitch": 30,
+    "after a flag": 28,
+    "slope change": 23,
+    "command change": 20
+   },
+   "untagged": 0
+  },
+  "southbound_route": {
+   "flags": 71,
+   "decisions": 2235,
+   "tags": {
+    "command change": 43,
+    "suspension pitch": 40,
+    "slope change": 39,
+    "after a flag": 39,
+    "bias learning": 1
+   },
+   "untagged": 9
+  },
+  "northbound_route": {
+   "flags": 78,
+   "decisions": 1127,
+   "tags": {
+    "command change": 40,
+    "after a flag": 31,
+    "bias learning": 19,
+    "slope change": 12,
+    "suspension pitch": 10
+   },
+   "untagged": 6
+  }
+ },
+ "median_abs": {
+  "e": {
+   "flagged": 0.0809,
+   "unflagged": 0.0028
+  },
+  "kin": {
+   "flagged": 0.0095,
+   "unflagged": 0.0002
+  },
+  "step": {
+   "flagged": 0.0785,
+   "unflagged": 0.0039
+  },
+  "dsusp": {
+   "flagged": 0.0022,
+   "unflagged": 0.0001
+  },
+  "djounce": {
+   "flagged": 0.0066,
+   "unflagged": 0.0005
+  },
+  "dgrade": {
+   "flagged": 0.002,
+   "unflagged": 0.0001
+  }
+ },
+ "fits": {
+  "kin": {
+   "r2": 0.02,
+   "coefficients": [
+    0.1878
+   ]
+  },
+  "step": {
+   "r2": 0.087,
+   "coefficients": [
+    -0.0726
+   ]
+  },
+  "dsusp": {
+   "r2": 0.055,
+   "coefficients": [
+    1.9158
+   ]
+  },
+  "dbias": {
+   "r2": 0.057,
+   "coefficients": [
+    -1.3859
+   ]
+  },
+  "eprev": {
+   "r2": 0.149,
+   "coefficients": [
+    0.3869
+   ]
+  },
+  "step+kin+dsusp+dgrade+dbias+eprev": {
+   "r2": 0.29,
+   "coefficients": [
+    -0.056,
+    0.2032,
+    2.1107,
+    1.6267,
+    -0.3408,
+    0.2799
+   ]
+  }
+ },
+ "error_persistence": 0.386,
+ "southbound_window_abs_error_percentiles": {
+  "50": 0.003,
+  "90": 0.03,
+  "95": 0.09,
+  "99": 0.145,
+  "100": 0.264
+ },
+ "window_flags_if_every_error_were_scaled": {
+  "11": {
+   "1.0": 6,
+   "0.75": 5,
+   "0.57": 4,
+   "0.5": 3,
+   "0.33": 0
+  },
+  "25": {
+   "1.0": 7,
+   "0.75": 6,
+   "0.57": 4,
+   "0.5": 2,
+   "0.33": 1
+  },
+  "39": {
+   "1.0": 9,
+   "0.75": 7,
+   "0.57": 6,
+   "0.5": 5,
+   "0.33": 0
+  },
+  "53": {
+   "1.0": 6,
+   "0.75": 5,
+   "0.57": 4,
+   "0.5": 4,
+   "0.33": 1
+  },
+  "67": {
+   "1.0": 7,
+   "0.75": 5,
+   "0.57": 4,
+   "0.5": 4,
+   "0.33": 1
+  }
+ },
+ "steady_disturbance_passthrough_by_speed_kp": {
+  "6.0": 0.752,
+  "10.0": 0.632,
+  "15.0": 0.518,
+  "20.0": 0.432,
+  "30.0": 0.317
+ },
+ "notes": [
+  "tags overlap; a flag can carry several",
+  "the scaling what-if multiplies every error by one factor: a sizing aid, not a prediction",
+  "passthrough: the share of a steady disturbance that reaches the measured acceleration when the speed reference restarts from the measured speed each decision, (1 - exp(-kp T)) / (kp T), T = 0.1 s"
+ ]
+}

@@ -4,6 +4,25 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-02 - Physics plan v01 P-2 "Keep model, controller": why the PhysX car raises realization flags (offline)
+
+- **Asked:** "Keep model, controller" (P-2). The 3D model stays as it is and Step 3 doesn't run. Offline only:
+  nothing simulated, nothing charged.
+- **Checked:** on all 3,362 decisions of the 8 Step 1 drives, a flag is exactly C2's tracking error above 0.05 m/s²
+  over one 0.1 s decision, on the horizontal forward speed. The rebuilt window flags match the drive reports.
+- **Found:**
+  - errors persist across decisions (correlation 0.39);
+  - the car lags command changes (error about −0.07 times the change);
+  - 30 of the 35 southbound window flags come with suspension pitch, 23 with slope changes;
+  - the horizontal-speed geometry term explains only 2% of the error (my guess, withdrawn);
+  - all terms together explain 29%; the rest sits inside a decision's 12 ticks, which aren't logged.
+  - Sizing aid: errors about half as large would pass 4 of the 5 southbound windows.
+- **Proposed (P-3, waits on the user):** C3 = C2 with speed gain 20 (6 now), plus a per-tick log, driven on the 5
+  southbound rows and northbound row 24. The cap is 600 s, which needs a 571.7 s raise. The cheaper option is rows 11
+  and 39 only (171.7 s raise). C2 stays the default.
+- **Files:** `experiments/physics_v01_flags.py`, `documentation/evidence/physics-v01/controller-flags.json`,
+  `documentation/physics-controller-findings-v01.md` (new), `documentation/highway-physics-plan-v01.md`.
+
 ## 2026-12-02 - Plan v17 decision v17-13: the other failing study rows with passing on the right (run)
 
 - **Asked:** "try running other simulations that were failing now", then "Yes, raise 15 s". Run once, SUMO only,
