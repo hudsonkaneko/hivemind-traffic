@@ -1,0 +1,130 @@
+{
+ "generated": [
+  "batches",
+  "parity",
+  "rows"
+ ],
+ "note": "Generated sections are rebuilt by the runner at run time; the full resolved configuration is written to the run's outputs/ folder (experiments/v15_runner.py).",
+ "resolved_sha256": "3324fb6cc303dfd64efb1f7dd94339eee01e03410ab6337e55ed82fa0de5885c",
+ "schema": "highway_merge_v15_slim_config_v01",
+ "settings": {
+  "allowance": {
+   "decisions": 1000000,
+   "seconds": 40.0
+  },
+  "authorization": "The user's requests of December 2, 2026: \"try running other simulations that were failing now\", then \"Yes, raise 15 s\" (decision v17-13). Standing direction \"stop fucking pinging just do what you think\". Study rows only; no held-out row is run; the gate, the expert, the recorded verdicts and the background adopted by decision v17-12 are unchanged (decision v16-16).",
+  "backend": "libsumo",
+  "background_settings": {
+   "model": "idm-overtake-right",
+   "ours": "unchanged (Krauss)",
+   "routes": "as recorded (IDM background profiles)",
+   "sumo_option": [
+    "--lanechange.overtake-right",
+    "true"
+   ]
+  },
+  "backgrounds": {
+   "parity_row": "idm",
+   "runs": "idm-overtake-right"
+  },
+  "charge": {
+   "cap_seconds": 40.0,
+   "decisions_left": 1000000,
+   "estimate_source": {
+    "canary": {
+     "driver": "rule:expert-v11",
+     "row": 167,
+     "task": 1
+    },
+    "cap": "likely x 1.2, rounded up to 10 s",
+    "likely": "the schedule of these episodes in the pool's order plus the largest overhead measured",
+    "overheads": {
+     "outputs/highway-merge-v17/ceiling/b-checks": 5.0,
+     "outputs/highway-merge-v17/strong/s-search": 12.7,
+     "outputs/highway-merge-v17/variant/all-merges": 22.0,
+     "outputs/highway-merge-v17/variant/variant": 14.2
+    },
+    "per_row": "expert v11's decisions and episode seconds in study-01; expert v3's in Phase 2 run 3 for the parity row",
+    "schedule_seconds": 10.8,
+    "worker_seconds": 56.0
+   },
+   "expected_clock_seconds": 32.8,
+   "expected_decisions": 9455,
+   "expected_episodes": 8,
+   "guard_margin": 0.05,
+   "phase_used": {
+    "decisions": 0,
+    "seconds": 0.0,
+    "segments": 0
+   },
+   "projected_decisions": 9928,
+   "raise_in": "experiments/v16_benchmark.STUDY_RAISE_S, with the user's approval (15 s)",
+   "raise_needed_seconds": 0.0,
+   "reserve_seconds": 40.0,
+   "seconds_left": 40.0,
+   "study_seconds_left": 41.012,
+   "total_wall_seconds": 74813.4380000002
+  },
+  "failing_rows": {
+   "cases": {
+    "142": "v05-val-0-passing",
+    "167": "v12-val-la-sb-adams-model-passing-4of16-medium",
+    "211": "v05-val-0-cruise",
+    "324": "v05-val-0-passing",
+    "335": "v12-val-la-sb-adams-model-passing-4of16-medium",
+    "419": "v12-val-la-sb-adams-model-passing-4of16-medium"
+   },
+   "rows": [
+    142,
+    167,
+    211,
+    324,
+    335,
+    419
+   ],
+   "source": "study-01 under option 1 (experiments/v17_ceiling.grade)"
+  },
+  "grading": "option 1 (decision v16-7), as experiments/v16_benchmark.grade_records applies it",
+  "held_out": "none: study rows only (v16-study), never a held-out row",
+  "mode": "validate",
+  "phase": "v17-13",
+  "priority": "below_normal",
+  "round_index": 24,
+  "row_set": "v16-study",
+  "schema": "highway_merge_v17_failing_rows_v01",
+  "scoring": "report only: no pass rule; a variant, scored apart from every recorded result",
+  "simulator": "SUMO (libsumo); no physics",
+  "sources": {
+   "environments/highway_flow_rl_v04_env.py": "fd4113d6392b252c42d2f724fa5fad6c50bca0b1c58852b96f52e3e7e1137021",
+   "experiments/v15_pool.py": "9e2c3f831b9721eafb7fc0f598d7cd96128a95814d0a9a04157eaa44e964326c",
+   "experiments/v15_regrade.py": "515c3b7cccdf8598f18a9449341e7bf57dd12a4052d3e67ee42dfe3a86f0932d",
+   "experiments/v15_runner.py": "0ac116c44458232b780357a44d7a368f8a5f7075c5c79683571c3ba117a9edb8",
+   "experiments/v16_adams_reach.py": "676630f46d83eea9edb190c8166eb14c1f87a630daf9d28302299a68a58adfed",
+   "experiments/v16_benchmark.py": "1eefd5b53eb4e9902efbf5bf31578faab45b71d41b153ccce1b2d26324f8decb",
+   "experiments/v16_pool.py": "b6ec288b7ea797a2b9fbb2eca65118fbee33bfc146e5d929aadf57a0c5d59be5",
+   "experiments/v16_regrade.py": "b999086b549919d7f68be44f7c5dad1c7d898878d3b6a5a713765e39d63b6b96",
+   "experiments/v17_branch.py": "cebf834313805428f498e42ed368981a538db179bf8316f4a0cbc404d8796fcd",
+   "experiments/v17_ceiling.py": "3b3a3448ff7f6351d79a73c1f70fe4632827e650a10742b0293ee39eb26b99e8",
+   "experiments/v17_cut_in_check.py": "79e284e084b3708d6fff1065aef7b98ae8f760d054bead7e0110f7436d7e633a",
+   "experiments/v17_failing_rows.py": "3b436da630ab3cc75c5725104dfa2eae1fd7c9e8707efa44de1665a374e78dea",
+   "experiments/v17_overtake_right.py": "6cdce6035308fb765d0b90ddc245ae82fe3baef9c0e96252e2e205c45913d5c3",
+   "experiments/v17_overtake_right_check.py": "527cf6cc7752d2ba5a9df38b2308c958cb44af8b025d8fa2612fd29b9186e34e",
+   "experiments/v17_variant.py": "e5cc03eb36a0c888ab0343179f9864083ea913604d9a96abd783f19517c2f2c4",
+   "experiments/v17_variant_all.py": "ac19a6a67e961d06ffe4da7ccb2b775abe99682cf3772f02d1a3167769cdccda",
+   "traffic/v15_rule_expert.py": "9018ba3a239d6f2e79255f5a8f2ffacb2ce5c5f24f0b0ff1928f39d755eb6571",
+   "traffic/v16_rule_expert_v10.py": "7500311b83a8fdaade3b8f9e7fa371c8ae2ced5f84edc86f2e1f3bcd4d59747d",
+   "traffic/v16_rule_expert_v11.py": "f3612e6bc34dc7df710ec6407aae6ccbb23af3cb409b3c09fdedd2a00d618753",
+   "traffic/v16_rule_expert_v12.py": "92e8173e45ca73044919ba3125d3723e8a47b5c1696a7e48bae79aee3ff325cd",
+   "traffic/v16_rule_expert_v13.py": "12ba6b18b9150868ad3ec09958eafb0440fdceca742fc3e05e21a5e1bdb2db55",
+   "traffic/v16_rule_expert_v5.py": "3fa34d464268bc341fad073ed0bfb3380434a6b4898665b337ee09c4d40a9348",
+   "traffic/v16_rule_expert_v6.py": "12f17198ea2e2cba2881a10937908a77b7b77ae436fe620be9f39b39fbff9a8f",
+   "traffic/v16_rule_expert_v7.py": "ead36b894528c71e00a7bc7cbd0dc776e621665581b54e3dab748f57ebc8ddbf",
+   "traffic/v16_rule_expert_v8.py": "201bd45fffb5bcdc36beef475c09606dc911bc581b1b626ea616c749e9883529",
+   "traffic/v16_rule_expert_v9.py": "7060e5731c399a7dc47c8ac8a984b05b3bf70a65a30ffb660a61dfa372de9b0a",
+   "traffic/v17_braking_log.py": "7c80a5dac4b61f6f6495c9e272cc1919ea8966c201512901263ea824f1c0a502",
+   "traffic/v17_profiles.py": "7c5757ce226b6ad9b4f9475dc395ad9d3071a14901934978fbc939f35736db63"
+  },
+  "step": "failing",
+  "workers": 16
+ }
+}

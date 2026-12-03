@@ -30,7 +30,7 @@ def test_the_batch_is_v11_on_the_240_merge_rows_and_the_parity_row():
 def test_the_background_cap_and_raise():
     assert A.BACKGROUND == VV.BACKGROUND == 'eidm-cah'
     assert A.PHASE == 'v17-7' and A.PHASE != VV.PHASE and A.CAP_S == 200. and A.ALLOWANCE['seconds'] == 200.
-    assert A.RAISE_S == 50. and B.STUDY_RAISE_S == 800. + 300. + A.RAISE_S + 571. + 5.5   # + physics plan v01's P-1
+    assert A.RAISE_S == 50. and B.STUDY_RAISE_S == 800. + 300. + A.RAISE_S + 571. + 5.5 + 15.   # + physics plan v01's P-1
     assert A.out_dir() != VV.out_dir() and A.CONFIG != VV.CONFIG
     assert 'Score all merges' in A.AUTHORIZATION and 'experiments/v17_variant_all.py' in A.SOURCES
 

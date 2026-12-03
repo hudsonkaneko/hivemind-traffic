@@ -142,7 +142,8 @@ ALLOWANCE[HELD_4] = dict(decisions=460_000, seconds=400.)
 # plan quoted (its 590 s cap less the 19.0 s left), for experiments/physics_v01.py's phase physics-1, capped at 590 s.
 # + 5.5 s with decision v17-12 ("Yes, run all 240", December 2, 2026): step all-merges of experiments/v17_overtake_right.py
 # (cap 150 s, 144.5 s of study time left after step i110).
-STUDY_RAISE_S = 800. + 300. + 50. + 571. + 5.5
+# + 15 s with decision v17-13 ("Yes, raise 15 s", December 2, 2026): experiments/v17_failing_rows.py.
+STUDY_RAISE_S = 800. + 300. + 50. + 571. + 5.5 + 15.
 # Phase v16-7's decision cap: 900,000 until expert v13's study check, then 1,000,000 with the user's approval of plan
 # v16's decision v16-10 ("Yes, raise it", November 29, 2026); its 700 s time cap and the study total are unchanged.
 ALLOWANCE[STUDY] = dict(decisions=1_000_000, seconds=700.)
