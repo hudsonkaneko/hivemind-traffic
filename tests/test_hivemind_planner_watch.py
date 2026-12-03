@@ -440,3 +440,18 @@ def test_an_episode_speed_limit_is_the_one_the_cars_are_predicted_under(tmp_path
     assert head['lane_limits_differ'] == capped          # only lanes above the cars' own top speed count
     assert (other._watch_net is shared) == (capped == 0)
 
+
+def test_the_charged_step_has_its_own_phase_allowance_and_the_users_words():
+    from experiments import hivemind_benchmark as B
+    from experiments import hivemind_planner_watch as W
+    assert B.PHASES['pw'] == 'hivemind-10' and B.phase_of('pw-01') == 'hivemind-10'
+    assert list(B.PHASES.values()).count('hivemind-10') == 1
+    assert B.ALLOWANCE['hivemind-10'] == dict(decisions=218_000, seconds=120.)
+    words = B.AUTHORIZATIONS['hivemind-10']
+    assert '"start 0 and 1 but also i want the projected path to be visualized as well."' in words
+    assert 'about a 120 s raise' in words and W.DRIVER in words and 'No fresh validation row and no held-out row' in words
+    for source in ('traffic/hivemind_predict.py', 'traffic/hivemind_planner.py', 'experiments/hivemind_planner_watch.py'):
+        assert source in B.SOURCES
+    with __import__('pytest').raises(ValueError):          # development rows only: the set's own guards still hold
+        B.tasks_of([dict(driver=W.DRIVER, row_set=B.VAL2, rows='0')], {B.VAL2: [None]}, phase='hivemind-10')
+

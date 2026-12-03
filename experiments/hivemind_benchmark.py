@@ -90,8 +90,10 @@ RATE = 1_866.6                                             # decisions per clock
 # `d3` is plan v02's Phase 3, the fresh validation (experiments/hivemind_phase3.py). `tl` is the test of the call's
 # time limit by itself on development rows (decision H-22; experiments/hivemind_time_limit.py), and `tc` its
 # confirmation on new I-110 rows (decision H-23; experiments/hivemind_confirm.py)
+# `pw` is the cooperative planner's phase 1, the watch-only planner on development rows
+# (documentation/hivemind-planner-build-v01.md; experiments/hivemind_planner_watch.py)
 PHASES = dict(p2='hivemind-2', p3='hivemind-3', p4='hivemind-4', p0='hivemind-5', d2='hivemind-6', d3='hivemind-7',
-              tl='hivemind-8', tc='hivemind-9')
+              tl='hivemind-8', tc='hivemind-9', pw='hivemind-10')
 # This track's own allowances. Each is also a raise of the study's time cap, for that phase only.
 ALLOWANCE = {'hivemind-2': dict(decisions=2_360_000, seconds=1_300.),
              # Phases 3 and 4: the plan's caps, at Phase 2's ratio of decisions to seconds
@@ -111,7 +113,11 @@ ALLOWANCE = {'hivemind-2': dict(decisions=2_360_000, seconds=1_300.),
              # plan v02, decision H-23 ("Yes, confirm it", to "up to 300 s"): 300 s, at the same ratio. Step tl-01
              # ran over its cap on a machine in use, so this step is sized from measured task times: about 205 s
              # on a quiet machine and about 265 s under the load tl-01 had
-             'hivemind-9': dict(decisions=545_000, seconds=300.)}
+             'hivemind-9': dict(decisions=545_000, seconds=300.),
+             # the cooperative planner, phase 1 ("start 0 and 1", to "about a 120 s raise"): 120 s, at the same
+             # ratio. Forty development rows are sized near 98 s by the estimate below; two code checks measured
+             # the watch driver at 3 to 12% more worker time than driver v05
+             'hivemind-10': dict(decisions=218_000, seconds=120.)}
 # Expert v11's decisions on the 70 development rows in plan v16's dev-06, as the mean of each case's five rows (the
 # row's index modulo 14), and per car of ours on the three merge roads (the 8-of-16 cases): estimates for sizing only.
 DEV_MEAN = {0: 3182, 1: 1648, 2: 1623, 3: 3080, 4: 779, 5: 6666, 6: 841, 7: 815, 8: 2216, 9: 2434, 10: 303, 11: 443,
@@ -158,7 +164,16 @@ AUTHORIZATIONS = {
                    'I-110 rows (up to 300 s): "Yes, confirm it" or "Stop and write up"?" (hive-mind plan v02, '
                    'decision H-23). rule:hivemind-v05 and rule:hivemind-v05-30s are each run once on the 40 rows of '
                    'hivemind-confirm-i110 (the I-110 lane end at 20 seeds no driver has been run on, with 8 and 16 '
-                   'of the 16 cars ours). The rows run once. No fresh validation row and no held-out row is run.')}
+                   'of the 16 cars ours). The rows run once. No fresh validation row and no held-out row is run.'),
+    'hivemind-10': ('The user, December 3, 2026: "start 0 and 1 but also i want the projected path to be '
+                    'visualized as well.", in answer to "Should I start phases 0 and 1 (an offline check of the '
+                    'predictions, then the planner in watch-only mode with its first still, about a 120 s raise), '
+                    'or change the plan first?" (cooperative planner plan v01, on branch '
+                    '2026-11-17-policy-candidate). rule:hivemind-v07-watch, driver v05 with the planner riding '
+                    'beside it and writing its predictions and plans, is run once on forty of the 120 development '
+                    'rows of Phase 2 of plan v02 (the ten fault-free scenarios at their first four seeds), where the '
+                    'traces of driver v05 are saved (step d2-02): each trace must equal the saved one. No fresh '
+                    'validation row and no held-out row is run.')}
 SOURCES = ('traffic/hivemind_channel.py', 'traffic/hivemind_call.py', 'traffic/hivemind_group.py',
            'traffic/hivemind_ghost.py', 'traffic/hivemind_gaps.py', 'traffic/hivemind_metrics.py',
            'traffic/hivemind_driver.py', 'traffic/hivemind_scenarios.py', 'environments/hivemind_env.py',
@@ -166,7 +181,8 @@ SOURCES = ('traffic/hivemind_channel.py', 'traffic/hivemind_call.py', 'traffic/h
            'traffic/v16_rule_expert_v12.py', 'traffic/v16_rule_expert_v11.py', 'traffic/v15_rule_expert.py',
            'experiments/v15_pool.py', 'experiments/v16_pool.py', 'experiments/v15_runner.py',
            'experiments/v15_regrade.py', 'experiments/v16_regrade.py', 'traffic/hivemind_policy.py',
-           'traffic/hivemind_follow_gate.py', 'experiments/hivemind_room.py', 'traffic/hivemind_order.py')
+           'traffic/hivemind_follow_gate.py', 'experiments/hivemind_room.py', 'traffic/hivemind_order.py',
+           'traffic/hivemind_predict.py', 'traffic/hivemind_planner.py', 'experiments/hivemind_planner_watch.py')
 
 
 class ParityMismatch(RuntimeError):
