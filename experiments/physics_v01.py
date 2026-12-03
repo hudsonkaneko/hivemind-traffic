@@ -691,6 +691,12 @@ def film():
                              encoding='utf-8')
     title = (f'PHYSICS (Isaac Sim PhysX, controller C2): expert v12, development row {row} ({direction(row)} '
              f'{"Adams" if row in SOUTHBOUND else "Pasadena"} merge); other cars SUMO')
+    # one camera pose per frame, from the physics log, as scripts/record_highway_flow_v14_physics.py writes them
+    log = json.loads((drive_out / 'isaac/physics-log.json').read_text(encoding='utf-8'))
+    poses = [dict(time=f['time'], frame=f['file'], camera=f.get('camera')) for f in log.get('frames', [])]
+    if not poses:
+        raise StopAndAsk('The rendered drive logged no frames: nothing to film')
+    (drive_out / 'isaac/camera-poses.json').write_text(json.dumps(poses, indent=1), encoding='utf-8')
     ffmpeg = canonical_checkout() / 'outputs/sumo_recordings/encoder/ffmpeg.exe'
     command = [sys.executable, str(ROOT / 'scripts/compose_highway_flow_3d_graph.py'), str(drive_out / 'isaac'),
                str(ROOT / physics['directory']), '--car', 'agent_0', '--title', title, '--summary', str(video_summary),
@@ -721,9 +727,59 @@ def report():
     return result
 
 
+EVIDENCE = ROOT / 'documentation/evidence/physics-v01/drives.json'
+
+
+def evidence():
+    """A compact record of Step 1 for the repository (outputs/ stays out of Git): the reading, each row's gates on both
+    sides, its flags, jerk, spawn and seconds, the rendered drive and the charges."""
+    result = report()
+    gates = lambda side: {g: dict(passed=side[g]['passed'], failures=side[g]['failures'])
+                          for g in ('recorded', 'rebaselined')}
+    rows = {}
+    for row in ROWS:
+        d = result['drives'].get(str(row))
+        sumo = result['sumo'][str(row)]
+        item = dict(direction=direction(row), sumo=gates(sumo))
+        if d:
+            physics = d['sides']['physics']
+            item.update(physics=gates(physics), collisions=physics['collisions'],
+                        flags=d['metrics']['flags'], intervention_fraction=round(d['metrics']['intervention_fraction'], 4),
+                        stable_merge_window=d['metrics']['stable_merge_window'].get('agent_0'),
+                        flags_at_breaks=d['flags_at_breaks'], peak_abs_jerk=round(d['metrics']['peak_abs_jerk'], 3),
+                        acceleration_error=d['physics'].get('acceleration_error'),
+                        wheels_off_ground_decisions=d['physics'].get('wheels_off_ground_decisions'),
+                        max_abs_pitch_rad=d['physics'].get('max_abs_pitch_rad'),
+                        spawn=d.get('spawn'), seconds=round(d['seconds'], 1), decisions=physics['decisions'],
+                        sumo_decisions=sumo['decisions'])
+        else:
+            item['physics'] = 'not driven: the stop rule ended the step before this row'
+        rows[str(row)] = item
+    render = result['render']
+    out = dict(schema=SCHEMA + '_evidence', motion=MOTION, driver=DRIVER, controller=CONTROLLER,
+               reading={k: result['reading'][k] for k in ('headline', 'matches', 'physics_only_rows', 'road_rows',
+                                                           'next_step', 'spawn_fix')},
+               causes={r: {k: v.get(k) for k in ('status', 'cause', 'window_flags', 'window_flags_at_slope_change')}
+                       for r, v in result['reading']['per_row'].items()},
+               rows=rows,
+               render=None if render is None else dict(
+                   row=render['row'], physics=gates(render['sides']['physics']), flags=render['metrics']['flags'],
+                   decisions=render['sides']['physics']['decisions'], seconds=round(render['seconds'], 1),
+                   film=f"outputs/physics-v01/render/row{render['row']:02d}/physics-with-graph/physics-with-graph.mp4 "
+                        '(not in Git)'),
+               charges={s: dict(charged_seconds=round(c['charged_seconds'], 1), status=c['status'],
+                                stopped=c.get('stopped') or c.get('failure'))
+                        for s, c in result['charges'].items()},
+               charged_seconds=result['charged_seconds'], phase=PHASE, phase_cap_seconds=PHASE_CAP,
+               held_out=result['held_out'])
+    EVIDENCE.parent.mkdir(parents=True, exist_ok=True)
+    EVIDENCE.write_text(json.dumps(out, indent=1, default=str) + '\n', encoding='utf-8')
+    return out
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=('ideal', 'resolve', 'run', 'film', 'report'))
+    parser.add_argument('command', choices=('ideal', 'resolve', 'run', 'film', 'report', 'evidence'))
     parser.add_argument('target', nargs='?')
     args = parser.parse_args(argv)
     if args.command == 'ideal':
@@ -742,6 +798,10 @@ def main(argv=None):
         print(json.dumps(run(args.target), indent=1, default=str))
     elif args.command == 'film':
         print(film())
+    elif args.command == 'evidence':
+        out = evidence()
+        print(json.dumps(dict(reading=out['reading'], charges=out['charges'], charged_seconds=out['charged_seconds'],
+                              render=out['render']), indent=1, default=str))
     else:
         result = report()
         print(json.dumps(dict(reading=result['reading'], charged_seconds=result['charged_seconds']), indent=1,

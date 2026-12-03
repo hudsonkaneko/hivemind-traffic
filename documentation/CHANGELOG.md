@@ -4,6 +4,33 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-02 - Physics plan v01 Steps 0–2: expert v12 in PhysX, and whether a standard road fits
+
+- **Asked:** "Yes, run Steps 0–2" (decision P-1, a 571 s raise). Charged 403.9 s of the 590 s cap: SUMO 9.0 s,
+  drives 315.6 s, render 79.3 s. 186.1 s of study time is left. The 3D model is unchanged.
+- **Built:**
+  - `experiments/physics_v01.py`, the runner, with 8 tests;
+  - `experiments/physics_v01_fit.py`, the offline fit, with 4 tests (one needs scipy, which the traffic venv
+    lacks; I ran it by hand with the system Python).
+- **Step 1 (physics: Isaac Sim PhysX, controller C2; other cars SUMO):**
+  - **Headline:** physics matches SUMO on 2 of the 8 rows driven, southbound 0 of 5 and northbound 2 of 3. The stop
+    rule ended the step before northbound rows 52 and 66, after a slow first drive (99.6 s).
+  - **Southbound:** all five rows fail the stable merge on flags in its window. At least half of them sit on slope
+    changes, so each reads "road".
+  - **Northbound:** row 10 fails on flags spread along its route, not at slope changes ("driver or controller").
+  - **Safety:** no collision, and no wheel off the deck.
+  - **Spawn fix (decision 22):** confirmed. The jerk on rows 53 and 67 is 3.9 and 3.8 m/s³.
+  - **Film:** a 10 Hz rendered drive of row 38, watched (physics, not a replay). v12 waits at the end of the ramp,
+    then merges, as in SUMO.
+- **Step 2 (offline):** the merge stretches against the Caltrans manual, with the lane graph's crossings and, after a
+  first fit that ignored them, the model's surface-street decks (`documentation/evidence/physics-v01/standard-fit.json`).
+  - **Northbound fits** only by re-profiling about 1.5 km, with heights moving by up to 7 m. 3 curves stay shorter
+    than Index 204.4's minimum.
+  - **Southbound doesn't fit at 65/45 mph** within 1.5 km. Its ramp starts 232 m before the merge, falling at 4%, and
+    a street passes under the merge way just past the junction. If the ramp's starting grade may change, it fits,
+    with the mainline raised by up to 5.7 m over about 1.9 km.
+- **Waiting on the user:** decision P-2. I recommend keeping the 3D model and looking at the controller offline.
+
 ## 2026-12-02 - Physics plan v01: expert v12 in PhysX, and the road at the merges against a design standard
 
 - **Asked:** "lets go back to physics".

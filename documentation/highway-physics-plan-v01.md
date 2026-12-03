@@ -1,6 +1,116 @@
 # Physics plan v01: expert v12 in PhysX, and the road it drives on (December 2, 2026)
 
-**Status:** proposed after the user's "lets go back to physics". Nothing has run. The 3D model is unchanged.
+**Status:** Steps 0 to 2 done on December 2, 2026, after "Yes, run Steps 0–2" (decision P-1, 571 s raise). 403.9 s
+charged of the 590 s cap; 186.1 s of study time left. The 3D model is unchanged. Decision P-2 waits on the user.
+
+## Results (December 2, 2026)
+
+Evidence: `documentation/evidence/physics-v01/drives.json` (Step 1) and `standard-fit.json` (Step 2). Runs and the film
+are in `outputs/physics-v01/`, not in Git.
+
+### Step 0: code checks (uncharged)
+
+- The ideal-driver check (SUMO with exact kinematics through the physical environment) ran on all 10 rows, 3.3–5.9 s
+  each. Each matched the SUMO reference's verdicts and events.
+- **Correction to the plan:** its pass rule "the decision count matches the horizon" was wrong, because episodes end
+  early. I used v15's rule instead: match the SUMO reference.
+
+### Step 1: expert v12 in PhysX with C2 (charged)
+
+- **SUMO reference** (9.0 s): v12 passes 8 of the 10 rows. Northbound rows 24 and 38 fail the rolling-merge check.
+- **PhysX drives** (315.6 s): 8 of the 10 rows driven, one at a time, unrendered.
+  - The stop rule ended the step before northbound rows 52 and 66. The first drive (row 11) took 99.6 s against
+    25–33 s for the others: Isaac Sim's start-up took 32.7 s against about 7 s, and the drive 56.5 s against about
+    23 s. I haven't traced why; a cold start is likely but unverified. The rule estimates each next drive at the
+    longest so far, so it stopped with 94.4 s left.
+- **No collision, and no wheel off the deck** in any 0.1 s sample of the 8 drives.
+- **Headline: physics matches SUMO on 2 of the 8 rows driven** (southbound 0 of 5, northbound 2 of 3).
+
+| Row | | SUMO | PhysX fails | Stable-merge window flags (at a slope change) | Cause, by the fixed rule |
+|---|---|---|---|---|---|
+| 11 | SB | passes | stable merge, rolling-merge quality | 6 (3) | road |
+| 25 | SB | passes | stable merge, rolling-merge quality | 7 (4) | road |
+| 39 | SB | passes | stable merge, rolling-merge quality | 9 (5) | road |
+| 53 | SB | passes | stable merge, rolling-merge quality | 6 (4) | road |
+| 67 | SB | passes | stable merge, rolling-merge quality | 7 (6) | road |
+| 10 | NB | passes | per-car route comfort or control | 0 (route: 34 flags, 5 at a slope change) | driver or controller |
+| 24 | NB | fails rolling-merge quality | the same, plus per-car route comfort or control | 4 (0) | matches by verdict |
+| 38 | NB | fails rolling-merge quality | rolling-merge quality | 0 | matches |
+
+- **Southbound:** every row fails the stable merge on the intervention fraction: 6–9 of the window's 81 decisions are
+  flagged (7.4–11.1%). On each row at least half of those flags fall where the slope changes, so all five read
+  "road". Row 11 sits exactly at half.
+- **Northbound:** the failures aren't at the slope changes. Rows 10 and 24 fail on flags spread along the route
+  (34 and 32 flags; 5 and 2 of them at a slope change).
+- **Row 24 caveat:** it "matches" only at verdict level, since it fails in both. In PhysX it also fails one more gate.
+- **Next step, by the rule fixed before the drives:** 5 of the 6 physics-only failures read "road", so Step 2 runs and
+  its result decides P-2.
+- **Spawn fix (decision 22): confirmed.**
+  - On all 8 drives the body's horizontal speed equals SUMO's hand-off speed.
+  - Rows 53 and 67 peak at 3.94 and 3.84 m/s³, under the 5 m/s³ limit. They had failed a first-decision jerk in plan
+    v15.
+- **Rendered drive (79.3 s):** row 38, the best physics result by the fixed rule (fewest failed gates, then fewest
+  flags). It gave the same verdict and the same 12 flags as its unrendered drive.
+  - **Film (physics, not a replay):** `outputs/physics-v01/render/row38/physics-with-graph/physics-with-graph.mp4`,
+    40 s, watched before sending.
+  - **What it shows:** the car brakes at about −2.8 m/s² from about 30 mph to about 2 mph. It waits at the end of the
+    ramp until about 21 s, then accelerates at about +1.5 m/s² and merges. It holds the target band through the
+    stable-merge window and reaches 56 mph by 40 s.
+  - The measured acceleration lies on the commanded one throughout. The slow merge is v12's own, as in SUMO.
+  - There are dark streaks on the road surface in some frames. They are rendering artefacts that I haven't traced.
+
+### Step 2: can a standard road fit? (offline, uncharged)
+
+Script: `experiments/physics_v01_fit.py`. It solves a linear programme: the least height change along the car's
+paths (the ramp, the mainline before the merge, and the trunk after it) that meets the manual.
+
+**Rules held:**
+- the sight-distance K at 65 mph mainline and 45 mph ramp;
+- grades of at most 6% on the freeway and 8% on the ramp;
+- 6.4 m deck to deck at crossings, or the model's own if smaller, and 6.2 m across the crossing deck's span;
+- the outer ends' heights and grades.
+
+**Added after the first fit:**
+- **Surface streets.** The first fit used the lane graph alone, which has no surface streets. It "fitted"
+  southbound by lowering the merge 7.3 m into a street. So the fit now reads the model's street decks
+  (`/World/Streets`, which "keep their true overpass heights") and holds their clearance.
+- **No new trench:** nothing goes below the model's grade level.
+
+**Two facts behind the bumps:**
+- **The southbound merge crest bridges a surface street** 5–27 m after the junction (5.88 m of clearance). It isn't a
+  modelling slip.
+- **The model's profiles rise and fall by about 6 m every few hundred metres along both paths.** The lane polylines
+  change grade at each vertex, about 4.5 m apart. How sharp that is was measured before the run (above): crests of
+  1.2–6.3 m of road per 1% over 50–200 ft windows, against the 99.9 m the standard asks at 65 mph.
+
+**Results:**
+- **Northbound fits** at a reach of 800 m each side of the merge.
+  - The road changes over about 1.5 km (−775 m to +767 m), moving heights from −2.9 m to +7.0 m.
+  - 3 curves stay shorter than Index 204.4's minimum length: sags of 103–150 m with 2.1–5.5% changes, against
+    137–198 m.
+  - A strict check that guarantees those lengths (one K of 121.9 m per 1%) doesn't fit up to 1 km, and the solver
+    couldn't decide at 1.5 km. Full compliance is not shown.
+- **Southbound doesn't fit at any reach up to 1.5 km, even with trenches allowed.**
+  - The ramp starts 232 m before the merge at 1.79 m, falling at 4%. At the 45 mph sag K it can't turn and climb to
+    clear the street past the junction: it reaches at most about 4.1 m there, against 5.9 m needed.
+- **Sensitivity** (not the plan's rule):
+  - **Ramp's starting grade allowed to change** (height kept): southbound fits. Its mainline is raised by up to
+    5.7 m over about 1.9 km and becomes one continuous elevated road (at least 4.1 m up). Some curves stay short
+    (4 along the mainline path, 2 along the ramp path).
+  - **Ramp design speed of 35 mph or slower:** southbound also fits.
+  - **Freeway grades of 4% or 3%:** southbound doesn't fit.
+
+**What this means:**
+- A standard road here isn't a touch-up. It is a re-profile of 1.5–1.9 km per corridor, with heights moving by up to
+  7 m.
+- The southbound one only works if the ramp's start changes too.
+- Either one would touch the crossing decks, which would keep their clearance, and the connecting ramps.
+- It would also move every LA SUMO result onto a new road (Step 3's cost, plus its own raise). The model's build
+  and check scripts aren't on this machine.
+
+**My recommendation for P-2: keep the 3D model.** Look at the controller next, offline first. The northbound
+failures aren't the road's at all. On the southbound rows, between half and six sevenths of the window flags sit on
+slope changes, so the rest have another cause either way.
 
 **Physics** here means the Isaac Sim PhysX car on the LA I-10/I-110 3D model, as in plan v15's Stage 5 and its
 physics gap. One car of ours is the physics car; every other car is SUMO. A **kinematic replay** is not physics, and
@@ -188,3 +298,6 @@ Decision v17-11 (the passing-on-the-right raise) stays open and separate. SUMO r
   - southbound only, with a 364 s raise;
   - or Steps 0 and 2 only: no raise and nothing in PhysX.
 - **P-2 (after Step 2):** whether to change the 3D model (Step 3).
+  - **P-1 answered "Yes, run Steps 0–2"** on December 2, 2026. Done; results above.
+  - **P-2 is open.** I recommend keeping the model and looking at the controller offline. The other option is
+    re-profiling the road (Step 3, with its own raise).

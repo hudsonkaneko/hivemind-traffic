@@ -1,0 +1,788 @@
+{
+ "schema": "highway_physics_v01_evidence",
+ "motion": "controlled car: Isaac Sim PhysX rigid-body vehicle (Americano v14, provisional physics) on the LA model's deck colliders, driven by the low-level controller; other cars: SUMO poses (kinematic). Physics, not a replay",
+ "driver": "rule:expert-v12",
+ "controller": "c2",
+ "reading": {
+  "headline": "physics matches SUMO on 2 of 10 rows (southbound 0 of 5, northbound 2 of 5)",
+  "matches": {
+   "southbound": 0,
+   "northbound": 2
+  },
+  "physics_only_rows": [
+   11,
+   25,
+   39,
+   53,
+   67,
+   10
+  ],
+  "road_rows": 5,
+  "next_step": "road: Step 2 runs, and its result decides P-2",
+  "spawn_fix": {
+   "confirmed": true,
+   "spawn": {
+    "11": {
+     "available": true,
+     "sumo_speed": 12.13862,
+     "body_horizontal_speed": 12.13862,
+     "difference": -0.0,
+     "within": true,
+     "pitch_rad": -0.0002963842411603482,
+     "convention": "horizontal (decision 22)"
+    },
+    "25": {
+     "available": true,
+     "sumo_speed": 13.18711,
+     "body_horizontal_speed": 13.18711,
+     "difference": 0.0,
+     "within": true,
+     "pitch_rad": 0.001064911829567588,
+     "convention": "horizontal (decision 22)"
+    },
+    "39": {
+     "available": true,
+     "sumo_speed": 13.23511,
+     "body_horizontal_speed": 13.23511,
+     "difference": 0.0,
+     "within": true,
+     "pitch_rad": 0.045137553535404176,
+     "convention": "horizontal (decision 22)"
+    },
+    "53": {
+     "available": true,
+     "sumo_speed": 12.2413,
+     "body_horizontal_speed": 12.2413,
+     "difference": -0.0,
+     "within": true,
+     "pitch_rad": 0.046916767321586124,
+     "convention": "horizontal (decision 22)"
+    },
+    "67": {
+     "available": true,
+     "sumo_speed": 11.38281,
+     "body_horizontal_speed": 11.38281,
+     "difference": 0.0,
+     "within": true,
+     "pitch_rad": 0.0475636340808171,
+     "convention": "horizontal (decision 22)"
+    },
+    "10": {
+     "available": true,
+     "sumo_speed": 12.13862,
+     "body_horizontal_speed": 12.13862,
+     "difference": -0.0,
+     "within": true,
+     "pitch_rad": 0.06759100743348463,
+     "convention": "horizontal (decision 22)"
+    },
+    "24": {
+     "available": true,
+     "sumo_speed": 13.18711,
+     "body_horizontal_speed": 13.18711,
+     "difference": -0.0,
+     "within": true,
+     "pitch_rad": 2.960496023992774e-16,
+     "convention": "horizontal (decision 22)"
+    },
+    "38": {
+     "available": true,
+     "sumo_speed": 13.23511,
+     "body_horizontal_speed": 13.23511,
+     "difference": 0.0,
+     "within": true,
+     "pitch_rad": 0.0039939863958740355,
+     "convention": "horizontal (decision 22)"
+    }
+   },
+   "peak_jerk_rows_53_67": {
+    "53": 3.9382424879899958,
+    "67": 3.8447841104961356
+   }
+  }
+ },
+ "causes": {
+  "11": {
+   "status": "differs",
+   "cause": "road",
+   "window_flags": 6,
+   "window_flags_at_slope_change": 3
+  },
+  "25": {
+   "status": "differs",
+   "cause": "road",
+   "window_flags": 7,
+   "window_flags_at_slope_change": 4
+  },
+  "39": {
+   "status": "differs",
+   "cause": "road",
+   "window_flags": 9,
+   "window_flags_at_slope_change": 5
+  },
+  "53": {
+   "status": "differs",
+   "cause": "road",
+   "window_flags": 6,
+   "window_flags_at_slope_change": 4
+  },
+  "67": {
+   "status": "differs",
+   "cause": "road",
+   "window_flags": 7,
+   "window_flags_at_slope_change": 6
+  },
+  "10": {
+   "status": "differs",
+   "cause": "driver or controller",
+   "window_flags": 0,
+   "window_flags_at_slope_change": 0
+  },
+  "24": {
+   "status": "matches",
+   "cause": null,
+   "window_flags": null,
+   "window_flags_at_slope_change": null
+  },
+  "38": {
+   "status": "matches",
+   "cause": null,
+   "window_flags": null,
+   "window_flags_at_slope_change": null
+  },
+  "52": {
+   "status": "not driven",
+   "cause": null,
+   "window_flags": null,
+   "window_flags_at_slope_change": null
+  },
+  "66": {
+   "status": "not driven",
+   "cause": null,
+   "window_flags": null,
+   "window_flags_at_slope_change": null
+  }
+ },
+ "rows": {
+  "11": {
+   "direction": "southbound",
+   "sumo": {
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "rebaselined": {
+     "passed": true,
+     "failures": []
+    }
+   },
+   "physics": {
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "rebaselined": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    }
+   },
+   "collisions": 0,
+   "flags": 11,
+   "intervention_fraction": 0.0239,
+   "stable_merge_window": {
+    "succeeded": false,
+    "decisions": 81,
+    "intervention_fraction": 0.07407407407407407,
+    "flags": 6,
+    "failure_reasons": [
+     "intervention_fraction"
+    ]
+   },
+   "flags_at_breaks": {
+    "window_start_s": 27.5,
+    "window_flags": 6,
+    "window_flags_at_slope_change": 3,
+    "route_flags": 11,
+    "route_flags_at_slope_change": 6
+   },
+   "peak_abs_jerk": 3.136,
+   "acceleration_error": {
+    "mean_abs": 0.007725095505972078,
+    "max_abs": 0.14704518972436276,
+    "unsaturated_mean_abs": 0.007725095505972078,
+    "saturated_decisions": 0
+   },
+   "wheels_off_ground_decisions": 0,
+   "max_abs_pitch_rad": 0.0859483955344963,
+   "spawn": {
+    "available": true,
+    "sumo_speed": 12.13862,
+    "body_horizontal_speed": 12.13862,
+    "difference": -0.0,
+    "within": true,
+    "pitch_rad": -0.0002963842411603482,
+    "convention": "horizontal (decision 22)"
+   },
+   "seconds": 99.6,
+   "decisions": 461,
+   "sumo_decisions": 461
+  },
+  "25": {
+   "direction": "southbound",
+   "sumo": {
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "rebaselined": {
+     "passed": true,
+     "failures": []
+    }
+   },
+   "physics": {
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "rebaselined": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    }
+   },
+   "collisions": 0,
+   "flags": 18,
+   "intervention_fraction": 0.0399,
+   "stable_merge_window": {
+    "succeeded": false,
+    "decisions": 81,
+    "intervention_fraction": 0.08641975308641975,
+    "flags": 7,
+    "failure_reasons": [
+     "intervention_fraction"
+    ]
+   },
+   "flags_at_breaks": {
+    "window_start_s": 26.5,
+    "window_flags": 7,
+    "window_flags_at_slope_change": 4,
+    "route_flags": 18,
+    "route_flags_at_slope_change": 7
+   },
+   "peak_abs_jerk": 3.615,
+   "acceleration_error": {
+    "mean_abs": 0.00948144151450711,
+    "max_abs": 0.1654847345402466,
+    "unsaturated_mean_abs": 0.00948144151450711,
+    "saturated_decisions": 0
+   },
+   "wheels_off_ground_decisions": 0,
+   "max_abs_pitch_rad": 0.08595519694744423,
+   "spawn": {
+    "available": true,
+    "sumo_speed": 13.18711,
+    "body_horizontal_speed": 13.18711,
+    "difference": 0.0,
+    "within": true,
+    "pitch_rad": 0.001064911829567588,
+    "convention": "horizontal (decision 22)"
+   },
+   "seconds": 32.5,
+   "decisions": 451,
+   "sumo_decisions": 451
+  },
+  "39": {
+   "direction": "southbound",
+   "sumo": {
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "rebaselined": {
+     "passed": true,
+     "failures": []
+    }
+   },
+   "physics": {
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "rebaselined": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    }
+   },
+   "collisions": 0,
+   "flags": 15,
+   "intervention_fraction": 0.0344,
+   "stable_merge_window": {
+    "succeeded": false,
+    "decisions": 81,
+    "intervention_fraction": 0.1111111111111111,
+    "flags": 9,
+    "failure_reasons": [
+     "intervention_fraction"
+    ]
+   },
+   "flags_at_breaks": {
+    "window_start_s": 24.5,
+    "window_flags": 9,
+    "window_flags_at_slope_change": 5,
+    "route_flags": 15,
+    "route_flags_at_slope_change": 8
+   },
+   "peak_abs_jerk": 3.614,
+   "acceleration_error": {
+    "mean_abs": 0.007522738176439358,
+    "max_abs": 0.15925376618424636,
+    "unsaturated_mean_abs": 0.007522738176439358,
+    "saturated_decisions": 0
+   },
+   "wheels_off_ground_decisions": 0,
+   "max_abs_pitch_rad": 0.08609240626384468,
+   "spawn": {
+    "available": true,
+    "sumo_speed": 13.23511,
+    "body_horizontal_speed": 13.23511,
+    "difference": 0.0,
+    "within": true,
+    "pitch_rad": 0.045137553535404176,
+    "convention": "horizontal (decision 22)"
+   },
+   "seconds": 31.2,
+   "decisions": 436,
+   "sumo_decisions": 434
+  },
+  "53": {
+   "direction": "southbound",
+   "sumo": {
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "rebaselined": {
+     "passed": true,
+     "failures": []
+    }
+   },
+   "physics": {
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "rebaselined": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    }
+   },
+   "collisions": 0,
+   "flags": 13,
+   "intervention_fraction": 0.0297,
+   "stable_merge_window": {
+    "succeeded": false,
+    "decisions": 81,
+    "intervention_fraction": 0.07407407407407407,
+    "flags": 6,
+    "failure_reasons": [
+     "intervention_fraction"
+    ]
+   },
+   "flags_at_breaks": {
+    "window_start_s": 24.9,
+    "window_flags": 6,
+    "window_flags_at_slope_change": 4,
+    "route_flags": 13,
+    "route_flags_at_slope_change": 7
+   },
+   "peak_abs_jerk": 3.938,
+   "acceleration_error": {
+    "mean_abs": 0.007042031512088168,
+    "max_abs": 0.26447011026132117,
+    "unsaturated_mean_abs": 0.007042031512088168,
+    "saturated_decisions": 0
+   },
+   "wheels_off_ground_decisions": 0,
+   "max_abs_pitch_rad": 0.08629542622066644,
+   "spawn": {
+    "available": true,
+    "sumo_speed": 12.2413,
+    "body_horizontal_speed": 12.2413,
+    "difference": -0.0,
+    "within": true,
+    "pitch_rad": 0.046916767321586124,
+    "convention": "horizontal (decision 22)"
+   },
+   "seconds": 30.6,
+   "decisions": 438,
+   "sumo_decisions": 428
+  },
+  "67": {
+   "direction": "southbound",
+   "sumo": {
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "rebaselined": {
+     "passed": true,
+     "failures": []
+    }
+   },
+   "physics": {
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    },
+    "rebaselined": {
+     "passed": false,
+     "failures": [
+      "stable_merge",
+      "rolling_merge_quality"
+     ]
+    }
+   },
+   "collisions": 0,
+   "flags": 14,
+   "intervention_fraction": 0.0308,
+   "stable_merge_window": {
+    "succeeded": false,
+    "decisions": 81,
+    "intervention_fraction": 0.08641975308641975,
+    "flags": 7,
+    "failure_reasons": [
+     "intervention_fraction"
+    ]
+   },
+   "flags_at_breaks": {
+    "window_start_s": 26.5,
+    "window_flags": 7,
+    "window_flags_at_slope_change": 6,
+    "route_flags": 14,
+    "route_flags_at_slope_change": 9
+   },
+   "peak_abs_jerk": 3.845,
+   "acceleration_error": {
+    "mean_abs": 0.006833583921458521,
+    "max_abs": 0.25543565729616446,
+    "unsaturated_mean_abs": 0.006833583921458521,
+    "saturated_decisions": 0
+   },
+   "wheels_off_ground_decisions": 0,
+   "max_abs_pitch_rad": 0.08631831119958688,
+   "spawn": {
+    "available": true,
+    "sumo_speed": 11.38281,
+    "body_horizontal_speed": 11.38281,
+    "difference": 0.0,
+    "within": true,
+    "pitch_rad": 0.0475636340808171,
+    "convention": "horizontal (decision 22)"
+   },
+   "seconds": 31.2,
+   "decisions": 454,
+   "sumo_decisions": 441
+  },
+  "10": {
+   "direction": "northbound",
+   "sumo": {
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "rebaselined": {
+     "passed": true,
+     "failures": []
+    }
+   },
+   "physics": {
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control"
+     ]
+    },
+    "rebaselined": {
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control"
+     ]
+    }
+   },
+   "collisions": 0,
+   "flags": 34,
+   "intervention_fraction": 0.0778,
+   "stable_merge_window": {
+    "succeeded": true,
+    "decisions": 81,
+    "intervention_fraction": 0.0,
+    "flags": 0,
+    "failure_reasons": []
+   },
+   "flags_at_breaks": {
+    "window_start_s": 27.4,
+    "window_flags": 0,
+    "window_flags_at_slope_change": 0,
+    "route_flags": 34,
+    "route_flags_at_slope_change": 5
+   },
+   "peak_abs_jerk": 3.45,
+   "acceleration_error": {
+    "mean_abs": 0.015523883864157931,
+    "max_abs": 0.3544127095173195,
+    "unsaturated_mean_abs": 0.015523883864157931,
+    "saturated_decisions": 0
+   },
+   "wheels_off_ground_decisions": 0,
+   "max_abs_pitch_rad": 0.06826825834967458,
+   "spawn": {
+    "available": true,
+    "sumo_speed": 12.13862,
+    "body_horizontal_speed": 12.13862,
+    "difference": -0.0,
+    "within": true,
+    "pitch_rad": 0.06759100743348463,
+    "convention": "horizontal (decision 22)"
+   },
+   "seconds": 31.2,
+   "decisions": 437,
+   "sumo_decisions": 437
+  },
+  "24": {
+   "direction": "northbound",
+   "sumo": {
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "rebaselined": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    }
+   },
+   "physics": {
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality"
+     ]
+    },
+    "rebaselined": {
+     "passed": false,
+     "failures": [
+      "per_car_route_comfort_or_control",
+      "rolling_merge_quality"
+     ]
+    }
+   },
+   "collisions": 0,
+   "flags": 32,
+   "intervention_fraction": 0.1107,
+   "stable_merge_window": {
+    "succeeded": true,
+    "decisions": 81,
+    "intervention_fraction": 0.04938271604938271,
+    "flags": 4,
+    "failure_reasons": []
+   },
+   "flags_at_breaks": {
+    "window_start_s": 13.8,
+    "window_flags": 4,
+    "window_flags_at_slope_change": 0,
+    "route_flags": 32,
+    "route_flags_at_slope_change": 2
+   },
+   "peak_abs_jerk": 3.374,
+   "acceleration_error": {
+    "mean_abs": 0.022610554878607143,
+    "max_abs": 0.3278917270755244,
+    "unsaturated_mean_abs": 0.022610554878607143,
+    "saturated_decisions": 0
+   },
+   "wheels_off_ground_decisions": 0,
+   "max_abs_pitch_rad": 0.06331826447690307,
+   "spawn": {
+    "available": true,
+    "sumo_speed": 13.18711,
+    "body_horizontal_speed": 13.18711,
+    "difference": -0.0,
+    "within": true,
+    "pitch_rad": 2.960496023992774e-16,
+    "convention": "horizontal (decision 22)"
+   },
+   "seconds": 25.4,
+   "decisions": 289,
+   "sumo_decisions": 289
+  },
+  "38": {
+   "direction": "northbound",
+   "sumo": {
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "rebaselined": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    }
+   },
+   "physics": {
+    "recorded": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    },
+    "rebaselined": {
+     "passed": false,
+     "failures": [
+      "rolling_merge_quality"
+     ]
+    }
+   },
+   "collisions": 0,
+   "flags": 12,
+   "intervention_fraction": 0.0297,
+   "stable_merge_window": {
+    "succeeded": true,
+    "decisions": 81,
+    "intervention_fraction": 0.0,
+    "flags": 0,
+    "failure_reasons": []
+   },
+   "flags_at_breaks": {
+    "window_start_s": 22.7,
+    "window_flags": 0,
+    "window_flags_at_slope_change": 0,
+    "route_flags": 12,
+    "route_flags_at_slope_change": 3
+   },
+   "peak_abs_jerk": 3.094,
+   "acceleration_error": {
+    "mean_abs": 0.008874236214687728,
+    "max_abs": 0.12153675419090959,
+    "unsaturated_mean_abs": 0.008874236214687728,
+    "saturated_decisions": 0
+   },
+   "wheels_off_ground_decisions": 0,
+   "max_abs_pitch_rad": 0.06190341958061969,
+   "spawn": {
+    "available": true,
+    "sumo_speed": 13.23511,
+    "body_horizontal_speed": 13.23511,
+    "difference": 0.0,
+    "within": true,
+    "pitch_rad": 0.0039939863958740355,
+    "convention": "horizontal (decision 22)"
+   },
+   "seconds": 29.4,
+   "decisions": 404,
+   "sumo_decisions": 405
+  },
+  "52": {
+   "direction": "northbound",
+   "sumo": {
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "rebaselined": {
+     "passed": true,
+     "failures": []
+    }
+   },
+   "physics": "not driven: the stop rule ended the step before this row"
+  },
+  "66": {
+   "direction": "northbound",
+   "sumo": {
+    "recorded": {
+     "passed": true,
+     "failures": []
+    },
+    "rebaselined": {
+     "passed": true,
+     "failures": []
+    }
+   },
+   "physics": "not driven: the stop rule ended the step before this row"
+  }
+ },
+ "render": {
+  "row": 38,
+  "physics": {
+   "recorded": {
+    "passed": false,
+    "failures": [
+     "rolling_merge_quality"
+    ]
+   },
+   "rebaselined": {
+    "passed": false,
+    "failures": [
+     "rolling_merge_quality"
+    ]
+   }
+  },
+  "flags": 12,
+  "decisions": 404,
+  "seconds": 78.7,
+  "film": "outputs/physics-v01/render/row38/physics-with-graph/physics-with-graph.mp4 (not in Git)"
+ },
+ "charges": {
+  "sumo": {
+   "charged_seconds": 9.0,
+   "status": "complete",
+   "stopped": null
+  },
+  "drives": {
+   "charged_seconds": 315.6,
+   "status": "failed",
+   "stopped": "StopAndAsk: The next drive is estimated at 99.6 s with 94.4 s of the step's 410 s left: stop, never trim"
+  },
+  "render": {
+   "charged_seconds": 79.3,
+   "status": "complete",
+   "stopped": null
+  }
+ },
+ "charged_seconds": 403.9,
+ "phase": "physics-1",
+ "phase_cap_seconds": 590.0,
+ "held_out": "none: development rows only"
+}

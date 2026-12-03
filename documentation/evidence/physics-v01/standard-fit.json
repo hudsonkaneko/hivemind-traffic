@@ -1,0 +1,1406 @@
+{
+ "schema": "physics_v01_standard_fit_v01",
+ "source": "Caltrans Highway Design Manual, Chapter 200, July 1, 2020",
+ "simulated": false,
+ "charged": false,
+ "model_changed": false,
+ "rule": {
+  "design_speed_mph": {
+   "mainline": 65,
+   "ramp": 45
+  },
+  "max_grade_pct": {
+   "mainline": 6.0,
+   "ramp": 8.0
+  },
+  "crest_k_m_per_pct": {
+   "mainline": 99.9,
+   "ramp": 29.7
+  },
+  "sag_k_m_per_pct": {
+   "mainline": 49.0,
+   "ramp": 23.8
+  },
+  "clearance_m": {
+   "crossing": 6.4,
+   "full_width": 6.2,
+   "span_margin": 3.0,
+   "note": "or the model's own, if smaller"
+  },
+  "held_nodes_at_each_outer_end": 2,
+  "sample_m": 1.0,
+  "reaches_m": [
+   300.0,
+   400.0,
+   600.0,
+   800.0,
+   1000.0,
+   1500.0
+  ],
+  "street_rule": "street decks from layers/roads.usda under the fitted centreline",
+  "grade_level_m": 0.15,
+  "ledge_m": 0.15
+ },
+ "not_checked": "deck widths, side-by-side decks that are not refitted, barriers, piers and obstacles (the model's build and check scripts are not on this machine)",
+ "corridors": {
+  "southbound": {
+   "chains": {
+    "ramp": [
+     "526743920_0",
+     "123561870_0"
+    ],
+    "mainline": [
+     "113403574_2",
+     "229633966_2",
+     "113403570_2"
+    ],
+    "trunk": [
+     "113403573_2",
+     "113403566_2"
+    ],
+    "merge_lane": "113403573_2"
+   },
+   "tried": [
+    {
+     "reach_m": 300.0,
+     "fits": false
+    },
+    {
+     "reach_m": 400.0,
+     "fits": false
+    },
+    {
+     "reach_m": 600.0,
+     "fits": false
+    },
+    {
+     "reach_m": 800.0,
+     "fits": false
+    },
+    {
+     "reach_m": 1000.0,
+     "fits": false
+    },
+    {
+     "reach_m": 1500.0,
+     "fits": false
+    }
+   ],
+   "fit": null,
+   "strict": {
+    "note": "One curvature bound that guarantees Index 204",
+    "tried": [
+     {
+      "reach_m": 300.0,
+      "fits": false
+     },
+     {
+      "reach_m": 400.0,
+      "fits": false
+     },
+     {
+      "reach_m": 600.0,
+      "fits": false
+     },
+     {
+      "reach_m": 800.0,
+      "fits": false
+     },
+     {
+      "reach_m": 1000.0,
+      "fits": false
+     },
+     {
+      "reach_m": 1500.0,
+      "fits": false
+     }
+    ],
+    "fit": null
+   },
+   "sensitivity": {
+    "lane graph only (no streets, trenches allowed)": {
+     "fits": true,
+     "reach_m": 1500.0,
+     "binding": [
+      "crossing:1119801766_0"
+     ],
+     "moves": {
+      "mainline then trunk": {
+       "lowering_m": -5.25,
+       "raise_m": 5.73,
+       "moved_m": [
+        -1163.0,
+        800.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 1.18
+       },
+       "short_curves": 5
+      },
+      "ramp then trunk": {
+       "lowering_m": -5.25,
+       "raise_m": 2.29,
+       "moved_m": [
+        -218.6,
+        800.0
+       ],
+       "lowest_m": {
+        "model": 0.16,
+        "fitted": -0.18
+       },
+       "short_curves": 2
+      }
+     }
+    },
+    "trenches allowed": {
+     "fits": false,
+     "reach_m": 1500.0
+    },
+    "ramp start: height held, grade free": {
+     "fits": true,
+     "reach_m": 1500.0,
+     "binding": [
+      "crossing:1119801766_0",
+      "street:0.05",
+      "street:6.26"
+     ],
+     "moves": {
+      "mainline then trunk": {
+       "lowering_m": -0.35,
+       "raise_m": 5.66,
+       "moved_m": [
+        -1164.0,
+        760.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 4.11
+       },
+       "short_curves": 4
+      },
+      "ramp then trunk": {
+       "lowering_m": -0.1,
+       "raise_m": 5.66,
+       "moved_m": [
+        -229.6,
+        760.0
+       ],
+       "lowest_m": {
+        "model": 0.16,
+        "fitted": 1.69
+       },
+       "short_curves": 2
+      }
+     }
+    },
+    "ramp 40 mph": {
+     "fits": false,
+     "reach_m": 1500.0
+    },
+    "ramp 35 mph": {
+     "fits": true,
+     "reach_m": 1500.0,
+     "binding": [
+      "crossing:1119801766_0",
+      "street:0.05",
+      "street:6.26"
+     ],
+     "moves": {
+      "mainline then trunk": {
+       "lowering_m": -0.35,
+       "raise_m": 6.38,
+       "moved_m": [
+        -1164.0,
+        740.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 4.11
+       },
+       "short_curves": 3
+      },
+      "ramp then trunk": {
+       "lowering_m": -0.09,
+       "raise_m": 6.38,
+       "moved_m": [
+        -220.6,
+        740.0
+       ],
+       "lowest_m": {
+        "model": 0.16,
+        "fitted": 0.54
+       },
+       "short_curves": 0
+      }
+     }
+    },
+    "ramp 30 mph": {
+     "fits": true,
+     "reach_m": 1500.0,
+     "binding": [
+      "crossing:1119801766_0",
+      "street:0.05",
+      "street:6.26",
+      "grade level (no new trench)"
+     ],
+     "moves": {
+      "mainline then trunk": {
+       "lowering_m": -0.35,
+       "raise_m": 5.3,
+       "moved_m": [
+        -1164.0,
+        771.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 4.11
+       },
+       "short_curves": 4
+      },
+      "ramp then trunk": {
+       "lowering_m": -0.1,
+       "raise_m": 5.25,
+       "moved_m": [
+        -145.8,
+        771.0
+       ],
+       "lowest_m": {
+        "model": 0.16,
+        "fitted": 0.15
+       },
+       "short_curves": 3
+      }
+     }
+    },
+    "ramp 25 mph": {
+     "fits": true,
+     "reach_m": 1500.0,
+     "binding": [
+      "crossing:1119801766_0",
+      "street:0.05",
+      "street:6.26"
+     ],
+     "moves": {
+      "mainline then trunk": {
+       "lowering_m": -0.35,
+       "raise_m": 5.41,
+       "moved_m": [
+        -1164.0,
+        775.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 4.11
+       },
+       "short_curves": 4
+      },
+      "ramp then trunk": {
+       "lowering_m": -0.1,
+       "raise_m": 5.13,
+       "moved_m": [
+        -74.9,
+        775.0
+       ],
+       "lowest_m": {
+        "model": 0.16,
+        "fitted": 0.16
+       },
+       "short_curves": 7
+      }
+     }
+    },
+    "mainline 55 mph, ramp 35 mph": {
+     "fits": true,
+     "reach_m": 1500.0,
+     "binding": [
+      "crossing:1119801766_0",
+      "street:0.05",
+      "street:6.26"
+     ],
+     "moves": {
+      "mainline then trunk": {
+       "lowering_m": -0.81,
+       "raise_m": 5.47,
+       "moved_m": [
+        -1147.0,
+        711.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 2.79
+       },
+       "short_curves": 4
+      },
+      "ramp then trunk": {
+       "lowering_m": -0.81,
+       "raise_m": 5.47,
+       "moved_m": [
+        -220.6,
+        711.0
+       ],
+       "lowest_m": {
+        "model": 0.16,
+        "fitted": 0.54
+       },
+       "short_curves": 2
+      }
+     }
+    },
+    "mainline 45 mph, ramp 25 mph": {
+     "fits": true,
+     "reach_m": 1500.0,
+     "binding": [
+      "crossing:1119801766_0",
+      "street:0.05",
+      "street:6.26"
+     ],
+     "moves": {
+      "mainline then trunk": {
+       "lowering_m": -1.0,
+       "raise_m": 4.44,
+       "moved_m": [
+        -1130.0,
+        741.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 0.27
+       },
+       "short_curves": 7
+      },
+      "ramp then trunk": {
+       "lowering_m": -1.0,
+       "raise_m": 3.99,
+       "moved_m": [
+        -66.9,
+        741.0
+       ],
+       "lowest_m": {
+        "model": 0.16,
+        "fitted": 0.16
+       },
+       "short_curves": 7
+      }
+     }
+    },
+    "freeway grade 4% (rolling)": {
+     "fits": false,
+     "reach_m": 1500.0
+    },
+    "freeway grade 3% (level)": {
+     "fits": false,
+     "reach_m": 1500.0
+    }
+   }
+  },
+  "northbound": {
+   "chains": {
+    "ramp": [
+     "1020818512_0",
+     "148356751_0",
+     "113403565_0",
+     "113403564_0"
+    ],
+    "mainline": [
+     "148249776_2",
+     "113403568_2",
+     "229633967_2",
+     "11340357200_2"
+    ],
+    "trunk": [
+     "11340357201_2"
+    ],
+    "merge_lane": "11340357201_2"
+   },
+   "tried": [
+    {
+     "reach_m": 300.0,
+     "fits": false
+    },
+    {
+     "reach_m": 400.0,
+     "fits": false
+    },
+    {
+     "reach_m": 600.0,
+     "fits": false
+    },
+    {
+     "reach_m": 800.0,
+     "fits": true
+    }
+   ],
+   "fit": {
+    "reach_m": 800.0,
+    "binding_clearances": [
+     "crossing:1119801766_0",
+     "crossing:148356685_1",
+     "crossing:783516710_0",
+     "street:0.05",
+     "grade level (no new trench)"
+    ],
+    "paths": {
+     "mainline then trunk": {
+      "from_m": -800.0,
+      "to_m": 800.0,
+      "largest_raise_m": 6.99,
+      "largest_lowering_m": -2.9,
+      "moved_from_m": -775.0,
+      "moved_to_m": 767.0,
+      "grade_pct": [
+       -0.0,
+       0.0
+      ],
+      "grade_range_pct": [
+       -1.99,
+       3.29
+      ],
+      "lowest_m": {
+       "model": 0.15,
+       "fitted": 0.15
+      },
+      "highest_m": {
+       "model": 14.15,
+       "fitted": 14.15
+      },
+      "street_crossings": [
+       {
+        "from_m": -470.0,
+        "to_m": -447.0,
+        "street_z_m": 0.05,
+        "model_separation_m": 5.84,
+        "fitted_separation_m": 6.27
+       },
+       {
+        "from_m": -53.0,
+        "to_m": -38.0,
+        "street_z_m": 0.05,
+        "model_separation_m": 6.32,
+        "fitted_separation_m": 8.08
+       },
+       {
+        "from_m": 369.0,
+        "to_m": 386.0,
+        "street_z_m": 0.05,
+        "model_separation_m": 5.93,
+        "fitted_separation_m": 6.26
+       },
+       {
+        "from_m": 566.0,
+        "to_m": 574.0,
+        "street_z_m": -2.14,
+        "model_separation_m": 8.52,
+        "fitted_separation_m": 13.57
+       }
+      ],
+      "curves": [
+       {
+        "kind": "sag",
+        "from_m": -799.5,
+        "to_m": -649.5,
+        "grade_from_pct": -0.0,
+        "grade_to_pct": 3.05,
+        "change_pct": 3.06,
+        "length_m": 150.0,
+        "index_204_4_min_m": 198.1,
+        "meets": false
+       },
+       {
+        "kind": "crest",
+        "from_m": -649.5,
+        "to_m": -274.5,
+        "grade_from_pct": 3.05,
+        "grade_to_pct": -0.7,
+        "change_pct": 3.75,
+        "length_m": 375.0,
+        "index_204_4_min_m": 198.1,
+        "meets": true
+       },
+       {
+        "kind": "sag",
+        "from_m": -274.5,
+        "to_m": -171.5,
+        "grade_from_pct": -0.7,
+        "grade_to_pct": 1.37,
+        "change_pct": 2.07,
+        "length_m": 103.0,
+        "index_204_4_min_m": 198.1,
+        "meets": false
+       },
+       {
+        "kind": "crest",
+        "from_m": -171.5,
+        "to_m": 164.5,
+        "grade_from_pct": 1.37,
+        "grade_to_pct": -1.99,
+        "change_pct": 3.36,
+        "length_m": 336.0,
+        "index_204_4_min_m": 198.1,
+        "meets": true
+       },
+       {
+        "kind": "sag",
+        "from_m": 164.5,
+        "to_m": 366.5,
+        "grade_from_pct": -1.99,
+        "grade_to_pct": 2.11,
+        "change_pct": 4.1,
+        "length_m": 202.0,
+        "index_204_4_min_m": 198.1,
+        "meets": true
+       },
+       {
+        "kind": "sag",
+        "from_m": 396.5,
+        "to_m": 470.5,
+        "grade_from_pct": 1.81,
+        "grade_to_pct": 3.29,
+        "change_pct": 1.48,
+        "length_m": 74.0,
+        "index_204_4_min_m": 61.0,
+        "meets": true
+       },
+       {
+        "kind": "crest",
+        "from_m": 470.5,
+        "to_m": 799.5,
+        "grade_from_pct": 3.29,
+        "grade_to_pct": 0.0,
+        "change_pct": 3.29,
+        "length_m": 329.0,
+        "index_204_4_min_m": 198.1,
+        "meets": true
+       }
+      ]
+     },
+     "ramp then trunk": {
+      "from_m": -375.8,
+      "to_m": 800.0,
+      "largest_raise_m": 6.99,
+      "largest_lowering_m": -0.28,
+      "moved_from_m": -308.8,
+      "moved_to_m": 767.0,
+      "grade_pct": [
+       0.0,
+       0.0
+      ],
+      "grade_range_pct": [
+       -1.99,
+       5.48
+      ],
+      "lowest_m": {
+       "model": 0.15,
+       "fitted": 0.15
+      },
+      "highest_m": {
+       "model": 14.15,
+       "fitted": 14.15
+      },
+      "street_crossings": [
+       {
+        "from_m": -55.97,
+        "to_m": -40.97,
+        "street_z_m": 0.05,
+        "model_separation_m": 6.31,
+        "fitted_separation_m": 8.06
+       },
+       {
+        "from_m": 369.0,
+        "to_m": 386.0,
+        "street_z_m": 0.05,
+        "model_separation_m": 5.93,
+        "fitted_separation_m": 6.26
+       },
+       {
+        "from_m": 566.0,
+        "to_m": 574.0,
+        "street_z_m": -2.14,
+        "model_separation_m": 8.52,
+        "fitted_separation_m": 13.57
+       }
+      ],
+      "curves": [
+       {
+        "kind": "sag",
+        "from_m": -326.3,
+        "to_m": -193.4,
+        "grade_from_pct": -0.05,
+        "grade_to_pct": 5.48,
+        "change_pct": 5.52,
+        "length_m": 132.9,
+        "index_204_4_min_m": 137.2,
+        "meets": false
+       },
+       {
+        "kind": "crest",
+        "from_m": -193.4,
+        "to_m": -8.5,
+        "grade_from_pct": 5.48,
+        "grade_to_pct": -0.73,
+        "change_pct": 6.21,
+        "length_m": 184.9,
+        "index_204_4_min_m": 137.2,
+        "meets": true
+       },
+       {
+        "kind": "crest",
+        "from_m": 0.5,
+        "to_m": 164.5,
+        "grade_from_pct": -0.35,
+        "grade_to_pct": -1.99,
+        "change_pct": 1.64,
+        "length_m": 164.0,
+        "index_204_4_min_m": 61.0,
+        "meets": true
+       },
+       {
+        "kind": "sag",
+        "from_m": 164.5,
+        "to_m": 366.5,
+        "grade_from_pct": -1.99,
+        "grade_to_pct": 2.11,
+        "change_pct": 4.1,
+        "length_m": 202.0,
+        "index_204_4_min_m": 137.2,
+        "meets": true
+       },
+       {
+        "kind": "sag",
+        "from_m": 396.5,
+        "to_m": 470.5,
+        "grade_from_pct": 1.81,
+        "grade_to_pct": 3.29,
+        "change_pct": 1.48,
+        "length_m": 74.0,
+        "index_204_4_min_m": 61.0,
+        "meets": true
+       },
+       {
+        "kind": "crest",
+        "from_m": 470.5,
+        "to_m": 799.5,
+        "grade_from_pct": 3.29,
+        "grade_to_pct": 0.0,
+        "change_pct": 3.29,
+        "length_m": 329.0,
+        "index_204_4_min_m": 137.2,
+        "meets": true
+       }
+      ]
+     }
+    },
+    "crossings": [
+     {
+      "s": -194.7,
+      "branch": "mainline",
+      "road": "motorway_link",
+      "lane": "1050929552_0",
+      "model_separation_m": -10.61,
+      "fitted_separation_m": -7.21
+     },
+     {
+      "s": -186.8,
+      "branch": "mainline",
+      "road": "I 10",
+      "lane": "1035902839_1",
+      "model_separation_m": -10.21,
+      "fitted_separation_m": -7.13
+     },
+     {
+      "s": -183.1,
+      "branch": "mainline",
+      "road": "I 10",
+      "lane": "1035902839_0",
+      "model_separation_m": -10.02,
+      "fitted_separation_m": -7.09
+     },
+     {
+      "s": -169.6,
+      "branch": "mainline",
+      "road": "San Bernardino;Santa Ana",
+      "lane": "119052435_1",
+      "model_separation_m": -9.35,
+      "fitted_separation_m": -6.92
+     },
+     {
+      "s": -168.7,
+      "branch": "mainline",
+      "road": "San Bernardino;Santa Ana",
+      "lane": "119052435_0",
+      "model_separation_m": -9.3,
+      "fitted_separation_m": -6.9
+     },
+     {
+      "s": -159.9,
+      "branch": "mainline",
+      "road": "I 10 EXPR",
+      "lane": "25448110_1",
+      "model_separation_m": -8.86,
+      "fitted_separation_m": -6.79
+     },
+     {
+      "s": -156.2,
+      "branch": "mainline",
+      "road": "I 10 EXPR",
+      "lane": "25448110_0",
+      "model_separation_m": -8.68,
+      "fitted_separation_m": -6.74
+     },
+     {
+      "s": -141.8,
+      "branch": "mainline",
+      "road": "Pasadena",
+      "lane": "148356684_1",
+      "model_separation_m": -7.96,
+      "fitted_separation_m": -6.58
+     },
+     {
+      "s": -138.1,
+      "branch": "mainline",
+      "road": "Pasadena",
+      "lane": "148356684_0",
+      "model_separation_m": -7.77,
+      "fitted_separation_m": -6.54
+     },
+     {
+      "s": -128.2,
+      "branch": "mainline",
+      "road": "I 10",
+      "lane": "1119801766_0",
+      "model_separation_m": 6.4,
+      "fitted_separation_m": 7.56
+     },
+     {
+      "s": -127.3,
+      "branch": "mainline",
+      "road": "motorway_link",
+      "lane": "148356685_0",
+      "model_separation_m": -7.6,
+      "fitted_separation_m": -6.43
+     },
+     {
+      "s": -124.5,
+      "branch": "mainline",
+      "road": "I 10",
+      "lane": "1119801766_1",
+      "model_separation_m": 6.4,
+      "fitted_separation_m": 7.59
+     },
+     {
+      "s": -123.5,
+      "branch": "mainline",
+      "road": "motorway_link",
+      "lane": "148356685_1",
+      "model_separation_m": -7.6,
+      "fitted_separation_m": -6.4
+     },
+     {
+      "s": -120.9,
+      "branch": "mainline",
+      "road": "I 10",
+      "lane": "1119801766_2",
+      "model_separation_m": 6.4,
+      "fitted_separation_m": 7.62
+     },
+     {
+      "s": -89.8,
+      "branch": "mainline",
+      "road": "motorway_link",
+      "lane": "148356783_0",
+      "model_separation_m": 6.4,
+      "fitted_separation_m": 7.84
+     },
+     {
+      "s": -331.5,
+      "branch": "ramp",
+      "road": "Santa Monica Freeway;San Bernardino",
+      "lane": "1007348266_0",
+      "model_separation_m": -6.4,
+      "fitted_separation_m": -6.4
+     },
+     {
+      "s": -321.4,
+      "branch": "ramp",
+      "road": "Santa Monica Freeway;Santa Monica",
+      "lane": "783516710_0",
+      "model_separation_m": -6.4,
+      "fitted_separation_m": -6.4
+     },
+     {
+      "s": -194.2,
+      "branch": "ramp",
+      "road": "motorway_link",
+      "lane": "1050929552_0",
+      "model_separation_m": -11.22,
+      "fitted_separation_m": -10.44
+     },
+     {
+      "s": -188.4,
+      "branch": "ramp",
+      "road": "I 10",
+      "lane": "1035902839_1",
+      "model_separation_m": -10.84,
+      "fitted_separation_m": -10.13
+     },
+     {
+      "s": -184.7,
+      "branch": "ramp",
+      "road": "I 10",
+      "lane": "1035902839_0",
+      "model_separation_m": -10.59,
+      "fitted_separation_m": -9.93
+     },
+     {
+      "s": -169.6,
+      "branch": "ramp",
+      "road": "San Bernardino;Santa Ana",
+      "lane": "119052435_1",
+      "model_separation_m": -9.6,
+      "fitted_separation_m": -9.18
+     },
+     {
+      "s": -169.1,
+      "branch": "ramp",
+      "road": "San Bernardino;Santa Ana",
+      "lane": "119052435_0",
+      "model_separation_m": -9.57,
+      "fitted_separation_m": -9.16
+     },
+     {
+      "s": -160.9,
+      "branch": "ramp",
+      "road": "I 10 EXPR",
+      "lane": "25448110_1",
+      "model_separation_m": -9.04,
+      "fitted_separation_m": -8.79
+     },
+     {
+      "s": -157.2,
+      "branch": "ramp",
+      "road": "I 10 EXPR",
+      "lane": "25448110_0",
+      "model_separation_m": -8.81,
+      "fitted_separation_m": -8.63
+     },
+     {
+      "s": -140.4,
+      "branch": "ramp",
+      "road": "Pasadena",
+      "lane": "148356684_1",
+      "model_separation_m": -7.72,
+      "fitted_separation_m": -7.96
+     },
+     {
+      "s": -136.8,
+      "branch": "ramp",
+      "road": "Pasadena",
+      "lane": "148356684_0",
+      "model_separation_m": -7.6,
+      "fitted_separation_m": -7.83
+     },
+     {
+      "s": -130.1,
+      "branch": "ramp",
+      "road": "I 10",
+      "lane": "1119801766_0",
+      "model_separation_m": 6.4,
+      "fitted_separation_m": 6.4
+     },
+     {
+      "s": -126.4,
+      "branch": "ramp",
+      "road": "I 10",
+      "lane": "1119801766_1",
+      "model_separation_m": 6.4,
+      "fitted_separation_m": 6.52
+     },
+     {
+      "s": -126.1,
+      "branch": "ramp",
+      "road": "motorway_link",
+      "lane": "148356685_0",
+      "model_separation_m": -7.6,
+      "fitted_separation_m": -7.47
+     },
+     {
+      "s": -122.6,
+      "branch": "ramp",
+      "road": "I 10",
+      "lane": "1119801766_2",
+      "model_separation_m": 6.39,
+      "fitted_separation_m": 6.64
+     },
+     {
+      "s": -122.5,
+      "branch": "ramp",
+      "road": "motorway_link",
+      "lane": "148356685_1",
+      "model_separation_m": -7.61,
+      "fitted_separation_m": -7.35
+     },
+     {
+      "s": -92.5,
+      "branch": "ramp",
+      "road": "motorway_link",
+      "lane": "148356783_0",
+      "model_separation_m": 6.4,
+      "fitted_separation_m": 7.42
+     }
+    ],
+    "connecting_lanes_that_would_move": [
+     {
+      "s": -293.8,
+      "lane": "1020818512_1",
+      "road": "Pasadena",
+      "joins": "start of 148356751_0",
+      "moves_m": 0.2
+     }
+    ]
+   },
+   "strict": {
+    "note": "One curvature bound that guarantees Index 204",
+    "tried": [
+     {
+      "reach_m": 300.0,
+      "fits": false
+     },
+     {
+      "reach_m": 400.0,
+      "fits": false
+     },
+     {
+      "reach_m": 600.0,
+      "fits": false
+     },
+     {
+      "reach_m": 800.0,
+      "fits": false
+     },
+     {
+      "reach_m": 1000.0,
+      "fits": false
+     },
+     {
+      "reach_m": 1500.0,
+      "fits": null,
+      "undecided": "highs: The HiGHS status code was not recognized. (HiGHS Status 15: model_status is Unknown; primal_status is Infeasible); highs-ds: The HiGHS status code was not recognized. (HiGHS Status 15: model_status is Unknown; primal_status is Infeasible); highs-ipm: The HiGHS status code was not recognized. (HiGHS Status 15: model_status is Unknown; primal_status is Infeasible)"
+     }
+    ],
+    "fit": null
+   },
+   "sensitivity": {
+    "lane graph only (no streets, trenches allowed)": {
+     "fits": true,
+     "reach_m": 1500.0,
+     "binding": [
+      "crossing:1119801766_0",
+      "crossing:783516710_0"
+     ],
+     "moves": {
+      "mainline then trunk": {
+       "lowering_m": -3.28,
+       "raise_m": 5.47,
+       "moved_m": [
+        -1229.0,
+        1006.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 0.93
+       },
+       "short_curves": 5
+      },
+      "ramp then trunk": {
+       "lowering_m": -2.9,
+       "raise_m": 5.47,
+       "moved_m": [
+        -357.8,
+        1006.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 0.05
+       },
+       "short_curves": 3
+      }
+     }
+    },
+    "trenches allowed": {
+     "fits": true,
+     "reach_m": 1500.0,
+     "binding": [
+      "crossing:1119801766_0",
+      "crossing:783516710_0",
+      "street:0.05"
+     ],
+     "moves": {
+      "mainline then trunk": {
+       "lowering_m": -1.88,
+       "raise_m": 6.2,
+       "moved_m": [
+        -1227.0,
+        973.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 1.53
+       },
+       "short_curves": 3
+      },
+      "ramp then trunk": {
+       "lowering_m": -1.88,
+       "raise_m": 5.3,
+       "moved_m": [
+        -357.8,
+        973.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 0.05
+       },
+       "short_curves": 2
+      }
+     }
+    },
+    "ramp start: height held, grade free": {
+     "fits": true,
+     "reach_m": 1500.0,
+     "binding": [
+      "crossing:1119801766_0",
+      "crossing:783516710_0",
+      "street:0.05",
+      "grade level (no new trench)"
+     ],
+     "moves": {
+      "mainline then trunk": {
+       "lowering_m": -2.06,
+       "raise_m": 7.02,
+       "moved_m": [
+        -1227.0,
+        982.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 1.4
+       },
+       "short_curves": 3
+      },
+      "ramp then trunk": {
+       "lowering_m": -2.0,
+       "raise_m": 7.02,
+       "moved_m": [
+        -308.8,
+        982.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 0.15
+       },
+       "short_curves": 1
+      }
+     }
+    },
+    "ramp 40 mph": {
+     "fits": true,
+     "reach_m": 1500.0,
+     "binding": [
+      "crossing:1119801766_0",
+      "street:0.05",
+      "grade level (no new trench)"
+     ],
+     "moves": {
+      "mainline then trunk": {
+       "lowering_m": -2.08,
+       "raise_m": 6.41,
+       "moved_m": [
+        -1228.0,
+        967.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 1.39
+       },
+       "short_curves": 1
+      },
+      "ramp then trunk": {
+       "lowering_m": -1.8,
+       "raise_m": 4.44,
+       "moved_m": [
+        -300.8,
+        967.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 0.15
+       },
+       "short_curves": 2
+      }
+     }
+    },
+    "ramp 35 mph": {
+     "fits": true,
+     "reach_m": 1500.0,
+     "binding": [
+      "crossing:1119801766_0",
+      "street:0.05",
+      "grade level (no new trench)"
+     ],
+     "moves": {
+      "mainline then trunk": {
+       "lowering_m": -2.1,
+       "raise_m": 6.44,
+       "moved_m": [
+        -1228.0,
+        966.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 1.37
+       },
+       "short_curves": 1
+      },
+      "ramp then trunk": {
+       "lowering_m": -1.8,
+       "raise_m": 4.45,
+       "moved_m": [
+        -276.8,
+        966.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 0.15
+       },
+       "short_curves": 1
+      }
+     }
+    },
+    "ramp 30 mph": {
+     "fits": true,
+     "reach_m": 1500.0,
+     "binding": [
+      "crossing:1119801766_0",
+      "street:0.05",
+      "grade level (no new trench)"
+     ],
+     "moves": {
+      "mainline then trunk": {
+       "lowering_m": -2.08,
+       "raise_m": 6.41,
+       "moved_m": [
+        -1228.0,
+        967.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 1.39
+       },
+       "short_curves": 1
+      },
+      "ramp then trunk": {
+       "lowering_m": -1.8,
+       "raise_m": 4.44,
+       "moved_m": [
+        -253.8,
+        967.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 0.15
+       },
+       "short_curves": 3
+      }
+     }
+    },
+    "ramp 25 mph": {
+     "fits": true,
+     "reach_m": 1500.0,
+     "binding": [
+      "crossing:1119801766_0",
+      "crossing:148356783_0",
+      "street:0.05"
+     ],
+     "moves": {
+      "mainline then trunk": {
+       "lowering_m": -2.08,
+       "raise_m": 6.42,
+       "moved_m": [
+        -1228.0,
+        966.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 1.39
+       },
+       "short_curves": 1
+      },
+      "ramp then trunk": {
+       "lowering_m": -1.8,
+       "raise_m": 4.44,
+       "moved_m": [
+        -155.9,
+        966.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 0.15
+       },
+       "short_curves": 9
+      }
+     }
+    },
+    "mainline 55 mph, ramp 35 mph": {
+     "fits": true,
+     "reach_m": 1500.0,
+     "binding": [
+      "crossing:1119801766_0",
+      "street:0.05",
+      "grade level (no new trench)"
+     ],
+     "moves": {
+      "mainline then trunk": {
+       "lowering_m": -2.47,
+       "raise_m": 5.17,
+       "moved_m": [
+        -1161.0,
+        898.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 0.64
+       },
+       "short_curves": 6
+      },
+      "ramp then trunk": {
+       "lowering_m": -1.49,
+       "raise_m": 4.2,
+       "moved_m": [
+        -276.8,
+        898.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 0.15
+       },
+       "short_curves": 2
+      }
+     }
+    },
+    "mainline 45 mph, ramp 25 mph": {
+     "fits": true,
+     "reach_m": 1500.0,
+     "binding": [
+      "crossing:1119801766_0",
+      "crossing:148356783_0",
+      "street:0.05",
+      "grade level (no new trench)"
+     ],
+     "moves": {
+      "mainline then trunk": {
+       "lowering_m": -2.36,
+       "raise_m": 4.12,
+       "moved_m": [
+        -1094.0,
+        827.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 0.15
+       },
+       "short_curves": 4
+      },
+      "ramp then trunk": {
+       "lowering_m": -0.86,
+       "raise_m": 4.12,
+       "moved_m": [
+        -155.9,
+        827.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 0.15
+       },
+       "short_curves": 10
+      }
+     }
+    },
+    "freeway grade 4% (rolling)": {
+     "fits": true,
+     "reach_m": 1500.0,
+     "binding": [
+      "crossing:1119801766_0",
+      "crossing:783516710_0",
+      "street:0.05",
+      "grade level (no new trench)"
+     ],
+     "moves": {
+      "mainline then trunk": {
+       "lowering_m": -2.06,
+       "raise_m": 7.02,
+       "moved_m": [
+        -1227.0,
+        982.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 1.4
+       },
+       "short_curves": 3
+      },
+      "ramp then trunk": {
+       "lowering_m": -2.0,
+       "raise_m": 7.02,
+       "moved_m": [
+        -308.8,
+        982.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 0.15
+       },
+       "short_curves": 1
+      }
+     }
+    },
+    "freeway grade 3% (level)": {
+     "fits": true,
+     "reach_m": 1500.0,
+     "binding": [
+      "crossing:1119801766_0",
+      "crossing:783516710_0",
+      "street:0.05",
+      "grade level (no new trench)"
+     ],
+     "moves": {
+      "mainline then trunk": {
+       "lowering_m": -2.06,
+       "raise_m": 7.01,
+       "moved_m": [
+        -1227.0,
+        977.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 1.4
+       },
+       "short_curves": 3
+      },
+      "ramp then trunk": {
+       "lowering_m": -1.99,
+       "raise_m": 7.01,
+       "moved_m": [
+        -308.8,
+        977.0
+       ],
+       "lowest_m": {
+        "model": 0.15,
+        "fitted": 0.15
+       },
+       "short_curves": 1
+      }
+     }
+    }
+   }
+  }
+ }
+}
