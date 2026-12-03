@@ -25,6 +25,16 @@ asked for:
 4. **Status messages that arrive late or not at all**, for a check of the close line: the gap table's settings
    `status_delay_steps` and `status_silent`. They act on V14's own status messages as they are delivered, and only
    while a driver that set them is attached.
+
+One more for the merge into a close line (the user, December 3, 2026: "Yes, start it"), off unless the attached
+driver's gap table has `merge` on:
+
+5. **The lane change into an agreed place is tested with the line's own gaps** (traffic/hivemind_merge.py). V14
+   lets a lane change start only with 1.5 s to the car ahead and to the car behind in the lane wanted. For a car
+   whose driver holds an agreed place, with the car that agreed behind it and talking cars of ours on both sides,
+   that gap test is replaced by the place's own: each gap at least what the close-following bound allows, now and
+   3.1 s on. If that test fails, V14's stands. Every other rule of a lane change is V14's, unchanged: none on a
+   junction, 5 s between changes, the run-out of the lane, and the merge-speed rule of an ending lane.
 """
 from __future__ import annotations
 
@@ -38,6 +48,7 @@ from environments import highway_environment_v05 as _v05_module
 from environments import highway_flow_env as _flow_module
 from environments.highway_flow_rl_v14_env import HighwayFlowRLV14Env
 from traffic import hivemind_gaps as gaps
+from traffic import hivemind_merge as merge
 
 SCHEMA = 'hivemind_env_v01'
 
@@ -83,9 +94,11 @@ class HivemindEnv(HighwayFlowRLV14Env):
     _hive_row_loss = None        # the row's own packet loss, while a driver's `status_loss` stands in for it
     _hive_faults = None          # staged status faults: dict(delay=decisions, silent=(cars, from s)), or None
     _hive_fault_log = None       # ...and what they did: messages withheld and messages delivered late
+    _hive_changes = None         # lane changes that started on a place's own test (the merge into a line)
 
     def reset(self, seed=None, options=None):
         self.hive_driver, self.hive_gaps = None, None
+        self._hive_changes = []
         self._hive_faults, self._hive_fault_log, self._hive_pending, self._hive_advances = None, None, [], 0
         if self._hive_row_loss is not None:
             self.packet_loss, self._hive_row_loss = self._hive_row_loss[0], None
@@ -101,7 +114,9 @@ class HivemindEnv(HighwayFlowRLV14Env):
             total_vehicles=self.total_vehicles, speed_limit_m_s=self.speed_limit_m_s,
             horizon_seconds=self.horizon * .1, seed=seed,
             controlled_car_follow_model=getattr(self, 'controlled_car_follow_model', 'ACC'))
-        self.merge_agents = ()                               # a staged scene's cars all start on the main road
+        # a staged scene's cars of ours that start on the ramp are its merging cars, as the benchmark's are
+        self.merge_agents = tuple(row['vehicle_id'] for row in self.population_manifest
+                                  if row['controlled'] and row['route'] == 'ramp')
 
     def hivemind_attach(self, driver):
         """A cooperative driver announces itself for this episode; `report()` then carries its measurements. A
@@ -200,12 +215,62 @@ class HivemindEnv(HighwayFlowRLV14Env):
         members = (self.hive_gaps or {}).get('members')
         return set(self.agents) if members is None else set(self.agents) & set(members)
 
+    # ----------------------------------------------------------------------- the merge into a line
+
+    def _hive_place(self, agent, context):
+        """With the gap table's `merge` on, for a car whose driver holds an agreed place: (the side of the place,
+        (ok, checks)) when the place's own test is the one to make (traffic/hivemind_merge.place_check), else
+        None. A context that has already been through here is left alone."""
+        s = self.hive_gaps
+        if not s or not s.get('merge') or self.hive_driver is None or agent not in self.states \
+                or context.get('hive_place') is not None:
+            return None
+        place = self.hive_driver.place(agent)
+        if not place:
+            return None
+        side = 'left' if place['delta'] > 0 else 'right'
+        if not context['adjacent_context_known'] or not context['lane_exists'].get(side):
+            return None
+        settings = dict(gaps.SETTINGS, **s)
+        near = context['neighbors'][side]
+        found = merge.place_check(self.states[agent]['speed'], near['front'], near['rear'], place,
+                                  merge.talking(agent, self._hive_ours(), self._message_age, settings), settings)
+        return None if found is None else (side, found)
+
+    def _hive_place_context(self, agent, context):
+        """`context` as V14's lane-change rules are to read it. Where the place's own test applies and passes, the
+        lane on that side is given as clear of cars, so V14's two gap rules (the 1.5 s gap and the gap 3.1 s on)
+        find nothing to refuse, and every other rule of theirs is applied as it stands."""
+        found = self._hive_place(agent, context)
+        if found is None or not found[1][0]:
+            return context
+        side, (_, checks) = found
+        return dict(context, neighbors=dict(context['neighbors'], **{side: dict(front=None, rear=None)}),
+                    hive_place=dict(side=side, checks=checks))
+
+    def _mask(self, agent, context):
+        return super()._mask(agent, self._hive_place_context(agent, context))
+
+    def _lane_rejection_causes(self, agent, context, delta):
+        return super()._lane_rejection_causes(agent, self._hive_place_context(agent, context), delta)
+
+    def _begin_maneuver(self, agent, delta):
+        found = self._hive_place(agent, self._context(agent))
+        super()._begin_maneuver(agent, delta)
+        if found is not None and found[1][0] and (delta > 0) == (found[0] == 'left'):
+            place = self.hive_driver.place(agent)
+            self._hive_changes.append(dict(time_s=round(self.time, 1), car=agent, rear=place['rear'],
+                                           front=place['front'], speed_m_s=round(self.states[agent]['speed'], 3),
+                                           checks=found[1][1]))
+
     def report(self):
         result = super().report()
         if self.hive_driver is not None:
             result['hivemind'] = self.hive_driver.hive_report()
             if self._hive_fault_log is not None:
                 result['hivemind']['status_faults'] = dict(self._hive_fault_log)
+            if (self.hive_gaps or {}).get('merge'):          # lane changes that started on a place's own test
+                result['hivemind']['place_changes'] = [dict(change) for change in self._hive_changes or ()]
         return result
 
     def _message_age(self, follower, leader):

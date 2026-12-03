@@ -19,11 +19,15 @@ LEADERS = [(15., 60., 0.)]
 # --------------------------------------------------------------------------- the driver
 
 def test_the_driver_is_v12_with_one_name_changed():
-    """The decide code is v12's copy of v11's; only `compose` resolves to this module's."""
+    """The decide code is v12's copy of v11's; only `compose` and `lane_change_ok` resolve to this module's, and
+    with no agreed place in a close line the lane-change test is v3's own."""
     theirs, mine = v12.RuleExpert.v11_decide, D.RuleExpert.v11_decide
     assert mine.__code__ is theirs.__code__
     changed = {k for k in mine.__globals__ if mine.__globals__[k] is not theirs.__globals__.get(k)}
-    assert changed == {'compose'} and mine.__globals__['compose'] is D.compose
+    assert changed == {'compose', 'lane_change_ok'} and mine.__globals__['compose'] is D.compose
+    D._NOW.clear()
+    front, rear = dict(id='a', bumper_gap_m=40., relative_speed_m_s=0.), dict(id='b', bumper_gap_m=6., relative_speed_m_s=0.)
+    assert D.lane_change_ok(18., front, rear) == D.v3.lane_change_ok(18., front, rear)
     assert D.DRIVER == 'rule:hivemind-v01' and D.SETTINGS == v12.SETTINGS
     assert issubclass(D.RuleExpert, v12.RuleExpert)
 
@@ -138,7 +142,10 @@ def test_the_environment_class_is_v14_with_the_switches_off():
                      'report', '_message_age', '_drive_limited',
                      # the showcase's close line: a staged scene, and status messages late or withheld for a check
                      'hive_stage', '_write_demand', '_hive_ours', '_hive_faults', '_hive_fault_log', '_hive_deliver',
-                     '_advance', '_hive_release', 'hive_start'}
+                     '_advance', '_hive_release', 'hive_start',
+                     # the merge into a close line: the lane change into an agreed place, tested with the line's gaps
+                     '_hive_changes', '_hive_place', '_hive_place_context', '_mask', '_lane_rejection_causes',
+                     '_begin_maneuver'}
     assert E.HivemindEnv._hive_row_loss is None              # no driver has changed the row's packet loss
     assert E.HivemindEnv.hive_stage is None and E.HivemindEnv._hive_faults is None     # and those are off as well
 

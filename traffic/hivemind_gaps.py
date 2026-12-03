@@ -100,6 +100,20 @@ SETTINGS = dict(
     members=None,             # the cars that follow by this table (ids); None: every car of ours
     status_delay_steps=None,  # this many more decisions of delay for every status message; None: the usual one
     status_silent=None,       # (car ids, from s): these cars' status messages reach no one from that time on
+    # The merge into a line (traffic/hivemind_merge.py; the user, December 3, 2026: "Yes, start it"). Off here.
+    # On: a car of ours with an agreed place follows the car ahead of that place as a leader in the next lane, the
+    # car behind the place opens the hole, and the lane change between them is tested with the table's own gaps (by
+    # the driver and by the environment) in place of the 1.5 s rule.
+    merge=False,
+    merge_margin_m=.75,       # room kept over the table's own gap on each side of a place, so its test holds steadily
+    merge_brake_m_s2=1.,      # the hardest braking of a car that lines up for a place or opens one
+    merge_approach_m_s2=.7,   # a gap is changed at the speed difference that this much steady braking takes away in
+                              # the distance left (under `merge_brake_m_s2`, so the car can keep to it)
+    merge_settle_s=1.5,       # ...and over the last metres, at the distance left over this long
+    merge_gain_per_s=2.,      # how hard a car pulls toward the speed difference wanted
+    merge_run_up_m_s2=1.2,    # the entering car's place is worked out for where it will be at the line's speed: the
+                              # acceleration assumed for getting there (under the 1.8 m/s^2 the rule driver uses, so
+                              # the place is not too far forward for a car that cannot gain on the line)
 )
 TALKING, SILENT, HUMAN = 'talking', 'silent', 'human'
 DT = .1

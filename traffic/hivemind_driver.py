@@ -53,6 +53,7 @@ from traffic import hivemind_gaps as GAPS
 from traffic import hivemind_policy as POL
 from traffic import hivemind_ghost as G
 from traffic import hivemind_group as GR
+from traffic import hivemind_merge as MERGE
 from traffic import hivemind_order as O
 from traffic import v15_rule_expert as v3
 from traffic import v16_rule_expert_v8 as v8
@@ -114,15 +115,29 @@ def compose(speed, measured, target, ceiling, *, leaders=(), extra=None, pull_aw
     drop, ease = _NOW.get('drop'), _NOW.get('ease')
     if drop is not None:
         leaders = [leader for leader in leaders if abs(leader[1] - drop) > 1e-9]
+    for gap in _NOW.get('drops') or ():                 # the merge into a line: the car ahead of the place as well
+        leaders = [leader for leader in leaders if abs(leader[1] - gap) > 1e-9]
     if ease:
         target = max(0., target - ease)
     return v11.compose(speed, measured, target, ceiling, leaders=leaders, extra=extra, pull_away=pull_away,
                        merge=merge)
 
 
+def lane_change_ok(speed, front, rear, *args, **kwargs):
+    """v3's lane-change test, except for a car with an agreed place in a close line (traffic/hivemind_merge.py). On
+    the side of its place, behind a car of the line and ahead of the car that agreed to be behind it, the test is
+    the line's own. The environment makes the same test before it lets the change start."""
+    place = _NOW.get('place')
+    found = MERGE.place_check(speed, front, rear, place, place['talking'], place['s']) if place else None
+    if found is not None and found[0]:                   # the place's own test passes; else the ordinary rule
+        return True, dict(follower_response=None, front_headroom=None, place=found[1])
+    return v3.lane_change_ok(speed, front, rear, *args, **kwargs)
+
+
 def _with_hive_names(function):
-    """The same code object (v12's copy of v11's decide) with `compose` resolved to this module's."""
-    names = dict(function.__globals__, compose=compose)
+    """The same code object (v12's copy of v11's decide) with `compose` and `lane_change_ok` resolved to this
+    module's."""
+    names = dict(function.__globals__, compose=compose, lane_change_ok=lane_change_ok)
     copy = types.FunctionType(function.__code__, names, function.__name__, function.__defaults__,
                               function.__closure__)
     copy.__doc__, copy.__qualname__ = function.__doc__, 'RuleExpert.v11_decide'
@@ -189,6 +204,8 @@ class RuleExpert(v12.RuleExpert):
         self._gaps = dict(GAPS.SETTINGS, **gaps) if gaps and gaps.get('enabled') else None
         self._cacc, self._close_log = {}, dict(decisions=0, short=0, silent=0, easing=0, brake_test=0)
         self._brake_t = {}                               # scenario B2: when each line leader's braking test started
+        self._place = {}                                 # the merge into a line: each entering car's agreed place
+        self._merge_log = dict(lining_up=0, holding=0, places=[])        # ...and decisions spent lining up, holding
         self._hold = {}                                  # Phase 3: until when an asker that chose to hold waits
         if self.chooser is not None:
             self.chooser.reset()
@@ -239,15 +256,21 @@ class RuleExpert(v12.RuleExpert):
             extra.update(close.get('extra') or {})
             _NOW.update(drop=close.get('drop'), ease=close.get('ease'), lift=close.get('lift'),
                         line=close.get('line'))
+        merge = self._merge(env, agent, m, state) if self._gaps and self._gaps['merge'] else None
+        if merge:                                        # this car has a place in a line: it lines up for it
+            extra.update(merge['extra'])
+            _NOW.update(place=merge['place'], drops=merge['drops'], lift=merge['lift'])
         _NOW['extra'] = extra or None
         _NOW['agent'] = agent                            # v06: `_junction` may add a term for this car's decision
         try:
             request, lane, record = super().decide(env, agent, ceiling)
         finally:
-            for key in ('extra', 'drop', 'ease', 'lift', 'line', 'agent'):
+            for key in ('extra', 'drop', 'ease', 'lift', 'line', 'agent', 'place', 'drops'):
                 _NOW.pop(key, None)
         if close:
             record = dict(record, close={k: v for k, v in close.items() if k not in ('extra', 'drop', 'line')})
+        if merge:
+            record = dict(record, place=merge['record'])
         if agent in self._bonded and record.get('junction') is None:     # v06: it has crossed its stop line
             self._bonded.pop(agent)
             if self._order.get('brake_test_s'):
@@ -416,7 +439,9 @@ class RuleExpert(v12.RuleExpert):
             message = (getattr(env, 'inbox', None) or {}).get(follower, {}).get(leader)
             return None if message is None else env.time - message['time']
         self._close_log['decisions'] += 1
-        moving, inside = agent not in env.maneuvers, False
+        # With `merge` on, a car changing lane into its place and the car behind that place keep following by the
+        # table through the change. Otherwise a lane change under way is v12's to follow, by its own 1.5 s rule.
+        moving, inside = agent not in env.maneuvers or s['merge'], False
         follower_kind = follower_gap_s = follower_speed = None
         if rear and rear.get('id') in ours and rear['id'] not in env.maneuvers and moving:
             follower_kind = GAPS.kind(agent, ours, age(rear['id'], agent), s)
@@ -426,7 +451,7 @@ class RuleExpert(v12.RuleExpert):
                             rear['bumper_gap_m'] / max(1., speed + rear['relative_speed_m_s']) < s['human_close_s'])
         leads = follower_kind == GAPS.TALKING and follower_gap_s is not None and \
             follower_gap_s <= s['short_gap_s'] + s['join_slack_s']
-        if front and front.get('id') in ours and moving and front['id'] not in env.maneuvers:
+        if front and front.get('id') in ours and moving and (s['merge'] or front['id'] not in env.maneuvers):
             kind = GAPS.kind(front['id'], ours, age(agent, front['id']), s)
             kinds, current = [], agent
             for _ in range(s['line_max'] + 1):                       # the kinds of the cars ahead, nearest first
@@ -478,7 +503,7 @@ class RuleExpert(v12.RuleExpert):
             ease = 0.
         elif s['line_easing'] == 'head':
             # only the first car of a line eases off, for whichever car of its line is furthest behind its place
-            ease = 0. if inside else self._line_lag(env, agent, ours, age, s)
+            ease = 0. if inside else self._line_lag(env, agent, ours, age, s, self._holding(env))
         else:
             ease = GAPS.easing(rear['bumper_gap_m'], follower_speed, follower_kind, s)
         if ease > 1e-3:
@@ -508,10 +533,11 @@ class RuleExpert(v12.RuleExpert):
         return tuple(line)
 
     @staticmethod
-    def _line_lag(env, agent, ours, age, s):
+    def _line_lag(env, agent, ours, age, s, holding=()):
         """`line_easing` 'head': how far under its target the first car of a line drives. Walking back through its
         line (each car talking to the one ahead of it, within reach and not changing lanes), the most that any of
-        them would ask of the car directly ahead of it (`GAPS.easing`)."""
+        them would ask of the car directly ahead of it (`GAPS.easing`). A car in `holding` keeps a hole open ahead
+        of it for a car that is merging into the line: that gap is not one to close, and asks nothing."""
         ease, current = 0., agent
         for _ in range(s['line_max']):
             rear = env._context(current)['neighbors']['own']['rear'] if current in env.agents else None
@@ -522,9 +548,139 @@ class RuleExpert(v12.RuleExpert):
             speed = max(1., env.states[current]['speed'] + rear['relative_speed_m_s'])
             if (rear['bumper_gap_m'] - s['standstill_m']) / speed > s['join_range_s']:
                 break
-            ease = max(ease, GAPS.easing(rear['bumper_gap_m'], speed, GAPS.TALKING, s))
+            if rear['id'] not in holding:
+                ease = max(ease, GAPS.easing(rear['bumper_gap_m'], speed, GAPS.TALKING, s))
             current = rear['id']
         return ease
+
+    # ----------------------------------------------------------------------- the merge into a line
+
+    def _members(self, env):
+        """The cars that follow by the gap table now."""
+        members = self._gaps.get('members')
+        return set(env.agents) if members is None else set(env.agents) & set(members)
+
+    def _merging(self, env, car):
+        """Whether a call of `car`'s is a merge into a line: the table's `merge` is on and the car follows by it."""
+        return bool(self._gaps and self._gaps['merge'] and car in self._members(env))
+
+    def _holding(self, env):
+        """The cars that keep a hole open for a car merging into their line now (the car behind each place)."""
+        if not self._gaps or not self._gaps['merge']:
+            return ()
+        return {car for car, m in self.managers.items()
+                if m.helping and m.helping['role'] == C.REAR and m.helping['need'].get('mode') == 'beside'
+                and self._merging(env, m.helping['asker'])}
+
+    @staticmethod
+    def _heard(env, listener, sender):
+        """The acceleration `sender` last announced to `listener` (the environment's status messages), else 0."""
+        message = (getattr(env, 'inbox', None) or {}).get(listener, {}).get(sender) or {}
+        return float(message.get('request') or 0.)
+
+    def _age(self, env):
+        """age(listener, sender): seconds since the sender's last status message reached the listener, or None."""
+        def age(listener, sender):
+            message = (getattr(env, 'inbox', None) or {}).get(listener, {}).get(sender)
+            return None if message is None else env.time - message['time']
+        return age
+
+    def _line_speed(self, env, agent, need):
+        """The speed of the line a car is merging into: the fastest of the cars of ours that follow by the table
+        and are in the lane it wants or heading for it. (The cars behind its place slow while they open the hole;
+        the ones ahead of it keep the line's speed.) Its own speed if there is none."""
+        speeds = [env.states[car]['speed'] for car in self._members(env)
+                  if car != agent and car in env.states and self._to_point(env, car, need) is not None]
+        return max(speeds) if speeds else env.states[agent]['speed']
+
+    def _as_told(self, env, agent, state, need):
+        """A lane-change need as the helpers are told it. With the merge into a line on, for a car that follows by
+        the table: the car as it will be once it has reached the line's speed (traffic/hivemind_merge.projected),
+        so the place agreed is the one that will be beside it then. Any other need is unchanged."""
+        if need is None or not self._merging(env, agent):
+            return need
+        pos, speed = MERGE.projected(need['pos'], state['speed'], self._line_speed(env, agent, need), self._gaps)
+        ahead = max(40., speed * self.hive['beside_ahead_s'])
+        return dict(need, pos=pos, speed=speed, entry_speed=speed, to_point_m=ahead, eta_s=ahead / max(speed, 1.))
+
+    def _along(self, env, agent, state, lane, other):
+        """The gap from this car's front end to `other`'s rear end, measured along the lane this car wants (as its
+        helpers measure it), or by the two cars' positions where that lane is no longer ahead of `other`."""
+        ahead, theirs = self._distances(env, agent), self._distances(env, other).get(lane)
+        mine = ahead.get(lane)
+        if mine is None:                                 # its own lane beside the one it wants starts where that does
+            road = str(lane).rsplit('_', 1)[0]
+            mine = next((start for own, start in ahead.items() if str(own).rsplit('_', 1)[0] == road), None)
+        if mine is None or theirs is None:
+            return MERGE.bumper_gap(state, env.states[other])
+        return mine - theirs - env.states[other].get('length', 4.8)
+
+    def _merge(self, env, agent, m, state):
+        """The merge into a line (traffic/hivemind_merge.py), for a car whose own call has a helper.
+
+        Its place is between the helper (`rear`) and the car of the line ahead of the helper (`front`). It follows
+        that car as a leader in the next lane, so it settles a close gap behind it; v12's own terms for that car
+        are left out; it aims at the road's speed; and the driver's lane-change test and the environment's are
+        told the place. Returns dict(extra, drops, lift, place, record), or None when this car has no place."""
+        s, call = self._gaps, m.call
+        if not call or call['state'] != 'confirmed' or call['ack_t'] is None or call['need'].get('mode') != 'beside' \
+                or call['rear'] not in env.states or agent not in self._members(env):
+            self._place.pop(agent, None)
+            return None
+        members = self._members(env)
+        place = self._place.get(agent)
+        if place is None or place['call'] != call['id']:
+            ahead = env._context(call['rear'])['neighbors']['own']['front'] if call['rear'] in env.agents else None
+            front = ahead['id'] if ahead and ahead.get('id') in members and ahead['id'] != agent else None
+            place = self._place[agent] = dict(call=call['id'], delta=int(call['need']['side']), rear=call['rear'],
+                                              front=front, lane=call['need']['lane'])
+            self._merge_log['places'].append(dict(t=round(env.time, 1), car=agent, rear=place['rear'],
+                                                  front=place['front']))
+        out = dict(place=dict(place, s=s, talking=MERGE.talking(agent, members, self._age(env), s)), drops=[],
+                   extra={}, record=dict(rear=place['rear'], front=place['front']),
+                   lift=min(SETTINGS['free_road_m_s'], state.get('allowed_speed', SETTINGS['free_road_m_s'])))
+        leader = env.states.get(place['front']) if place['front'] else None
+        if leader is not None:
+            gap = self._along(env, agent, state, self._wanted.get(agent, place['lane']), place['front'])
+            command = MERGE.place_term(state['speed'], leader['speed'], self._heard(env, agent, place['front']),
+                                       gap, s)
+            out['extra']['place'] = command
+            out['record'].update(gap_m=round(gap, 2), term=round(command, 3))
+            self._merge_log['lining_up'] += 1
+            # v12 lists the target lane's front as a leader of its own while the change runs, by its 1.5 s rule
+            flow = (getattr(env, 'flow_contexts', None) or {}).get(agent) or {}
+            for side in ('left', 'right', 'own'):
+                other = ((flow.get('corridors') or {}).get(side) or {}).get('front')
+                if other and other.get('id') == place['front']:
+                    out['drops'].append(other['bumper_gap_m'])
+        return out
+
+    def _hold_place(self, env, agent, helping, need, shadow, state):
+        """The car behind a place (traffic/hivemind_merge.py): the lower of two terms.
+
+        - The hole: it follows the car ahead of it in its own lane, the car ahead of the place, at the width of the
+          hole. That opens the place whatever the entering car is doing.
+        - The entering car as it was told (`shadow`, at the line's speed): it follows that as a leader in the next
+          lane at the place's own gap, so it is behind the entering car if that car ends further back than planned.
+        Once the entering car is moving over it is the car ahead in this car's own lane, and only the second is
+        left: the gap table then follows it as it follows any car of its line."""
+        s, asker = self._gaps, helping['asker']
+        term = MERGE.place_term(state['speed'], shadow['speed'], 0., shadow['gap_m'], s)
+        front = env._context(agent)['neighbors']['own']['front'] if agent in env.agents else None
+        if front and front.get('id') != asker and front.get('id') in self._members(env):
+            ahead = max(0., state['speed'] + front['relative_speed_m_s'])
+            hole = MERGE.place_term(state['speed'], ahead, self._heard(env, agent, front['id']),
+                                    front['bumper_gap_m'], s,
+                                    MERGE.hole_gap(state['speed'], shadow['speed'], need['length'], s))
+            term = min(term, hole)
+        self._merge_log['holding'] += 1
+        return term
+
+    def place(self, agent):
+        """For the environment's lane-change test: the place this car has agreed (delta, rear, front), or None."""
+        if not self._gaps or not self._gaps['merge']:
+            return None
+        return self._place.get(agent)
 
     def _slot(self, env, agent, m, state):
         """The asker's own term while its lane-change call is acknowledged and it has not started across: room behind
@@ -601,6 +757,10 @@ class RuleExpert(v12.RuleExpert):
                     return None, None
                 term = G.yield_term(mine, state['speed'], need, self._idm(env, agent), SETTINGS['entry_safe_m_s2'],
                                     human_behind=human, firm=going)
+        elif beside and shadow is not None and self._merging(env, helping['asker']):
+            # the merge into a line: it follows the entering car by the line's own rule, from wherever it is. A car
+            # level with the entering car drops back; it does not withdraw
+            term = self._hold_place(env, agent, helping, need, shadow, state)
         elif shadow is not None and shadow['gap_m'] < 0.:
             if beside:                                   # level with the asker or past it: it cannot be let in ahead
                 m.withdraw(t, 'no longer behind the asker')
@@ -654,7 +814,10 @@ class RuleExpert(v12.RuleExpert):
             ahead = mine - front['bumper_gap_m'] - other.get('length', 4.8)      # the leader's distance to the point
             if ahead > 0.:
                 me.update(leader=front['id'], leader_passes_s=ahead / max(other['speed'], G.MOVING_M_S))
-        offer = G.offer(me, need)
+        costing = G.SETTINGS
+        if need.get('mode') == 'beside' and self._merging(env, ask.get('sender')):
+            costing = MERGE.offer_settings(G.SETTINGS, need, self._gaps)          # a place in a close line
+        offer = G.offer(me, need, costing)
         if self._order is not None and self._order['bond_m_s2'] is not None and need.get('arrive_s') is not None \
                 and offer['can'] == C.DECLINE and offer.get('reason') in ('too_late', 'too_slow') \
                 and not me['human_behind']:
@@ -829,9 +992,10 @@ class RuleExpert(v12.RuleExpert):
             return None
         self._wanted[agent] = lane
         ahead = max(40., state['speed'] * self.hive['beside_ahead_s'])
-        return dict(mode='beside', side=int(side), lane=lane, pos=state['lane_position'], to_point_m=ahead,
-                    speed=state['speed'], length=state['length'], eta_s=ahead / max(state['speed'], 1.),
-                    entry_speed=state['speed'])
+        return self._as_told(env, agent, state, dict(
+            mode='beside', side=int(side), lane=lane, pos=state['lane_position'], to_point_m=ahead,
+            speed=state['speed'], length=state['length'], eta_s=ahead / max(state['speed'], 1.),
+            entry_speed=state['speed']))
 
     def _ahead_need(self, env, agent, state, m):
         """v02: the same need as `_beside_need`, before the car is on the lane it will have to leave. Its lane does
@@ -857,9 +1021,10 @@ class RuleExpert(v12.RuleExpert):
                     return None                          # still too far away to ask
                 ahead = max(40., state['speed'] * self.hive['beside_ahead_s'])
                 self._side[agent], self._wanted[agent] = delta, wanted
-                return dict(mode='beside', side=delta, lane=wanted, pos=-start, to_point_m=ahead,
-                            speed=state['speed'], length=state['length'], eta_s=ahead / speed,
-                            entry_speed=state['speed'], ahead=True)
+                return self._as_told(env, agent, state, dict(
+                    mode='beside', side=delta, lane=wanted, pos=-start, to_point_m=ahead,
+                    speed=state['speed'], length=state['length'], eta_s=ahead / speed,
+                    entry_speed=state['speed'], ahead=True))
         return None
 
     # ----------------------------------------------------------------------- the asker at a yield line (v02)
@@ -1294,4 +1459,6 @@ class RuleExpert(v12.RuleExpert):
             report['choices'] = self.chooser.report()
         if self._order is not None:                      # v06: run-ups on a bond, bonds lost, holds without a call
             report['order'] = dict(self._order_log)
+        if self._gaps and self._gaps['merge']:           # the merge into a line: places agreed, decisions spent on them
+            report['merge'] = dict(self._merge_log)
         return report
