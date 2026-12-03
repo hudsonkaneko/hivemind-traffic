@@ -259,9 +259,16 @@ The planner writes, every time it plans:
 - The environment's lane-change rule needs a gap of about 64 m at 40 mph (90 m at 60 mph) on each side. A
   cooperative merge into a close line needs the environment change of showcase piece 3: our cars' close gap
   accepted for a lane change once a helper agrees.
-  - That change is off by default and needs the user's yes.
+  - That change is off by default.
   - On paper: 58 m to reach 18 m/s, a hole opening in 6–11 s, a 3 s change, within 366 m
     (H:`documentation/hivemind-showcase-driving-v01.md:208-220`).
+  - **It is being built now.** On December 3 the user answered "Yes, start it" in the hive-mind session to "Start the
+    merge into this line at the I-110 lane end, with up to 600 s of SUMO?".
+    - That allowance is not charged to the study's ledger, and 84.9 s of it went to the close line's three leftover
+      checks.
+    - The merge itself has no SUMO run yet (`TRAINING_COORDINATION.md`, December 3 entries).
+    - The planner should build on that work rather than repeat it: piece 3's rule merge is a fixed plan for one gap,
+      and the planner's group mode generalizes it.
 - With half the cars ours, v05 fails about 4 in 10 I-110 rows today.
 
 **The Pasadena and Adams ramps (little room):**
@@ -285,7 +292,7 @@ The planner writes, every time it plans:
 | 0 | Offline: the prediction model checked against saved runs; the three driver settings fixed | 0 if the saved runs keep the human cars' tracks (**unknown**, checked first), else about 20 s | Prediction error reported at 1/3/5 s |
 | 1 | Build the planner, advisory mode; record plans, predictions and messages; first planner-screen still | About 60–120 s on 40 development rows (the planner's own computing time is **unknown**; one row is measured first) | Every trace equals v05's |
 | 2 | Merging-car mode on the 120 development rows, all shares | About 170–340 s | No new safety event; C2 and C3 against v05 |
-| 3 | Group mode on the same rows, plus the staged I-110 merge into the close line (needs the piece-3 environment change, decision 5) | About 170–340 s, plus up to 200 s staged | C1–C5; the staged merge holds without a safety event |
+| 3 | Group mode on the same rows, plus the staged I-110 merge into the close line (on piece 3's environment change, which the hive-mind session is building) | About 170–340 s, plus up to 200 s staged | C1–C5; the staged merge holds without a safety event |
 | 4 | Films: the I-110 cooperative merge, a ramp merge with a helper, the close line with its plans. Planner screen beside the 3D road | Render time only (about four minutes a clip) | A still approved first; each film watched before sending |
 | 5 | The paper: the planner joins the share sweep as a fourth condition, if phases 2–3 meet their marks; otherwise v05 stays the paper's policy | About 250–300 s on top of the sweep's | As the paper plan's |
 | 6 (optional) | Learned choice among the planner's candidates | Sized after phase 3 | Beats the rules' choice on development rows |
@@ -310,6 +317,7 @@ The films should show the paper's policy. If the planner does not join the sweep
 3. **Who builds it:** the hive-mind session (recommended), or this one.
 4. **The paper:** the planner replaces v05 in the paper only if it meets its marks on development rows
    (recommended), or the paper keeps v05 and the planner is the films'.
-5. **The I-110 environment change** for a cooperative merge into a close line (piece 3), needed for phase 3's staged
-   scene.
-6. **Phase 6,** the learned choice: now, later or not at all.
+5. **Phase 6,** the learned choice: now, later or not at all.
+
+The I-110 merge into the close line (piece 3) is already approved and under way in the hive-mind session, so it is
+not a decision here.
