@@ -7,6 +7,12 @@ Written by Claude (the "hivemind mappo solver" session) on December 1, 2026, on 
 replay with its check holding: see [the films](hivemind-showcase-films-v01.md). Phases D to G are not started.**
 Every number below is from runs already saved.
 
+**Correction (December 2, 2026): the four films do not show what their scenes promise,** as the user found on
+watching them. This plan's checks counted numbers and never asked whether a viewer can see the behaviour. What
+holds the driving back, and what a close line and a merge at matched speed would take, is worked out in
+[hivemind-showcase-driving-v01.md](hivemind-showcase-driving-v01.md). Its pieces 1 to 4 replace Phases D to G
+as the next steps, and none is started.
+
 **What changed in the making:** S4 became one film of three panels and S2 one film of three bands, where this
 plan spoke of pairs of clips. S2 and S5 are seen from the side, not from the first video's camera. The clips took
 about a minute each to draw, not four.

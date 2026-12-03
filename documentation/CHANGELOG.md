@@ -4,6 +4,28 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-02 - Hive-mind showcase: the first films do not show it; what the driving would have to do, worked out without a run
+
+- **Asked:** "ok to me it looks like none of the cars even remotely passed. the syncronized merge doesn't even
+  show. the following distance doesn't even show cars following closely. explain that", then "Yes, work it out".
+- **The user is right, and the recordings agree.** The "close" cars are 19 to 20 m apart at 60 mph, four car
+  lengths, in pairs. The ramp cars enter at 8.7 to 13.9 m/s, 15 to 32 m behind the car ahead. The scenes' checks
+  counted numbers and never asked whether a viewer can see the behaviour. The films' write-up and the showcase
+  plan now say so.
+- **Worked out in `documentation/hivemind-showcase-driving-v01.md`,** from the code, the saved runs and
+  arithmetic. Nothing was run in SUMO, rendered, trained or driven with physics, and no setting was changed.
+- **Close following:** the safety rule allows 0.3 s for a real car's radio and brakes, which holds a steady line
+  at 13.2 m or more at 60 mph. With 0.1 s allowed, the gap module's line arithmetic holds eight cars at 7.9 m
+  (1.6 car lengths), 5.4 m when the first brakes as hard as it can, without contact. Not run in SUMO.
+- **Merging:** at the Adams and Pasadena ramps the ramp's limit is 45 mph, the cars start 36 to 174 m from its
+  end at 10 to 11 m/s, and the Adams ramp's slope limits them to 1.29 m/s². They reach 15 to 20 m/s at best
+  against a stream allowed 26.8. Where a lane ends on I-110 the entering car runs alongside for 366 m and
+  already moves over at 16.5 m/s beside cars at 18.0, into a 100 m hole: the environment refuses a lane change
+  without 1.5 s to the car ahead and behind, a 64 m hole at 40 mph.
+- **No saved run has a line of more than three cars** (two of 53 have three, for seconds). A line of eight has
+  to be staged.
+- **Not started:** four pieces, the close line first. Each needs the user's go-ahead and a SUMO allowance.
+
 ## 2026-12-01 - Hive-mind showcase: the first four films, each a kinematic replay of saved runs with its check holding
 
 - **Asked:** "Yes, start", in answer to "Start the first four scenes (record and render, Phases A to C)?"

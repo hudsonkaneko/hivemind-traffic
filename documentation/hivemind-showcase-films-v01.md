@@ -10,6 +10,15 @@ driven with physics, nothing was trained, and no new result was run.**
 **User request (December 1, 2026):** "Yes, start", in answer to "Start the first four scenes (record and render,
 Phases A to C)?"
 
+**Correction (December 2, 2026): the films do not show what their titles say.** The user watched them: "the
+syncronized merge doesn't even show. the following distance doesn't even show cars following closely." The
+recordings agree. The "close" cars are 19 to 20 m apart, four car lengths, and never more than two are closed
+up. The ramp cars enter at 8.7 to 13.9 m/s, 15 to 32 m behind the car ahead, and nothing on screen marks a
+message. "Each scene's check holds" below is true of the numbers, and the checks never asked whether a viewer
+can see the behaviour. Why, and what the driving would have to do, is in
+[hivemind-showcase-driving-v01.md](hivemind-showcase-driving-v01.md). The films are kept as a record and are not
+portfolio pieces as they stand.
+
 In this document "our cars" are the cars the driver controls, a "helper" is the car of ours that makes room for
 another, and a "request" is one car asking the cars around it for that room.
 
