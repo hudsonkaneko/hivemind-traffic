@@ -1,0 +1,7004 @@
+{
+ "background": "idm-overtake-right",
+ "broken_by_the_option": [
+  14
+ ],
+ "changed": 12,
+ "charge": {
+  "batches": 1,
+  "canary_decisions": 3103,
+  "charged_seconds": 123.96900000004098,
+  "clock_seconds": 123.96900000004098,
+  "config_sha256": "68f8f82f41e177bc89f91d5f5d3a259ab744b2a8ac4ad91ed11487a7ddab1756",
+  "decision_allowance": 1000000,
+  "decisions": 326770,
+  "evaluation_episodes": 242,
+  "expected_decisions": 325146,
+  "failure": null,
+  "ledger": "C:\\Users\\hudso\\Documents\\highwaysim\\outputs\\highway-flow-rl\\v02\\cost-ledger.json",
+  "simulated_seconds": 30104.09999999987,
+  "started_at_unix": 1796256825.0273407,
+  "status": "complete",
+  "worker_seconds": 1629.1665697012795,
+  "workers": 16
+ },
+ "collisions": {
+  "idm": 0,
+  "overtake_right": 0
+ },
+ "emergencies": {
+  "idm": 0,
+  "overtake_right": 0
+ },
+ "merge_rows": 240,
+ "net": 10,
+ "new_collision_rows": [],
+ "new_emergency_rows": [],
+ "passed": {
+  "idm": 225,
+  "overtake_right": 235
+ },
+ "passing_only_with_the_option": [
+  70,
+  84,
+  106,
+  119,
+  176,
+  220,
+  228,
+  294,
+  302,
+  304,
+  392
+ ],
+ "per_case": {
+  "ramp-eval-train-2-lane-ramp120-ramp-started": {
+   "idm": 29,
+   "overtake_right": 30,
+   "rows": 30
+  },
+  "ramp-eval-validation-2-lane-ramp180-ramp-started": {
+   "idm": 30,
+   "overtake_right": 30,
+   "rows": 30
+  },
+  "ramp-eval-validation-4-lane-ramp180-ramp-started": {
+   "idm": 29,
+   "overtake_right": 30,
+   "rows": 30
+  },
+  "v05-validation-i110-merge": {
+   "idm": 23,
+   "overtake_right": 26,
+   "rows": 30
+  },
+  "v12-val-la-nb-pasadena-model-merge-8of16-medium": {
+   "idm": 27,
+   "overtake_right": 30,
+   "rows": 30
+  },
+  "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium": {
+   "idm": 27,
+   "overtake_right": 29,
+   "rows": 30
+  },
+  "v12-val-la-sb-adams-model-merge-8of16-medium": {
+   "idm": 30,
+   "overtake_right": 30,
+   "rows": 30
+  },
+  "v12-val-la-sb-adams-model-merge-focused-1of16-medium": {
+   "idm": 30,
+   "overtake_right": 30,
+   "rows": 30
+  }
+ },
+ "phase": "v17-12",
+ "reading": {
+  "adopt": "yes: no new collision or SUMO emergency braking; passing on the right becomes the background for this track's later merge runs, and both totals are quoted (SUMO's default and passing on the right allowed)",
+  "rows": "holds: at most 12 of the 240 rows change verdict; the IDM score stands, with the variant's beside it as a robustness check",
+  "target": "4 of the 5 rows decision v17-9 named pass with passing on the right allowed"
+ },
+ "row_266_passed": false,
+ "rows": {
+  "0": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3103,
+    "overtake_right": 3103
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "10": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 190,
+    "overtake_right": 190
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "102": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 760,
+    "overtake_right": 760
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "104": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 733,
+    "overtake_right": 733
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "105": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 798,
+    "overtake_right": 798
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "106": {
+   "cars": {
+    "idm": {
+     "agent_0": false
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2078,
+    "overtake_right": 2134
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [
+     "rolling_merge_quality"
+    ],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": false,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "107": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2272,
+    "overtake_right": 2323
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "108": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 376,
+    "overtake_right": 405
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "109": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 401,
+    "overtake_right": 433
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "11": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 223,
+    "overtake_right": 427
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "112": {
+   "cars": {
+    "idm": {
+     "agent_0": true,
+     "agent_4": false
+    },
+    "overtake_right": {
+     "agent_4": {
+      "approach_stop_s": 0.0,
+      "counted": 159,
+      "neighbor_below_3": 0,
+      "neighbor_min": -1.99,
+      "samples": 161,
+      "speed_match": 0.805,
+      "stop_s": 0.0
+     }
+    }
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3098,
+    "overtake_right": 3038
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [
+     "rolling_merge_quality"
+    ],
+    "overtake_right": [
+     "rolling_merge_quality"
+    ]
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": false,
+    "overtake_right": false
+   },
+   "trace_differs_from_idm": true
+  },
+  "116": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 931,
+    "overtake_right": 945
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "118": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 936,
+    "overtake_right": 961
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "119": {
+   "cars": {
+    "idm": {
+     "agent_0": false
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 949,
+    "overtake_right": 949
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [
+     "rolling_merge_quality"
+    ],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": false,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "120": {
+   "cars": {
+    "idm": {
+     "agent_0": true,
+     "agent_4": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2219,
+    "overtake_right": 2216
+   },
+   "events": {
+    "idm": {
+     "stops": 1
+    },
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "121": {
+   "cars": {
+    "idm": {
+     "agent_0": true,
+     "agent_4": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2408,
+    "overtake_right": 2397
+   },
+   "events": {
+    "idm": {
+     "stops": 1
+    },
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "122": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 439,
+    "overtake_right": 432
+   },
+   "events": {
+    "idm": {
+     "stops": 1
+    },
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "123": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 465,
+    "overtake_right": 457
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "126": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3083,
+    "overtake_right": 3082
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "130": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 814,
+    "overtake_right": 814
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "132": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 785,
+    "overtake_right": 785
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "133": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 853,
+    "overtake_right": 853
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "134": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2317,
+    "overtake_right": 2302
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "135": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2491,
+    "overtake_right": 2478
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "136": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 428,
+    "overtake_right": 431
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "137": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 456,
+    "overtake_right": 449
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "14": {
+   "cars": {
+    "idm": {
+     "agent_0": true,
+     "agent_6": true
+    },
+    "overtake_right": {
+     "agent_6": {
+      "approach_stop_s": 0.0,
+      "counted": 135,
+      "neighbor_below_3": 9,
+      "neighbor_min": -4.5,
+      "samples": 161,
+      "speed_match": 0.963,
+      "stop_s": 0.0
+     }
+    }
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3257,
+    "overtake_right": 3156
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": [
+     "rolling_merge_quality"
+    ]
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": false
+   },
+   "trace_differs_from_idm": true
+  },
+  "140": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3019,
+    "overtake_right": 3018
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "144": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 876,
+    "overtake_right": 842
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "146": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 838,
+    "overtake_right": 809
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "147": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 826,
+    "overtake_right": 826
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "148": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2168,
+    "overtake_right": 2150
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "149": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2354,
+    "overtake_right": 2339
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "150": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 376,
+    "overtake_right": 371
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "151": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 407,
+    "overtake_right": 401
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "154": {
+   "cars": {
+    "idm": {
+     "agent_0": true,
+     "agent_6": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3229,
+    "overtake_right": 3289
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "158": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 839,
+    "overtake_right": 839
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "160": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 810,
+    "overtake_right": 810
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "161": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 834,
+    "overtake_right": 834
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "162": {
+   "cars": {
+    "idm": {
+     "agent_0": true,
+     "agent_6": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 1903,
+    "overtake_right": 1899
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "163": {
+   "cars": {
+    "idm": {
+     "agent_0": true,
+     "agent_6": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2084,
+    "overtake_right": 2076
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "164": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 198,
+    "overtake_right": 198
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "165": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 234,
+    "overtake_right": 234
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "168": {
+   "cars": {
+    "idm": {
+     "agent_0": true,
+     "agent_6": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2979,
+    "overtake_right": 2979
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "172": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 758,
+    "overtake_right": 758
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "174": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 831,
+    "overtake_right": 831
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "175": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 832,
+    "overtake_right": 832
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "176": {
+   "cars": {
+    "idm": {
+     "agent_0": false,
+     "agent_6": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 1932,
+    "overtake_right": 2184
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [
+     "rolling_merge_quality"
+    ],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": false,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "177": {
+   "cars": {
+    "idm": {
+     "agent_0": true,
+     "agent_6": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2100,
+    "overtake_right": 2366
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "178": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 418,
+    "overtake_right": 411
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "179": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 259,
+    "overtake_right": 426
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "18": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 1007,
+    "overtake_right": 1020
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "182": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2895,
+    "overtake_right": 2892
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "186": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 887,
+    "overtake_right": 923
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "188": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 877,
+    "overtake_right": 886
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "189": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 799,
+    "overtake_right": 799
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "190": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2169,
+    "overtake_right": 2146
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "191": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2374,
+    "overtake_right": 2342
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "192": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 299,
+    "overtake_right": 405
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "193": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 342,
+    "overtake_right": 436
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "196": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2978,
+    "overtake_right": 2978
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "20": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 932,
+    "overtake_right": 967
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "200": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 757,
+    "overtake_right": 757
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "202": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 759,
+    "overtake_right": 760
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "203": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 824,
+    "overtake_right": 824
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "204": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2059,
+    "overtake_right": 2058
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "205": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2248,
+    "overtake_right": 2246
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "206": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 420,
+    "overtake_right": 417
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "207": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 449,
+    "overtake_right": 446
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "21": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 1001,
+    "overtake_right": 1001
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "210": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2848,
+    "overtake_right": 2848
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "214": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 761,
+    "overtake_right": 761
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "216": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 733,
+    "overtake_right": 733
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "217": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 798,
+    "overtake_right": 798
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "218": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2186,
+    "overtake_right": 2182
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "219": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2387,
+    "overtake_right": 2382
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "22": {
+   "cars": {
+    "idm": {
+     "agent_0": true,
+     "agent_6": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2301,
+    "overtake_right": 2282
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "220": {
+   "cars": {
+    "idm": {
+     "agent_0": false
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 314,
+    "overtake_right": 382
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [
+     "rolling_merge_quality"
+    ],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": false,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "221": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 355,
+    "overtake_right": 415
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "224": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2951,
+    "overtake_right": 2951
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "228": {
+   "cars": {
+    "idm": {
+     "agent_0": false
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 1036,
+    "overtake_right": 1015
+   },
+   "events": {
+    "idm": {
+     "free_road_stops": 1,
+     "override_episodes": 1,
+     "stops": 1
+    },
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [
+     "per_car_route_comfort_or_control",
+     "rolling_merge_quality",
+     "raw_request_jerk"
+    ],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": false,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "23": {
+   "cars": {
+    "idm": {
+     "agent_0": true,
+     "agent_6": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2492,
+    "overtake_right": 2487
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "230": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 969,
+    "overtake_right": 969
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "231": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 799,
+    "overtake_right": 799
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "232": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2167,
+    "overtake_right": 2229
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "233": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2387,
+    "overtake_right": 2427
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "234": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 401,
+    "overtake_right": 378
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "235": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 427,
+    "overtake_right": 406
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "238": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3055,
+    "overtake_right": 3055
+   },
+   "events": {
+    "idm": {
+     "cut_ins": 1
+    },
+    "overtake_right": {
+     "cut_ins": 1
+    }
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "24": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 483,
+    "overtake_right": 479
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "242": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 761,
+    "overtake_right": 761
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "244": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 984,
+    "overtake_right": 982
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "245": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 834,
+    "overtake_right": 834
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "246": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2061,
+    "overtake_right": 2058
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "247": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2421,
+    "overtake_right": 2418
+   },
+   "events": {
+    "idm": {
+     "cut_ins": 1
+    },
+    "overtake_right": {
+     "cut_ins": 1
+    }
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "248": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 376,
+    "overtake_right": 376
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "249": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 429,
+    "overtake_right": 418
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "25": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 477,
+    "overtake_right": 470
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "252": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2998,
+    "overtake_right": 2998
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "256": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 758,
+    "overtake_right": 758
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "258": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 731,
+    "overtake_right": 731
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "259": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 796,
+    "overtake_right": 796
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "260": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2213,
+    "overtake_right": 2178
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "261": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2410,
+    "overtake_right": 2372
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "262": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 397,
+    "overtake_right": 384
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "263": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 424,
+    "overtake_right": 414
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "266": {
+   "cars": {
+    "idm": {
+     "agent_0": false
+    },
+    "overtake_right": {
+     "agent_0": {
+      "approach_stop_s": 0.0,
+      "counted": 136,
+      "neighbor_below_3": 7,
+      "neighbor_min": -4.5,
+      "samples": 161,
+      "speed_match": 0.801,
+      "stop_s": 0.0
+     }
+    }
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3095,
+    "overtake_right": 3080
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {
+    "agent_0": {
+     "failed": [
+      "peak_jerk"
+     ],
+     "intervention_fraction": 0.0,
+     "minimum_headway_s": 1.7366818066525667,
+     "minimum_ttc_s": 16.67475583822802,
+     "peak_abs_jerk_m_s3": 29.29036170244217
+    }
+   },
+   "failures": {
+    "idm": [
+     "per_car_route_comfort_or_control",
+     "rolling_merge_quality",
+     "raw_request_jerk"
+    ],
+    "overtake_right": [
+     "per_car_route_comfort_or_control",
+     "rolling_merge_quality",
+     "raw_request_jerk"
+    ]
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": false,
+    "overtake_right": false
+   },
+   "trace_differs_from_idm": true
+  },
+  "270": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 765,
+    "overtake_right": 765
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "272": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 849,
+    "overtake_right": 849
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "273": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 835,
+    "overtake_right": 835
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "274": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2047,
+    "overtake_right": 2044
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "275": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2280,
+    "overtake_right": 2276
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "276": {
+   "cars": {
+    "idm": {
+     "agent_0": false
+    },
+    "overtake_right": {
+     "agent_0": {
+      "approach_stop_s": 0.0,
+      "counted": 132,
+      "neighbor_below_3": 0,
+      "neighbor_min": -0.11,
+      "samples": 161,
+      "speed_match": 0.886,
+      "stop_s": 0.0
+     }
+    }
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 302,
+    "overtake_right": 369
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [
+     "rolling_merge_quality"
+    ],
+    "overtake_right": [
+     "rolling_merge_quality"
+    ]
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": false,
+    "overtake_right": false
+   },
+   "trace_differs_from_idm": true
+  },
+  "277": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 351,
+    "overtake_right": 415
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "28": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2930,
+    "overtake_right": 2930
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "280": {
+   "cars": {
+    "idm": {
+     "agent_0": true,
+     "agent_3": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3236,
+    "overtake_right": 3236
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "284": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 763,
+    "overtake_right": 763
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "286": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 734,
+    "overtake_right": 734
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "287": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 799,
+    "overtake_right": 799
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "288": {
+   "cars": {
+    "idm": {
+     "agent_0": true,
+     "agent_3": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2217,
+    "overtake_right": 2212
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "289": {
+   "cars": {
+    "idm": {
+     "agent_0": true,
+     "agent_3": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2409,
+    "overtake_right": 2405
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "290": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 444,
+    "overtake_right": 444
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "291": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 457,
+    "overtake_right": 456
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "294": {
+   "cars": {
+    "idm": {
+     "agent_0": true,
+     "agent_4": false
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2956,
+    "overtake_right": 3049
+   },
+   "events": {
+    "idm": {
+     "cut_ins": 1
+    },
+    "overtake_right": {
+     "cut_ins": 1
+    }
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [
+     "rolling_merge_quality"
+    ],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": false,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "298": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 762,
+    "overtake_right": 762
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "300": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 735,
+    "overtake_right": 735
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "301": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 800,
+    "overtake_right": 800
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "302": {
+   "cars": {
+    "idm": {
+     "agent_0": false,
+     "agent_4": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2090,
+    "overtake_right": 2215
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [
+     "rolling_merge_quality"
+    ],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": false,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "303": {
+   "cars": {
+    "idm": {
+     "agent_0": true,
+     "agent_4": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2436,
+    "overtake_right": 2408
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "304": {
+   "cars": {
+    "idm": {
+     "agent_0": false
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 292,
+    "overtake_right": 380
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [
+     "rolling_merge_quality"
+    ],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": false,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "305": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 428,
+    "overtake_right": 424
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "308": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2872,
+    "overtake_right": 2872
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "312": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 765,
+    "overtake_right": 765
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "314": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 737,
+    "overtake_right": 737
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "315": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 803,
+    "overtake_right": 803
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "316": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 1948,
+    "overtake_right": 1948
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "317": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2167,
+    "overtake_right": 2167
+   },
+   "events": {
+    "idm": {
+     "cut_ins": 1
+    },
+    "overtake_right": {
+     "cut_ins": 1
+    }
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "318": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 192,
+    "overtake_right": 192
+   },
+   "events": {
+    "idm": {
+     "cut_ins": 1
+    },
+    "overtake_right": {
+     "cut_ins": 1
+    }
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "319": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 445,
+    "overtake_right": 442
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "32": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 804,
+    "overtake_right": 805
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "322": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2939,
+    "overtake_right": 2939
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "326": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 757,
+    "overtake_right": 757
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "328": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 729,
+    "overtake_right": 729
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "329": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 794,
+    "overtake_right": 794
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "330": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2229,
+    "overtake_right": 2224
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "331": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2426,
+    "overtake_right": 2422
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "332": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 405,
+    "overtake_right": 397
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "333": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 435,
+    "overtake_right": 427
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "336": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3053,
+    "overtake_right": 3053
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "34": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 775,
+    "overtake_right": 775
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "340": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 758,
+    "overtake_right": 758
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "342": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 909,
+    "overtake_right": 909
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "343": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 830,
+    "overtake_right": 830
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "344": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2447,
+    "overtake_right": 2477
+   },
+   "events": {
+    "idm": {
+     "cut_ins": 1
+    },
+    "overtake_right": {
+     "cut_ins": 1
+    }
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "345": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2481,
+    "overtake_right": 2456
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "346": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 431,
+    "overtake_right": 428
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "347": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 455,
+    "overtake_right": 440
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "35": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 800,
+    "overtake_right": 800
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "350": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3090,
+    "overtake_right": 3089
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "354": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 1034,
+    "overtake_right": 1034
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "356": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 995,
+    "overtake_right": 995
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "357": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 799,
+    "overtake_right": 799
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "358": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 1998,
+    "overtake_right": 1996
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "359": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2189,
+    "overtake_right": 2187
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "36": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2113,
+    "overtake_right": 2108
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "360": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 400,
+    "overtake_right": 401
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "361": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 429,
+    "overtake_right": 426
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "364": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2953,
+    "overtake_right": 2953
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "368": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 766,
+    "overtake_right": 766
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "37": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2305,
+    "overtake_right": 2301
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "370": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 738,
+    "overtake_right": 738
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "371": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 803,
+    "overtake_right": 803
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "372": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2142,
+    "overtake_right": 2276
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "373": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2508,
+    "overtake_right": 2469
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "374": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 408,
+    "overtake_right": 401
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "375": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 439,
+    "overtake_right": 430
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "378": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3135,
+    "overtake_right": 3120
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "38": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 390,
+    "overtake_right": 380
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "382": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 760,
+    "overtake_right": 760
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "384": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 734,
+    "overtake_right": 734
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "385": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 797,
+    "overtake_right": 797
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "386": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2139,
+    "overtake_right": 2132
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "387": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2333,
+    "overtake_right": 2324
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "388": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 392,
+    "overtake_right": 392
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "389": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 421,
+    "overtake_right": 421
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "39": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 416,
+    "overtake_right": 412
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "392": {
+   "cars": {
+    "idm": {
+     "agent_0": false
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3070,
+    "overtake_right": 3070
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [
+     "rolling_merge_quality"
+    ],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": false,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "396": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 876,
+    "overtake_right": 876
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "398": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 994,
+    "overtake_right": 961
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "399": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 937,
+    "overtake_right": 1053
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "4": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 1020,
+    "overtake_right": 964
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "400": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2118,
+    "overtake_right": 2118
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "401": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2307,
+    "overtake_right": 2304
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "402": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 437,
+    "overtake_right": 430
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "403": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 445,
+    "overtake_right": 440
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "406": {
+   "cars": {
+    "idm": {
+     "agent_0": false
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3004,
+    "overtake_right": 3089
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {
+    "agent_0": {
+     "failed": [
+      "headway"
+     ],
+     "intervention_fraction": 0.0,
+     "minimum_headway_s": 0.4695007659817014,
+     "minimum_ttc_s": 372.8672479590335,
+     "peak_abs_jerk_m_s3": 3.0000007897616143
+    }
+   },
+   "failures": {
+    "idm": [
+     "rolling_merge_quality"
+    ],
+    "overtake_right": [
+     "per_car_route_comfort_or_control"
+    ]
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": false,
+    "overtake_right": false
+   },
+   "trace_differs_from_idm": true
+  },
+  "410": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 764,
+    "overtake_right": 764
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "412": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 737,
+    "overtake_right": 965
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "413": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 802,
+    "overtake_right": 802
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "414": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2082,
+    "overtake_right": 2075
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "415": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2277,
+    "overtake_right": 2273
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "416": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 360,
+    "overtake_right": 403
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "417": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 391,
+    "overtake_right": 430
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "42": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2721,
+    "overtake_right": 2721
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "46": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 803,
+    "overtake_right": 803
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "48": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 729,
+    "overtake_right": 729
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "49": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 794,
+    "overtake_right": 794
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "50": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 1996,
+    "overtake_right": 1987
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "51": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2185,
+    "overtake_right": 2177
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "52": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 394,
+    "overtake_right": 383
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "53": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 422,
+    "overtake_right": 412
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "56": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3318,
+    "overtake_right": 3316
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "6": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 735,
+    "overtake_right": 735
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "60": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 799,
+    "overtake_right": 799
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "62": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 729,
+    "overtake_right": 729
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "63": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 794,
+    "overtake_right": 794
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "64": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2233,
+    "overtake_right": 2231
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "65": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2428,
+    "overtake_right": 2426
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "66": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 409,
+    "overtake_right": 401
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "67": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 415,
+    "overtake_right": 430
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "7": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 800,
+    "overtake_right": 800
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "70": {
+   "cars": {
+    "idm": {
+     "agent_0": false
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2965,
+    "overtake_right": 2965
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [
+     "rolling_merge_quality"
+    ],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": false,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "74": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 1058,
+    "overtake_right": 1053
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "76": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 1020,
+    "overtake_right": 1015
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "77": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 795,
+    "overtake_right": 795
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "78": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2127,
+    "overtake_right": 2105
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "79": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2324,
+    "overtake_right": 2304
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "8": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 1939,
+    "overtake_right": 1937
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "80": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 392,
+    "overtake_right": 388
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "81": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 423,
+    "overtake_right": 417
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "84": {
+   "cars": {
+    "idm": {
+     "agent_0": false
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 2756,
+    "overtake_right": 2756
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [
+     "rolling_merge_quality"
+    ],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": false,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "88": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-train-2-lane-ramp120-ramp-started",
+   "decisions": {
+    "idm": 763,
+    "overtake_right": 763
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "9": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2217,
+    "overtake_right": 2202
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "90": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-2-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 736,
+    "overtake_right": 736
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "91": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "ramp-eval-validation-4-lane-ramp180-ramp-started",
+   "decisions": {
+    "idm": 801,
+    "overtake_right": 801
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": false
+  },
+  "92": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2080,
+    "overtake_right": 2072
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "93": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": {
+    "idm": 2270,
+    "overtake_right": 2260
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "94": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 388,
+    "overtake_right": 382
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "95": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-merge-focused-1of16-medium",
+   "decisions": {
+    "idm": 435,
+    "overtake_right": 411
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  },
+  "98": {
+   "cars": {
+    "idm": {
+     "agent_0": true
+    },
+    "overtake_right": {}
+   },
+   "case": "v05-validation-i110-merge",
+   "decisions": {
+    "idm": 3051,
+    "overtake_right": 3053
+   },
+   "events": {
+    "idm": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "idm": [],
+    "overtake_right": []
+   },
+   "native_emergencies": [],
+   "passed": {
+    "idm": true,
+    "overtake_right": true
+   },
+   "trace_differs_from_idm": true
+  }
+ },
+ "rows_with_sumo_emergency_braking": [],
+ "schema": "highway_merge_v17_overtake_right_v01",
+ "simulator": "SUMO (libsumo); no physics",
+ "step": "all-merges",
+ "target": {
+  "passed": 4,
+  "rows": [
+   70,
+   84,
+   294,
+   392,
+   406
+  ],
+  "which": [
+   70,
+   84,
+   294,
+   392
+  ]
+ },
+ "traces_differing_from_idm": 183
+}

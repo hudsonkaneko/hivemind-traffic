@@ -4,6 +4,20 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-02 - Plan v17 decision v17-12: passing on the right, all 240 merge rows (run, adopted)
+
+- **Asked:** "Yes, run all 240". Run once, SUMO only, expert v11; a 5.5 s raise of the study total; 124.0 s charged to
+  its own ledger phase `v17-12` (the step shared `v17-10` with the I-110 step, which left too little), 26.0 s of study
+  time left.
+- **Result:** 235 of 240 merge rows pass with passing on the right allowed, against 225 under SUMO's default. 11 rows
+  gain and 1 loses (row 14), exactly the 12 changes the reading allows. No collision, no SUMO emergency braking.
+- **Adopted** as the background for this track's later merge runs, with both totals quoted. No gate, verdict or
+  recorded result changed; no held-out row ran.
+- **Files:** `experiments/v16_benchmark.py` (`STUDY_RAISE_S` + 5.5) and the five tests that pin it,
+  `experiments/v17_overtake_right.py` (per-step phases), the re-resolved
+  `configs/evaluation/slim/v17-overtake-right-all-merges.json`,
+  `documentation/evidence/v17-merge/overtake-right/all-merges-report.json`.
+
 ## 2026-12-02 - Plan v17 decision v17-11: passing on the right, I-110 rows (run)
 
 - **Asked:** "ok run the 110 test". Run once, SUMO only, expert v11, ledger phase `v17-10`; 41.6 s charged, 144.5 s of

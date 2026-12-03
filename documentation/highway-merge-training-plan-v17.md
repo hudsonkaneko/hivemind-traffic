@@ -4,7 +4,8 @@ Written by the main session on December 2, 2026, on branch `2026-11-17-policy-ca
 
 **Status (December 2, 2026): Phases A and B done; Phase C not built; the traffic variant (v17-3) tested and all
 merges scored under it (v17-7); the stronger car (v17-8) tested and found no row; the I-110 braking explained
-offline (v17-9); passing on the right run on the I-110 rows (v17-10, v17-11): 26 of 30 against 23; nothing adopted.**
+offline (v17-9); passing on the right run on the I-110 rows (v17-11: 26 of 30 against 23) and on all 240 merge rows (v17-12: 235 of
+240 against 225), adopted as this track's background for later merge runs.**
 - Decision v17-1 ("Yes, start A–C") started Phases A to C.
 - Phase B found no passing drive on any of its 13 rows. Under the rule fixed below, Phase C isn't built.
 - Decision v17-3 was answered "Test traffic variant".
@@ -31,6 +32,10 @@ offline (v17-9); passing on the right run on the I-110 rows (v17-10, v17-11): 26
     were run once with no raise (the physics plan's unused time covered it): 26 of 30 pass against 23.
   - Four of the five named rows pass, one row (14) breaks, and there was no collision or SUMO emergency braking.
   - See [The run](#the-run-step-i110-decision-v17-11-december-2-2026).
+- Decision v17-12 was answered "Yes, run all 240": all 240 study merge rows under passing on the right.
+  - 235 of 240 pass against 225 under SUMO's default; 11 rows gain and 1 loses (exactly the 12 changes the reading
+    allows). No collision or SUMO emergency braking, so it's adopted as the background for later merge runs.
+  - See [The run: all-merges](#the-run-step-all-merges-decision-v17-12-december-2-2026).
   - See [Decision v17-10](#decision-v17-10-passing-on-the-right-december-2-2026).
 
 **User request (December 2, 2026):** "using both viewpoints, find compromise and compaare what the best way could
@@ -459,6 +464,44 @@ There was no new collision or SUMO emergency braking at I-110, so the option isn
 adopting needs all 240 merge rows scored with it. This confirms v17-9's finding that SUMO's rule against passing on
 the right is behind the I-110 braking on 4 of those rows. It doesn't show that SUMO's setting is the more realistic
 one: the option changes every car's behaviour, ours included.
+
+### The run: step `all-merges` (decision v17-12, December 2, 2026)
+
+**Your answer to v17-12:** "Yes, run all 240". Expert v11 on the 240 study merge rows with SUMO started with passing on
+the right allowed, run once, SUMO only.
+- **The raise:** 5.5 s of the study total, as quoted. My quote was incomplete: the step shared ledger phase `v17-10`
+  with the I-110 step, which left it 108.4 s against a likely 122.1 s, so it has its own phase, `v17-12` (cap 150 s).
+- **Charged:** 124.0 s to phase `v17-12` (likely 122.1 s), 326,770 decisions, 242 episodes. Study time left: 26.0 s.
+- **Evidence:** `documentation/evidence/v17-merge/overtake-right/all-merges-report.json`.
+
+**Result (option 1 grading):**
+
+| Case (30 rows each) | SUMO's default | Passing on the right allowed |
+|---|---|---|
+| I-110 merge | 23 | 26 |
+| LA Pasadena, 8 of 16 | 27 | 30 |
+| LA Pasadena, 1 of 16 | 27 | 29 |
+| LA Adams, 8 of 16 | 30 | 30 |
+| LA Adams, 1 of 16 | 30 | 30 |
+| Ramp-started, 2 lanes, ramp 120 | 29 | 30 |
+| Ramp-started, 2 lanes, ramp 180 | 30 | 30 |
+| Ramp-started, 4 lanes, ramp 180 | 29 | 30 |
+| **Total** | **225 of 240** | **235 of 240** |
+
+- **12 rows change verdict:** 11 gain (70, 84, 106, 119, 176, 220, 228, 294, 302, 304, 392) and 1 loses (row 14).
+  Still failing, 5 rows: 14, 112, 266, 276 and 406.
+- **Safety:** no collision and no SUMO emergency braking, with or without the option.
+- **183 of the 240 traces differ** from the default's, but only 12 verdicts change.
+- **The five rows v17-9 named:** 4 pass (70, 84, 294, 392), as in the I-110 step. Row 406 fails on
+  `per_car_route_comfort_or_control`, and row 266 fails the same three checks as before.
+
+**The reading, fixed before the run:**
+- **Safety:** no new collision or emergency braking, so the option is adopted as the background for this track's later
+  merge runs. Both totals are quoted: 225 of 240 under SUMO's default, 235 under passing on the right.
+- **Rows:** exactly 12 change verdict, the limit for "the score holds". The default's score stands, with the option's
+  beside it as a robustness check.
+- **What this does not show:** that the option is more realistic than SUMO's default. It changes every car's behaviour,
+  ours included. It's SUMO only, on study rows; no held-out row ran, and no gate, verdict or recorded result changed.
 
 ## In short
 
@@ -920,10 +963,9 @@ All of it is SUMO and labelled so.
   - My cost for the test, about 7 s with no raise, was wrong. See
     [Decision v17-10](#decision-v17-10-passing-on-the-right-december-2-2026).
   - The variant, its code checks and its runner are built. No run yet.
-- **v17-12 (open):** score all 240 merge rows with passing on the right.
-  - **Yes (my recommendation):** the runner's own rule gives a raise of about 5.5 s (the step's 150 s cap less the
-    144.5 s left; likely about 122 s). It's the only run that can make passing on the right the setting.
-  - **No:** the variant stays built, and the I-110 result goes into the paper as a limit of the benchmark.
+- **v17-12 (answered "Yes, run all 240", December 2, 2026):** all 240 merge rows were scored with passing on the
+  right: 235 of 240 against 225, adopted for later merge runs. See
+  [The run: all-merges](#the-run-step-all-merges-decision-v17-12-december-2-2026). Study time left: 26.0 s.
 - **v17-11 (answered "ok run the 110 test", December 2, 2026):** the I-110 rows were run once with no raise. See
   [The run](#the-run-step-i110-decision-v17-11-december-2-2026).
   - The options were:
