@@ -1,0 +1,931 @@
+{
+ "clips": [
+  {
+   "drawn": [
+    5.0,
+    20.0
+   ],
+   "focal": "agent_4",
+   "frames": [
+    0,
+    100
+   ],
+   "name": "steady",
+   "record": "L1-beside",
+   "said": {
+    "10": {
+     "marks": [],
+     "readout": [
+      "The line (yellow): 7.9 m apart, 1.6 car lengths, at 60 mph.",
+      "The cars beside it (cyan), by the ordinary rule: 51.4 to 51.9 m apart."
+     ]
+    },
+    "11": {
+     "marks": [],
+     "readout": [
+      "The line (yellow): 7.9 m apart, 1.6 car lengths, at 60 mph.",
+      "The cars beside it (cyan), by the ordinary rule: 51.5 to 51.9 m apart."
+     ]
+    },
+    "12": {
+     "marks": [],
+     "readout": [
+      "The line (yellow): 7.9 m apart, 1.6 car lengths, at 60 mph.",
+      "The cars beside it (cyan), by the ordinary rule: 51.7 to 52.0 m apart."
+     ]
+    },
+    "13": {
+     "marks": [],
+     "readout": [
+      "The line (yellow): 7.9 m apart, 1.6 car lengths, at 60 mph.",
+      "The cars beside it (cyan), by the ordinary rule: 51.8 to 52.0 m apart."
+     ]
+    },
+    "14": {
+     "marks": [],
+     "readout": [
+      "The line (yellow): 7.9 m apart, 1.6 car lengths, at 60 mph.",
+      "The cars beside it (cyan), by the ordinary rule: 51.9 to 52.0 m apart."
+     ]
+    },
+    "15": {
+     "marks": [],
+     "readout": [
+      "The line (yellow): 7.9 m apart, 1.6 car lengths, at 60 mph.",
+      "The cars beside it (cyan), by the ordinary rule: 51.9 m apart."
+     ]
+    },
+    "16": {
+     "marks": [],
+     "readout": [
+      "The line (yellow): 7.9 m apart, 1.6 car lengths, at 60 mph.",
+      "The cars beside it (cyan), by the ordinary rule: 52.0 m apart."
+     ]
+    },
+    "6": {
+     "marks": [],
+     "readout": [
+      "The line (yellow): 7.9 m apart, 1.6 car lengths, at 60 mph.",
+      "The cars beside it (cyan), by the ordinary rule: 50.4 to 51.4 m apart."
+     ]
+    },
+    "7": {
+     "marks": [],
+     "readout": [
+      "The line (yellow): 7.9 m apart, 1.6 car lengths, at 60 mph.",
+      "The cars beside it (cyan), by the ordinary rule: 50.6 to 51.6 m apart."
+     ]
+    },
+    "8": {
+     "marks": [],
+     "readout": [
+      "The line (yellow): 7.9 m apart, 1.6 car lengths, at 60 mph.",
+      "The cars beside it (cyan), by the ordinary rule: 50.9 to 51.7 m apart."
+     ]
+    },
+    "9": {
+     "marks": [],
+     "readout": [
+      "The line (yellow): 7.9 m apart, 1.6 car lengths, at 60 mph.",
+      "The cars beside it (cyan), by the ordinary rule: 51.2 to 51.8 m apart."
+     ]
+    }
+   },
+   "shown": [
+    6.0,
+    16.0
+   ],
+   "title": "1 of 3. Steady, with our cars under the ordinary rule in the lanes beside the line",
+   "views": [
+    "side",
+    "behind"
+   ]
+  },
+  {
+   "drawn": [
+    18.0,
+    38.0
+   ],
+   "focal": "agent_4",
+   "frames": [
+    101,
+    291
+   ],
+   "name": "brake",
+   "record": "L1-brake-2",
+   "said": {
+    "19": {
+     "marks": [],
+     "readout": [
+      "The first car: 60 mph, steady.",
+      "The gaps in the line: 7.9 m. The last car: 60 mph."
+     ]
+    },
+    "20": {
+     "marks": [],
+     "readout": [
+      "The first car: 60 mph, steady.",
+      "The gaps in the line: 7.9 m. The last car: 60 mph."
+     ]
+    },
+    "21": {
+     "marks": [
+      [
+       "agent_0",
+       "braking"
+      ]
+     ],
+     "readout": [
+      "The first car: 56 mph, braking at 3.0 m/s\u00b2.",
+      "The gaps in the line: 7.7 m. The last car: 60 mph."
+     ]
+    },
+    "22": {
+     "marks": [
+      [
+       "agent_0",
+       "braking"
+      ]
+     ],
+     "readout": [
+      "The first car: 47 mph, braking at 4.5 m/s\u00b2.",
+      "The gaps in the line: 7.2 to 7.6 m. The last car: 55 mph."
+     ]
+    },
+    "23": {
+     "marks": [
+      [
+       "agent_0",
+       "braking"
+      ]
+     ],
+     "readout": [
+      "The first car: 37 mph, braking at 4.5 m/s\u00b2.",
+      "The gaps in the line: 6.6 to 7.1 m. The last car: 46 mph."
+     ]
+    },
+    "24": {
+     "marks": [
+      [
+       "agent_0",
+       "braking"
+      ]
+     ],
+     "readout": [
+      "The first car: 30 mph, braking at 1.5 m/s\u00b2.",
+      "The gaps in the line: 6.1 to 6.6 m. The last car: 38 mph."
+     ]
+    },
+    "25": {
+     "marks": [],
+     "readout": [
+      "The first car: 31 mph, speeding up at 1.5 m/s\u00b2.",
+      "The gaps in the line: 6.0 to 6.2 m. The last car: 33 mph."
+     ]
+    },
+    "26": {
+     "marks": [],
+     "readout": [
+      "The first car: 35 mph, speeding up at 1.7 m/s\u00b2.",
+      "The gaps in the line: 6.0 to 6.2 m. The last car: 32 mph."
+     ]
+    },
+    "27": {
+     "marks": [],
+     "readout": [
+      "The first car: 38 mph, speeding up at 1.7 m/s\u00b2.",
+      "The gaps in the line: 6.2 to 6.5 m. The last car: 35 mph."
+     ]
+    },
+    "28": {
+     "marks": [],
+     "readout": [
+      "The first car: 42 mph, speeding up at 1.7 m/s\u00b2.",
+      "The gaps in the line: 6.4 to 6.7 m. The last car: 38 mph."
+     ]
+    },
+    "29": {
+     "marks": [],
+     "readout": [
+      "The first car: 46 mph, speeding up at 1.7 m/s\u00b2.",
+      "The gaps in the line: 6.7 to 7.0 m. The last car: 42 mph."
+     ]
+    },
+    "30": {
+     "marks": [],
+     "readout": [
+      "The first car: 50 mph, speeding up at 1.7 m/s\u00b2.",
+      "The gaps in the line: 6.9 to 7.2 m. The last car: 46 mph."
+     ]
+    },
+    "31": {
+     "marks": [],
+     "readout": [
+      "The first car: 53 mph, speeding up at 1.7 m/s\u00b2.",
+      "The gaps in the line: 7.2 to 7.5 m. The last car: 49 mph."
+     ]
+    },
+    "32": {
+     "marks": [],
+     "readout": [
+      "The first car: 57 mph, speeding up at 1.7 m/s\u00b2.",
+      "The gaps in the line: 7.5 to 7.8 m. The last car: 53 mph."
+     ]
+    },
+    "33": {
+     "marks": [],
+     "readout": [
+      "The first car: 59 mph, speeding up at 0.3 m/s\u00b2.",
+      "The gaps in the line: 7.7 to 8.0 m. The last car: 56 mph."
+     ]
+    },
+    "34": {
+     "marks": [],
+     "readout": [
+      "The first car: 60 mph, speeding up at 0.1 m/s\u00b2.",
+      "The gaps in the line: 8.0 m. The last car: 59 mph."
+     ]
+    },
+    "35": {
+     "marks": [],
+     "readout": [
+      "The first car: 60 mph, steady.",
+      "The gaps in the line: 8.0 m. The last car: 60 mph."
+     ]
+    },
+    "36": {
+     "marks": [],
+     "readout": [
+      "The first car: 60 mph, steady.",
+      "The gaps in the line: 7.9 m. The last car: 60 mph."
+     ]
+    },
+    "37": {
+     "marks": [],
+     "readout": [
+      "The first car: 60 mph, steady.",
+      "The gaps in the line: 7.9 m. The last car: 60 mph."
+     ]
+    },
+    "38": {
+     "marks": [],
+     "readout": [
+      "The first car: 60 mph, steady.",
+      "The gaps in the line: 7.9 m. The last car: 60 mph."
+     ]
+    }
+   },
+   "shown": [
+    19.0,
+    38.0
+   ],
+   "title": "2 of 3. The first car brakes from 60 to 30 mph",
+   "views": [
+    "side",
+    "behind"
+   ]
+  },
+  {
+   "drawn": [
+    18.0,
+    45.0
+   ],
+   "focal": "agent_4",
+   "frames": [
+    292,
+    522
+   ],
+   "name": "silent",
+   "record": "L1-silent-3",
+   "said": {
+    "19": {
+     "marks": [],
+     "readout": [
+      "Every radio is on. The line: 7.9 m apart at 60 mph.",
+      "The fourth car's radio stops at 20 s. This is 19.0 s."
+     ]
+    },
+    "20": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 0.0 s. The gap behind it: 7.9 m.",
+      "The other gaps: 7.9 m. The four cars behind it: 60 mph; the four ahead: 60 mph."
+     ]
+    },
+    "21": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 1.0 s. The gap behind it: 8.2 m.",
+      "The other gaps: 7.8 m. The four cars behind it: 58 to 59 mph; the four ahead: 60 mph."
+     ]
+    },
+    "22": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 2.0 s. The gap behind it: 9.8 m.",
+      "The other gaps: 7.7 to 7.9 m. The four cars behind it: 55 to 56 mph; the four ahead: 60 mph."
+     ]
+    },
+    "23": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 3.0 s. The gap behind it: 12.4 m.",
+      "The other gaps: 7.5 to 7.9 m. The four cars behind it: 53 to 54 mph; the four ahead: 60 mph."
+     ]
+    },
+    "24": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 4.0 s. The gap behind it: 15.7 m.",
+      "The other gaps: 7.4 to 7.9 m. The four cars behind it: 52 to 53 mph; the four ahead: 60 mph."
+     ]
+    },
+    "25": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 5.0 s. The gap behind it: 19.2 m.",
+      "The other gaps: 7.4 to 7.9 m. The four cars behind it: 52 mph; the four ahead: 60 mph."
+     ]
+    },
+    "26": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 6.0 s. The gap behind it: 22.6 m.",
+      "The other gaps: 7.4 to 7.9 m. The four cars behind it: 53 mph; the four ahead: 60 mph."
+     ]
+    },
+    "27": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 7.0 s. The gap behind it: 25.6 m.",
+      "The other gaps: 7.4 to 7.9 m. The four cars behind it: 53 to 54 mph; the four ahead: 60 mph."
+     ]
+    },
+    "28": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 8.0 s. The gap behind it: 28.2 m.",
+      "The other gaps: 7.5 to 7.9 m. The four cars behind it: 54 mph; the four ahead: 60 mph."
+     ]
+    },
+    "29": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 9.0 s. The gap behind it: 30.5 m.",
+      "The other gaps: 7.5 to 7.9 m. The four cars behind it: 55 mph; the four ahead: 60 mph."
+     ]
+    },
+    "30": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 10.0 s. The gap behind it: 32.4 m.",
+      "The other gaps: 7.6 to 7.9 m. The four cars behind it: 56 mph; the four ahead: 60 mph."
+     ]
+    },
+    "31": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 11.0 s. The gap behind it: 34.1 m.",
+      "The other gaps: 7.6 to 7.9 m. The four cars behind it: 56 to 57 mph; the four ahead: 60 mph."
+     ]
+    },
+    "32": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 12.0 s. The gap behind it: 35.4 m.",
+      "The other gaps: 7.7 to 7.9 m. The four cars behind it: 57 mph; the four ahead: 60 mph."
+     ]
+    },
+    "33": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 13.0 s. The gap behind it: 36.6 m.",
+      "The other gaps: 7.7 to 7.9 m. The four cars behind it: 57 to 58 mph; the four ahead: 60 mph."
+     ]
+    },
+    "34": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 14.0 s. The gap behind it: 37.6 m.",
+      "The other gaps: 7.7 to 7.9 m. The four cars behind it: 58 mph; the four ahead: 60 mph."
+     ]
+    },
+    "35": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 15.0 s. The gap behind it: 38.4 m.",
+      "The other gaps: 7.7 to 7.9 m. The four cars behind it: 58 mph; the four ahead: 60 mph."
+     ]
+    },
+    "36": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 16.0 s. The gap behind it: 39.1 m.",
+      "The other gaps: 7.8 m. The four cars behind it: 58 to 59 mph; the four ahead: 60 mph."
+     ]
+    },
+    "37": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 17.0 s. The gap behind it: 39.7 m.",
+      "The other gaps: 7.8 m. The four cars behind it: 59 mph; the four ahead: 60 mph."
+     ]
+    },
+    "38": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 18.0 s. The gap behind it: 40.2 m.",
+      "The other gaps: 7.8 m. The four cars behind it: 59 mph; the four ahead: 60 mph."
+     ]
+    },
+    "39": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 19.0 s. The gap behind it: 40.6 m.",
+      "The other gaps: 7.8 m. The four cars behind it: 59 mph; the four ahead: 60 mph."
+     ]
+    },
+    "40": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 20.0 s. The gap behind it: 40.9 m.",
+      "The other gaps: 7.8 m. The four cars behind it: 59 mph; the four ahead: 60 mph."
+     ]
+    },
+    "41": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 21.0 s. The gap behind it: 41.2 m.",
+      "The other gaps: 7.8 m. The four cars behind it: 59 mph; the four ahead: 60 mph."
+     ]
+    },
+    "42": {
+     "marks": [
+      [
+       "agent_3",
+       "radio off"
+      ]
+     ],
+     "readout": [
+      "The fourth car's radio has been off for 22.0 s. The gap behind it: 41.4 m.",
+      "The other gaps: 7.8 m. The four cars behind it: 59 mph; the four ahead: 60 mph."
+     ]
+    }
+   },
+   "shown": [
+    19.0,
+    42.0
+   ],
+   "title": "3 of 3. The fourth car's radio stops",
+   "views": [
+    "wide",
+    "behind"
+   ]
+  }
+ ],
+ "file": "outputs/hivemind-mappo/close-line-01/film/close-line.mp4",
+ "fps": 10,
+ "frame_checks": [
+  {
+   "frames": 151,
+   "frames_with_a_miss": [
+    [
+     5.1,
+     1
+    ],
+    [
+     8.3,
+     1
+    ]
+   ],
+   "on_the_car": 2414,
+   "points": 2416,
+   "share": 0.9992,
+   "view": "film-steady-side"
+  },
+  {
+   "frames": 201,
+   "frames_with_a_miss": [
+    [
+     18.0,
+     1
+    ],
+    [
+     18.1,
+     1
+    ],
+    [
+     22.1,
+     1
+    ],
+    [
+     23.5,
+     1
+    ],
+    [
+     31.8,
+     1
+    ],
+    [
+     32.8,
+     1
+    ],
+    [
+     33.1,
+     1
+    ]
+   ],
+   "on_the_car": 3209,
+   "points": 3216,
+   "share": 0.9978,
+   "view": "film-brake-side"
+  },
+  {
+   "frames": 271,
+   "frames_with_a_miss": [],
+   "on_the_car": 4336,
+   "points": 4336,
+   "share": 1.0,
+   "view": "film-silent-wide"
+  }
+ ],
+ "frames": 523,
+ "kind": "Kinematic replay of staged SUMO runs. Not a physics drive; not a benchmark result.",
+ "label": "Kinematic replay of staged SUMO runs: every car is drawn where SUMO recorded it. Not a physics drive, not a benchmark result.",
+ "line_in_the_picture": {
+  "film-brake-behind": {
+   "inside": true,
+   "rows": [
+    190,
+    710
+   ],
+   "x": [
+    275,
+    741
+   ],
+   "y": [
+    298,
+    565
+   ]
+  },
+  "film-brake-side": {
+   "inside": true,
+   "rows": [
+    262,
+    492
+   ],
+   "x": [
+    78,
+    1168
+   ],
+   "y": [
+    348,
+    361
+   ]
+  },
+  "film-silent-behind": {
+   "inside": true,
+   "rows": [
+    190,
+    710
+   ],
+   "x": [
+    275,
+    786
+   ],
+   "y": [
+    278,
+    565
+   ]
+  },
+  "film-silent-wide": {
+   "inside": true,
+   "rows": [
+    262,
+    492
+   ],
+   "x": [
+    271,
+    1235
+   ],
+   "y": [
+    352,
+    365
+   ]
+  },
+  "film-steady-behind": {
+   "inside": true,
+   "rows": [
+    190,
+    710
+   ],
+   "x": [
+    276,
+    735
+   ],
+   "y": [
+    298,
+    565
+   ]
+  },
+  "film-steady-side": {
+   "inside": true,
+   "rows": [
+    262,
+    492
+   ],
+   "x": [
+    78,
+    1161
+   ],
+   "y": [
+    348,
+    361
+   ]
+  }
+ },
+ "note": "The film is under outputs/ and is not in Git. `python -m experiments.hivemind_line_film` gives the render commands and puts it together again from the saved runs.",
+ "passes_per_pose": 12,
+ "renders": {
+  "film-brake-behind": {
+   "camera_offset": [
+    -26.0,
+    78.0,
+    16.0
+   ],
+   "driver": "rule:hivemind-v05-close02-brake",
+   "end_time": 38.0,
+   "focal_agent": "agent_4",
+   "frames": 201,
+   "max_position_error_m": 0.0,
+   "passed": true,
+   "recording_sha256": "57ea0e2329330103eadfd9e56077e26683ced32b73d99d0001ad459e4366025a",
+   "renderer_sha256": "6519b8fda670a007ff8d9455f3c53a45c34c9fed5716bfa84c2a0f30585f04fb",
+   "run": "L1-brake-2",
+   "start_time": 18.0,
+   "trace_sha": "deee48ae49e41bea12fd492c14f94b2ee6609b7afe0ee14921985a709c9a40b2",
+   "updates_per_renderer_update": 4
+  },
+  "film-brake-side": {
+   "camera_offset": [
+    -50.0,
+    0.0,
+    60.0
+   ],
+   "driver": "rule:hivemind-v05-close02-brake",
+   "end_time": 38.0,
+   "focal_agent": "agent_4",
+   "frames": 201,
+   "max_position_error_m": 0.0,
+   "passed": true,
+   "recording_sha256": "57ea0e2329330103eadfd9e56077e26683ced32b73d99d0001ad459e4366025a",
+   "renderer_sha256": "6519b8fda670a007ff8d9455f3c53a45c34c9fed5716bfa84c2a0f30585f04fb",
+   "run": "L1-brake-2",
+   "start_time": 18.0,
+   "trace_sha": "deee48ae49e41bea12fd492c14f94b2ee6609b7afe0ee14921985a709c9a40b2",
+   "updates_per_renderer_update": 4
+  },
+  "film-silent-behind": {
+   "camera_offset": [
+    -26.0,
+    78.0,
+    16.0
+   ],
+   "driver": "rule:hivemind-v05-close02-silent",
+   "end_time": 45.0,
+   "focal_agent": "agent_4",
+   "frames": 271,
+   "max_position_error_m": 0.0,
+   "passed": true,
+   "recording_sha256": "3d096bf435ecfd215fc5d2a1f5a637473789d4afed7c818c270dcec77085c00d",
+   "renderer_sha256": "6519b8fda670a007ff8d9455f3c53a45c34c9fed5716bfa84c2a0f30585f04fb",
+   "run": "L1-silent-3",
+   "start_time": 18.0,
+   "trace_sha": "abac4dc849c3483c635bb0144ede64d90b57cc674c7b5633a32e37cf726469c6",
+   "updates_per_renderer_update": 4
+  },
+  "film-silent-wide": {
+   "camera_offset": [
+    -76.0,
+    0.0,
+    91.0
+   ],
+   "driver": "rule:hivemind-v05-close02-silent",
+   "end_time": 45.0,
+   "focal_agent": "agent_4",
+   "frames": 271,
+   "max_position_error_m": 0.0,
+   "passed": true,
+   "recording_sha256": "3d096bf435ecfd215fc5d2a1f5a637473789d4afed7c818c270dcec77085c00d",
+   "renderer_sha256": "6519b8fda670a007ff8d9455f3c53a45c34c9fed5716bfa84c2a0f30585f04fb",
+   "run": "L1-silent-3",
+   "start_time": 18.0,
+   "trace_sha": "abac4dc849c3483c635bb0144ede64d90b57cc674c7b5633a32e37cf726469c6",
+   "updates_per_renderer_update": 4
+  },
+  "film-steady-behind": {
+   "camera_offset": [
+    -26.0,
+    78.0,
+    16.0
+   ],
+   "driver": "rule:hivemind-v05-close02",
+   "end_time": 20.0,
+   "focal_agent": "agent_4",
+   "frames": 151,
+   "max_position_error_m": 0.0,
+   "passed": true,
+   "recording_sha256": "45a14639cbe6d5d83a6302cf8fc90f5120882526c425497d25e869a2d0fb68a7",
+   "renderer_sha256": "6519b8fda670a007ff8d9455f3c53a45c34c9fed5716bfa84c2a0f30585f04fb",
+   "run": "L1-beside",
+   "start_time": 5.0,
+   "trace_sha": "4ac9349f9de06b4052e0c82a092c505fa2444b4a6513065bcebde354a463ca92",
+   "updates_per_renderer_update": 4
+  },
+  "film-steady-side": {
+   "camera_offset": [
+    -50.0,
+    0.0,
+    60.0
+   ],
+   "driver": "rule:hivemind-v05-close02",
+   "end_time": 20.0,
+   "focal_agent": "agent_4",
+   "frames": 151,
+   "max_position_error_m": 0.0,
+   "passed": true,
+   "recording_sha256": "45a14639cbe6d5d83a6302cf8fc90f5120882526c425497d25e869a2d0fb68a7",
+   "renderer_sha256": "6519b8fda670a007ff8d9455f3c53a45c34c9fed5716bfa84c2a0f30585f04fb",
+   "run": "L1-beside",
+   "start_time": 5.0,
+   "trace_sha": "4ac9349f9de06b4052e0c82a092c505fa2444b4a6513065bcebde354a463ca92",
+   "updates_per_renderer_update": 4
+  }
+ },
+ "schema": "hivemind_close_line_film_v01",
+ "seconds": 52.3,
+ "sha256": "a8c11858bfdaa75a69822d7fb0aa52ad2ffbaf7e16fd4e595a363a9473c219f2",
+ "size": [
+  1280,
+  1080
+ ],
+ "title": "The close line: eight of our cars following 0.2 s apart",
+ "views": {
+  "behind": {
+   "offset": [
+    -26.0,
+    78.0,
+    16.0
+   ],
+   "rows": [
+    190,
+    710
+   ],
+   "what": "From behind the last car"
+  },
+  "side": {
+   "offset": [
+    -50.0,
+    0.0,
+    60.0
+   ],
+   "rows": [
+    262,
+    492
+   ],
+   "what": "From the side"
+  },
+  "wide": {
+   "offset": [
+    -76.0,
+    0.0,
+    91.0
+   ],
+   "rows": [
+    262,
+    492
+   ],
+   "what": "From the side"
+  }
+ },
+ "watched": [
+  "Each of the six rendered views was looked at as a contact sheet before the film was put together, and the film itself at one frame a second for each clip, with frames at full size from the film file at 15.5 s and 52.2 s.",
+  "Every frame has the eight cars of the line. No car is drawn twice and none leaves a trail.",
+  "The side views were also checked frame by frame against the recordings by projection (frame_checks): the only points that are not the line's colour are the last car's boot at the picture's left edge, where the sample falls on the edge between boot and cabin.",
+  "The labels sit over the right cars in both views: \"braking\" over the first car while it brakes at 1 m/s2 or more, \"radio off\" over the fourth car from 20 s of its run.",
+  "Steady clip: nothing moves in the picture but the lane marks, as a camera that follows a steady line shows it.",
+  "Braking clip: the line visibly shortens and lengthens again (7.9 m to 6.0 m and back). The slowing itself shows in the speed bar and in the lane marks, not in the cars.",
+  "Radio clip: the line parts into two lines of four. From 37 s of the run the place where the road's right-hand lane ends passes through both views as a step in the road's edge.",
+  "Every car is the renderer's plain model, and the road is drawn from the SUMO network."
+ ]
+}

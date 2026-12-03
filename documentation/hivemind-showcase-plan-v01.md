@@ -14,8 +14,9 @@ holds the driving back, and what a close line and a merge at matched speed would
 as the next steps.
 
 **Update (December 3, 2026): piece 1, the close line, is built.** Eight of our cars hold 7.9 m at 60 mph in SUMO,
-through a braking check and through one radio stopping. One still picture is made for the user to judge, and no
-film is rendered. See [the close line](hivemind-close-line-v01.md). Pieces 2 to 4 are not started.
+through a braking check and through one radio stopping. The user judged one still picture and then asked for the
+film ("Yes, film it"): 52 s, three clips, a kinematic replay of the saved runs. See
+[the close line](hivemind-close-line-v01.md). Pieces 2 to 4 are not started.
 
 **What changed in the making:** S4 became one film of three panels and S2 one film of three bands, where this
 plan spoke of pairs of clips. S2 and S5 are seen from the side, not from the first video's camera. The clips took

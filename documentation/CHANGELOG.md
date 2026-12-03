@@ -28,7 +28,11 @@ authority for historical measurements and failures.
 - **Not shown:** a step to full braking, a human driver near the line, a car joining the line, a real car's delays,
   physics.
 - **One still picture, before any film:** two rendered views of one moment of the staged run, a kinematic replay.
-  No film is rendered.
+- **The film, after "Yes, film it":** 52 s, three clips (steady beside ordinary-rule cars, the first car braking,
+  one radio stopping), each seen from the side and from behind. It is a kinematic replay of the three saved runs;
+  no SUMO run was made for it. The words on each frame are measured from the recording at that frame's time, and
+  every side-view frame was checked against its recording before the film was put together
+  (`experiments/hivemind_line_film.py`).
 - **Write-up:** `documentation/hivemind-close-line-v01.md`. Evidence: `documentation/evidence/hivemind-close-line/`.
 
 ## 2026-12-02 - Hive-mind showcase: the first films do not show it; what the driving would have to do, worked out without a run

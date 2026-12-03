@@ -19,7 +19,8 @@ is a benchmark result, and nothing was driven with physics.
   did not run in SUMO: messages arriving late, 10% of messages lost, and every radio stopping at once.
 - **No earlier driver changed.** An earlier close-following episode, run once more with today's code, gives the
   trace it gave before.
-- **One still picture is made for you to judge before any film.** No film is rendered.
+- **The film is made.** The user judged one still picture first and answered "Yes, film it". The film is 52 s: three
+  clips drawn from the saved runs, with no new SUMO run.
 
 ## What the cars did
 
@@ -79,7 +80,8 @@ for it.
   check ran. It counts every run's SUMO seconds and refuses to start once the allowance could be passed.
 - **The control loop run offline** (`experiments/hivemind_line_offline.py`): the same functions in the same order,
   without SUMO.
-- **310 track tests pass.**
+- **The film** (`experiments/hivemind_line_film.py`) and the two pictures (`experiments/hivemind_line_sheet.py`).
+- **316 track tests pass.**
 
 ## What went wrong first, and what each fix is
 
@@ -165,15 +167,53 @@ This is for you to judge before any film. The picture file is not in Git.
 - **From behind the last car,** the near cars are large and the far ones overlap in the distance. This view makes
   the near gaps look wider than the far ones.
 - **Every car is the renderer's plain model.** The full car model exists for one car only.
-- **No film is rendered.** A film needs no more SUMO time: three clips can be drawn from runs 2, 5 and 6 as they
-  are.
+- **The user saw this still and answered "Yes, film it".**
+
+## The film
+
+`outputs/hivemind-mappo/close-line-01/film/close-line.mp4`: 52.3 s, 1280 by 1080, 10 frames a second. It is not in
+Git. **It is a kinematic replay: every car is drawn where SUMO recorded it.** The film says so on every frame.
+
+| Clip | From | Seconds of the run shown | Length |
+|---|---|---|---|
+| 1. Steady, with ordinary-rule cars in the lanes beside the line | Run 6 | 6 to 16 | 10 s |
+| 2. The first car brakes from 60 to 30 mph | Run 2 | 19 to 38 | 19 s |
+| 3. The fourth car's radio stops | Run 5 | 19 to 42 | 23 s |
+
+- **No SUMO run was made for it.** The three runs are the saved ones. Each was drawn twice by the replay renderer,
+  unchanged: from the side and from behind the last car. The six renders took 32 to 49 s each.
+- **Each frame has both views,** one above the other, as the still has.
+- **The words on a frame are measured, not typed in.** The two lines under the side view come from the recording at
+  that frame's time: the gaps in metres and car lengths, and the speeds.
+- **Two labels are drawn over cars:** "braking" over the first car while it brakes at 1 m/s² or more, and "radio
+  off" over the fourth car from the moment its radio stops. Each is placed from the car's recorded position and the
+  camera position the renderer saved for that frame.
+- **The braking clip also draws the first car's speed as a bar.** A camera that follows a line does not show the
+  line slowing down.
+
+**How the frames were checked before the film was put together.**
+
+- **Every side-view frame against its recording.** The hood and the boot of each car of the line must be the line's
+  colour where the recording puts them. 2,414 of 2,416 points are, in the steady clip; 3,209 of 3,216 in the braking
+  clip; 4,336 of 4,336 in the radio clip. Every miss is the last car's boot at the picture's left edge.
+- **The whole line in the picture.** Worked out from the recordings before drawing, for every frame of every view.
+  The radio clip's side view is drawn from further away for this, because its line grows to 127 m.
+- **Watched:** each rendered view and the finished film as sheets of one frame a second, and frames at full size.
+
+**What a viewer sees, and what a viewer does not.**
+
+- **Steady:** eight cars about a car and a half apart, with cars about 51 m apart in the lanes beside them. Nothing
+  moves in the picture but the lane marks.
+- **Braking:** the line shortens and lengthens again. The slowing shows in the speed bar and the lane marks, not in
+  the cars. This clip has no cars beside the line: the saved braking run is the line by itself.
+- **Radio:** the line parts into two lines of four. Late in the clip the place where the road's right-hand lane
+  ends passes through both views.
+- **The cars are plain models on a road drawn from the SUMO network.** There is no scenery.
 
 ## Decisions for you
 
-- **CL-1, the film.** If the still shows what you asked for: render three clips from the saved runs (steady beside
-  ordinary cars, the braking, one radio stopping). Recommended: yes, after you have seen the still.
-- **CL-2, the three checks that did not fit.** About 70 s more SUMO time would run them. Recommended: yes, with the
-  film, since the film's braking clip is better with them known.
+- **CL-1, the film: answered "Yes, film it", and done.**
+- **CL-2, the three checks that did not fit.** About 70 s more SUMO time would run them. Recommended: yes.
 - **CL-3, what comes next:** message marks on screen (piece 2, no SUMO time), or a car merging into this line where
   the lane ends on I-110 (piece 3, up to 600 s).
 - **Still open from before:** SC-1 to SC-6 of the showcase plan, and H-13 (pushing this branch).
@@ -189,3 +229,5 @@ This is for you to judge before any film. The picture file is not in Git.
 - **The causes of the failed runs:** each run's `expert.jsonl`, the driver's own record of every decision.
 - **The two pictures:** `documentation/evidence/hivemind-close-line/pictures.json` holds every sentence written on
   them and how the still's two frames were drawn.
+- **The film:** `documentation/evidence/hivemind-close-line/film.json` holds its hash, how each view was drawn and
+  from which run, the frame checks, a sample of the words on screen and what was seen on watching it.
