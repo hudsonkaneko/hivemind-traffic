@@ -106,14 +106,21 @@ def lane_change_ok(h):
     return ok
 
 
+_DEPTH = [0]                        # environment_rules nests (the step calls the wrapped refusal check)
+
+
 @contextmanager
 def environment_rules(h):
-    """The environment's two checks at h, for the length of the block."""
-    I110MergeEnv._mask, V04ENV.maneuver_gap_evidence = base_mask(h), evidence(h)
+    """The environment's two checks at h, for the length of the outermost block."""
+    if _DEPTH[0] == 0:
+        I110MergeEnv._mask, V04ENV.maneuver_gap_evidence = base_mask(h), evidence(h)
+    _DEPTH[0] += 1
     try:
         yield
     finally:
-        I110MergeEnv._mask, V04ENV.maneuver_gap_evidence = _ORIGINAL_MASK, _ORIGINAL_EVIDENCE
+        _DEPTH[0] -= 1
+        if _DEPTH[0] == 0:
+            I110MergeEnv._mask, V04ENV.maneuver_gap_evidence = _ORIGINAL_MASK, _ORIGINAL_EVIDENCE
 
 
 @contextmanager
@@ -127,6 +134,24 @@ def driver_rule(names, h):
         names['lane_change_ok'] = original
 
 
+# The environment's methods that read the two checks: the mask (observations, the driver), the refusal of a lane
+# request (`_lane_rejection_causes`, which calls the projected check again by itself: code check gap-check-01 found
+# agent_0's request on row 181 refused there for 5.6 s) and the step that calls both
+WRAPPED = ('_mask', '_lane_rejection_causes', 'step')
+
+
+def wrap(env, h):
+    """This episode's environment only: each of `WRAPPED` runs with the environment's two checks at h."""
+    for name in WRAPPED:
+        parent = getattr(type(env), name)
+
+        def method(this, *args, _parent=parent, **kwargs):
+            with environment_rules(h):
+                return _parent(this, *args, **kwargs)
+        setattr(env, name, types.MethodType(method, env))
+    env._gap_rule_s = h
+
+
 class GapWatch(Watch):
     """The watch driver with the lane-change gap rule at `HEADWAY[name]` seconds. See the module text."""
 
@@ -137,13 +162,7 @@ class GapWatch(Watch):
     def _new_episode(self, env):
         super()._new_episode(env)
         if getattr(env, '_gap_rule_s', None) != self.headway_s:
-            h, parent = self.headway_s, type(env)._mask
-
-            def _mask(this, agent, context):
-                with environment_rules(h):
-                    return parent(this, agent, context)
-            env._mask = types.MethodType(_mask, env)     # this episode's environment only
-            env._gap_rule_s = h
+            wrap(env, self.headway_s)
 
     def decide(self, env, agent, ceiling):
         with driver_rule(type(self).v11_decide.__globals__, self.headway_s):

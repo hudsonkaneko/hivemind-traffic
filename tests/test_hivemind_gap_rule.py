@@ -76,3 +76,37 @@ def test_the_two_drivers_are_registered_as_v05_with_the_rule_at_their_headway():
     assert pool.WATCH_GAP15 == G.GAP15 and pool.WATCH_GAP10 == G.GAP10
     assert pool.DRIVERS[G.GAP15] == pool.DRIVERS[pool.V05] == pool.DRIVERS[G.GAP10]
     assert G.HEADWAY == {G.GAP15: 1.5, G.GAP10: 1.}
+
+
+def test_the_charged_step_has_its_own_phase_and_the_users_words():
+    from experiments import hivemind_benchmark as B
+    assert B.PHASES['gw'] == 'hivemind-11' and B.ALLOWANCE['hivemind-11'] == dict(decisions=109_000, seconds=60.)
+    words = B.AUTHORIZATIONS['hivemind-11']
+    assert '"Yes, test 1.0 s"' in words and G.GAP10 in words and 'No fresh validation row and no held-out row' in words
+    assert 'experiments/hivemind_gap_rule.py' in B.SOURCES
+
+
+def test_the_wrapped_environment_methods_run_with_the_rules_and_leave_them_after():
+    seen = []
+
+    class Env:
+        def _mask(self, agent, context):
+            seen.append(('mask', I110MergeEnv._mask is not G._ORIGINAL_MASK))
+            return [0., 1., 0.]
+
+        def _lane_rejection_causes(self, agent, context, delta):
+            seen.append(('causes', V04ENV.maneuver_gap_evidence is not G._ORIGINAL_EVIDENCE))
+            return []
+
+        def step(self, actions):
+            seen.append(('step', V04ENV.maneuver_gap_evidence is not G._ORIGINAL_EVIDENCE))
+            self._lane_rejection_causes('a', None, 1)
+            seen.append(('step after', V04ENV.maneuver_gap_evidence is not G._ORIGINAL_EVIDENCE))  # nesting keeps it
+
+    env, other = Env(), Env()
+    G.wrap(env, 1.)
+    env._mask('a', None), env.step({})
+    assert seen == [('mask', True), ('step', True), ('causes', True), ('step after', True)] and env._gap_rule_s == 1.
+    assert I110MergeEnv._mask is G._ORIGINAL_MASK and V04ENV.maneuver_gap_evidence is G._ORIGINAL_EVIDENCE
+    seen.clear(); other._mask('a', None)
+    assert seen == [('mask', False)]                       # another environment is untouched

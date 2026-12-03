@@ -92,8 +92,9 @@ RATE = 1_866.6                                             # decisions per clock
 # confirmation on new I-110 rows (decision H-23; experiments/hivemind_confirm.py)
 # `pw` is the cooperative planner's phase 1, the watch-only planner on development rows
 # (documentation/hivemind-planner-build-v01.md; experiments/hivemind_planner_watch.py)
+# `gw` is the lane-change gap rule at 1.0 s on the I-110 development rows (experiments/hivemind_gap_rule.py)
 PHASES = dict(p2='hivemind-2', p3='hivemind-3', p4='hivemind-4', p0='hivemind-5', d2='hivemind-6', d3='hivemind-7',
-              tl='hivemind-8', tc='hivemind-9', pw='hivemind-10')
+              tl='hivemind-8', tc='hivemind-9', pw='hivemind-10', gw='hivemind-11')
 # This track's own allowances. Each is also a raise of the study's time cap, for that phase only.
 ALLOWANCE = {'hivemind-2': dict(decisions=2_360_000, seconds=1_300.),
              # Phases 3 and 4: the plan's caps, at Phase 2's ratio of decisions to seconds
@@ -117,7 +118,9 @@ ALLOWANCE = {'hivemind-2': dict(decisions=2_360_000, seconds=1_300.),
              # the cooperative planner, phase 1 ("start 0 and 1", to "about a 120 s raise"): 120 s, at the same
              # ratio. Forty development rows are sized near 98 s by the estimate below; two code checks measured
              # the watch driver at 3 to 12% more worker time than driver v05
-             'hivemind-10': dict(decisions=218_000, seconds=120.)}
+             'hivemind-10': dict(decisions=218_000, seconds=120.),
+             # the gap rule at 1.0 s ("Yes, test 1.0 s", to "about 60 s"): 60 s, at the same ratio
+             'hivemind-11': dict(decisions=109_000, seconds=60.)}
 # Expert v11's decisions on the 70 development rows in plan v16's dev-06, as the mean of each case's five rows (the
 # row's index modulo 14), and per car of ours on the three merge roads (the 8-of-16 cases): estimates for sizing only.
 DEV_MEAN = {0: 3182, 1: 1648, 2: 1623, 3: 3080, 4: 779, 5: 6666, 6: 841, 7: 815, 8: 2216, 9: 2434, 10: 303, 11: 443,
@@ -173,6 +176,12 @@ AUTHORIZATIONS = {
                     'beside it and writing its predictions and plans, is run once on forty of the 120 development '
                     'rows of Phase 2 of plan v02 (the ten fault-free scenarios at their first four seeds), where the '
                     'traces of driver v05 are saved (step d2-02): each trace must equal the saved one. No fresh '
+                    'validation row and no held-out row is run.'),
+    'hivemind-11': ('The user, December 3, 2026: "Yes, test 1.0 s", in answer to "Test the 1.0 s rule in SUMO on the 8 '
+                    'I-110 rows (about 60 s)?", after asking to "make the "safe" limit in a merge a bit tighter so the '
+                    'cars can merge more freely" and an offline count. rule:hivemind-v07-watch-gap10, driver v05 with '
+                    'the three 1.5 s lane-change checks at 1.0 s, is run once on the eight I-110 development rows of '
+                    'step pw-01 (160-163 and 180-183 of hivemind-train), compared with driver v05 there. No fresh '
                     'validation row and no held-out row is run.')}
 SOURCES = ('traffic/hivemind_channel.py', 'traffic/hivemind_call.py', 'traffic/hivemind_group.py',
            'traffic/hivemind_ghost.py', 'traffic/hivemind_gaps.py', 'traffic/hivemind_metrics.py',
@@ -182,7 +191,7 @@ SOURCES = ('traffic/hivemind_channel.py', 'traffic/hivemind_call.py', 'traffic/h
            'experiments/v15_pool.py', 'experiments/v16_pool.py', 'experiments/v15_runner.py',
            'experiments/v15_regrade.py', 'experiments/v16_regrade.py', 'traffic/hivemind_policy.py',
            'traffic/hivemind_follow_gate.py', 'experiments/hivemind_room.py', 'traffic/hivemind_order.py',
-           'traffic/hivemind_predict.py', 'traffic/hivemind_planner.py', 'experiments/hivemind_planner_watch.py')
+           'traffic/hivemind_predict.py', 'traffic/hivemind_planner.py', 'experiments/hivemind_planner_watch.py', 'experiments/hivemind_gap_rule.py')
 
 
 class ParityMismatch(RuntimeError):
