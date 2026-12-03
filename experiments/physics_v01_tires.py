@@ -114,10 +114,13 @@ def resolve():
                          report_sha=reference[r]['report_sha'], trace_sha=reference[r]['trace_sha'])
             for r in ROWS}
     expected = sum(sumo[str(r)]['decisions'] for r in ROWS)
+    earlier = before_seconds()
     charge = dict(money, expected_decisions=expected, projected_decisions=expected, expected_episodes=len(ROWS),
-                  expected_clock_seconds=round(len(ROWS) * DRIVE_ESTIMATE_S, 1), reserve_seconds=money['seconds_left'],
-                  per_drive_estimate_seconds=DRIVE_ESTIMATE_S,
-                  estimate_source='the longest C3 drive so far (62.5 s, row 11 with start-up), per drive')
+                  expected_clock_seconds=round(sum(earlier.values()), 1), reserve_seconds=money['seconds_left'],
+                  per_drive_estimate_seconds=DRIVE_ESTIMATE_S, earlier_drive_seconds=earlier,
+                  estimate_source=('the run: the earlier C3 drive of each row, with start-up (row 66 northbound '
+                                   'run, row 52 P-5 fix drive, row 11 P-3); each drive before it starts: the larger '
+                                   'of 62.5 s (the longest C3 drive, row 11) and the longest drive so far'))
     return dict(schema=SCHEMA, step='tires', phase=PHASE, driver=PV.DRIVER, rows=sorted(ROWS), order=list(ROWS),
                 round_index=P3.ROUND_INDEX, backend=P3.BACKEND, background=P3.BACKGROUND, priority=P3.PRIORITY,
                 workers=1, render_hz=0, tick_log=True, wheel_detail=True, controller=CONTROLLER,
@@ -129,6 +132,17 @@ def resolve():
                 road_model='highway_usd/la_10_110/la_10_110_flat.usdc (unchanged)',
                 held_out='none: development rows 11, 52 and 66 only', before={str(r): str(p) for r, p in BEFORE.items()},
                 sumo=sumo, charge=charge)
+
+
+def before_seconds():
+    """Each row's earlier C3 drive's clock seconds (with Isaac Sim's start-up), from its saved summary."""
+    found = {}
+    for row in ROWS:
+        summary = N._summaries(BEFORE[row], (row,)).get(row)
+        if not summary or summary.get('seconds') is None:
+            raise ValueError(f'No earlier C3 drive of row {row} in {BEFORE[row]}')
+        found[str(row)] = round(float(summary['seconds']), 1)
+    return found
 
 
 # --------------------------------------------------------------------------- tire measures (offline, per drive)

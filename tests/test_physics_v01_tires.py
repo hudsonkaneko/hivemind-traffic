@@ -28,6 +28,17 @@ def test_settings_are_as_approved():
     assert 'PV._check_no_isaac()' in source and 'PV._committed(SOURCES)' in source
     # the three drives fit by the stop rule: each later drive is budgeted at the larger of 62.5 s and the longest so far
     assert 2 * 23. + P6.DRIVE_ESTIMATE_S <= P6.CAP_S
+    assert 'expected_clock_seconds=round(sum(earlier.values()), 1)' in inspect.getsource(P6.resolve)
+
+
+def test_the_run_expects_each_rows_earlier_drive_time(monkeypatch):
+    seconds = {66: 21.7, 52: 22.3, 11: 62.5}
+    monkeypatch.setattr(P6.N, '_summaries', lambda folder, rows: {r: dict(seconds=seconds[r]) for r in rows})
+    found = P6.before_seconds()
+    assert found == {'66': 21.7, '52': 22.3, '11': 62.5} and sum(found.values()) <= P6.CAP_S
+    monkeypatch.setattr(P6.N, '_summaries', lambda folder, rows: {})
+    with pytest.raises(ValueError):
+        P6.before_seconds()
 
 
 def test_body_occupancy_is_the_physics_default():
