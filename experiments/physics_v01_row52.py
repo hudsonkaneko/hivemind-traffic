@@ -108,6 +108,70 @@ def run():
     return dict(stopped=stopped, charge=json.loads((OUT / 'charge.json').read_text()), report=report())
 
 
+# --- the fix the trace points to (same approval: "fix what the trace points to, re-drive only the rows it affects") ---
+FIX_PHASE = 'physics-5'
+FIX_CAP_S = 90.
+FIX_OUT = PV.OUT / 'row52-body'
+FIX_CONFIG = B.CONFIG_DIR / 'physics-v01-row52-body.json'
+FIX_ENV = dict(ego_occupancy='body')
+FIX_READING = ('Row 52 once more with ego_occupancy="body" (environments/highway_flow_rl_v14_physical_env.'
+               'PhysicalEgoLaneGraph; selectable, not the default). The fix works if no decision of the drive is limited '
+               'by a lane other than the car\'s own while it is not changing lanes; then row 52\'s physics verdict is set '
+               'beside SUMO\'s under both gate sets (match or not, by physics_v01.reading\'s rule). The other 9 rows are '
+               'not re-driven: in their C3 drives no decision was limited by another lane. Making it the default stays '
+               'the user\'s call.')
+
+
+def other_lane_limits(folder, row):
+    """From a drive's step records: decisions whose limiting occupied lane was not the car's own, and how many decisions
+    put the car in two lanes."""
+    import glob
+    import gzip
+    paths = glob.glob(str(Path(folder) / f'row{row:02d}' / 'episodes/*/first/*/actions.jsonl.gz'))
+    if not paths:
+        return None
+    limited, two, decisions = [], 0, 0
+    with gzip.open(paths[0], 'rt', encoding='utf-8') as handle:
+        for line in handle:
+            step = json.loads(line)
+            agent = (step.get('agents') or {}).get('agent_0')
+            if not agent:
+                continue
+            context = agent.get('flow_context') or {}
+            own = ((context.get('corridors') or {}).get('own') or {}).get('lane_id')
+            decisions += 1
+            two += len(context.get('occupied_lanes') or []) > 1
+            if own and context.get('limiting_occupied_lane') not in (None, own):
+                limited.append(round(step['time'], 1))
+    return dict(decisions=decisions, two_lane_decisions=two, limited_by_other_lane=limited)
+
+
+def resolve_fix():
+    resolved = resolve()
+    money = C.budget(FIX_PHASE, FIX_CAP_S)
+    resolved.update(schema=SCHEMA + '_fix', step='row52-body', phase=FIX_PHASE, env_kwargs=FIX_ENV, reading=FIX_READING,
+                    wheel_detail=True, sources=_sources(),
+                    charge=dict(resolved['charge'], **{k: money[k] for k in money},
+                                reserve_seconds=money['seconds_left']))
+    return resolved
+
+
+def run_fix():
+    resolved = json.loads(json.dumps(resolve_fix()))
+    sha = R.pin(FIX_CONFIG, resolved)
+    R.check_limits(resolved)
+    R.check_fit(resolved['charge'])
+    PV._committed(SOURCES)
+    if (FIX_OUT / 'charge.json').exists():
+        raise ValueError(f'The row 52 fix drive has already run ({FIX_OUT})')
+    PV._check_no_isaac()
+    S5P._set_priority()
+    R.write_resolved(FIX_OUT, resolved)
+    stopped = C.drive_rows(resolved, sha, FIX_OUT, phase=FIX_PHASE, estimate=DRIVE_ESTIMATE_S,
+                           allowance=DECISION_ALLOWANCE, step='row52-body', env_kwargs=FIX_ENV)
+    return dict(stopped=stopped, charge=json.loads((FIX_OUT / 'charge.json').read_text()), report=report())
+
+
 def _add(a, b):
     return [x + y for x, y in zip(a, b)]
 
@@ -190,16 +254,30 @@ def force_balance(folder, row):
                 locked_wheel_ticks=len(locked), first_locked=locked[:5], verdict=verdict)
 
 
+def _charge(folder):
+    path = Path(folder) / 'charge.json'
+    return json.loads(path.read_text()) if path.is_file() else None
+
+
 def report():
     summaries = N._summaries(OUT, ROWS)
-    charge = json.loads((OUT / 'charge.json').read_text()) if (OUT / 'charge.json').is_file() else None
     earlier = N.residual_force(N.OUT, 52)
+    fixed = N._summaries(FIX_OUT, ROWS)
+    reference = json.loads((PV.out_dir('sumo') / 'reference.json').read_text(encoding='utf-8'))['rows']
+    sumo = {int(r): dict(recorded=t['recorded']['passed'], rebaselined=t['rebaselined']['passed'])
+            for r, t in reference.items()}
     result = dict(schema=SCHEMA + '_report', motion=PV.MOTION, driver=PV.DRIVER, controller=CONTROLLER,
                   reading_rule=READING, drives={str(k): v for k, v in summaries.items()},
                   balance=force_balance(OUT, 52), residual_now=N.residual_force(OUT, 52),
                   residual_c3_drive=earlier and dict(most_negative_second_n=earlier['most_negative_second_n'],
                                                      seconds_beyond_1000_n=earlier['seconds_beyond_1000_n']),
-                  charge=charge)
+                  other_lane=dict(c3_drive=other_lane_limits(N.OUT, 52), trace=other_lane_limits(OUT, 52),
+                                  fix=other_lane_limits(FIX_OUT, 52)),
+                  charge=_charge(OUT),
+                  fix=dict(reading_rule=FIX_READING, env_kwargs=FIX_ENV, drives={str(k): v for k, v in fixed.items()},
+                           reading=PV.reading(sumo, fixed)['per_row'].get(52) if fixed else None,
+                           balance=force_balance(FIX_OUT, 52), residual=N.residual_force(FIX_OUT, 52),
+                           charge=_charge(FIX_OUT)))
     EVIDENCE.parent.mkdir(parents=True, exist_ok=True)
     EVIDENCE.write_text(json.dumps(result, indent=1), encoding='utf-8')
     if OUT.is_dir():
@@ -209,9 +287,9 @@ def report():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('resolve', 'run', 'report'))
+    parser.add_argument('action', choices=('resolve', 'run', 'resolve-fix', 'run-fix', 'report'))
     action = parser.parse_args().action
-    result = dict(resolve=resolve, run=run, report=report)[action]()
+    result = {'resolve': resolve, 'run': run, 'resolve-fix': resolve_fix, 'run-fix': run_fix, 'report': report}[action]()
     print(json.dumps(result, indent=1, default=str)[:20000])
 
 

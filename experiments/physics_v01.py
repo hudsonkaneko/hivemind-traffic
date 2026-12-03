@@ -135,9 +135,10 @@ def direction(row):
     return 'southbound' if row in SOUTHBOUND else 'northbound'
 
 
-def drive(row, out, physical, *, run_name, record=True):
+def drive(row, out, physical, *, run_name, record=True, env_kwargs=None):
     """One episode of expert v12 on a development row with the controlled car handed to `physical`
-    (experiments/v15_physics_gap.drive with this plan's driver; a rule driver needs no published weights)."""
+    (experiments/v15_physics_gap.drive with this plan's driver; a rule driver needs no published weights).
+    env_kwargs go to the physical environment (decision P-5: ego_occupancy='body'); none keeps every earlier drive's."""
     from environments.highway_flow_rl_v14_physical_env import HighwayFlowRLV14PhysicalEnv
     from experiments import run_highway_flow_rl_v14 as runner14
     if row not in ROWS:
@@ -149,7 +150,8 @@ def drive(row, out, physical, *, run_name, record=True):
     base = P._W['base']
     original, original_episode = base.env_for, base.episode
     base.env_for = lambda cfg_, row_, directory: runner14.env_for(cfg_, row_, directory,
-                                                                    env_class=HighwayFlowRLV14PhysicalEnv, driver=physical)
+                                                                    env_class=HighwayFlowRLV14PhysicalEnv, driver=physical,
+                                                                    **(env_kwargs or {}))
     if record:
         base.episode = lambda *args, **kwargs: original_episode(*args, **dict(kwargs, record=True))
     try:

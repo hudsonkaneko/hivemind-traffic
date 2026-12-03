@@ -27,10 +27,12 @@ from __future__ import annotations
 
 import math
 
+from environments.highway_environment_v05 import ContinuousMotionLaneGraph
 from environments.highway_flow_rl_v14_env import HighwayFlowRLV14Env
 from traffic.physical_drive import LaneNetwork, reference_path
 
 DT = .1
+EGO_OCCUPANCY = ('measured', 'body')   # 'measured': v05's rule for every car (the default); 'body': see below
 SHADOW_KEEP_ROUTE = 3          # exact position, including lateral offset, within 100 m of the route
 SHADOW_MATCH_THRESHOLD_M = 100.
 MAX_SHADOW_ERROR_M = 1e-3
@@ -110,12 +112,40 @@ class _ShadowConnection:
         return result
 
 
+class PhysicalEgoLaneGraph(ContinuousMotionLaneGraph):
+    """ego_occupancy='body' (physics plan v01, decision P-5, December 2, 2026; selectable, not the default).
+
+    v05's rule puts any car more than 0.02 m off its lane's centre into the next lane too. A SUMO car outside a lane
+    change sits on the centre, so in SUMO the rule only marks lane changes. A physics car is never exactly centred: its
+    tracking error (8 cm on row 52 at 4.8 s) put it into the next lane, a car alongside there became its leader at
+    0 m, and expert v12 braked at -4.5 m/s^2. With this graph a physical car outside a lane change occupies the next
+    lane only when its body crosses the lane line (|offset| + width / 2 > lane width / 2). During a lane change, and
+    for every other car, v05's rule is unchanged."""
+
+    def __init__(self, network, through_lanes, *, physical, maneuvering):
+        super().__init__(network, through_lanes)
+        self.physical, self.maneuvering = frozenset(physical), maneuvering
+
+    def occupied_lanes(self, state):
+        if state.get('id') in self.physical and not self.maneuvering(state['id']):
+            offset = abs(float(state.get('lateral_position', 0.)))
+            if offset + float(state.get('width', 1.8)) / 2. <= float(state.get('lane_width', 3.2)) / 2.:
+                return [state['lane_id']]
+        return super().occupied_lanes(state)
+
+
 class HighwayFlowRLV14PhysicalEnv(HighwayFlowRLV14Env):
-    def __init__(self, *args, driver, physical_agents=('agent_0',), **kwargs):
+    def __init__(self, *args, driver, physical_agents=('agent_0',), ego_occupancy='measured', **kwargs):
+        if ego_occupancy not in EGO_OCCUPANCY:
+            raise ValueError(f'ego_occupancy must be one of {EGO_OCCUPANCY}')
         super().__init__(*args, **kwargs)
         self.driver = driver
         self.physical_agents = frozenset(physical_agents)
         self.lanes = LaneNetwork(self.network)
+        self.ego_occupancy = ego_occupancy
+        if ego_occupancy == 'body':
+            self.graph = PhysicalEgoLaneGraph(self.network, self.graph.through_lanes, physical=self.physical_agents,
+                                              maneuvering=lambda agent: agent in self.maneuvers)
 
     def reset(self, seed=None, options=None):
         self.physical_released = False
@@ -225,6 +255,7 @@ class HighwayFlowRLV14PhysicalEnv(HighwayFlowRLV14Env):
         result = super().report()
         result.update(schema='highway_flow_rl_merge_env_v14_physical', physical_agents=sorted(self.physical_agents),
                       physical_driver=self.driver.describe(), physical_steps=len(self.physical_log),
+                      ego_occupancy=self.ego_occupancy,
                       shadow=dict(keep_route=SHADOW_KEEP_ROUTE, match_threshold_m=SHADOW_MATCH_THRESHOLD_M,
                                   max_error_m=MAX_SHADOW_ERROR_M))
         return result

@@ -198,9 +198,10 @@ def _check_server(server):
     return dict(controller=CONTROLLER, bias_paused_decisions=report.get('bias_paused_decisions'))
 
 
-def drive_rows(resolved, sha, out, *, phase, estimate, allowance, step):
+def drive_rows(resolved, sha, out, *, phase, estimate, allowance, step, env_kwargs=None):
     """One unrendered C3 drive per row of resolved['order'] under one ledger segment, by the stop rule; writes each
-    drive's summary.json and the step's charge.json in `out`. Returns the stop reason (None: all rows driven)."""
+    drive's summary.json and the step's charge.json in `out`. Returns the stop reason (None: all rows driven).
+    env_kwargs go to the physical environment (decision P-5); none keeps every earlier drive's."""
     out = Path(out)
     reference = PV.sumo_reference()
     results, longest, most, stopped = {}, None, 0, None
@@ -217,7 +218,7 @@ def drive_rows(resolved, sha, out, *, phase, estimate, allowance, step):
             physical = server = record = failure = None
             try:
                 physical = _remote(row, drive_out)
-                record = PV.drive(row, drive_out, physical, run_name=f'physics-v01-{step}-{name}')
+                record = PV.drive(row, drive_out, physical, run_name=f'physics-v01-{step}-{name}', env_kwargs=env_kwargs)
             except Exception as error:          # a link or physics failure ends that drive; it is reported
                 failure = f'{type(error).__name__}: {error}'[:1000]
             if physical is not None:
@@ -240,7 +241,7 @@ def drive_rows(resolved, sha, out, *, phase, estimate, allowance, step):
                 results[row] = dict(PV.compare(row, drive_out, record, physics, reference), seconds=seconds,
                                     failure=failure)
             summary = dict(results[row], schema=SCHEMA + '_drive', motion=PV.MOTION, charged=True, render_hz=0,
-                           controller=CONTROLLER)
+                           controller=CONTROLLER, env_kwargs=env_kwargs or {})
             S5P._write(drive_out, 'summary.json', summary)
             try:
                 results[row]['server'] = _check_server(server) if server else None

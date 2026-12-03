@@ -73,3 +73,51 @@ def test_no_drag_is_not_reproduced_and_a_log_without_wheels_says_so(tmp_path):
     plain = [{k: v for k, v in t.items() if k not in ('tire_force_n',)} for t in _ticks(-5400.)]
     _write(tmp_path / 'x', plain)
     assert T.force_balance(tmp_path / 'x', 52) == dict(wheel_detail=False)
+
+
+def _graph(maneuvering=False):
+    from environments import highway_flow_rl_v14_physical_env as PE
+    graph = object.__new__(PE.PhysicalEgoLaneGraph)
+    graph.physical, graph.maneuvering = frozenset({'agent_0'}), (lambda agent: maneuvering)
+    graph.adjacent = lambda lane, delta: ('sb2_1' if delta > 0 else None, True)
+    return graph
+
+
+def test_body_occupancy_keeps_a_centred_physics_car_in_its_lane_and_leaves_the_rest_to_v05():
+    row52 = dict(id='agent_0', lane_id='sb2_0', lateral_position=.086, lane_width=3.66)     # row 52 at 4.8 s
+    assert _graph().occupied_lanes(row52) == ['sb2_0']
+    assert _graph().occupied_lanes(dict(row52, lateral_position=.95)) == ['sb2_0', 'sb2_1']   # body over the line
+    assert _graph(maneuvering=True).occupied_lanes(row52) == ['sb2_0', 'sb2_1']             # a lane change: v05's rule
+    assert _graph().occupied_lanes(dict(row52, id='main_14')) == ['sb2_0', 'sb2_1']          # other cars: v05's rule
+
+
+def test_the_option_is_selectable_and_off_by_default():
+    import pytest
+    from environments import highway_flow_rl_v14_physical_env as PE
+    assert PE.EGO_OCCUPANCY == ('measured', 'body')
+    assert inspect.signature(PE.HighwayFlowRLV14PhysicalEnv.__init__).parameters['ego_occupancy'].default == 'measured'
+    with pytest.raises(ValueError):
+        PE.HighwayFlowRLV14PhysicalEnv(driver=None, ego_occupancy='centred')
+    assert inspect.signature(PV.drive).parameters['env_kwargs'].default is None
+    assert 'env_kwargs=env_kwargs' in inspect.getsource(C.drive_rows)
+
+
+def test_the_fix_drive_has_its_own_phase_and_both_fit_the_study_time_left():
+    assert T.FIX_PHASE == 'physics-5' and T.FIX_PHASE not in (T.PHASE, C.PHASE, N.PHASE)
+    assert T.FIX_ENV == dict(ego_occupancy='body') and T.FIX_OUT not in (T.OUT, N.OUT)
+    assert T.CAP_S + T.FIX_CAP_S <= 215.8                                  # study time left before P-5
+    assert 'env_kwargs=FIX_ENV' in inspect.getsource(T.run_fix) and 'PV._check_no_isaac()' in inspect.getsource(T.run_fix)
+
+
+def test_other_lane_limits_counts_decisions_bound_by_another_lane(tmp_path):
+    import gzip
+    folder = tmp_path / 'row52' / 'episodes' / 'k' / 'first' / 'e'
+    folder.mkdir(parents=True)
+    steps = [dict(time=4.8, agents=dict(agent_0=dict(flow_context=dict(
+                 occupied_lanes=['sb2_0', 'sb2_1'], limiting_occupied_lane='sb2_1', corridors=dict(own=dict(lane_id='sb2_0')))))),
+             dict(time=4.9, agents=dict(agent_0=dict(flow_context=dict(
+                 occupied_lanes=['sb2_0'], limiting_occupied_lane='sb2_0', corridors=dict(own=dict(lane_id='sb2_0'))))))]
+    with gzip.open(folder / 'actions.jsonl.gz', 'wt', encoding='utf-8') as handle:
+        handle.write('\n'.join(json.dumps(s) for s in steps) + '\n')
+    assert T.other_lane_limits(tmp_path, 52) == dict(decisions=2, two_lane_decisions=1, limited_by_other_lane=[4.8])
+    assert T.other_lane_limits(tmp_path, 66) is None
