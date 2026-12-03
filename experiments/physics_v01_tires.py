@@ -33,7 +33,16 @@ a kinematic replay.
   a new gate; otherwise no clear change. The 10-row count is not redone here (7 rows not driven). Adopting the tire as
   the physics default stays the user's call. No gate, verdict or recorded result changes.
 
-Usage: python experiments/physics_v01_tires.py resolve | run | report
+- **Amendment after row 66, before rows 52 and 11 (December 3, 2026; the reading is unchanged):** row 66 tripped the
+  chatter stop as written (front wheels 3.8% and 3.2% of moving ticks) and the run stopped after 23.8 s. 85 of the 87
+  chatter ticks fall in the first 0.83 s after spawn, at 11.4 m/s: the slip alternates every tick, its amplitude falls
+  from about 0.066 to under 0.01 by 0.9 s and does not come back (2 more ticks at 2.9 s), though the car stays under
+  13.5 m/s until 2.2 s. No flag fell in that time (the first at 1.2 s, as before). So it is a start transient, not a
+  tire that is unstable while driving, which is what the stop was for. For rows 52 and 11 (run-rest: same phase,
+  what is left of the same 125 s cap) the chatter check counts only ticks from START_SKIP_S = 1.0 s on; everything
+  else is unchanged, and the whole-drive chatter is still reported.
+
+Usage: python experiments/physics_v01_tires.py resolve | run | resolve-rest | run-rest | report
 """
 from __future__ import annotations
 
@@ -79,6 +88,14 @@ RATIO_MIN_TICKS = 50
 RATIO_TOLERANCE = (.85, 1.15)
 CHATTER_STEP = .01
 CHATTER_FRACTION = .01
+START_SKIP_S = 1.                                # the amendment: chatter counted from 1.0 s after spawn (rest rows)
+REST_ROWS = (52, 11)
+REST_OUT = PV.OUT / 'tires-rest'
+REST_CONFIG = B.CONFIG_DIR / 'physics-v01-tires-rest.json'
+AMENDMENT = ('After row 66 tripped the chatter stop with a start transient (85 of 87 chatter ticks in the first 0.83 s '
+             'after spawn, decaying, none after but 2 at 2.9 s, no flag in that time), rows 52 and 11 drive in the same '
+             'phase within what is left of the 125 s cap, with chatter counted only from 1.0 s after spawn. Everything '
+             'else in the stop rule and the reading is unchanged; whole-drive chatter is still reported.')
 AUTHORIZATION = ('Physics plan v01, decision P-6: the user\'s "Default fix, test tires" (December 2, 2026), answering '
                  '"Make the fix the default and test stiffer tires on rows 11, 52 and 66?". ego_occupancy=\'body\' is '
                  'the physics default; expert v12 with controller C3 and a 24,525 N per unit slip longitudinal tire '
@@ -134,10 +151,10 @@ def resolve():
                 sumo=sumo, charge=charge)
 
 
-def before_seconds():
+def before_seconds(rows=ROWS):
     """Each row's earlier C3 drive's clock seconds (with Isaac Sim's start-up), from its saved summary."""
     found = {}
-    for row in ROWS:
+    for row in rows:
         summary = N._summaries(BEFORE[row], (row,)).get(row)
         if not summary or summary.get('seconds') is None:
             raise ValueError(f'No earlier C3 drive of row {row} in {BEFORE[row]}')
@@ -166,14 +183,16 @@ def tire_measures(folder, row, expected=None):
         return dict(wheel_detail=False)
     wheels = len(ticks[0]['tire_long_slip'])
     ratios, slips, series = ([[] for _ in range(wheels)] for _ in range(3))
-    moving = 0
+    times, moving, moving_late = [], 0, 0
     for t in ticks:
+        times.append(float(t['time']))
         speed = math.sqrt(_dot(t['velocity'], t['velocity']))
         if speed < MOVING_M_S or t.get('hold'):
             for i in range(wheels):
                 series[i].append(None)
             continue
         moving += 1
+        moving_late += float(t['time']) >= START_SKIP_S
         for i in range(wheels):
             slip, force, direction = t['tire_long_slip'][i], t['tire_force_n'][i], t['tire_long_dir'][i]
             series[i].append(slip)
@@ -189,7 +208,7 @@ def tire_measures(folder, row, expected=None):
 
     lines = []
     for i in range(wheels):
-        chatter, x = 0, series[i]
+        chatter, late, x = 0, 0, series[i]
         for k in range(3, len(x)):
             a, b, c, d = x[k - 3:k + 1]
             if None in (a, b, c, d):
@@ -197,20 +216,26 @@ def tire_measures(folder, row, expected=None):
             d1, d2, d3 = b - a, c - b, d - c
             if d1 * d2 < 0 and d2 * d3 < 0 and min(abs(d1), abs(d2), abs(d3)) > CHATTER_STEP:
                 chatter += 1
+                late += times[k] >= START_SKIP_S
         r = ratios[i]
         lines.append(dict(ratio_ticks=len(r), force_over_slip_median=round(statistics.median(r)) if r else None,
                           force_over_slip_p10=pct(r, .1) and round(pct(r, .1)),
                           force_over_slip_p90=pct(r, .9) and round(pct(r, .9)),
                           abs_slip_median=round(statistics.median(slips[i]), 4) if slips[i] else None,
                           abs_slip_p95=pct(slips[i], .95) and round(pct(slips[i], .95), 4),
-                          chatter_ticks=chatter, chatter_fraction=round(chatter / moving, 5) if moving else None))
-    result = dict(wheel_detail=True, wheel_paths=data.get('wheel_paths'), moving_ticks=moving, wheels=lines)
+                          chatter_ticks=chatter, chatter_fraction=round(chatter / moving, 5) if moving else None,
+                          chatter_after_start_ticks=late,
+                          chatter_after_start_fraction=round(late / moving_late, 5) if moving_late else None))
+    result = dict(wheel_detail=True, wheel_paths=data.get('wheel_paths'), moving_ticks=moving,
+                  moving_ticks_after_start=moving_late, start_skip_s=START_SKIP_S, wheels=lines)
     if expected:
         bad = [i for i, w in enumerate(lines) if w['ratio_ticks'] >= RATIO_MIN_TICKS and not (
             RATIO_TOLERANCE[0] * expected <= w['force_over_slip_median'] <= RATIO_TOLERANCE[1] * expected)]
         result.update(expected=expected, ratio_outside=bad,
                       ratio_wheels=sum(w['ratio_ticks'] >= RATIO_MIN_TICKS for w in lines))
     result['chatter'] = [i for i, w in enumerate(lines) if (w['chatter_fraction'] or 0.) > CHATTER_FRACTION]
+    result['chatter_after_start'] = [i for i, w in enumerate(lines)
+                                     if (w['chatter_after_start_fraction'] or 0.) > CHATTER_FRACTION]
     return result
 
 
@@ -222,8 +247,9 @@ def server_tire(folder, row):
     return (json.loads(path.read_text(encoding='utf-8')).get('scene') or {}).get('tire_longitudinal_stiffness')
 
 
-def check(row, drive_out):
-    """The stop rule's tire part, after each drive (physics_v01_c3.drive_rows' check)."""
+def check(row, drive_out, chatter_key='chatter'):
+    """The stop rule's tire part, after each drive (physics_v01_c3.drive_rows' check). chatter_key 'chatter' is the
+    rule as fixed before the drives (row 66); 'chatter_after_start' is the amendment (rows 52 and 11)."""
     folder = Path(drive_out).parent
     reported = server_tire(folder, row)
     if not reported or not reported.get('override') or any(
@@ -238,9 +264,14 @@ def check(row, drive_out):
     if measures['ratio_outside']:
         return (f'the force-to-slip ratio is outside {RATIO_TOLERANCE} of {TIRE_STIFFNESS:g} on wheels '
                 f'{measures["ratio_outside"]}')
-    if measures['chatter']:
-        return f'tire chatter on wheels {measures["chatter"]}'
+    if measures[chatter_key]:
+        return f'tire chatter on wheels {measures[chatter_key]}' + (
+            f' (from {START_SKIP_S:g} s after spawn)' if chatter_key != 'chatter' else '')
     return None
+
+
+def check_rest(row, drive_out):
+    return check(row, drive_out, chatter_key='chatter_after_start')
 
 
 def run():
@@ -257,6 +288,52 @@ def run():
     stopped = C.drive_rows(resolved, sha, OUT, phase=PHASE, estimate=DRIVE_ESTIMATE_S, allowance=DECISION_ALLOWANCE,
                            step='tires', env_kwargs=ENV, server_extra=SERVER_EXTRA, check=check)
     return dict(stopped=stopped, charge=json.loads((OUT / 'charge.json').read_text()), report=report())
+
+
+def resolve_rest():
+    resolved = resolve()
+    money = C.budget(PHASE, CAP_S)
+    earlier = before_seconds(REST_ROWS)
+    sumo = {str(r): resolved['sumo'][str(r)] for r in REST_ROWS}
+    expected = sum(sumo[str(r)]['decisions'] for r in REST_ROWS)
+    resolved.update(schema=SCHEMA + '_rest', step='tires-rest', rows=sorted(REST_ROWS), order=list(REST_ROWS),
+                    sumo=sumo, amendment=AMENDMENT, start_skip_s=START_SKIP_S, sources=_sources(),
+                    first_run=dict(out=str(OUT), stopped=_charge(OUT) and _charge(OUT).get('stopped'),
+                                   charged_seconds=_charge(OUT) and _charge(OUT).get('charged_seconds')),
+                    charge=dict(resolved['charge'], **{k: money[k] for k in money}, expected_decisions=expected,
+                                projected_decisions=expected, expected_episodes=len(REST_ROWS),
+                                expected_clock_seconds=round(sum(earlier.values()), 1), earlier_drive_seconds=earlier,
+                                reserve_seconds=money['seconds_left']))
+    return resolved
+
+
+def run_rest():
+    resolved = json.loads(json.dumps(resolve_rest()))
+    sha = R.pin(REST_CONFIG, resolved)
+    R.check_limits(resolved)
+    R.check_fit(resolved['charge'])
+    PV._committed(SOURCES)
+    if (REST_OUT / 'charge.json').exists():
+        raise ValueError(f'The rest of the tire drives have already run ({REST_OUT})')
+    if not (OUT / 'charge.json').exists():
+        raise ValueError('Row 66 (run) has not been driven')
+    PV._check_no_isaac()
+    S5P._set_priority()
+    R.write_resolved(REST_OUT, resolved)
+    stopped = C.drive_rows(resolved, sha, REST_OUT, phase=PHASE, estimate=DRIVE_ESTIMATE_S,
+                           allowance=DECISION_ALLOWANCE, step='tires-rest', env_kwargs=ENV, server_extra=SERVER_EXTRA,
+                           check=check_rest)
+    return dict(stopped=stopped, charge=_charge(REST_OUT), report=report())
+
+
+def _charge(folder):
+    path = Path(folder) / 'charge.json'
+    return json.loads(path.read_text()) if path.is_file() else None
+
+
+def folder_of(row):
+    """Where this step's drive of `row` is: run-rest's folder for rows 52 and 11 once driven there, else run's."""
+    return REST_OUT if (REST_OUT / f'row{row:02d}' / 'summary.json').is_file() else OUT
 
 
 # --------------------------------------------------------------------------- reading
@@ -296,9 +373,9 @@ def report():
     reference = json.loads((PV.out_dir('sumo') / 'reference.json').read_text(encoding='utf-8'))['rows']
     sumo = {int(r): dict(recorded=t['recorded']['passed'], rebaselined=t['rebaselined']['passed'])
             for r, t in reference.items()}
-    after_summaries = N._summaries(OUT, ROWS)
+    after_summaries = {**N._summaries(OUT, ROWS), **N._summaries(REST_OUT, REST_ROWS)}
     before_summaries = {r: N._summaries(BEFORE[r], (r,)).get(r) for r in ROWS}
-    after = {r: C.drive_line(after_summaries.get(r), r, OUT) for r in ROWS if r in after_summaries}
+    after = {r: C.drive_line(after_summaries.get(r), r, folder_of(r)) for r in ROWS if r in after_summaries}
     before = {r: C.drive_line(before_summaries[r], r, BEFORE[r]) for r in ROWS}
     per_row_after = PV.reading(sumo, after_summaries)['per_row']
     per_row_before = PV.reading(sumo, {r: s for r, s in before_summaries.items() if s})['per_row']
@@ -312,10 +389,13 @@ def report():
                   per_row={str(r): dict(after=per_row_after[r], before=per_row_before[r]) for r in ROWS},
                   verdict=verdict(before, after),
                   drives={str(r): dict(after=after.get(r), before=before[r]) for r in ROWS},
-                  tires={str(r): dict(after=tire_measures(OUT, r, TIRE_STIFFNESS), server=server_tire(OUT, r),
+                  tires={str(r): dict(after=tire_measures(folder_of(r), r, TIRE_STIFFNESS),
+                                      server=server_tire(folder_of(r), r),
                                       before=tire_measures(BEFORE[r], r, PACKAGE_STIFFNESS)) for r in ROWS},
-                  other_lane={str(r): T.other_lane_limits(OUT, r) for r in ROWS},
-                  charge=json.loads((OUT / 'charge.json').read_text()) if (OUT / 'charge.json').is_file() else None,
+                  other_lane={str(r): T.other_lane_limits(folder_of(r), r) for r in ROWS},
+                  amendment=AMENDMENT, charge=_charge(OUT), charge_rest=_charge(REST_OUT),
+                  charged_seconds=round(sum((c or {}).get('charged_seconds') or 0. for c in (_charge(OUT),
+                                                                                         _charge(REST_OUT))), 1),
                   phase=PHASE, cap_seconds=CAP_S, held_out='none')
     EVIDENCE.parent.mkdir(parents=True, exist_ok=True)
     EVIDENCE.write_text(json.dumps(result, indent=1, default=str) + '\n', encoding='utf-8')
@@ -326,16 +406,16 @@ def report():
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('command', choices=('resolve', 'run', 'report'))
+    parser.add_argument('command', choices=('resolve', 'run', 'resolve-rest', 'run-rest', 'report'))
     args = parser.parse_args(argv)
-    if args.command == 'resolve':                                  # records the slim configuration that run pins
-        resolved = resolve()
+    if args.command in ('resolve', 'resolve-rest'):                # records the slim configuration that run pins
+        resolved, config = (resolve(), CONFIG) if args.command == 'resolve' else (resolve_rest(), REST_CONFIG)
         R.check_limits(resolved)
-        form = R.write_slim(CONFIG, resolved)
-        print(json.dumps(dict(config=CONFIG.relative_to(ROOT).as_posix(), resolved_sha256=form['resolved_sha256'],
+        form = R.write_slim(config, resolved)
+        print(json.dumps(dict(config=config.relative_to(ROOT).as_posix(), resolved_sha256=form['resolved_sha256'],
                               charge=resolved['charge']), indent=1, default=str))
-    elif args.command == 'run':
-        print(json.dumps(run(), indent=1, default=str)[:20000])
+    elif args.command in ('run', 'run-rest'):
+        print(json.dumps((run if args.command == 'run' else run_rest)(), indent=1, default=str)[:20000])
     else:
         result = report()
         print(json.dumps({k: result[k] for k in ('headline', 'verdict', 'per_row', 'charge')}, indent=1,

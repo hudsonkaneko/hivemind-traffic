@@ -163,3 +163,25 @@ def test_the_reading_says_help_hurt_or_no_clear_change():
         '11': dict(recorded=['raw_request_jerk'], rebaselined=['raw_request_jerk'])}
     assert P6.verdict(before, {66: _line(0, 14), 52: _line(0, 15), 11: _line(6, 10)})['answer'] == 'no clear change'
     assert P6.verdict(before, {66: _line(0, 5)})['answer'] == 'incomplete'
+
+
+def test_the_amended_rest_step_counts_chatter_from_one_second_and_keeps_everything_else():
+    assert P6.REST_ROWS == (52, 11) and P6.START_SKIP_S == 1. and P6.REST_OUT not in (P6.OUT, T.FIX_OUT, C.OUT)
+    source = inspect.getsource(P6.run_rest)
+    assert 'phase=PHASE' in source and 'check=check_rest' in source and 'server_extra=SERVER_EXTRA' in source
+    assert 'PV._check_no_isaac()' in source and 'PV._committed(SOURCES)' in source
+    assert "(OUT / 'charge.json').exists()" in source                 # only after row 66's run
+    assert 'C.budget(PHASE, CAP_S)' in inspect.getsource(P6.resolve_rest)   # what is left of the same cap
+
+
+def test_chatter_in_the_first_second_stops_only_the_rule_as_first_written(tmp_path):
+    early = [dict(t, tire_long_slip=[.02 + (.015 if k % 2 and k < 100 else 0.)] * 4,
+                  tire_force_n=[[24525. * (.02 + (.015 if k % 2 and k < 100 else 0.)), 0., 0.]] * 4)
+             for k, t in enumerate(_ticks(24525., n=600))]                  # ticks 0-99: 0 to 0.83 s
+    _write(tmp_path, 52, early, used=24525.)
+    assert 'chatter' in P6.check(52, tmp_path / 'row52') and P6.check_rest(52, tmp_path / 'row52') is None
+    found = P6.tire_measures(tmp_path, 52, 24525.)
+    assert found['chatter'] == [0, 1, 2, 3] and found['chatter_after_start'] == []
+    assert found['wheels'][0]['chatter_after_start_ticks'] == 0 and found['moving_ticks_after_start'] == 480
+    _write(tmp_path / 'late', 52, _ticks(24525., chatter=True), used=24525.)  # chatter throughout
+    assert 'from 1 s after spawn' in P6.check_rest(52, tmp_path / 'late' / 'row52')
