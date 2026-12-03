@@ -1,0 +1,503 @@
+{
+ "schema": "highway_physics_v01_c3_report",
+ "motion": "controlled car: Isaac Sim PhysX rigid-body vehicle (Americano v14, provisional physics) on the LA model's deck colliders, driven by the low-level controller; other cars: SUMO poses (kinematic). Physics, not a replay",
+ "driver": "rule:expert-v12",
+ "controller": "c3",
+ "baseline_controller": "c2",
+ "reading_rule": "C3 helps if at least 3 of the 5 southbound stable-merge windows pass (0 pass with C2), with no new jerk-gate failure (a peak above 5 m/s^3 on a row whose C2 drive stayed under it), no collision, and row 24's window still passing. Per row: the window's flags against C2's and its |realized - applied| percentiles. Making C3 the physics default stays the user's call.",
+ "reading": {
+  "answer": "C3 does not help enough",
+  "southbound_windows_passing": 0,
+  "of": 5,
+  "c2_southbound_windows_passing": 0,
+  "new_jerk_failures": [],
+  "collisions": [],
+  "row24_window_passes": true,
+  "new_recorded_gate_failures": {},
+  "missing_rows": [],
+  "window_flags": {
+   "11": {
+    "c3": 6,
+    "c2": 6
+   },
+   "25": {
+    "c3": 5,
+    "c2": 7
+   },
+   "39": {
+    "c3": 6,
+    "c2": 9
+   },
+   "53": {
+    "c3": 6,
+    "c2": 6
+   },
+   "67": {
+    "c3": 5,
+    "c2": 7
+   },
+   "24": {
+    "c3": 0,
+    "c2": 4
+   }
+  }
+ },
+ "c3": {
+  "11": {
+   "row": 11,
+   "available": true,
+   "window_passes": false,
+   "window_flags": 6,
+   "window_decisions": 81,
+   "route_flags": 10,
+   "peak_abs_jerk": 4.185934566954508,
+   "collisions": 0,
+   "recorded": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "rebaselined": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "window_abs_error": {
+    "50": 0.0022,
+    "90": 0.0122,
+    "95": 0.0836,
+    "99": 0.154,
+    "100": 0.1761
+   },
+   "seconds": 62.453000000095926
+  },
+  "25": {
+   "row": 25,
+   "available": true,
+   "window_passes": false,
+   "window_flags": 5,
+   "window_decisions": 81,
+   "route_flags": 10,
+   "peak_abs_jerk": 3.4124406918099037,
+   "collisions": 0,
+   "recorded": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "rebaselined": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "window_abs_error": {
+    "50": 0.0024,
+    "90": 0.0201,
+    "95": 0.062,
+    "99": 0.1039,
+    "100": 0.1077
+   },
+   "seconds": 39.53200000000652
+  },
+  "39": {
+   "row": 39,
+   "available": true,
+   "window_passes": false,
+   "window_flags": 6,
+   "window_decisions": 81,
+   "route_flags": 9,
+   "peak_abs_jerk": 3.3113894321404658,
+   "collisions": 0,
+   "recorded": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "rebaselined": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "window_abs_error": {
+    "50": 0.0023,
+    "90": 0.014,
+    "95": 0.0532,
+    "99": 0.1151,
+    "100": 0.1731
+   },
+   "seconds": 37.0
+  },
+  "53": {
+   "row": 53,
+   "available": true,
+   "window_passes": false,
+   "window_flags": 6,
+   "window_decisions": 81,
+   "route_flags": 10,
+   "peak_abs_jerk": 3.5976096359849663,
+   "collisions": 0,
+   "recorded": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "rebaselined": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "window_abs_error": {
+    "50": 0.0023,
+    "90": 0.0185,
+    "95": 0.0662,
+    "99": 0.1288,
+    "100": 0.1501
+   },
+   "seconds": 34.48499999998603
+  },
+  "67": {
+   "row": 67,
+   "available": true,
+   "window_passes": false,
+   "window_flags": 5,
+   "window_decisions": 81,
+   "route_flags": 9,
+   "peak_abs_jerk": 3.5043882186485575,
+   "collisions": 0,
+   "recorded": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "rebaselined": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "window_abs_error": {
+    "50": 0.0023,
+    "90": 0.0216,
+    "95": 0.0585,
+    "99": 0.1051,
+    "100": 0.13
+   },
+   "seconds": 35.23400000005495
+  },
+  "24": {
+   "row": 24,
+   "available": true,
+   "window_passes": true,
+   "window_flags": 0,
+   "window_decisions": 81,
+   "route_flags": 17,
+   "peak_abs_jerk": 3.2017197439294875,
+   "collisions": 0,
+   "recorded": {
+    "passed": false,
+    "failures": [
+     "per_car_route_comfort_or_control",
+     "rolling_merge_quality"
+    ]
+   },
+   "rebaselined": {
+    "passed": false,
+    "failures": [
+     "per_car_route_comfort_or_control",
+     "rolling_merge_quality"
+    ]
+   },
+   "window_abs_error": {
+    "50": 0.0028,
+    "90": 0.0169,
+    "95": 0.0336,
+    "99": 0.0387,
+    "100": 0.0442
+   },
+   "seconds": 29.969000000040978
+  }
+ },
+ "c2": {
+  "11": {
+   "row": 11,
+   "available": true,
+   "window_passes": false,
+   "window_flags": 6,
+   "window_decisions": 81,
+   "route_flags": 11,
+   "peak_abs_jerk": 3.136355546594949,
+   "collisions": 0,
+   "recorded": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "rebaselined": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "window_abs_error": {
+    "50": 0.0027,
+    "90": 0.024,
+    "95": 0.0799,
+    "99": 0.1351,
+    "100": 0.1399
+   },
+   "seconds": 99.56299999996554
+  },
+  "25": {
+   "row": 25,
+   "available": true,
+   "window_passes": false,
+   "window_flags": 7,
+   "window_decisions": 81,
+   "route_flags": 18,
+   "peak_abs_jerk": 3.614588232561111,
+   "collisions": 0,
+   "recorded": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "rebaselined": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "window_abs_error": {
+    "50": 0.0027,
+    "90": 0.0384,
+    "95": 0.0834,
+    "99": 0.1489,
+    "100": 0.1655
+   },
+   "seconds": 32.51600000006147
+  },
+  "39": {
+   "row": 39,
+   "available": true,
+   "window_passes": false,
+   "window_flags": 9,
+   "window_decisions": 81,
+   "route_flags": 15,
+   "peak_abs_jerk": 3.6142473096672845,
+   "collisions": 0,
+   "recorded": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "rebaselined": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "window_abs_error": {
+    "50": 0.0025,
+    "90": 0.0512,
+    "95": 0.1086,
+    "99": 0.1277,
+    "100": 0.1341
+   },
+   "seconds": 31.20299999997951
+  },
+  "53": {
+   "row": 53,
+   "available": true,
+   "window_passes": false,
+   "window_flags": 6,
+   "window_decisions": 81,
+   "route_flags": 13,
+   "peak_abs_jerk": 3.9382424879899958,
+   "collisions": 0,
+   "recorded": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "rebaselined": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "window_abs_error": {
+    "50": 0.0024,
+    "90": 0.0161,
+    "95": 0.0852,
+    "99": 0.1623,
+    "100": 0.2645
+   },
+   "seconds": 30.594000000040978
+  },
+  "67": {
+   "row": 67,
+   "available": true,
+   "window_passes": false,
+   "window_flags": 7,
+   "window_decisions": 81,
+   "route_flags": 14,
+   "peak_abs_jerk": 3.8447841104961356,
+   "collisions": 0,
+   "recorded": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "rebaselined": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "window_abs_error": {
+    "50": 0.0023,
+    "90": 0.0165,
+    "95": 0.0874,
+    "99": 0.1681,
+    "100": 0.2554
+   },
+   "seconds": 31.21799999999348
+  },
+  "24": {
+   "row": 24,
+   "available": true,
+   "window_passes": true,
+   "window_flags": 4,
+   "window_decisions": 81,
+   "route_flags": 32,
+   "peak_abs_jerk": 3.3740045181463785,
+   "collisions": 0,
+   "recorded": {
+    "passed": false,
+    "failures": [
+     "per_car_route_comfort_or_control",
+     "rolling_merge_quality"
+    ]
+   },
+   "rebaselined": {
+    "passed": false,
+    "failures": [
+     "per_car_route_comfort_or_control",
+     "rolling_merge_quality"
+    ]
+   },
+   "window_abs_error": {
+    "50": 0.0043,
+    "90": 0.0313,
+    "95": 0.0474,
+    "99": 0.08,
+    "100": 0.0872
+   },
+   "seconds": 25.40700000000652
+  }
+ },
+ "ticks": {
+  "rule": "a jolt: a tick whose acceleration departs from (force - m g grade - bias) / (m + wheel inertia) by more than 0.2 m/s^2; near: within 0.5 s of a tick where the feedforward road grade moves by more than 0.001; after the run, offline",
+  "rows": {
+   "11": {
+    "window_flags": 6,
+    "near_slope_change": 6,
+    "with_a_jolt": 6,
+    "ticks": 5544,
+    "jolt_ticks": 83,
+    "off_std": 0.0461
+   },
+   "25": {
+    "window_flags": 5,
+    "near_slope_change": 5,
+    "with_a_jolt": 4,
+    "ticks": 5412,
+    "jolt_ticks": 380,
+    "off_std": 0.2245
+   },
+   "39": {
+    "window_flags": 6,
+    "near_slope_change": 6,
+    "with_a_jolt": 5,
+    "ticks": 5220,
+    "jolt_ticks": 67,
+    "off_std": 0.044
+   },
+   "53": {
+    "window_flags": 6,
+    "near_slope_change": 6,
+    "with_a_jolt": 5,
+    "ticks": 5208,
+    "jolt_ticks": 67,
+    "off_std": 0.0422
+   },
+   "67": {
+    "window_flags": 5,
+    "near_slope_change": 5,
+    "with_a_jolt": 5,
+    "ticks": 5508,
+    "jolt_ticks": 143,
+    "off_std": 0.1081
+   },
+   "24": {
+    "window_flags": 0,
+    "near_slope_change": 0,
+    "with_a_jolt": 0,
+    "ticks": 3468,
+    "jolt_ticks": 129,
+    "off_std": 0.077
+   }
+  }
+ },
+ "charge": {
+  "status": "complete",
+  "charged_seconds": 242.9529999999795,
+  "clock_seconds": 242.9529999999795,
+  "decisions": 2530,
+  "evaluation_episodes": 6,
+  "worker_seconds": 238.6730000001844,
+  "simulated_seconds": 480.6,
+  "expected_decisions": 2504,
+  "started_at_unix": 1796266577.0765605,
+  "config_sha256": "fdb175ca5ec4b4e90e75472f1bd30e76454a0c33b655edb3f234a87b1ed9b95b",
+  "estimated_charges": null,
+  "stopped": null
+ },
+ "phase": "physics-2",
+ "cap_seconds": 600.0,
+ "held_out": "none"
+}

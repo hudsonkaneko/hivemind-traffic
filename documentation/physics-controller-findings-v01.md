@@ -1,8 +1,15 @@
 # Physics controller findings v01: why the PhysX car raises realization flags (December 2, 2026)
 
-**Status:** offline analysis done on December 2, 2026, after the user answered P-2 with "Keep model, controller".
-Nothing was simulated and nothing was charged. The 3D model and controller C2 are unchanged. Decision P-3 (below)
-waits on the user.
+**Status:**
+- **Offline analysis:** done on December 2, 2026, after the user answered P-2 with "Keep model, controller". Nothing
+  was simulated or charged.
+- **P-3 answered "Yes, test C3"** the same day. The C3 test drove in PhysX: 243.0 s charged to phase `physics-2` of
+  its 600 s cap, 357.0 s of study time left.
+  - **Result:** C3 does not help enough. 0 of the 5 southbound windows pass, the same as C2. It lowers the flags on
+    every row.
+  - The per-tick log shows the remaining window flags are short jolts where the road's slope breaks. See "C3 test
+    result" at the end.
+- **What is unchanged:** the 3D model; C2 is still the default. Decision P-4 waits on the user.
 
 **Physics** here means the Isaac Sim PhysX car on the LA I-10/I-110 3D model, driven by expert v12 through controller
 C2, from physics plan v01's Step 1 drives. Every other car is SUMO. Nothing here is a kinematic replay.
@@ -125,3 +132,74 @@ If every error in the southbound windows were multiplied by one factor:
 whether it holds across rows.
 
 **Or stop here:** no raise. The controller stays C2 and nothing is driven.
+
+**Answered "Yes, test C3"** on December 2, 2026; the result follows.
+
+## C3 test result (December 2, 2026)
+
+**What ran:**
+- Expert v12 with C3 in Isaac Sim PhysX on rows 11, 25, 39, 53, 67 and 24, unrendered, one drive at a time. Every
+  other car is SUMO.
+- Charged: 243.0 s to ledger phase `physics-2` (cap 600 s), with 2,530 decisions. Drives took 30–63 s each; the first
+  includes Isaac Sim's start-up.
+- No collision, no stop rule met, no held-out row.
+
+**Evidence:**
+- `documentation/evidence/physics-v01/c3.json`, written by `experiments/physics_v01_c3.py report`.
+- The drives and their per-tick logs are in `outputs/physics-v01/c3/` (not in Git).
+
+**Reading (fixed before the drives): C3 does not help enough.**
+
+| Row | Window flags, C2 → C3 | Window passes (at most 4) | Route flags, C2 → C3 | Peak jerk, C2 → C3 (m/s³) | 95th-percentile window error, C2 → C3 (m/s²) |
+|---|---|---|---|---|---|
+| 11 SB | 6 → 6 | no | 11 → 10 | 3.14 → 4.19 | 0.080 → 0.084 |
+| 25 SB | 7 → 5 | no | 18 → 10 | 3.61 → 3.41 | 0.083 → 0.062 |
+| 39 SB | 9 → 6 | no | 15 → 9 | 3.61 → 3.31 | 0.109 → 0.053 |
+| 53 SB | 6 → 6 | no | 13 → 10 | 3.94 → 3.60 | 0.085 → 0.066 |
+| 67 SB | 7 → 5 | no | 14 → 9 | 3.84 → 3.50 | 0.087 → 0.059 |
+| 24 NB | 4 → 0 | yes (yes with C2) | 32 → 17 | 3.37 → 3.20 | 0.047 → 0.034 |
+
+- **Southbound windows:**
+  - 0 of 5 pass with C3, against the 3 the reading asked for, and 0 with C2.
+  - Window flags fall from 35 to 28, and route flags from 71 to 48.
+- **Northbound row 24:** its window is now clean (4 → 0 flags) and its route flags nearly halve.
+- **Gates:** each row fails the same gates as with C2 (southbound: stable merge and rolling-merge quality; row 24:
+  per-car route comfort/control and rolling-merge quality). No new gate failure.
+- **Jerk:** the peak is higher on row 11 (4.19, still under 5) and lower on the other five.
+
+**What the per-tick log shows:**
+- **Method:** for each physics tick I compared the car's acceleration with what C3's force should give:
+  (force − m·g·grade − bias) / (m + wheel inertia).
+- **Every one of the 28 remaining southbound window flags is within 0.5 s of a road slope change.** 25 of them hold a
+  tick where the acceleration is off by more than 0.2 m/s².
+- **Example, row 11 at 28.37 s:**
+  - the front wheels cross the crest;
+  - the front suspension extends by about 2.5 cm in 25 ms;
+  - for three ticks (25 ms) the car accelerates 0.6 m/s² less than its force should give, then about 0.6 m/s² more.
+  - The car is front-wheel drive, so unloading the front axle cuts the drive force first.
+- **No feedback can cancel that:** a jolt that lasts 3 ticks is over before the loop can respond, and it lands in
+  that decision's average. The higher gain removed the slow part of the error, so row 24 is clean and the flags
+  dropped. What is left is the road's sharp breaks shaking the car: the 12.6% crest in about 11 m, from the plan's
+  Step 2.
+- **Outside the windows,** rows 25, 67 and 24 have more ticks that are off by more than 0.2 m/s² (129–380 of their
+  ticks, against 67–83 on rows 11, 39 and 53). Where those come from is not traced yet. They don't fall in the merge
+  windows.
+
+**What this means:**
+- **With the 3D model kept, the controller can't make the southbound merge windows pass.**
+  - A higher gain helps the slow error, and C3 has taken most of that.
+  - What remains is shorter than any loop at 120 Hz can catch.
+  - The ways left are the road (decision P-2 keeps it) or the grading (your standing answer keeps it).
+- **C3 is better than C2 on every row's flags.** Its only cost seen is the higher jerk peak on row 11, still under the
+  limit.
+
+## Decision P-4 (waits on the user)
+
+**Recommended: "Yes, make C3 the default".**
+- C3 becomes the physics server's default controller.
+- Code and tests only, nothing charged. C2 stays selectable.
+- It affects later physics drives only; recorded results don't change.
+
+**Or keep C2 as the default:** C3 stays selectable.
+
+Either way, I'd stop the controller work for the southbound merge windows here.

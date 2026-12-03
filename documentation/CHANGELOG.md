@@ -4,6 +4,28 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-02 - Physics plan v01 P-3 "Yes, test C3": controller C3 in PhysX (run)
+
+- **Asked:** "Yes, test C3". A 571.7 s raise of the study total. Expert v12 with C3 (C2 with speed gain 20) in Isaac
+  Sim PhysX on rows 11, 25, 39, 53, 67 and 24, unrendered. 243.0 s charged to ledger phase `physics-2` (cap 600 s);
+  357.0 s of study time left. No collision, no held-out row.
+- **Result (reading fixed before the drives): C3 does not help enough.**
+  - 0 of the 5 southbound stable-merge windows pass, as with C2.
+  - Window flags fall from 35 to 28, and southbound route flags from 71 to 48.
+  - Row 24's window goes from 4 flags to 0.
+  - The gate failures are unchanged. Peak jerk rises on row 11 (3.14 to 4.19, under 5) and falls on the other rows.
+- **Per-tick log:** every remaining southbound window flag is within 0.5 s of a road slope change, and 25 of the 28
+  hold a jolt over 0.2 m/s². The front suspension unloads at the crest and the front-wheel-drive force drops for
+  about 25 ms, which is too short for any loop to cancel.
+- **Proposed (P-4, waits on the user):** make C3 the physics default. Code only; C2 stays selectable.
+- **Fixed after the run:** the report's evidence path pointed inside `drives.json`. The drives and their charge were
+  complete; the report was rerun offline.
+- **Files:**
+  - new: `experiments/physics_v01_c3.py`, `tests/test_physics_v01_c3.py`,
+    `configs/evaluation/slim/physics-v01-c3.json`, `documentation/evidence/physics-v01/c3.json`;
+  - changed: `traffic/physical_controller.py` (`c3`), `scripts/physics_drive_server.py` (`--tick-log`, off by
+    default), `experiments/v16_benchmark.py` (`STUDY_RAISE_S` + 571.7) and the six tests that pin it.
+
 ## 2026-12-02 - Physics plan v01 P-2 "Keep model, controller": why the PhysX car raises realization flags (offline)
 
 - **Asked:** "Keep model, controller" (P-2). The 3D model stays as it is and Step 3 doesn't run. Offline only:

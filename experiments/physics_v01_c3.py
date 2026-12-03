@@ -46,7 +46,7 @@ JERK_LIMIT = PV.JERK_LIMIT
 OUT = PV.OUT / 'c3'
 BASELINE_DRIVES = PV.OUT / 'drives'
 CONFIG = B.CONFIG_DIR / 'physics-v01-c3.json'
-EVIDENCE = PV.EVIDENCE / 'c3.json'
+EVIDENCE = ROOT / 'documentation/evidence/physics-v01/c3.json'   # PV.EVIDENCE ends as drives.json
 SOURCES = PV.SOURCES + ('experiments/physics_v01_c3.py', 'experiments/physics_v01_flags.py')
 AUTHORIZATION = ('Physics plan v01, decision P-3: the user\'s "Yes, test C3" (December 2, 2026). A 571.7 s raise of '
                  'the study total; expert v12 with controller C3 (C2 with speed gain 20) and the per-tick log in PhysX '
@@ -269,6 +269,44 @@ def run():
     return dict(stopped=stopped, charge=json.loads((OUT / 'charge.json').read_text()), report=report())
 
 
+GRAVITY = 9.80665
+JOLT_M_S2 = .2           # a tick whose acceleration departs from what the force should give by more than this
+SLOPE_TICK = .001        # a tick where the feedforward road grade moves by more than this (0.12 per second)
+NEAR_S = .5
+
+
+def tick_check():
+    """After the run, from the per-tick log (no simulation): per tick, the car's acceleration against what the
+    controller's force should give, (force - m g grade - bias) / (m + wheel inertia); and whether each window flag lies
+    within NEAR_S of a tick where the road slope changes, and holds a tick off by more than JOLT_M_S2."""
+    out = {}
+    for row in ROWS:
+        path = OUT / f'row{row:02d}' / 'isaac/physics-ticks.json'
+        report_path = OUT / f'row{row:02d}' / 'isaac/physics-report.json'
+        if not path.is_file() or not report_path.is_file():
+            continue
+        spec = json.loads(report_path.read_text(encoding='utf-8'))['vehicle']['spec']['vehicle']
+        mass = float(spec['mass_kg'])
+        mff = mass + spec['wheels'] * spec['wheel_moi_kg_m2'] / spec['wheel_radius_m'] ** 2
+        ticks = json.loads(path.read_text(encoding='utf-8'))['ticks']
+        tm = np.array([t['time'] for t in ticks])
+        speed = np.array([t['speed'] for t in ticks])
+        grade = np.array([t['grade_used'] for t in ticks])
+        off = np.zeros(len(ticks))
+        for i, t in enumerate(ticks[:-1]):
+            if not (t['saturated'] or t['hold']):
+                off[i] = (speed[i + 1] - speed[i]) * 120. - (t['force_n'] - mass * GRAVITY * t['grade_used']
+                                                              - t['bias_n']) / mff
+        slope_times = tm[np.abs(np.diff(grade, prepend=grade[0])) > SLOPE_TICK]
+        flags = [x for x in FL.load(row, OUT)['decisions'] if x['flag'] and x['window']]
+        near = sum(bool(np.any(np.abs(slope_times - (x['t'] - .05)) < NEAR_S + .05)) for x in flags)
+        jolt = sum(bool(np.any(np.abs(off[(tm >= x['t'] - .1 - 1e-6) & (tm < x['t'] - 1e-6)]) > JOLT_M_S2))
+                   for x in flags)
+        out[str(row)] = dict(window_flags=len(flags), near_slope_change=near, with_a_jolt=jolt, ticks=len(ticks),
+                             jolt_ticks=int(np.sum(np.abs(off) > JOLT_M_S2)), off_std=round(float(off.std()), 4))
+    return out
+
+
 def report():
     c2 = baseline()
     c3 = {}
@@ -279,6 +317,10 @@ def report():
     charge = json.loads((OUT / 'charge.json').read_text()) if (OUT / 'charge.json').is_file() else None
     result = dict(schema=SCHEMA + '_report', motion=PV.MOTION, driver=PV.DRIVER, controller=CONTROLLER,
                   baseline_controller=BASELINE, reading_rule=READING, reading=verdict(c3, c2), c3=c3, c2=c2,
+                  ticks=dict(rule=f'a jolt: a tick whose acceleration departs from (force - m g grade - bias) / '
+                                  f'(m + wheel inertia) by more than {JOLT_M_S2} m/s^2; near: within {NEAR_S} s of a '
+                                  f'tick where the feedforward road grade moves by more than {SLOPE_TICK}; after the '
+                                  f'run, offline', rows=tick_check()),
                   charge=charge, phase=PHASE, cap_seconds=CAP_S, held_out='none')
     S5P._write(OUT, 'report.json', result)
     EVIDENCE.parent.mkdir(parents=True, exist_ok=True)
