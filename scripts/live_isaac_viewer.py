@@ -1,0 +1,933 @@
+"""Live loop test, viewer side: Isaac Sim draws the live I-110 scene and holds the sliders. Kinematic, no physics.
+
+Run with Isaac Sim's Python (C:/isaacsim/python.bat). The traffic (SUMO plus the hive-mind policy) runs in the traffic
+venv (experiments/live_traffic_server.py); with --launch-server this script starts it and stops it on exit. Every
+pose drawn is SUMO's, streamed at 0.1 s of simulated time and blended between frames for display: the cars here are
+a kinematic replay of the live SUMO run, not physics.
+
+The stage is composed with OpenUSD's own tools:
+
+- **payload**: the road (`road.usda`, built once from the SUMO lanes, as scripts/render_i110_merge_replay.py builds
+  it) is a payload of /World/Road, and the full car model is a payload inside each car prototype, so either can be
+  unloaded without changing the stage;
+- **references**: /World/Traffic/Fleet/Prototypes/{Sumo,Policy} reference `vehicles.usda`, the one layer that
+  holds the car prototypes;
+- **variant set** `detail` on each prototype: `full` (the SimReady Americano i7 EV, physics switched off in an
+  override, as the replay renders do) or `proxy` (a block car of a few prims), switched from the window;
+- **instancing**: the default fleet is one UsdGeom.PointInstancer with two prototypes. Each frame writes three
+  arrays on one prim (positions, orientations, and which prototype), and `invisibleIds` hides the unused slots.
+  `--fleet-mode instanceable` makes one prim per car slot with an instanceable reference (scene-graph instancing)
+  and `--fleet-mode plain` the same without instancing, for comparison; `--bench` times all three.
+
+Windows. Isaac Sim's own window crashes on this workstation (December 3, 2026: an access violation in NVIDIA's shader
+compiler about ten seconds after it opens, with an empty stage and with the stock isaac-sim.bat as well; driver
+621.01, Isaac Sim 6.0.1-rc.7), while headless Isaac Sim renders cleanly. The default `--window desktop` therefore runs
+Isaac Sim headless, captures each rendered frame and shows it in a desktop window (scripts/live_window.py, which holds
+the same sliders and buttons); `--window isaac` opens Isaac Sim's own window with the panel below, for a machine where
+that window works.
+
+The window "Live loop test" holds the sliders: cars in the scene (SUMO cars added or taken off at once) and cars the
+policy drives (0-24, which starts a new scene), the camera views, and the scene's numbers as the server reports
+them.
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import json
+import math
+import os
+import socket
+import struct
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+NETWORK = ROOT / 'outputs/highway-flow-rl/v02/network-screen-01/candidate/network.net.xml'
+TRAFFIC_PYTHON = Path(r'C:\Users\hudso\Documents\highwaysim\.venv-traffic\Scripts\python.exe')
+SIMREADY = Path(r'C:\Users\hudso\Documents\highwaysim\vehicles\sim_ready\americano-i7-ev\v14\assets\vehicle.usda')
+PORT = 47110
+SUMO_COLOR, POLICY_COLOR = (.55, .6, .66), (1., .42, .05)
+FLEET_MODES = ('points', 'instanceable', 'plain')
+
+
+# --- the link to the traffic server --------------------------------------------------------------------------
+class Link:
+    """Receives frames on a thread; the main loop takes the two newest. Sends the sliders' settings."""
+
+    def __init__(self, port):
+        self.port, self.sock, self.frames = port, None, collections.deque(maxlen=3)
+        self.lock, self.alive = threading.Lock(), True
+        threading.Thread(target=self._run, daemon=True).start()
+
+    def _run(self):
+        while self.alive:
+            try:
+                sock = socket.create_connection(('127.0.0.1', self.port), timeout=2.)
+            except OSError:
+                time.sleep(.5)
+                continue
+            sock.settimeout(None)
+            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            self.sock = sock
+            try:
+                while self.alive:
+                    head = self._exact(sock, 4)
+                    if head is None:
+                        break
+                    body = self._exact(sock, struct.unpack('>I', head)[0])
+                    if body is None:
+                        break
+                    frame = json.loads(body)
+                    frame['_received'] = time.perf_counter()
+                    with self.lock:
+                        self.frames.append(frame)
+            except OSError:
+                pass
+            self.sock = None
+
+    @staticmethod
+    def _exact(sock, size):
+        out = b''
+        while len(out) < size:
+            chunk = sock.recv(size - len(out))
+            if not chunk:
+                return None
+            out += chunk
+        return out
+
+    def send(self, **message):
+        sock = self.sock
+        if sock is None:
+            return False
+        data = json.dumps(message).encode()
+        try:
+            sock.sendall(struct.pack('>I', len(data)) + data)
+            return True
+        except OSError:
+            return False
+
+    def latest(self):
+        with self.lock:
+            return list(self.frames)[-2:]
+
+
+# --- static layers, written once ---------------------------------------------------------------------------------
+def write_layers(out, network, vehicle='full'):
+    """road.usda (the payload of /World/Road) and vehicles.usda (the prototypes, with the `detail` variant set)."""
+    from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade
+    sys.path.insert(0, str(ROOT))
+    from scripts import render_i110_merge_replay as R
+
+    out.mkdir(parents=True, exist_ok=True)
+    lanes = R.read_lanes(network)
+
+    def new(name, root):
+        stage = Usd.Stage.CreateNew(str(out / name))
+        stage.SetDefaultPrim(UsdGeom.Xform.Define(stage, root).GetPrim())
+        UsdGeom.SetStageMetersPerUnit(stage, 1.)
+        UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
+        return stage
+
+    def mesh(stage, path, polygons, color):
+        item = UsdGeom.Mesh.Define(stage, path)
+        item.CreatePointsAttr([p for polygon in polygons for p in polygon])
+        item.CreateFaceVertexCountsAttr([4] * len(polygons))
+        item.CreateFaceVertexIndicesAttr(list(range(4 * len(polygons))))
+        item.CreateSubdivisionSchemeAttr('none')
+        item.CreateDoubleSidedAttr(True)
+        item.CreateDisplayColorAttr([Gf.Vec3f(*color)])
+
+    def cube(stage, path, position, scale, color):
+        item = UsdGeom.Cube.Define(stage, path)
+        item.CreateSizeAttr(1.)
+        item.AddTranslateOp().Set(Gf.Vec3d(*position))
+        item.AddScaleOp().Set(Gf.Vec3f(*scale))
+        item.CreateDisplayColorAttr([Gf.Vec3f(*color)])
+        return item
+
+    road = new('road.usda', '/Road')
+    points = [p for lane in lanes.values() for p in lane['points']]
+    bounds = [(min(p[i] for p in points), max(p[i] for p in points)) for i in range(3)]
+    cube(road, '/Road/Ground', (sum(bounds[0]) / 2, sum(bounds[1]) / 2, bounds[2][0] - 1.2),
+         (bounds[0][1] - bounds[0][0] + 600., bounds[1][1] - bounds[1][0] + 600., 1.), (.2, .26, .2))
+    for identity, lane in lanes.items():
+        path = '/Road/Lane_' + identity.encode().hex()
+        UsdGeom.Xform.Define(road, path).GetPrim().SetCustomDataByKey('sumo_lane_id', identity)
+        mesh(road, path + '/Surface', R.road_quads(lane, 0., lane['width']), (.17, .18, .2))
+        if not identity.startswith(':'):
+            mesh(road, path + '/LeftBoundary', R.road_quads(lane, lane['width'] / 2, .12, True), (.85, .85, .8))
+            if identity.endswith('_0'):
+                mesh(road, path + '/RightEdge', R.road_quads(lane, -lane['width'] / 2, .14), (.9, .9, .85))
+    road.GetRootLayer().Save()
+
+    prepared = None
+    if vehicle == 'full' and SIMREADY.is_file():
+        try:
+            R.author_prepared_main(out, SIMREADY)        # prepared-main.usda: the car, physics off, nose at x=0
+            prepared = './prepared-main.usda'
+        except Exception as error:                          # the proxy still works; say why the full car is missing
+            print('full car unavailable, proxy only:', repr(error), flush=True)
+
+    cars = new('vehicles.usda', '/Vehicles')
+    material = {}
+    for name, color, emissive in (('Beacon', POLICY_COLOR, POLICY_COLOR), ('Paint', POLICY_COLOR, (0, 0, 0))):
+        shader_path = f'/Vehicles/Looks/{name}'
+        look = UsdShade.Material.Define(cars, shader_path)
+        shader = UsdShade.Shader.Define(cars, shader_path + '/Shader')
+        shader.CreateIdAttr('UsdPreviewSurface')
+        shader.CreateInput('diffuseColor', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*color))
+        shader.CreateInput('emissiveColor', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*emissive) * 4.)
+        shader.CreateInput('roughness', Sdf.ValueTypeNames.Float).Set(.4)
+        look.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), 'surface')
+        material[name] = look
+    for kind, color in (('Sumo', SUMO_COLOR), ('Policy', POLICY_COLOR)):
+        root = UsdGeom.Xform.Define(cars, f'/Vehicles/{kind}').GetPrim()
+        Usd.ModelAPI(root).SetKind('component')
+        variants = root.GetVariantSets().AddVariantSet('detail')
+        for option in ('proxy', 'full'):
+            variants.AddVariant(option)
+            variants.SetVariantSelection(option)
+            with variants.GetVariantEditContext():
+                if option == 'proxy' or prepared is None:
+                    cube(cars, f'/Vehicles/{kind}/Body', (-2.3, 0., .62), (4.6, 1.8, .9), color)
+                    cube(cars, f'/Vehicles/{kind}/Cabin', (-2.5, 0., 1.23), (2.45, 1.52, .55), (.12, .15, .18))
+                else:
+                    model = UsdGeom.Xform.Define(cars, f'/Vehicles/{kind}/Model').GetPrim()
+                    model.GetPayloads().AddPayload(prepared)          # deferred-loadable car model
+        variants.SetVariantSelection('full' if prepared else 'proxy')
+        if kind == 'Policy':                                           # the policy's mark, in both details
+            beacon = cube(cars, '/Vehicles/Policy/Beacon', (-2.4, 0., 2.05), (1.5, 1.3, .16), POLICY_COLOR)
+            UsdShade.MaterialBindingAPI.Apply(beacon.GetPrim()).Bind(material['Beacon'])
+            ring = cube(cars, '/Vehicles/Policy/Underglow', (-2.3, 0., .04), (5.4, 2.4, .04), POLICY_COLOR)
+            UsdShade.MaterialBindingAPI.Apply(ring.GetPrim()).Bind(material['Beacon'])
+    cars.GetRootLayer().Save()
+    return lanes, bounds, prepared is not None
+
+
+# --- the fleet ---------------------------------------------------------------------------------------------------
+class Fleet:
+    """Car slots on the stage. `points`: one PointInstancer; `instanceable`/`plain`: one prim per slot."""
+
+    def __init__(self, stage, mode, capacity, vehicles_layer):
+        from pxr import Sdf, UsdGeom
+        self.stage, self.mode, self.capacity = stage, mode, capacity
+        self.root = '/World/Traffic/Fleet'
+        if stage.GetPrimAtPath(self.root):
+            stage.RemovePrim(self.root)
+        self.slot_of, self.free = {}, list(range(capacity - 1, -1, -1))
+        self.proto = [0] * capacity
+        self.hidden = set(range(capacity))
+        if mode == 'points':
+            instancer = UsdGeom.PointInstancer.Define(stage, self.root)
+            protos = []
+            for i, kind in enumerate(('Sumo', 'Policy')):
+                path = f'{self.root}/Prototypes/{kind}'
+                prim = stage.DefinePrim(path, 'Xform')
+                prim.GetReferences().AddReference(vehicles_layer, f'/Vehicles/{kind}')
+                protos.append(path)
+            instancer.CreatePrototypesRel().SetTargets([Sdf.Path(p) for p in protos])
+            self.instancer = instancer
+            self._write_arrays([(0., 0., -500.)] * capacity, [0.] * capacity, force_proto=True)
+        else:
+            from pxr import Gf
+            UsdGeom.Xform.Define(stage, self.root)
+            self.ops = []
+            # built once with the Usd API, which is not safe inside an Sdf.ChangeBlock (per-frame writes use one)
+            for slot in range(capacity):
+                path = f'{self.root}/car_{slot:04d}'
+                car = UsdGeom.Xform.Define(stage, path)
+                translate, rotate = car.AddTranslateOp(), car.AddRotateZOp()
+                translate.Set(Gf.Vec3d(0., 0., -500.))
+                rotate.Set(0.)
+                for kind in ('Sumo', 'Policy'):
+                    model = stage.DefinePrim(f'{path}/{kind}', 'Xform')
+                    model.GetReferences().AddReference(vehicles_layer, f'/Vehicles/{kind}')
+                    model.SetInstanceable(mode == 'instanceable')
+                    UsdGeom.Imageable(model).CreateVisibilityAttr('invisible' if kind == 'Policy' else 'inherited')
+                UsdGeom.Imageable(car.GetPrim()).CreateVisibilityAttr('invisible')
+                self.ops.append(path)
+            self.layer = stage.GetEditTarget().GetLayer()
+
+    def assign(self, ids):
+        """Slots for the cars of this frame; slots of cars that left go back to the free list."""
+        current = set(ids)
+        for vid in [v for v in self.slot_of if v not in current]:
+            self.free.append(self.slot_of.pop(vid))
+        for vid in ids:
+            if vid not in self.slot_of and self.free:
+                self.slot_of[vid] = self.free.pop()
+        return self.slot_of
+
+    def _write_arrays(self, positions, yaws, protos=None, force_proto=False):
+        from pxr import Gf, Vt
+        import numpy as np
+        inst = self.instancer
+        inst.GetPositionsAttr().Set(Vt.Vec3fArray.FromNumpy(np.asarray(positions, np.float32)))
+        inst.GetOrientationsAttr().Set(Vt.QuathArray([Gf.Quath(math.cos(y / 2), 0., 0., math.sin(y / 2))
+                                                      for y in yaws]))
+        if force_proto or protos is not None:
+            inst.GetProtoIndicesAttr().Set(Vt.IntArray(protos if protos is not None else self.proto))
+
+    def draw(self, cars):
+        """cars: {id: (x, y, z, yaw_rad, ours)} -> the stage."""
+        from pxr import Gf, Sdf
+        slots = self.assign(list(cars))
+        visible = set()
+        if self.mode == 'points':
+            import numpy as np
+            positions = np.zeros((self.capacity, 3), np.float32)
+            positions[:, 2] = -500.
+            yaws = [0.] * self.capacity
+            protos, changed = list(self.proto), False
+            for vid, (x, y, z, yaw, ours) in cars.items():
+                slot = slots.get(vid)
+                if slot is None:
+                    continue
+                positions[slot] = (x, y, z)
+                yaws[slot] = yaw
+                visible.add(slot)
+                if protos[slot] != int(ours):
+                    protos[slot], changed = int(ours), True
+            self._write_arrays(positions, yaws, protos if changed else None)
+            self.proto = protos
+            hidden = set(range(self.capacity)) - visible
+            if hidden != self.hidden:
+                from pxr import Vt
+                self.instancer.GetInvisibleIdsAttr().Set(Vt.Int64Array(sorted(hidden)))
+                self.hidden = hidden
+            return len(visible)
+        layer = self.layer
+        with Sdf.ChangeBlock():
+            for vid, (x, y, z, yaw, ours) in cars.items():
+                slot = slots.get(vid)
+                if slot is None:
+                    continue
+                path = self.ops[slot]
+                layer.GetAttributeAtPath(f'{path}.xformOp:translate').default = Gf.Vec3d(x, y, z)
+                layer.GetAttributeAtPath(f'{path}.xformOp:rotateZ').default = math.degrees(yaw)
+                visible.add(slot)
+                if self.proto[slot] != int(ours) or slot in self.hidden:
+                    layer.GetAttributeAtPath(f'{path}/Sumo.visibility').default = 'invisible' if ours else 'inherited'
+                    layer.GetAttributeAtPath(f'{path}/Policy.visibility').default = 'inherited' if ours else 'invisible'
+                    self.proto[slot] = int(ours)
+            for slot in visible - (set(range(self.capacity)) - self.hidden):
+                layer.GetAttributeAtPath(f'{self.ops[slot]}.visibility').default = 'inherited'
+            for slot in (set(range(self.capacity)) - self.hidden) - visible:
+                layer.GetAttributeAtPath(f'{self.ops[slot]}.visibility').default = 'invisible'
+        self.hidden = set(range(self.capacity)) - visible
+        return len(visible)
+
+
+# --- blending between SUMO frames ---------------------------------------------------------------------------------
+def blend(frames, now, interval):
+    """{id: (x, y, z, yaw, ours)} at `now`: the two newest frames blended by wall-clock time (display one frame
+    behind, so motion is smooth). A car that jumped more than 30 m (the loop's recycling) is drawn where it is now."""
+    if not frames:
+        return {}
+    newest = frames[-1]
+    poses = {c[0]: c for c in newest['cars']}
+    if len(frames) < 2:
+        alpha, older = 1., {}
+    else:
+        older = {c[0]: c for c in frames[-2]['cars']}
+        alpha = max(0., min(1., (now - newest['_received']) / max(interval, 1e-3)))
+    out = {}
+    for vid, c in poses.items():
+        x, y, z, angle = c[1], c[2], c[3], c[4]
+        o = older.get(vid)
+        if o is not None and math.hypot(x - o[1], y - o[2]) < 30.:
+            x = o[1] + (x - o[1]) * alpha
+            y = o[2] + (y - o[2]) * alpha
+            z = o[3] + (z - o[3]) * alpha
+            turn = ((angle - o[4] + 180.) % 360.) - 180.
+            angle = o[4] + turn * alpha
+        out[vid] = (x, y, z, math.radians(90. - angle), c[6])
+    return out
+
+
+# --- the window ----------------------------------------------------------------------------------------------------
+class Panel:
+    def __init__(self, viewer):
+        import omni.ui as ui
+        self.viewer, self.pending, self.last_change = viewer, {}, {}
+        self.window = ui.Window('Live loop test', width=420, height=640)
+        with self.window.frame:
+            with ui.VStack(spacing=6, height=0):
+                ui.Label('Cars in the scene (SUMO adds or removes cars at once)')
+                self.total = ui.SimpleIntModel(viewer.args.total)
+                ui.IntSlider(self.total, min=10, max=viewer.args.max_total)
+                ui.Label('Cars the hive-mind policy drives (0-24; starts a new scene)')
+                self.ours = ui.SimpleIntModel(viewer.args.ours)
+                ui.IntSlider(self.ours, min=0, max=24)
+                self.share = ui.Label('')
+                with ui.HStack(height=26, spacing=4):
+                    ui.Button('New scene', clicked_fn=lambda: viewer.link.send(cmd='restart'))
+                    self.pause_button = ui.Button('Pause', clicked_fn=self._pause)
+                    ui.Button('Detail: full/proxy', clicked_fn=viewer.toggle_detail)
+                with ui.HStack(height=26, spacing=4):
+                    ui.Button('Overview', clicked_fn=lambda: viewer.set_view('overview'))
+                    ui.Button('Merge', clicked_fn=lambda: viewer.set_view('merge'))
+                    ui.Button('Follow policy car', clicked_fn=lambda: viewer.set_view('follow'))
+                    ui.Button('Chase', clicked_fn=lambda: viewer.set_view('chase'))
+                ui.Spacer(height=4)
+                self.stats = ui.Label('waiting for the traffic server...', word_wrap=True)
+        self.total.add_value_changed_fn(lambda m: self._changed('total', m.get_value_as_int()))
+        self.ours.add_value_changed_fn(lambda m: self._changed('ours', m.get_value_as_int()))
+        self.paused = False
+        self._share()
+
+    def _share(self):
+        total, ours = self.total.get_value_as_int(), self.ours.get_value_as_int()
+        self.share.text = f'Policy share: {ours} of {total} cars ({100. * ours / max(total, 1):.0f}%)'
+
+    def _changed(self, key, value):
+        self.pending[key] = value
+        self.last_change[key] = time.perf_counter()
+        self._share()
+
+    def _pause(self):
+        self.paused = not self.paused
+        self.viewer.link.send(cmd='pause', value=self.paused)
+        self.pause_button.text = 'Resume' if self.paused else 'Pause'
+
+    def poll(self):
+        """Settings go out once a slider has been still for 0.4 s (no flood of restarts while dragging)."""
+        now = time.perf_counter()
+        for key in list(self.pending):
+            if now - self.last_change[key] >= .4 and self.viewer.link.send(cmd=key, value=self.pending[key]):
+                self.viewer.log('command', cmd=key, value=self.pending.pop(key))
+
+    def set(self, key, value):
+        """Scripted test: move a slider as a person would."""
+        (self.total if key == 'total' else self.ours).set_value(int(value))
+
+
+class _Text:
+    text = ''
+
+
+class RemotePanel:
+    """The desktop window's side of the panel: the same settings, debounce and scripted moves as Panel."""
+
+    def __init__(self, viewer):
+        self.viewer, self.pending, self.last_change = viewer, {}, {}
+        self.values = dict(total=viewer.args.total, ours=viewer.args.ours)
+        self.stats, self.paused = _Text(), False
+
+    def share_text(self):
+        total, ours = self.values['total'], self.values['ours']
+        return f'Policy share: {ours} of {total} cars ({100. * ours / max(total, 1):.0f}%)'
+
+    def _changed(self, key, value):
+        self.values[key] = int(value)
+        self.pending[key] = int(value)
+        self.last_change[key] = time.perf_counter()
+
+    def handle(self, message):
+        cmd = message.get('cmd')
+        if cmd == 'slider' and message.get('key') in ('total', 'ours'):
+            if self.values[message['key']] != int(message['value']):
+                self._changed(message['key'], message['value'])
+        elif cmd == 'restart':
+            self.viewer.link.send(cmd='restart')
+            self.viewer.log('command', cmd='restart')
+        elif cmd == 'pause':
+            self.paused = not self.paused
+            self.viewer.link.send(cmd='pause', value=self.paused)
+            self.viewer.log('command', cmd='pause', value=self.paused)
+        elif cmd == 'detail':
+            self.viewer.toggle_detail()
+        elif cmd == 'view' and message.get('value') in ('overview', 'merge', 'follow', 'chase'):
+            self.viewer.set_view(message['value'])
+        elif cmd == 'quit':
+            self.viewer.quit = True
+
+    poll = Panel.poll
+
+    def set(self, key, value):
+        self._changed(key, value)
+
+
+class FrameOut:
+    """Headless Isaac Sim to the desktop window: each rendered frame as a JPEG, the sliders' moves back."""
+
+    def __init__(self, port, width, height):
+        self.port, self.conn, self.lock = port, None, threading.Lock()
+        self.commands, self.busy, self.sent = collections.deque(), False, 0
+        self.outbox = collections.deque(maxlen=1)
+        self.ready = threading.Event()
+        server = self.server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        server.bind(('127.0.0.1', port))
+        server.listen(1)
+        threading.Thread(target=self._accept, daemon=True).start()
+        threading.Thread(target=self._send_loop, daemon=True).start()
+
+    def _accept(self):
+        while True:
+            try:
+                conn, _ = self.server.accept()
+            except OSError:
+                return
+            conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            with self.lock:
+                self.conn = conn
+            threading.Thread(target=self._read, args=(conn,), daemon=True).start()
+
+    def _read(self, conn):
+        try:
+            while True:
+                head = Link._exact(conn, 4)
+                body = None if head is None else Link._exact(conn, struct.unpack('>I', head)[0])
+                if body is None:
+                    break
+                self.commands.append(json.loads(body))
+        except OSError:
+            pass
+        with self.lock:
+            if self.conn is conn:
+                self.conn = None
+        self.commands.append(dict(cmd='window closed'))
+
+    def connected(self):
+        return self.conn is not None
+
+    def capture(self, header):
+        """Ask the renderer for the current frame; it is encoded and sent when it arrives. One at a time."""
+        if self.busy or not self.connected():
+            return
+        from omni.kit.viewport.utility import capture_viewport_to_buffer, get_active_viewport
+        self.busy = True
+
+        def done(buffer, size, width, height, fmt):
+            import ctypes
+            import numpy as np
+            try:
+                ctypes.pythonapi.PyCapsule_GetPointer.restype = ctypes.c_void_p
+                ctypes.pythonapi.PyCapsule_GetPointer.argtypes = [ctypes.py_object, ctypes.c_char_p]
+                pointer = ctypes.pythonapi.PyCapsule_GetPointer(buffer, None)
+                pixels = np.ctypeslib.as_array((ctypes.c_ubyte * size).from_address(pointer))
+                self.outbox.append((header, pixels.reshape(height, width, 4)[:, :, :3].copy()))
+                self.ready.set()
+            finally:
+                self.busy = False
+        capture_viewport_to_buffer(get_active_viewport(), done)
+
+    def _send_loop(self):
+        import io
+        from PIL import Image
+        while True:
+            self.ready.wait()
+            self.ready.clear()
+            try:
+                header, pixels = self.outbox.popleft()
+            except IndexError:
+                continue
+            data = io.BytesIO()
+            Image.fromarray(pixels).save(data, format='JPEG', quality=85)
+            head, jpeg = json.dumps(header).encode(), data.getvalue()
+            with self.lock:
+                conn = self.conn
+            if conn is None:
+                continue
+            try:
+                conn.sendall(struct.pack('>I', len(head)) + head + struct.pack('>I', len(jpeg)) + jpeg)
+                self.sent += 1
+            except OSError:
+                pass
+
+    def close(self):
+        try:
+            self.server.close()
+        except OSError:
+            pass
+
+
+# --- the viewer ------------------------------------------------------------------------------------------------------
+class Viewer:
+    def __init__(self, args, app):
+        import omni.usd
+        from pxr import Gf, Sdf, UsdGeom, UsdLux
+        self.args, self.app = args, app
+        self.out = Path(args.out).resolve()
+        self.out.mkdir(parents=True, exist_ok=True)
+        self.events = (self.out / 'viewer.jsonl').open('a', encoding='utf-8')
+        lanes, self.bounds, full = write_layers(self.out / 'layers', NETWORK, args.vehicle)
+        self.full_car = full
+        context = omni.usd.get_context()
+        context.new_stage()
+        for _ in range(3):
+            app.update()
+        stage = self.stage = context.get_stage()
+        UsdGeom.SetStageMetersPerUnit(stage, 1.)
+        UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
+        world = UsdGeom.Xform.Define(stage, '/World')
+        stage.SetDefaultPrim(world.GetPrim())
+        road = stage.DefinePrim('/World/Road', 'Xform')
+        road.GetPayloads().AddPayload(str(self.out / 'layers/road.usda'))
+        stage.DefinePrim('/World/Traffic', 'Xform')
+        UsdLux.DomeLight.Define(stage, '/World/Lights/Sky').CreateIntensityAttr(900.)
+        sun = UsdLux.DistantLight.Define(stage, '/World/Lights/Sun')
+        sun.CreateIntensityAttr(2500.)
+        sun.AddRotateXYZOp().Set(Gf.Vec3f(-40., -15., 30.))
+        self.vehicles_layer = str(self.out / 'layers/vehicles.usda')
+        self.fleet = Fleet(stage, args.fleet_mode, args.capacity, self.vehicles_layer)
+        self.detail = 'full' if full else 'proxy'
+        self._cameras()
+        self.link = Link(args.port)
+        self.quit = False
+        self.window_out, self.window_shot = None, None
+        if args.bench:
+            self.panel = None
+        elif args.window == 'desktop':
+            self.panel = RemotePanel(self)
+            self.window_out = FrameOut(args.window_port, args.width, args.height)
+        else:
+            self.panel = Panel(self)
+        self.view, self.follow_id = 'overview', None
+        self.fps = collections.deque(maxlen=120)
+        self.last_stats = 0.
+        self.started = time.perf_counter()
+        self.log('start', fleet_mode=args.fleet_mode, capacity=args.capacity, full_car=full,
+                 layers=str(self.out / 'layers'))
+
+    def log(self, event, **data):
+        self.events.write(json.dumps(dict(wall=round(time.time(), 2), t=round(time.perf_counter() - self.started, 2),
+                                          event=event, **data)) + '\n')
+        self.events.flush()
+
+    def _cameras(self):
+        from pxr import Gf, UsdGeom
+        (x0, x1), (y0, y1), (z0, _) = self.bounds
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        span = max(x1 - x0, y1 - y0)
+        self.cameras = {}
+        for name in ('overview', 'merge', 'follow', 'chase'):
+            camera = UsdGeom.Camera.Define(self.stage, f'/World/Cameras/{name}')
+            camera.CreateFocalLengthAttr(18. if name == 'overview' else 24.)
+            camera.CreateHorizontalApertureAttr(36.)
+            camera.CreateClippingRangeAttr(Gf.Vec2f(.5, 20000.))
+            self.cameras[name] = camera
+        # the overview frames the road itself (sb1 to sb5 and the ramp, from the network's lane shapes), not the
+        # layers' bounds, which include the ground plane
+        (rx0, rx1), (ry0, ry1), rz = self._road_extent()
+        rcx, rcy, length = (rx0 + rx1) / 2, (ry0 + ry1) / 2, math.hypot(rx1 - rx0, ry1 - ry0)
+        self._look('overview', (rcx + .16 * length, rcy - .20 * length, rz + .10 * length), (rcx, rcy, rz))
+        merge = self._merge_point()
+        self._look('merge', (merge[0] + 70., merge[1] - 40., merge[2] + 55.), merge)
+
+    def _road_extent(self):
+        import xml.etree.ElementTree as ET
+        xs, ys, zs = [], [], []
+        for lane in ET.parse(NETWORK).findall('.//lane'):
+            if lane.get('id', '').startswith(':') or lane.get('id', '').startswith(('sb0', 'vernon')):
+                continue
+            for point in lane.get('shape').split():
+                x, y, *z = map(float, point.split(','))
+                xs.append(x), ys.append(y), zs.append(z[0] if z else 0.)
+        return (min(xs), max(xs)), (min(ys), max(ys)), sum(zs) / len(zs)
+
+    def _merge_point(self):
+        """Where the MLK ramp meets the main road (start of sb2), from the network."""
+        import xml.etree.ElementTree as ET
+        for lane in ET.parse(NETWORK).findall('.//lane'):
+            if lane.get('id') == 'sb2_0':
+                x, y, *z = map(float, lane.get('shape').split()[0].split(','))
+                return (x, y, z[0] if z else 0.)
+        (x0, x1), (y0, y1), (z0, _) = self.bounds
+        return ((x0 + x1) / 2, (y0 + y1) / 2, z0)
+
+    def _look(self, name, eye, target):
+        from pxr import Gf, UsdGeom
+        matrix = Gf.Matrix4d().SetLookAt(Gf.Vec3d(*eye), Gf.Vec3d(*target), Gf.Vec3d(0, 0, 1)).GetInverse()
+        xform = UsdGeom.Xformable(self.cameras[name].GetPrim())
+        ops = xform.GetOrderedXformOps()
+        (ops[0] if ops else xform.AddTransformOp()).Set(matrix)
+
+    def set_view(self, name):
+        from omni.kit.viewport.utility import get_active_viewport
+        self.view = name
+        if name in ('follow', 'chase'):
+            self.follow_id = None
+        get_active_viewport().camera_path = f'/World/Cameras/{name}'
+        self.log('view', view=name)
+
+    def toggle_detail(self):
+        self.detail = 'proxy' if self.detail == 'full' else 'full'
+        if self.detail == 'full' and not self.full_car:
+            self.detail = 'proxy'
+        for kind in ('Sumo', 'Policy'):
+            for root in [p for p in self.stage.Traverse() if p.GetName() == kind and p.HasVariantSets()]:
+                vs = root.GetVariantSets().GetVariantSet('detail')
+                if vs:
+                    vs.SetVariantSelection(self.detail)
+        self.log('detail', detail=self.detail)
+
+    def _track(self, cars):
+        if self.view not in ('follow', 'chase'):
+            return
+        if self.follow_id not in cars or not cars[self.follow_id][4]:
+            ours = sorted(v for v, c in cars.items() if c[4])
+            self.follow_id = ours[0] if ours else (next(iter(cars)) if cars else None)
+        if self.follow_id is None:
+            return
+        x, y, z, yaw, _ = cars[self.follow_id]
+        back, up = (16., 7.) if self.view == 'chase' else (34., 26.)
+        eye = (x - back * math.cos(yaw), y - back * math.sin(yaw), z + up)
+        self._look(self.view, eye, (x + 12. * math.cos(yaw), y + 12. * math.sin(yaw), z + 1.))
+
+    def _stats(self, frame, drawn):
+        h = frame.get('health', {})
+        density = frame.get('density', {})
+        fps = (len(self.fps) - 1) / max(self.fps[-1] - self.fps[0], 1e-6) if len(self.fps) > 2 else 0.
+        lines = [
+            f"Sim time {frame['t']:.1f} s   speed {frame.get('realtime_factor', 0):.2f}x real time"
+            f"   step {frame.get('step_ms', 0):.0f} ms   viewer {fps:.0f} FPS",
+            f"Cars: {frame['present']} in scene, {len(frame['cars'])} on road, {drawn} drawn, "
+            f"{max(0, frame['present'] - len(frame['cars']))} waiting to enter"
+            f"   policy cars on road: {frame['ours_on_road']} of {h.get('ours', '?')}",
+            f"Collisions {h.get('collisions', 0)}   teleports {h.get('teleports', 0)}"
+            f"   hard brakes by policy cars {h.get('hard_brakes_ours', 0)}   decisions {h.get('decisions', 0)}",
+            f"Loop: {frame['loop'].get('recycled', 0)} SUMO cars and {frame['loop'].get('recycled_ours', 0)} policy "
+            f"cars back to the start   scene {h.get('scene', '?')}",
+            'Cars per km per lane: ' + '  '.join(f'{k} {v["per_km_lane"]:.0f}' for k, v in density.items()),
+            f"Fleet: {self.args.fleet_mode}   detail: {self.detail}   view: {self.view}"
+            + ('   PAUSED' if frame.get('paused') else ''),
+        ]
+        for event in frame.get('events') or ():
+            if event and event.get('event') in ('refused', 'step failed, new scene', 'new scene refused'):
+                lines.append(f"! {event.get('event')}: {event.get('error', '')[:90]}")
+            elif event and event.get('note'):
+                lines.append(f"> {event['note']}")
+        self.panel.stats.text = '\n'.join(lines)
+        return fps
+
+    def screenshot(self, name):
+        from omni.kit.viewport.utility import capture_viewport_to_file, get_active_viewport
+        path = self.out / 'screens' / f'{name}.png'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        capture_viewport_to_file(get_active_viewport(), file_path=str(path))
+        if self.window_out is not None:
+            self.window_shot = name             # the desktop window saves what it shows next, controls and all
+        for _ in range(4):
+            self.app.update()
+        self.log('screenshot', path=str(path))
+        return path
+
+    def frame_tick(self):
+        frames = self.link.latest()
+        now = time.perf_counter()
+        self.fps.append(now)
+        if not frames:
+            return None, 0
+        interval = .1 / max(frames[-1].get('rate', 1.), 1e-3) / max(frames[-1].get('realtime_factor', 1.), .05) \
+            if frames[-1].get('realtime_factor', 1.) < .95 else .1 / max(frames[-1].get('rate', 1.), 1e-3)
+        cars = blend(frames, now, interval)
+        drawn = self.fleet.draw(cars)
+        self._track(cars)
+        return frames[-1], drawn
+
+    def run(self, script):
+        """The main loop: render, take frames, blend, draw, poll the sliders; `script` drives a scripted test."""
+        last_record = 0.
+        while self.app.is_running():
+            self.app.update()
+            frame, drawn = self.frame_tick()
+            if self.window_out is not None:
+                while self.window_out.commands:
+                    message = self.window_out.commands.popleft()
+                    if message.get('cmd') == 'window closed':
+                        self.quit = True
+                    else:
+                        self.panel.handle(message)
+                header = dict(stats=self.panel.stats.text, share=self.panel.share_text(),
+                              total=self.panel.values['total'], ours=self.panel.values['ours'])
+                if self.window_shot and not self.window_out.busy and self.window_out.connected():
+                    header['shot'], self.window_shot = self.window_shot, None
+                self.window_out.capture(header)
+            if self.panel is not None:
+                self.panel.poll()
+            if self.quit:
+                break
+            elapsed = time.perf_counter() - self.started
+            if frame is not None and time.perf_counter() - self.last_stats > .25:
+                fps = self._stats(frame, drawn)
+                self.last_stats = time.perf_counter()
+                if time.perf_counter() - last_record > 1.:
+                    last_record = time.perf_counter()
+                    self.log('frame', sim_t=frame['t'], present=frame['present'], on_road=len(frame['cars']),
+                             drawn=drawn, ours=frame['ours_on_road'], viewer_fps=round(fps, 1),
+                             realtime_factor=frame.get('realtime_factor'), health=frame.get('health'))
+            if script is not None and not script(self, elapsed, frame):
+                break
+            if self.args.exit_after and elapsed > self.args.exit_after:
+                break
+
+
+# --- scripted test and bench ---------------------------------------------------------------------------------------
+def scripted_test(steps):
+    """steps: [(seconds, action, value)], action in total, ours, view, shot, detail, restart."""
+    pending = list(sorted(steps, key=lambda s: s[0]))
+
+    def script(viewer, elapsed, frame):
+        while pending and elapsed >= pending[0][0]:
+            _, action, value = pending.pop(0)
+            if action in ('total', 'ours'):
+                viewer.panel.set(action, value)
+            elif action == 'view':
+                viewer.set_view(value)
+            elif action == 'shot':
+                viewer.screenshot(value)
+            elif action == 'detail':
+                if viewer.detail != value:
+                    viewer.toggle_detail()
+            elif action == 'restart':
+                viewer.link.send(cmd='restart')
+            elif action == 'end':
+                return False
+        return True
+    return script
+
+
+def bench(viewer, counts, frames=240, warmup=60):
+    """Viewer frame time for each fleet mode and car count, with synthetic cars moving along the SUMO lanes."""
+    import xml.etree.ElementTree as ET
+    sys.path.insert(0, str(ROOT))
+    from scripts import render_i110_merge_replay as R
+    lanes = [lane for lid, lane in R.read_lanes(NETWORK).items() if not lid.startswith(':')]
+    paths = []
+    for lane in lanes:
+        pts = lane['points']
+        acc = [0.]
+        for a, b in zip(pts, pts[1:]):
+            acc.append(acc[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+        paths.append((pts, acc))
+
+    def pose(path, s):
+        pts, acc = path
+        s %= acc[-1]
+        for i in range(len(acc) - 1):
+            if acc[i + 1] >= s:
+                u = (s - acc[i]) / max(acc[i + 1] - acc[i], 1e-9)
+                a, b = pts[i], pts[i + 1]
+                yaw = math.atan2(b[1] - a[1], b[0] - a[0])
+                return (a[0] + u * (b[0] - a[0]), a[1] + u * (b[1] - a[1]), a[2] + u * (b[2] - a[2]), yaw)
+        a = pts[-1]
+        return (a[0], a[1], a[2], 0.)
+
+    results = []
+    for mode in FLEET_MODES:
+        for count in counts:
+            viewer.args.fleet_mode = mode
+            viewer.fleet = Fleet(viewer.stage, mode, max(counts), viewer.vehicles_layer)
+            for _ in range(10):
+                viewer.app.update()
+            times, draws = [], []
+            for k in range(warmup + frames):
+                t0 = time.perf_counter()
+                cars = {}
+                for i in range(count):
+                    path = paths[i % len(paths)]
+                    x, y, z, yaw = pose(path, (i // len(paths)) * 37. + k * 1.8)
+                    cars[f'c{i}'] = (x, y, z, yaw, int(i % 6 == 0))
+                d0 = time.perf_counter()
+                viewer.fleet.draw(cars)
+                d1 = time.perf_counter()
+                viewer.app.update()
+                if k >= warmup:
+                    times.append(time.perf_counter() - t0)
+                    draws.append(d1 - d0)
+            times.sort()
+            row = dict(mode=mode, cars=count, detail=viewer.detail, frames=frames,
+                       frame_ms_mean=round(1000 * sum(times) / len(times), 2),
+                       frame_ms_p95=round(1000 * times[int(.95 * len(times)) - 1], 2),
+                       fps_mean=round(len(times) / sum(times), 1),
+                       usd_write_ms_mean=round(1000 * sum(draws) / len(draws), 2))
+            results.append(row)
+            viewer.log('bench', **row)
+            print('bench', row, flush=True)
+    (viewer.out / 'bench.json').write_text(json.dumps(results, indent=1), encoding='utf-8')
+    return results
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    parser.add_argument('--out', required=True)
+    parser.add_argument('--port', type=int, default=PORT)
+    parser.add_argument('--total', type=int, default=80)
+    parser.add_argument('--ours', type=int, default=8)
+    parser.add_argument('--max-total', type=int, default=250)
+    parser.add_argument('--capacity', type=int, default=640, help='car slots (more than the most cars at once)')
+    parser.add_argument('--fleet-mode', choices=FLEET_MODES, default='points')
+    parser.add_argument('--vehicle', choices=('full', 'proxy'), default='full')
+    parser.add_argument('--launch-server', action='store_true', help='start experiments/live_traffic_server.py')
+    parser.add_argument('--test', help='a JSON list of [seconds, action, value] steps: a scripted test')
+    parser.add_argument('--bench', help='comma-separated car counts: time the three fleet modes, then exit')
+    parser.add_argument('--exit-after', type=float)
+    parser.add_argument('--window', choices=('desktop', 'isaac'), default='desktop',
+                        help='desktop: headless Isaac Sim shown in scripts/live_window.py (default; Isaac Sim\'s own '
+                             'window crashes on this workstation); isaac: Isaac Sim\'s own window')
+    parser.add_argument('--window-port', type=int, default=47111)
+    parser.add_argument('--view', choices=('merge', 'overview', 'follow', 'chase'), default='merge',
+                        help='the camera at the start')
+    parser.add_argument('--no-window-process', action='store_true', help='do not start scripts/live_window.py')
+    parser.add_argument('--width', type=int, default=1280)
+    parser.add_argument('--height', type=int, default=720)
+    args = parser.parse_args()
+
+    from isaacsim import SimulationApp
+    headless = args.window == 'desktop' or bool(args.bench)
+    app = SimulationApp({'headless': headless, 'width': args.width, 'height': args.height,
+                         'window_width': args.width + 40, 'window_height': args.height + 80})
+    server = window = None
+    try:
+        if args.launch_server and not args.bench:
+            out = Path(args.out).resolve()
+            out.mkdir(parents=True, exist_ok=True)
+            log = (out / 'server.log').open('w', encoding='utf-8')
+            server = subprocess.Popen([str(TRAFFIC_PYTHON), str(ROOT / 'experiments/live_traffic_server.py'),
+                                       '--total', str(args.total), '--ours', str(args.ours),
+                                       '--port', str(args.port), '--max-total', str(args.max_total),
+                                       '--out', str(out / 'traffic'), '--exit-with-viewer'],
+                                      cwd=str(ROOT), stdout=log, stderr=subprocess.STDOUT)
+        viewer = Viewer(args, app)
+        if viewer.window_out is not None and not args.no_window_process:
+            window = subprocess.Popen([str(TRAFFIC_PYTHON), str(ROOT / 'scripts/live_window.py'),
+                                       '--port', str(args.window_port), '--total', str(args.total),
+                                       '--ours', str(args.ours), '--max-total', str(args.max_total),
+                                       '--width', str(args.width), '--height', str(args.height),
+                                       '--shots', str(Path(args.out).resolve() / 'window-shots'),
+                                       '--exit-with-viewer'], cwd=str(ROOT))
+        if args.bench:
+            from omni.kit.viewport.utility import get_active_viewport
+            get_active_viewport().camera_path = '/World/Cameras/overview'
+            bench(viewer, [int(c) for c in args.bench.split(',')])
+        else:
+            viewer.set_view(args.view)
+            script = scripted_test(json.loads(args.test)) if args.test else None
+            viewer.run(script)
+        viewer.log('end')
+    except BaseException:
+        # app.close() ends the process before Python would print an error, so it is printed here first
+        import traceback
+        traceback.print_exc()
+        sys.stdout.flush()
+        raise
+    finally:
+        if window is not None and window.poll() is None:
+            window.terminate()
+        if server is not None:
+            server.terminate()
+            try:
+                server.wait(timeout=10)
+            except Exception:
+                server.kill()
+        app.close()
+
+
+if __name__ == '__main__':
+    main()

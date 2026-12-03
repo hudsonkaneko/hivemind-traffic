@@ -1,0 +1,267 @@
+"""Live loop test, traffic side: SUMO and the hive-mind policy, paced to the clock, streamed to the Isaac Sim viewer.
+
+Runs with the traffic venv's Python (`.venv-traffic`): SUMO, traci/libsumo and torch stay out of Isaac's Python
+(AGENTS.md). The viewer (scripts/live_isaac_viewer.py, Isaac's Python) connects to 127.0.0.1 and receives one frame
+per 0.1 s of simulated time; it sends the sliders' settings back. Both directions are length-prefixed JSON (4-byte
+big-endian length), the same framing as traffic/physics_link.py.
+
+Messages from the viewer:
+    dict(cmd='total', value=N)            cars in the scene; SUMO cars are added or taken off at once
+    dict(cmd='ours', value=K)             cars the policy drives (0-24); a new scene starts with the same total
+    dict(cmd='restart')                   a new scene with the current settings and the next seed
+    dict(cmd='pause', value=True/False)
+    dict(cmd='rate', value=x)             simulated seconds per wall-clock second (0.25 to 4)
+
+Every second of simulated time a line goes to `<out>/health.jsonl`: present and on-road counts, our cars on the
+road, collisions, teleports, hard braking by our cars, recycled cars, cars per km per lane on each section, and
+the step time. This is the record of whether the policy "runs properly" in the live scene.
+
+Usage:
+    .venv-traffic\\Scripts\\python.exe experiments/live_traffic_server.py --total 80 --ours 8 --out outputs/live-loop/run-01
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import queue
+import socket
+import struct
+import sys
+import threading
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+PORT = 47110
+RATE_LIMITS = (.25, 4.)
+OVERFLOW = 10                   # cars without room after a raise before the scene starts again packed
+
+
+def send(sock, message):
+    data = json.dumps(message, separators=(',', ':')).encode()
+    sock.sendall(struct.pack('>I', len(data)) + data)
+
+
+def receive(sock):
+    head = _exact(sock, 4)
+    if head is None:
+        return None
+    body = _exact(sock, struct.unpack('>I', head)[0])
+    return None if body is None else json.loads(body)
+
+
+def _exact(sock, size):
+    out = b''
+    while len(out) < size:
+        chunk = sock.recv(size - len(out))
+        if not chunk:
+            return None
+        out += chunk
+    return out
+
+
+class Server:
+    def __init__(self, args):
+        from traffic.live_loop import LiveLoop
+        self.out = Path(args.out).resolve()
+        self.out.mkdir(parents=True, exist_ok=True)
+        self.commands = queue.Queue()
+        self.client = None
+        self.lock = threading.Lock()
+        self.rate, self.paused = float(args.rate), False
+        self.loop = LiveLoop(self.out, total=args.total, ours=args.ours, seed=args.seed)
+        self.health_file = (self.out / 'health.jsonl').open('a', encoding='utf-8')
+        self.step_ms = []
+        self.stop = threading.Event()
+        self.args = args
+
+    # network --------------------------------------------------------------------------------------------------
+    def listen(self):
+        server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        server.bind(('127.0.0.1', self.args.port))
+        server.listen(1)
+        server.settimeout(.5)
+        print(f'live traffic server on 127.0.0.1:{self.args.port}', flush=True)
+        while not self.stop.is_set():
+            try:
+                conn, _ = server.accept()
+            except socket.timeout:
+                continue
+            conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            with self.lock:
+                if self.client is not None:
+                    self.client.close()
+                self.client = conn
+            print('viewer connected', flush=True)
+            threading.Thread(target=self._read, args=(conn,), daemon=True).start()
+        server.close()
+
+    def _read(self, conn):
+        try:
+            while True:
+                message = receive(conn)
+                if message is None:
+                    break
+                self.commands.put(message)
+        except OSError:
+            pass
+        with self.lock:
+            if self.client is conn:
+                self.client = None
+        print('viewer disconnected', flush=True)
+        if self.args.exit_with_viewer:
+            self.stop.set()
+
+    def _publish(self, frame):
+        with self.lock:
+            conn = self.client
+        if conn is None:
+            return
+        try:
+            send(conn, frame)
+        except OSError:
+            with self.lock:
+                if self.client is conn:
+                    self.client = None
+
+    # commands -------------------------------------------------------------------------------------------------
+    def _apply(self, message):
+        cmd, value = message.get('cmd'), message.get('value')
+        loop = self.loop
+        if cmd == 'total':
+            total = max(1, min(int(value), self.args.max_total))
+            if total < len(loop.env.agents):
+                total = len(loop.env.agents)
+            loop.env.set_total(total)
+            loop.health['total'] = total
+            # SUMO places a car only where its follower keeps a safe gap; at highway speed the road holds about
+            # 100 cars. If more than OVERFLOW asked-for cars have no room now, the scene starts again packed at
+            # the new total (a new scene's cars start slower and closer), with the same cars of ours.
+            if loop.env._loop.get('deficit', 0) > OVERFLOW:
+                waiting = loop.env._loop['deficit']
+                loop.restart(total, loop.health['ours'])
+                return dict(event='new scene', cmd=cmd, value=value,
+                            note=f'{waiting} cars had no room at speed; the scene started again with {total} cars')
+        elif cmd == 'ours':
+            ours = max(0, min(int(value), 24))
+            total = max(loop.health['total'], ours)
+            try:
+                loop.restart(total, ours)
+            except Exception:
+                loop.health.update(total=total, ours=ours)
+                raise                           # reported; the clock loop starts a scene with _recover
+        elif cmd == 'restart':
+            loop.restart(loop.health['total'], loop.health['ours'])
+        elif cmd == 'pause':
+            self.paused = bool(value)
+        elif cmd == 'rate':
+            self.rate = max(RATE_LIMITS[0], min(float(value), RATE_LIMITS[1]))
+        else:
+            return dict(event='unknown command', message=message)
+        return dict(event='applied', cmd=cmd, value=value)
+
+    def _recover(self, events):
+        """A new scene after a failure: the same settings, then fewer cars, then the starting settings."""
+        health = self.loop.health
+        events[:] = events[-1:]
+        tries = [(health['total'], health['ours']), (min(health['total'], 80), health['ours']),
+                 (self.args.total, self.args.ours)]
+        for total, ours in tries:
+            try:
+                self.loop.restart(max(total, ours), ours)
+                events.append(dict(event='new scene', total=total, ours=ours))
+                return
+            except Exception as error:
+                events.append(dict(event='new scene refused', total=total, ours=ours, error=repr(error)))
+                print('restart refused:', repr(error), flush=True)
+        raise RuntimeError('No scene could be started')
+
+    # the clock ------------------------------------------------------------------------------------------------
+    def run(self):
+        threading.Thread(target=self.listen, daemon=True).start()
+        started, simulated, last_health = time.perf_counter(), 0., -1
+        events = []
+        deadline = None if self.args.seconds is None else time.perf_counter() + self.args.seconds
+        while not self.stop.is_set():
+            if deadline is not None and time.perf_counter() > deadline:
+                break
+            while not self.commands.empty():
+                message = self.commands.get()
+                scene = self.loop.scene
+                try:
+                    event = self._apply(message)
+                except Exception as error:          # a refused setting is reported, never fatal to the scene
+                    event = dict(event='refused', message=message, error=repr(error))
+                if self.loop.scene != scene:
+                    events.clear()                  # the window shows only what happened in the scene it shows
+                events.append(event)
+                if message.get('cmd') in ('ours', 'restart') or events[-1].get('event') == 'new scene':
+                    started, simulated = time.perf_counter(), 0.
+            if self.paused:
+                self._publish(dict(self.loop.frame(), paused=True, rate=self.rate, events=events[-5:]))
+                time.sleep(.1)
+                continue
+            tick = time.perf_counter()
+            try:
+                self.loop.step()
+            except Exception as error:
+                events.append(dict(event='step failed, new scene', error=repr(error)))
+                print('step failed:', repr(error), flush=True)
+                self._recover(events)
+                started, simulated = time.perf_counter(), 0.
+                continue
+            ms = (time.perf_counter() - tick) * 1000.
+            self.step_ms.append(ms)
+            simulated += .1
+            wall = time.perf_counter() - started
+            frame = self.loop.frame()
+            frame.update(step_ms=round(ms, 1), rate=self.rate, realtime_factor=round(simulated / max(wall, 1e-6), 3),
+                         paused=False, events=events[-5:])
+            self._publish(frame)
+            second = int(self.loop.env.time)
+            if second != last_health:
+                last_health = second
+                record = dict(wall=round(time.time(), 2), t=frame['t'], scene=frame['health']['scene'],
+                              present=frame['present'], on_road=len(frame['cars']), ours_on_road=frame['ours_on_road'],
+                              health=frame['health'], loop=frame['loop'],
+                              density={k: v['per_km_lane'] for k, v in frame['density'].items()},
+                              step_ms_mean=round(sum(self.step_ms[-10:]) / max(1, len(self.step_ms[-10:])), 1),
+                              realtime_factor=frame['realtime_factor'])
+                self.health_file.write(json.dumps(record) + '\n')
+                self.health_file.flush()
+            # pace: one step per 0.1 s / rate of wall time, or as fast as the step allows
+            lag = simulated / self.rate - (time.perf_counter() - started)
+            if lag > 0:
+                time.sleep(lag)
+        self.stop.set()
+        self.health_file.close()
+        self.loop.close()
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    parser.add_argument('--total', type=int, default=80)
+    parser.add_argument('--ours', type=int, default=8)
+    parser.add_argument('--seed', type=int, default=1)
+    parser.add_argument('--rate', type=float, default=1.)
+    parser.add_argument('--port', type=int, default=PORT)
+    parser.add_argument('--max-total', type=int, default=250)
+    parser.add_argument('--seconds', type=float, help='stop after this many wall-clock seconds (tests)')
+    parser.add_argument('--exit-with-viewer', action='store_true', help='stop when the viewer disconnects')
+    parser.add_argument('--out', required=True)
+    args = parser.parse_args(argv)
+    try:
+        import os
+        import psutil
+        psutil.Process(os.getpid()).nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
+    except Exception:
+        pass
+    Server(args).run()
+
+
+if __name__ == '__main__':
+    main()
