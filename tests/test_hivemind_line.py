@@ -631,3 +631,124 @@ def test_the_sheet_places_cars_along_the_road_from_the_recorded_positions():
     assert cars['agent_8'] == dict(s=pytest.approx(-30.), lane=3, speed=26.8, ours=False)
     assert S._gaps([7.88, 7.91]) == '7.9 m' and S._gaps([6.0, 6.4]) == '6.0 to 6.4 m'
     assert S._mph([26.8, 26.82]) == '60 mph' and S._mph([13.3, 15.6]) == '30 to 35 mph'
+
+
+# --------------------------------------------------------------------------- the film
+
+def film_cars(gap=7.9, speed=26.8, lead_y=-789., heading=180., beside=False):
+    """A recorded moment as the film reads it: the line heading south, its first car at `lead_y`."""
+    cars = {f'agent_{i}': dict(id=f'agent_{i}', x=8.5, y=lead_y + i * (4.8 + gap), z=0., heading=heading, speed=speed,
+                               acceleration=0., length=4.8, lane_identity=dict(kind='through', index_from_right=2))
+            for i in range(8)}
+    if beside:
+        for k, name in enumerate(('agent_8', 'agent_9')):
+            cars[name] = dict(cars['agent_0'], id=name, x=11.8, y=lead_y + k * (4.8 + 51.9),
+                              lane_identity=dict(kind='through', index_from_right=3))
+    return cars
+
+
+def test_the_film_shows_three_saved_runs_and_asks_for_no_new_one():
+    from experiments import hivemind_line_film as F
+    assert [c['record'] for c in F.CLIPS] == ['L1-beside', 'L1-brake-2', 'L1-silent-3']      # the runs whose lines hold
+    assert [len(F.times(c)) for c in F.CLIPS] == [151, 201, 271] and F.times(F.CLIPS[1])[:2] == [18., 18.1]
+    assert all(len(F.times(c)) <= 300 for c in F.CLIPS)                           # the renderer's limit for one clip
+    assert 'Kinematic replay' in F.LABEL and 'Not a physics drive' in F.LABEL and 'not a benchmark result' in F.LABEL
+    command = F.render_command(F.CLIPS[2], 'wide', 'outputs/hivemind-mappo/close-line-01', 'ffmpeg.exe')
+    assert command[:5] == [F.ISAAC_PYTHON, 'experiments/hivemind_render.py', '--updates', '4', '--']
+    assert command[command.index('--recording') + 1].endswith('isaac-input/L1-silent-3')
+    assert command[command.index('--start-time') + 1:command.index('--start-time') + 4] == ['18', '--end-time', '45']
+    assert command[command.index('--camera-offset') + 1:] == ['-76', '0', '91']
+    assert command[command.index('--highlight-agents') + 1:command.index('--camera-mode')] == list(F.LINE)
+    assert F.views_of(F.CLIPS[0]) == ('side', 'behind') and F.views_of(F.CLIPS[2]) == ('wide', 'behind')
+    lay, side, behind = F.LAYOUT, F.VIEWS['side']['rows'], F.VIEWS['behind']['rows']
+    assert lay['side'] + side[1] - side[0] <= lay['readout'] and lay['readout'] + 68 <= lay['behind_caption']
+    assert lay['behind'] + behind[1] - behind[0] <= lay['label'] and lay['label'] + 24 <= F.SIZE[1]
+    assert F.SIZE[0] % 2 == 0 and F.SIZE[1] % 2 == 0
+
+
+def test_a_recorded_position_is_put_where_the_renderers_camera_shows_it():
+    from experiments import hivemind_line_film as F
+    eye, target = (-41.85, -746.26, 60.), (8.15, -746.26, 0.)                      # the still's side view
+    assert F.project(target, eye, target) == pytest.approx((640., 360.))
+    lead = dict(x=8.95, y=-789., z=0., heading=179.1)                              # the line's first car in that still
+    hood = F.project(F.on_car(lead, .6, 1.1), eye, target)
+    assert hood == pytest.approx((1102., 346.), abs=1.5)                           # where the frame is the car's colour
+    assert F.project((-200., -746.26, 60.), eye, target) is None                   # behind the camera
+    assert F.on_car(dict(x=0., y=0., heading=180.), 2., 1.) == pytest.approx((0., 2., 1.))    # heading south: back is north
+    assert F.is_line_colour((244, 219, 90)) and not F.is_line_colour((70, 236, 241))
+    assert not F.is_line_colour((166, 181, 189)) and not F.is_line_colour((150, 155, 160))
+
+
+def test_the_follow_camera_trails_its_car_and_the_whole_line_must_stay_in_the_picture():
+    from experiments import hivemind_line_film as F
+    path = [(8.5, -700. - 2.68 * k, 0.) for k in range(120)]                       # 60 mph, a frame a tenth of a second
+    poses = F.follow_poses(path, (-50., 0., 60.))
+    assert poses[0]['target'] == [8.5, -708., 0.] and poses[0]['eye'] == [-41.5, -708., 60.]
+    lag = poses[-1]['target'][1] + 8. - path[-1][1]
+    assert lag == pytest.approx(2.68 * .65 / .35, abs=.01)                        # 5 m behind the car, once settled
+    clip = F.CLIPS[0]
+    found = {t: film_cars(lead_y=-789. - 26.8 * (t - 5.)) for t in F.times(clip)[:40]}
+    assert F.framing(found, clip, 'side')['inside'] and F.framing(found, clip, 'behind')['inside']
+    long = {t: film_cars(gap=25., lead_y=-789. - 26.8 * (t - 5.)) for t in F.times(clip)[:40]}
+    assert not F.framing(long, clip, 'side')['inside']                            # a 213 m line does not fit
+
+
+def test_the_words_on_a_frame_are_measured_from_that_frames_moment():
+    from experiments import hivemind_line_film as F
+    steady, brake, silent = F.CLIPS
+    said = F.readout(steady, film_cars(beside=True), 15.)
+    assert said == ['The line (yellow): 7.9 m apart, 1.6 car lengths, at 60 mph.',
+                    'The cars beside it (cyan), by the ordinary rule: 51.9 m apart.']
+    cars = film_cars(gap=6.2, speed=14.)
+    cars['agent_0'].update(acceleration=-4.5, speed=13.4)
+    assert F.readout(brake, cars, 23.) == ['The first car: 30 mph, braking at 4.5 m/s².',
+                                           'The gaps in the line: 6.2 m. The last car: 31 mph.']
+    assert F.marks(brake, cars, 23.) == [('agent_0', 'braking')]
+    cars['agent_0'].update(acceleration=1.7)
+    assert 'speeding up at 1.7' in F.readout(brake, cars, 26.)[0] and F.marks(brake, cars, 26.) == []
+    assert F.readout(silent, film_cars(), 19.)[0] == 'Every radio is on. The line: 7.9 m apart at 60 mph.'
+    assert F.marks(silent, film_cars(), 19.9) == [] and F.marks(silent, film_cars(), 20.) == [('agent_3', 'radio off')]
+    split = film_cars()
+    for name in ('agent_4', 'agent_5', 'agent_6', 'agent_7'):
+        split[name].update(y=split[name]['y'] + 10., speed=23.3)                  # the block behind has dropped 10 m back
+    after = F.readout(silent, split, 24.)
+    assert after[0] == "The fourth car's radio has been off for 4.0 s. The gap behind it: 17.9 m."
+    assert after[1] == 'The other gaps: 7.9 m. The four cars behind it: 52 mph; the four ahead: 60 mph.'
+    assert F.marks(steady, film_cars(), 15.) == []
+
+
+def test_a_film_frame_holds_both_views_and_every_line_fits():
+    from PIL import Image
+    from experiments import hivemind_line_film as F
+    fonts = F._fonts()
+    side = Image.new('RGB', F.FRAME, (160, 170, 160))
+    behind = Image.new('RGB', F.FRAME, (120, 130, 140))
+    for clip, t, cars in ((F.CLIPS[0], 15., film_cars(beside=True)), (F.CLIPS[2], 30., film_cars())):
+        at = (cars[clip['focal']]['x'], cars[clip['focal']]['y'], 0.)
+        pose_side = F.follow_poses([at], F.VIEWS[clip['side']]['offset'])[0]
+        pose_behind = F.follow_poses([at], F.VIEWS['behind']['offset'])[0]
+        frame = F.film_frame(clip, t, cars, side, behind, pose_side, pose_behind, fonts)
+        assert frame.size == F.SIZE
+        assert frame.getpixel((640, F.LAYOUT['side'] + 100)) == (160, 170, 160)    # the side view's band
+        assert frame.getpixel((100, F.LAYOUT['behind'] + 500)) == (120, 130, 140)  # the view from behind
+        assert frame.getpixel((1270, 6)) == (252, 252, 251)                        # the page
+
+
+def test_the_braking_clip_draws_the_first_cars_speed_and_the_film_shows_part_of_what_is_drawn():
+    from PIL import Image
+    from experiments import hivemind_line_film as F
+    steady, brake, silent = F.CLIPS
+    cars = film_cars(speed=20.)
+    assert F.speed_meter(steady, cars) is None and F.speed_meter(silent, cars) is None
+    assert F.speed_meter(brake, cars)['mph'] == pytest.approx(44.7, abs=.1)
+    blank = Image.new('RGB', F.FRAME, (160, 170, 160))
+    pose = F.follow_poses([(8.5, cars['agent_4']['y'], 0.)], F.VIEWS['side']['offset'])[0]
+    frame = F.film_frame(brake, 22., cars, blank, blank, pose, pose, F._fonts())
+    y = F.LAYOUT['readout'] + 34 + 7
+    assert frame.getpixel((F.METER['x'] + 100, y)) == (82, 81, 78)                 # 45 of 60 mph: the bar is filled here
+    assert frame.getpixel((F.METER['x'] + 300, y)) == (227, 226, 220)              # and empty near its end
+    for clip in F.CLIPS:                                                          # what is shown lies inside what is drawn
+        assert clip['window'][0] <= clip['show'][0] < clip['show'][1] <= clip['window'][1]
+    shown = [round((c['show'][1] - c['show'][0]) * F.FPS) + 1 for c in F.CLIPS]
+    assert shown == [101, 191, 231] and sum(shown) / F.FPS == pytest.approx(52.3)
+    assert all(c['show'][0] - c['window'][0] >= 1. for c in F.CLIPS)             # the camera has settled by then
