@@ -225,7 +225,9 @@ def test_the_close_line_ids_are_driver_v05_with_the_close_gap_and_one_check_each
                                 stale_ramp_s=.5, line_easing='head', line_ahead=True, k_gap=.5, k_speed=3.)
     assert HP.DRIVERS[HP.CLOSE + '-brake']['gaps']['brake_test'] == (20., 3.)
     assert HP.DRIVERS[HP.CLOSE + '-brake-late']['gaps']['status_delay_steps'] == 1
-    assert HP.DRIVERS[HP.CLOSE + '-brake-loss10']['gaps']['status_loss'] == .1
+    lossy = HP.DRIVERS[HP.CLOSE + '-brakefirst-loss10']['gaps']
+    assert lossy['status_loss'] == .1 and lossy['brake_car'] == 'agent_0' and HP.CLOSE + '-brake-loss10' not in HP.DRIVERS
+    assert GAPS.SETTINGS['brake_car'] is None and 'brake_car' not in HP.DRIVERS[HP.CLOSE + '-brake']['gaps']
     assert HP.DRIVERS[HP.CLOSE + '-silent']['gaps']['status_silent'] == (('agent_3',), 20.)
     assert HP.DRIVERS[HP.CLOSE + '-silent-hard']['gaps']['stale_ease_m_s2'] is None
     assert len(HP.DRIVERS[HP.CLOSE + '-silent-all']['gaps']['status_silent'][0]) == 8
@@ -294,6 +296,22 @@ def test_a_car_of_ours_outside_the_line_drives_by_the_ordinary_rule_and_is_not_f
     everyone = D.RuleExpert(lambda: road, record=False, hive=dict(calls=True, gaps=HP.DRIVERS[HP.CLOSE]['gaps']))
     everyone._new_episode(road)
     assert everyone._close(road, 'agent_8', road.states['agent_8'])['gap_s'] == .2      # with no members: every car
+
+
+def test_with_a_car_named_the_braking_test_is_that_cars_only():
+    pitch = 4.8 + 2.5 + .2 * 26.
+    road = Road(dict(agent_0=(300., 26.), agent_1=(300. - pitch, 26.), agent_2=(300. - 2 * pitch, 26.)), time=20.5)
+    road.inbox['agent_1']['agent_0']['time'] = road.time - 1.                     # the second car lost its leader's
+    gaps = dict(HP.DRIVERS[HP.CLOSE]['gaps'], brake_test=(20., 3.))               # messages: for a moment it leads
+    every = D.RuleExpert(lambda: road, record=False, hive=dict(calls=True, gaps=gaps))
+    every._new_episode(road)
+    assert every._close(road, 'agent_1', road.states['agent_1'])['brake_test'] is True      # ...and ran its own test
+    named = D.RuleExpert(lambda: road, record=False, hive=dict(calls=True, gaps=dict(gaps, brake_car='agent_0')))
+    named._new_episode(road)
+    assert 'brake_test' not in named._close(road, 'agent_1', road.states['agent_1'])
+    road.inbox['agent_1']['agent_0']['time'] = road.time - .1                     # heard again: the first car leads
+    assert named._close(road, 'agent_0', road.states['agent_0'])['brake_test'] is True       # the test is its only
+    assert 'brake_test' not in named._close(road, 'agent_1', road.states['agent_1'])
 
 
 def test_only_the_first_car_of_a_line_eases_off_for_a_car_that_has_fallen_behind():
@@ -600,10 +618,14 @@ def test_the_loop_run_offline_agrees_with_sumo_where_both_exist():
     assert silent['hardest_m_s2'][0] == pytest.approx(silent['hardest_m_s2'][1], abs=.05)
     assert silent['lowest_m_s'][0] == pytest.approx(silent['lowest_m_s'][1], abs=.05)
     assert silent['opened_after_s'][0] == pytest.approx(silent['opened_after_s'][1], abs=.3)
-    assert O.against_sumo('brake-late') is None                                   # that check was not run in SUMO
-    late = O.check('brake-late')                                                  # offline it holds its lines
-    assert 7. <= late['steady_gap_m'][0] and late['steady_gap_m'][1] <= 9. and late['after_braking_s'] <= 15.
-    assert late['margin_m'] >= L.LIMITS['margin_m']
+    assert O.against_sumo('silent-hard') is None                                  # that check was not run in SUMO
+    late = O.against_sumo('brake-late')                                           # run later, on the merge's allowance
+    if late is not None:
+        assert late['smallest_gap_m'][0] == pytest.approx(late['smallest_gap_m'][1], abs=.05)
+        assert late['after_braking_s'][0] == pytest.approx(late['after_braking_s'][1], abs=.3)
+    offline = O.check('brake-late')                                               # offline it holds its lines
+    assert 7. <= offline['steady_gap_m'][0] and offline['steady_gap_m'][1] <= 9. and offline['after_braking_s'] <= 15.
+    assert offline['margin_m'] >= L.LIMITS['margin_m']
 
 
 def test_the_loop_offline_shows_the_first_runs_fault_and_what_a_quiet_radio_costs():

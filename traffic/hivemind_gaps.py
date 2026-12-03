@@ -71,6 +71,10 @@ SETTINGS = dict(
     # scenario B2: (time s, seconds). The first car of every line brakes as hard as it can for that long, once, from
     # the first decision at or after that time at which a car of ours has closed up behind it
     brake_test=None,
+    # ...and with a car named here, the test is that car's only. With lost messages a car inside a line counts as
+    # the first car of one for a moment, and each such car ran its own 3 s of full braking: the line braked itself to
+    # a standstill, with no contact (close-line check brake-loss10, first attempt). None: every line's first car.
+    brake_car=None,
     status_loss=None,         # the share of status messages lost while this driver is attached (the environment's
                               # own packet loss, which the benchmark's rows leave at 0); None: the row's own
     # The close line (documentation/hivemind-close-line-v01.md; the user, December 2, 2026: "Yes, build it"). All

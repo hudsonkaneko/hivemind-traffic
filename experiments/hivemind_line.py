@@ -41,6 +41,18 @@ OUT = ROOT / 'outputs/hivemind-mappo/close-line-01'
 EVIDENCE = ROOT / 'documentation/evidence/hivemind-close-line'
 ALLOWANCE_S = 200.            # the user's allowance for this piece's SUMO checks
 RESERVE_S = 45.               # no run starts unless this much is left: more than one run has taken
+# Whose SUMO seconds a run is counted against. `line` is the close line's own 200 s ("Yes, build it"). `merge` is the
+# 600 s the user allowed for the merge into the line ("Yes, start it", December 3, 2026), which also pays for the
+# three line checks that did not fit the first allowance. Each has its own file of runs.
+MERGE_EVIDENCE = ROOT / 'documentation/evidence/hivemind-line-merge'
+LEDGERS = dict(
+    line=dict(path=EVIDENCE / 'runs.json', seconds=ALLOWANCE_S,
+              note='Clock seconds of each SUMO run of the close line, counted against the user\'s allowance for this '
+                   'piece ("Yes, build it", December 2, 2026). Not charged to the study\'s ledger. Staged rows only.'),
+    merge=dict(path=MERGE_EVIDENCE / 'runs.json', seconds=600.,
+               note='Clock seconds of each SUMO run of the merge into the close line, and of the three line checks '
+                    'left over from the first allowance, counted against the 600 s the user allowed ("Yes, start '
+                    'it", December 3, 2026). Not charged to the study\'s ledger. Staged rows only.'))
 CLOSE = 'rule:hivemind-v05-close02'
 LENGTH_M = 4.8
 SAFETY = ('collisions', 'emergencies', 'controlled_emergencies', 'stops', 'cut_ins')
@@ -53,7 +65,7 @@ CHECKS = {
                   what='the line by itself; its first car brakes as hard as it can for 3 s from 20 s'),
     'brake-late': dict(row=0, driver=CLOSE + '-brake-late', kind='brake',
                        what='the same with every status message one decision later than usual'),
-    'brake-loss10': dict(row=0, driver=CLOSE + '-brake-loss10', kind='brake',
+    'brake-loss10': dict(row=0, driver=CLOSE + '-brakefirst-loss10', kind='brake',
                          what='the same with 10% of status messages lost, as on the cruise case\'s own rows'),
     'silent': dict(row=0, driver=CLOSE + '-silent', kind='silent',
                    what='the fourth car\'s radio stops at 20 s; the car behind it opens the gap'),
@@ -85,14 +97,20 @@ LIMITS = dict(
 
 # --------------------------------------------------------------------------- the SUMO time
 
-def runs():
-    """Every run so far: [dict(name, attempt, driver, row, clock_seconds, ...)], oldest first."""
-    path = EVIDENCE / 'runs.json'
+def runs(ledger='line'):
+    """Every run counted against an allowance so far: [dict(name, attempt, driver, row, clock_seconds, ...)], oldest
+    first."""
+    path = LEDGERS[ledger]['path']
     return json.loads(path.read_text(encoding='utf-8'))['runs'] if path.is_file() else []
 
 
-def used(found=None):
-    return round(sum(r['clock_seconds'] for r in (runs() if found is None else found)), 1)
+def used(found=None, ledger='line'):
+    return round(sum(r['clock_seconds'] for r in (runs(ledger) if found is None else found)), 1)
+
+
+def may_run(ledger='line'):
+    """Whether one more run may start on this allowance."""
+    return may_start(runs(ledger), LEDGERS[ledger]['seconds'])
 
 
 def may_start(found=None, allowance=ALLOWANCE_S, reserve=RESERVE_S):
@@ -100,14 +118,13 @@ def may_start(found=None, allowance=ALLOWANCE_S, reserve=RESERVE_S):
     return used(found) + reserve <= allowance + 1e-9
 
 
-def _keep_run(entry):
-    EVIDENCE.mkdir(parents=True, exist_ok=True)
-    found = runs() + [entry]
-    (EVIDENCE / 'runs.json').write_text(json.dumps(dict(
-        schema=SCHEMA, allowance_s=ALLOWANCE_S, used_s=used(found),
-        note='Clock seconds of each SUMO run of the close line, counted against the user\'s allowance for this '
-             'piece ("Yes, build it", December 2, 2026). Not charged to the study\'s ledger. Staged rows only.',
-        runs=found), indent=1) + '\n', encoding='utf-8', newline='\n')
+def _keep_run(entry, ledger='line'):
+    book = LEDGERS[ledger]
+    book['path'].parent.mkdir(parents=True, exist_ok=True)
+    found = runs(ledger) + [entry]
+    book['path'].write_text(json.dumps(dict(
+        schema=SCHEMA, allowance_s=book['seconds'], used_s=used(found), note=book['note'], runs=found),
+        indent=1) + '\n', encoding='utf-8', newline='\n')
 
 
 # --------------------------------------------------------------------------- measuring a recording
@@ -341,12 +358,13 @@ def judge(name, summary, out=OUT):
                 passed=all(line['passed'] for line in result))
 
 
-def run(name, out=OUT, attempt=1):
+def run(name, out=OUT, attempt=1, ledger='line'):
     """Run one check, measure it and keep the evidence. Refuses once the allowance could be passed."""
     from experiments import hivemind_check as K
     check, out = CHECKS[name], Path(out)
-    if not may_start():
-        raise SystemExit(f'{used()} of {ALLOWANCE_S:g} s used: under {RESERVE_S:g} s left, so no run starts')
+    if not may_run(ledger):
+        raise SystemExit(f'{used(ledger=ledger)} of {LEDGERS[ledger]["seconds"]:g} s used: under {RESERVE_S:g} s left, '
+                         'so no run starts')
     if K.lock_path().exists():
         raise SystemExit('A charged run holds the study lock: no check starts while it runs')
     record = record_name(name, attempt)
@@ -360,13 +378,14 @@ def run(name, out=OUT, attempt=1):
     entry = dict(name=name, attempt=attempt, record=record, driver=check['driver'], row=check['row'],
                  clock_seconds=clock, finished=time.strftime('%Y-%m-%dT%H:%M:%S'), completed=done.returncode == 0)
     if done.returncode != 0:
-        _keep_run(entry)
+        _keep_run(entry, ledger)
         raise SystemExit(f'{record} failed after {clock} s:\n{done.stderr[-3000:]}')
     summary = json.loads((out / f'{record}.json').read_text(encoding='utf-8'))
     summary['name'] = record
     entry.update(trace_sha=summary['trace_sha'], decisions=summary['decisions'])
-    _keep_run(entry)
+    _keep_run(entry, ledger)
     result = judge(name, dict(summary, clock_seconds=clock), out)
+    result['counted_against'] = ledger
     (EVIDENCE / f'{record}.json').write_text(json.dumps(result, indent=1, sort_keys=True) + '\n', encoding='utf-8',
                                              newline='\n')
     return result
@@ -440,9 +459,11 @@ def main(argv=None):
     parser.add_argument('checks', nargs='*')
     parser.add_argument('--attempt', type=int, default=1)
     parser.add_argument('--out', default=str(OUT))
+    parser.add_argument('--ledger', choices=tuple(LEDGERS), default='line', help='whose SUMO seconds a run counts against')
     args = parser.parse_args(argv)
     if args.command == 'used':
-        print(f'{used()} of {ALLOWANCE_S:g} s used in {len(runs())} runs')
+        for ledger, book in LEDGERS.items():
+            print(f'{ledger}: {used(ledger=ledger)} of {book["seconds"]:g} s used in {len(runs(ledger))} runs')
         return
     if args.command == 'regress':
         result = regress(args.out)
@@ -455,8 +476,8 @@ def main(argv=None):
         if args.command == 'expect':
             print(name, json.dumps(expected(name)))
         elif args.command == 'run':
-            show(run(name, args.out, args.attempt))
-            print(f'   {used()} of {ALLOWANCE_S:g} s used')
+            show(run(name, args.out, args.attempt, args.ledger))
+            print(f'   {used(ledger=args.ledger)} of {LEDGERS[args.ledger]["seconds"]:g} s used ({args.ledger})')
         else:
             record = record_name(name, args.attempt)
             summary = json.loads((Path(args.out) / f'{record}.json').read_text(encoding='utf-8'))

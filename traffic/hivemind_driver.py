@@ -484,7 +484,7 @@ class RuleExpert(v12.RuleExpert):
         if ease > 1e-3:
             out['ease'] = ease
             self._close_log['easing'] += 1
-        started = GAPS.brake_started(env.time, leads, self._brake_t.get(agent), s)
+        started = GAPS.brake_started(env.time, leads and s['brake_car'] in (None, agent), self._brake_t.get(agent), s)
         if started is not None:
             self._brake_t[agent] = started
         if GAPS.testing_brake(env.time, started, s):

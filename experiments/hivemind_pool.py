@@ -158,12 +158,16 @@ DRIVERS = {
     # stops hearing its leader opens the gap braking at most 1.5 m/s^2 for the radio's sake. These ids are for the
     # staged rows (`hivemind-stage`), whose line they follow closely in; the rest of each id is a check of the line:
     # the first car brakes as hard as it can for 3 s from 20 s; every status message one decision later than usual;
-    # 10% of them lost, as on the cruise case's own rows; the fourth car's radio stops at 20 s (`-silent`), the
-    # same under the earlier rule that brakes at once (`-silent-hard`), and every radio stops (`-silent-all`).
+    # 10% of them lost, as on the cruise case's own rows (`-brakefirst-loss10`: there the test is named as the first
+    # car's only); the fourth car's radio stops at 20 s (`-silent`), the same under the earlier rule that brakes at
+    # once (`-silent-hard`), and every radio stops (`-silent-all`).
     CLOSE: dict(_V05, gaps=dict(_CLOSE)),
     f'{CLOSE}-brake': dict(_V05, gaps=dict(_CLOSE, brake_test=_BRAKE_AT)),
     f'{CLOSE}-brake-late': dict(_V05, gaps=dict(_CLOSE, brake_test=_BRAKE_AT, status_delay_steps=1)),
-    f'{CLOSE}-brake-loss10': dict(_V05, gaps=dict(_CLOSE, brake_test=_BRAKE_AT, status_loss=.1)),
+    # `-brake-loss10` is gone: with lost messages its braking test ran on several cars in turn (traffic/hivemind_gaps
+    # `brake_car`), so its one run is not the check it was meant to be. Results are keyed by driver id.
+    f'{CLOSE}-brakefirst-loss10': dict(_V05, gaps=dict(_CLOSE, brake_test=_BRAKE_AT, brake_car='agent_0',
+                                                         status_loss=.1)),
     f'{CLOSE}-silent': dict(_V05, gaps=dict(_CLOSE, status_silent=(('agent_3',), 20.))),
     f'{CLOSE}-silent-hard': dict(_V05, gaps=dict(_CLOSE, stale_ease_m_s2=None, status_silent=(('agent_3',), 20.))),
     f'{CLOSE}-silent-all': dict(_V05, gaps=dict(_CLOSE, status_silent=(tuple(f'agent_{i}' for i in range(8)), 20.))),
