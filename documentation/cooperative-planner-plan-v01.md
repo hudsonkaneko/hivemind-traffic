@@ -1,7 +1,24 @@
 # Cooperative planner plan v01: what the top layer controls and how (December 3, 2026)
 
-Written by the main session on branch `2026-11-17-policy-candidate`. **Nothing in it is built or run.** Every phase
-needs the user's go-ahead, and every SUMO phase needs a raise of study time (67.2 s are left).
+Written by the main session on branch `2026-11-17-policy-candidate`. Every phase needs the user's go-ahead, and every
+SUMO phase needs a raise of study time (67.2 s are left).
+
+**Status (December 3, 2026): phases 0 and 1 approved and started; nothing run yet.**
+- **The user:** "start 0 and 1 but also i want the projected path to be visualized as well.", in answer to "Should I
+  start phases 0 and 1 (an offline check of the predictions, then the planner in watch-only mode with its first
+  still, about a 120 s raise), or change the plan first?". Then: "make sure to use subagents and other branches if
+  necesdsary".
+- **So phase 1 also draws the projected path.** In watch-only mode the car drives as v05, not along the plan. The
+  planner screen therefore shows three things, each labelled: the human cars' predicted paths, the planner's
+  projected path for the merging car ("planned, not driven"), and the path the car actually drove.
+- **Where it is built:** the main session builds phases 0 and 1 on a new branch, `2026-12-03-hivemind-planner`, cut
+  from the hive-mind branch at `758f2fc`, in its own worktree (`outputs/worktrees/hivemind-planner-2026-12-03`).
+  - The hive-mind session is building the I-110 merge the user approved there, so it is not interrupted.
+  - The planner goes in new files; the hive-mind's own files are left alone as far as possible.
+- **Decisions taken as recommended** (the user's standing "just do what you think"):
+  - decision 2: the planner sees human cars within 120 m of any of our cars;
+  - decision 4: the planner replaces v05 in the paper only if it meets its marks.
+  - Decision 3 changed for now: the main session builds phases 0 and 1, for the reason above.
 
 **Asked (December 3, 2026):** "make a detailed plan about how much top layer will be able to control and how it
 actually does like. for example like if it needs to merge, itll predict where the car needs to go and have a
@@ -230,8 +247,8 @@ The planner writes, every time it plans:
 - every frame is drawn from records, never from a re-made guess;
 - a still goes to the user before any film;
 - the film is watched before it is sent;
-- a plan is drawn only in the modes where the car actually follows it. In advisory mode only the predictions are
-  drawn.
+- a plan the car does not follow is never shown as if it did. In advisory mode the projected path is drawn at the
+  user's request (December 3), marked "planned, not driven", beside the path the car actually drove.
 
 ## Measures
 
