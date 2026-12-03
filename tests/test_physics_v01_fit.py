@@ -15,6 +15,8 @@ def test_the_standard_numbers():
     assert F.CLEARANCE_CROSSING_M == 6.4 and F.CLEARANCE_FULL_WIDTH_M == 6.2
 
 
+@pytest.mark.skipif(not all((F.CORRIDORS / name / 'corridor-manifest.json').exists() for name in F.MANIFESTS.values()),
+                    reason='the frozen LA corridors are not in this checkout (outputs/ is not in Git)')
 def test_the_chains_follow_the_car():
     graph = F.lanes()
     sb = F.branches(graph, 'southbound', 300.)
