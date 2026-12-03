@@ -4,6 +4,18 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-02 - Plan v17 decision v17-13: the other failing study rows with passing on the right (run)
+
+- **Asked:** "try running other simulations that were failing now", then "Yes, raise 15 s". Run once, SUMO only,
+  expert v11, ledger phase `v17-13`; 12.7 s charged (estimated 32.8 s), 28.3 s of study time left. The 15 s raise
+  turned out not to be needed.
+- **Result:** the 6 study rows outside the merge cases that fail under option 1 (142, 211, 324 on the 2-lane road;
+  167, 335, 419 Adams passing) still fail: 0 of 6 pass. No collision, no SUMO emergency braking. The 2-lane rows'
+  traces don't change at all.
+- **Files:** `experiments/v17_failing_rows.py` and `tests/test_v17_failing_rows.py` (new), `experiments/v16_benchmark.py`
+  (`STUDY_RAISE_S` + 15) and the six tests that pin it, `configs/evaluation/slim/v17-failing-rows.json`,
+  `documentation/evidence/v17-merge/overtake-right/failing-report.json`.
+
 ## 2026-12-02 - Plan v17 decision v17-12: passing on the right, all 240 merge rows (run, adopted)
 
 - **Asked:** "Yes, run all 240". Run once, SUMO only, expert v11; a 5.5 s raise of the study total; 124.0 s charged to

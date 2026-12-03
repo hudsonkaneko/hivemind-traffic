@@ -1,0 +1,262 @@
+{
+ "background": "idm-overtake-right",
+ "charge": {
+  "batches": 1,
+  "canary_decisions": 958,
+  "charged_seconds": 12.718999999924563,
+  "clock_seconds": 12.718999999924563,
+  "config_sha256": "3324fb6cc303dfd64efb1f7dd94339eee01e03410ab6337e55ed82fa0de5885c",
+  "decision_allowance": 1000000,
+  "decisions": 9444,
+  "evaluation_episodes": 8,
+  "expected_decisions": 9455,
+  "failure": null,
+  "ledger": "C:\\Users\\hudso\\Documents\\highwaysim\\outputs\\highway-flow-rl\\v02\\cost-ledger.json",
+  "simulated_seconds": 920.7,
+  "started_at_unix": 1796257469.302471,
+  "status": "complete",
+  "worker_seconds": 33.82449349982198,
+  "workers": 16
+ },
+ "collisions": {
+  "default": 0,
+  "overtake_right": 0
+ },
+ "emergencies": {
+  "default": 0,
+  "overtake_right": 0
+ },
+ "fixed_by_the_option": [],
+ "new_emergency_rows": [],
+ "passed": {
+  "default": 0,
+  "overtake_right": 0
+ },
+ "phase": "v17-13",
+ "reading": "report only: no row is adopted, and nothing recorded changes",
+ "row_count": 6,
+ "rows": {
+  "142": {
+   "cars": {
+    "default": {},
+    "overtake_right": {}
+   },
+   "case": "v05-val-0-passing",
+   "decisions": {
+    "default": 1699,
+    "overtake_right": 1699
+   },
+   "events": {
+    "default": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {
+    "agent_0": {
+     "failed": [
+      "peak_jerk"
+     ],
+     "intervention_fraction": 0.0,
+     "minimum_headway_s": 1.5777497309083601,
+     "minimum_ttc_s": 8.79979426306494,
+     "peak_abs_jerk_m_s3": 45.00000022351731
+    }
+   },
+   "failures": {
+    "default": [
+     "per_car_route_comfort_or_control",
+     "raw_request_jerk"
+    ],
+    "overtake_right": [
+     "per_car_route_comfort_or_control",
+     "raw_request_jerk"
+    ]
+   },
+   "native_emergencies": [],
+   "passed": {
+    "default": false,
+    "overtake_right": false
+   },
+   "trace_differs_from_default": false
+  },
+  "167": {
+   "cars": {
+    "default": {},
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-passing-4of16-medium",
+   "decisions": {
+    "default": 958,
+    "overtake_right": 958
+   },
+   "events": {
+    "default": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "default": [
+     "passing"
+    ],
+    "overtake_right": [
+     "passing"
+    ]
+   },
+   "native_emergencies": [],
+   "passed": {
+    "default": false,
+    "overtake_right": false
+   },
+   "trace_differs_from_default": true
+  },
+  "211": {
+   "cars": {
+    "default": {},
+    "overtake_right": {}
+   },
+   "case": "v05-val-0-cruise",
+   "decisions": {
+    "default": 1858,
+    "overtake_right": 1858
+   },
+   "events": {
+    "default": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {
+    "agent_0": {
+     "failed": [
+      "avoidable_braking",
+      "peak_jerk"
+     ],
+     "intervention_fraction": 0.0,
+     "minimum_headway_s": 2.143361846316217,
+     "minimum_ttc_s": 7.695003448568927,
+     "peak_abs_jerk_m_s3": 27.767028324305976
+    }
+   },
+   "failures": {
+    "default": [
+     "per_car_route_comfort_or_control",
+     "raw_request_jerk"
+    ],
+    "overtake_right": [
+     "per_car_route_comfort_or_control",
+     "raw_request_jerk"
+    ]
+   },
+   "native_emergencies": [],
+   "passed": {
+    "default": false,
+    "overtake_right": false
+   },
+   "trace_differs_from_default": false
+  },
+  "324": {
+   "cars": {
+    "default": {},
+    "overtake_right": {}
+   },
+   "case": "v05-val-0-passing",
+   "decisions": {
+    "default": 1746,
+    "overtake_right": 1746
+   },
+   "events": {
+    "default": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {
+    "agent_0": {
+     "failed": [
+      "peak_jerk"
+     ],
+     "intervention_fraction": 0.0,
+     "minimum_headway_s": 2.0734565378519787,
+     "minimum_ttc_s": 8.631992186706357,
+     "peak_abs_jerk_m_s3": 9.886552095413315
+    }
+   },
+   "failures": {
+    "default": [
+     "per_car_route_comfort_or_control",
+     "raw_request_jerk"
+    ],
+    "overtake_right": [
+     "per_car_route_comfort_or_control",
+     "raw_request_jerk"
+    ]
+   },
+   "native_emergencies": [],
+   "passed": {
+    "default": false,
+    "overtake_right": false
+   },
+   "trace_differs_from_default": false
+  },
+  "335": {
+   "cars": {
+    "default": {},
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-passing-4of16-medium",
+   "decisions": {
+    "default": 999,
+    "overtake_right": 993
+   },
+   "events": {
+    "default": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "default": [
+     "passing"
+    ],
+    "overtake_right": [
+     "passing"
+    ]
+   },
+   "native_emergencies": [],
+   "passed": {
+    "default": false,
+    "overtake_right": false
+   },
+   "trace_differs_from_default": true
+  },
+  "419": {
+   "cars": {
+    "default": {},
+    "overtake_right": {}
+   },
+   "case": "v12-val-la-sb-adams-model-passing-4of16-medium",
+   "decisions": {
+    "default": 1046,
+    "overtake_right": 1041
+   },
+   "events": {
+    "default": {},
+    "overtake_right": {}
+   },
+   "failed_gates": {},
+   "failures": {
+    "default": [
+     "passing"
+    ],
+    "overtake_right": [
+     "passing"
+    ]
+   },
+   "native_emergencies": [],
+   "passed": {
+    "default": false,
+    "overtake_right": false
+   },
+   "trace_differs_from_default": true
+  }
+ },
+ "rows_with_sumo_emergency_braking": [],
+ "schema": "highway_merge_v17_failing_rows_v01",
+ "simulator": "SUMO (libsumo); no physics",
+ "step": "failing",
+ "traces_differing_from_default": 3
+}

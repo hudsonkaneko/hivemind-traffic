@@ -36,6 +36,9 @@ offline (v17-9); passing on the right run on the I-110 rows (v17-11: 26 of 30 ag
   - 235 of 240 pass against 225 under SUMO's default; 11 rows gain and 1 loses (exactly the 12 changes the reading
     allows). No collision or SUMO emergency braking, so it's adopted as the background for later merge runs.
   - See [The run: all-merges](#the-run-step-all-merges-decision-v17-12-december-2-2026).
+- Decision v17-13 was answered "Yes, raise 15 s": the 6 other study rows that fail under option 1, with passing on the
+  right allowed. None passes, and there was no collision or emergency braking. Study time left: 28.3 s.
+  - See [The other failing rows](#the-run-the-other-failing-study-rows-decision-v17-13-december-2-2026).
   - See [Decision v17-10](#decision-v17-10-passing-on-the-right-december-2-2026).
 
 **User request (December 2, 2026):** "using both viewpoints, find compromise and compaare what the best way could
@@ -502,6 +505,31 @@ the right allowed, run once, SUMO only.
   beside it as a robustness check.
 - **What this does not show:** that the option is more realistic than SUMO's default. It changes every car's behaviour,
   ours included. It's SUMO only, on study rows; no held-out row ran, and no gate, verdict or recorded result changed.
+
+### The run: the other failing study rows (decision v17-13, December 2, 2026)
+
+**Your requests:** "try running other simulations that were failing now", then "Yes, raise 15 s". Expert v11 on the
+study rows outside the merge cases that still fail under option 1, with passing on the right allowed. Run once, SUMO
+only (`experiments/v17_failing_rows.py`, ledger phase `v17-13`).
+- **The rows:** 6. Three comfort and jerk failures on the 2-lane road (142 and 324, passing; 211, cruise) and three
+  Adams passing rows (167, 335, 419). The four other Adams passing failures of the older v15 grading pass under
+  option 1's waiver, so they aren't run.
+- **Charged:** 12.7 s (I had estimated 32.8 s, from an overhead measured on bigger runs), 9,444 decisions, 8 episodes.
+  Study time left: 28.3 s. **The 15 s raise wasn't needed:** the 26.0 s that were left would have covered it. The raise
+  stays in `STUDY_RAISE_S` unless you want it taken out.
+- **Evidence:** `documentation/evidence/v17-merge/overtake-right/failing-report.json`.
+
+**Result: 0 of 6 pass, with or without the option.**
+
+| Rows | Fails | With passing on the right |
+|---|---|---|
+| 142, 324 (2-lane road, passing) and 211 (cruise) | comfort or control, raw request jerk | same failures, and the traces don't change |
+| 167, 335, 419 (Adams passing) | the passing gate | same failure; the traces change slightly (decisions 958 to 958, 999 to 993, 1,046 to 1,041) |
+
+- **No collision and no SUMO emergency braking,** with or without the option.
+- **What it means:** the option can't help these rows. The 2-lane rows are our own car's jerk, which SUMO's passing rule
+  doesn't touch (their traces are identical). The Adams passing rows still fail the passing gate.
+- **Nothing is adopted or changed.** It's a report-only check, on study rows.
 
 ## In short
 
