@@ -1,0 +1,176 @@
+{
+ "generated": [
+  "batches",
+  "parity",
+  "rows"
+ ],
+ "note": "Generated sections are rebuilt by the runner at run time; the full resolved configuration is written to the run's outputs/ folder (experiments/v15_runner.py).",
+ "resolved_sha256": "fe78d1a2d3dc7c36c760ca2f7a452ef012bdec2bb395b50d1fa88c11b3d06e74",
+ "schema": "highway_merge_v15_slim_config_v01",
+ "settings": {
+  "allowance": {
+   "decisions": 218000,
+   "seconds": 120.0
+  },
+  "authorization": "The user, December 3, 2026: \"do 1 4 5\", choosing from five fixes offered after step gw-01 (\"ok suggest some solutions\"); options 4 and 5 were quoted together at about 120 s of SUMO plus code. rule:hivemind-v08-steer is driver v05 with the cooperative planner beside it, where at a lane end the plan chosen for a car of ours becomes a speed term that can only slow it (no lower than the merge gate band allows) and, when the car behind the planned gap is ours, that car is the one asked to make room. The lane-change rules stay at 1.5 s. It is run once on the eight I-110 development rows (160-163 and 180-183 of hivemind-train), compared with driver v05 (step pw-01). Not adopted. No fresh validation row and no held-out row is run.",
+  "backend": "libsumo",
+  "backgrounds": [
+   "idm"
+  ],
+  "baseline_step": null,
+  "blocks": [
+   {
+    "driver": "rule:hivemind-v08-steer",
+    "row_set": "hivemind-train",
+    "rows": [
+     160,
+     161,
+     162,
+     163,
+     180,
+     181,
+     182,
+     183
+    ]
+   }
+  ],
+  "charge": {
+   "canary": {
+    "row": 160,
+    "row_set": "hivemind-train",
+    "task": 0
+   },
+   "charged_outside_this_track": 66946.02,
+   "decisions_left": 218000,
+   "estimate_source": "plan v16 dev-06: each development case's mean decisions; on hivemind-p1 the road's mean per car of ours; 1,866.6 decisions per clock second",
+   "expected_clock_seconds": 70.5,
+   "expected_decisions": 44574,
+   "expected_episodes": 10,
+   "guard_margin": 0.05,
+   "measured_ratio": 1.0,
+   "phase_used": {
+    "decisions": 0,
+    "seconds": 0.0,
+    "segments": 0
+   },
+   "projected_decisions": 46803,
+   "reserve_seconds": 120.0,
+   "seconds_left": 120.0,
+   "study_cap_without_this_track": 65800.0,
+   "total_wall_seconds": 77440.0
+  },
+  "drivers": {
+   "rule:hivemind-v08-steer": {
+    "call": {
+     "brake_weight_s": 1.0,
+     "closing_repeats": 3,
+     "group": 5,
+     "offer_wait_s": 0.4,
+     "preempt_margin_s": 2.0,
+     "recall_wait_s": 3.0,
+     "silent_s": 0.5,
+     "timeout_s": 15.0,
+     "worth": 0.0
+    },
+    "ghost": {
+     "a_max_m_s2": 1.8,
+     "b_comfort_m_s2": 2.0,
+     "beside_margin_m": 2.0,
+     "check_horizon_s": 3.1,
+     "floor_margin_m_s": 2.0,
+     "follower_gap_s": 3.0,
+     "ghost_range_m": 250.0,
+     "headway_s": 1.0,
+     "help_brake_human_behind_m_s2": 0.5,
+     "help_brake_m_s2": 1.0,
+     "match_gain_per_s": 1.0,
+     "min_gap_m": 3.0,
+     "min_speed_m_s": 5.0,
+     "promise_firm_m_s2": 3.0,
+     "promise_settled_s": 0.5,
+     "promise_trust_m_s2": 1.5,
+     "rear_hold_gain_per_s": 2.0,
+     "rear_hold_s": 30.0,
+     "time_gap_s": 1.2,
+     "yield_gain_per_s2": 0.3,
+     "yield_margin_m": 2.0,
+     "yield_margin_s": 0.15
+    },
+    "hive": {
+     "ahead_s": 6.0,
+     "beside_ahead_s": 8.0,
+     "beside_match": true,
+     "call_timeout_s": null,
+     "calls": true,
+     "delay_steps": 1,
+     "gaps": null,
+     "group": 5,
+     "group_rule": "relevant",
+     "human_close_s": 1.5,
+     "loss": 0.0,
+     "order": null,
+     "outage": null,
+     "promise": true,
+     "promise_hold": "plan",
+     "reach_m": 250.0,
+     "rear_follow": "inside",
+     "rear_holds": true,
+     "refused_s": 1.0,
+     "seed": 0,
+     "silence_helper_after_s": null,
+     "silent": [],
+     "slot": false,
+     "stream_calls": true
+    },
+    "parent": "rule:expert-v12"
+   }
+  },
+  "grading": [
+   "option_1",
+   "approved_rule",
+   "v15_rules",
+   "recorded"
+  ],
+  "held_out": "none: development rows and this track's own hivemind-p1 rows",
+  "mode": "validate",
+  "phase": "hivemind-13",
+  "priority": "below_normal",
+  "round_index": 24,
+  "schema": "hivemind_benchmark_v01",
+  "simulator": "SUMO (libsumo); no physics",
+  "sources": {
+   "environments/hivemind_env.py": "823cc2365498d06a8e490274d6ac12012fd35f6ad1f56ce93e4127b3d8fefc58",
+   "experiments/hivemind_benchmark.py": "ce914b103d906449bef8be92afafaa6018a43cdc592d2670df40b22d3dfe2c42",
+   "experiments/hivemind_check.py": "b87d295380ccc02d7f882be1f5c879b665b6b04bbe7a15142a6f789de6698464",
+   "experiments/hivemind_gap_rule.py": "b56bbc965379007dc167ee64d418450db72fc191cbe3798cc255ee996b59e083",
+   "experiments/hivemind_planner_watch.py": "bc023e7c0fd59b1b4400e4a31adcf828dc9a2c96628b4b148a925ce01aa65e72",
+   "experiments/hivemind_pool.py": "f0994d17d8fa796092a4ee686058205de9cdff0cad20af35d605fffcbb51e746",
+   "experiments/hivemind_relax.py": "5cea9fe1c69e9a6ce10ce9c43fe88062056ac4e9cf6bda771dd55fb09b90a0f0",
+   "experiments/hivemind_room.py": "d0188b28d9753cae6f07f30afcaa51a4de7f4bb955bb5f3654950c59e3530336",
+   "experiments/hivemind_steer.py": "9bcde6181af06933bf079823d10d9cf69f0e75ae72e6ad3c1cc2b6bc499c3659",
+   "experiments/v15_pool.py": "50b1168eec920540c0f8fc976400f1fb1fbe32bb1c3879cb0a56fd011ed465aa",
+   "experiments/v15_regrade.py": "515c3b7cccdf8598f18a9449341e7bf57dd12a4052d3e67ee42dfe3a86f0932d",
+   "experiments/v15_runner.py": "731c6d1a3eb36930043794247c171d1100b17417953146d81253baa6caadf509",
+   "experiments/v16_pool.py": "d5236e404dcb5abba763ca271077a0050e578cea05f0e70cad5292fb36413ee3",
+   "experiments/v16_regrade.py": "b999086b549919d7f68be44f7c5dad1c7d898878d3b6a5a713765e39d63b6b96",
+   "traffic/hivemind_call.py": "e9627840c88275ba50be88ee97d5ec947c3a03e46a9543685534a6e6d16b3a5d",
+   "traffic/hivemind_channel.py": "aa8639dc4ffe7241e07028b57ad01c62f9f97eb57d79b455eec252fb9b52ee6f",
+   "traffic/hivemind_driver.py": "0c36d8e5e8594c49f015b41399c9d349c70127c17d2dee6acee4bb1945c90634",
+   "traffic/hivemind_follow_gate.py": "ecfb615b0617994e6fabcf2b368095bdccebd453875c0a39bf65d6d808b24706",
+   "traffic/hivemind_gaps.py": "bd1d3118bc289d88396524f0c7d6bd5ce53dc03162a472050fd84d6712dea67e",
+   "traffic/hivemind_ghost.py": "40efd69f103b9a95c365cb2001895e81179f2b584cbed6e612e8446529444643",
+   "traffic/hivemind_group.py": "42179f272a29ff267369062de04d8da3e9b4b5776da3e4cb6ae0167ea4afe3ae",
+   "traffic/hivemind_metrics.py": "6bdc501dc831a59884b30d90dde33e0d598e03e7804e06315f5789662338daee",
+   "traffic/hivemind_order.py": "6b128b81c38dc3db83d7ae65ccce1e31c06cb2965dcb771cc5fd5c6f0f78351e",
+   "traffic/hivemind_planner.py": "3b83371597f27bb752d0949307b128abf1d85989a22fff5515d25c5a593f9375",
+   "traffic/hivemind_policy.py": "6924cbed1a56590f926677767e1ebb5aab60ae74be3bb21fa90be3d91b0f5557",
+   "traffic/hivemind_predict.py": "4ad72569081976e01e05e78cc2171b844c09c5bb649698c7c4d7c71371057a41",
+   "traffic/hivemind_scenarios.py": "2d6151491fdb44c6bba463420e431a372f417c73acfab85940755433c5f14b5a",
+   "traffic/v15_rule_expert.py": "9018ba3a239d6f2e79255f5a8f2ffacb2ce5c5f24f0b0ff1928f39d755eb6571",
+   "traffic/v16_rule_expert_v11.py": "f3612e6bc34dc7df710ec6407aae6ccbb23af3cb409b3c09fdedd2a00d618753",
+   "traffic/v16_rule_expert_v12.py": "92e8173e45ca73044919ba3125d3723e8a47b5c1696a7e48bae79aee3ff325cd"
+  },
+  "step": "st-01",
+  "workers": 16
+ }
+}
