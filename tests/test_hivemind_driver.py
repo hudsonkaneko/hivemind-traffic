@@ -135,8 +135,12 @@ def test_the_environment_class_is_v14_with_the_switches_off():
     assert E.HivemindEnv.hive_driver is None and E.HivemindEnv.hive_gaps is None
     added = {k for k in vars(E.HivemindEnv) if not k.startswith('__') and k != '_abc_impl'}
     assert added == {'hive_driver', 'hive_gaps', '_hive_patched', '_hive_row_loss', 'reset', 'hivemind_attach',
-                     'report', '_message_age', '_drive_limited'}
+                     'report', '_message_age', '_drive_limited',
+                     # the showcase's close line: a staged scene, and status messages late or withheld for a check
+                     'hive_stage', '_write_demand', '_hive_ours', '_hive_faults', '_hive_fault_log', '_hive_deliver',
+                     '_advance', '_hive_release', 'hive_start'}
     assert E.HivemindEnv._hive_row_loss is None              # no driver has changed the row's packet loss
+    assert E.HivemindEnv.hive_stage is None and E.HivemindEnv._hive_faults is None     # and those are off as well
 
 
 # --------------------------------------------------------------------------- the measurements

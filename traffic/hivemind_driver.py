@@ -237,16 +237,17 @@ class RuleExpert(v12.RuleExpert):
         close = self._close(env, agent, state) if self._gaps else None
         if close:
             extra.update(close.get('extra') or {})
-            _NOW.update(drop=close.get('drop'), ease=close.get('ease'), lift=close.get('lift'))
+            _NOW.update(drop=close.get('drop'), ease=close.get('ease'), lift=close.get('lift'),
+                        line=close.get('line'))
         _NOW['extra'] = extra or None
         _NOW['agent'] = agent                            # v06: `_junction` may add a term for this car's decision
         try:
             request, lane, record = super().decide(env, agent, ceiling)
         finally:
-            for key in ('extra', 'drop', 'ease', 'lift', 'agent'):
+            for key in ('extra', 'drop', 'ease', 'lift', 'line', 'agent'):
                 _NOW.pop(key, None)
         if close:
-            record = dict(record, close={k: v for k, v in close.items() if k not in ('extra', 'drop')})
+            record = dict(record, close={k: v for k, v in close.items() if k not in ('extra', 'drop', 'line')})
         if agent in self._bonded and record.get('junction') is None:     # v06: it has crossed its stop line
             self._bonded.pop(agent)
             if self._order.get('brake_test_s'):
@@ -267,6 +268,23 @@ class RuleExpert(v12.RuleExpert):
                 record['hivemind']['slot_term'] = round(slot, 4)
         return request, lane, record
 
+    def act(self, local, deterministic=True):
+        """v12's. At the first decision of a staged scene with the gap table on, each car's limit is read from the
+        environment once this driver has attached, in place of the one in its observation: that observation was
+        made at the reset, before any driver was there, with the environment's ordinary 1.5 s rule. A line staged
+        8 m apart was told to brake at 4.5 m/s^2 by it (close-line run 1). On any other row nothing changes."""
+        env = self.env_source()
+        if env is not None and str(getattr(env, 'directory', id(env))) != self._episode:
+            self._new_episode(env)
+            if self._gaps and getattr(env, 'hive_stage', None) is not None:
+                limits = env.hive_start()
+                local = local.clone()
+                for i, agent in enumerate(v3.AGENTS):
+                    if agent in limits:
+                        local[i, SETTINGS['ceiling_input']] = max(-1., min(1., limits[agent]
+                                                                          / SETTINGS['ceiling_scale_m_s2']))
+        return super().act(local, deterministic)
+
     def _target(self, env, agent, state):
         """v12's speed target, except for a car that follows by the gap table: the environment's own target holds
         today's gap behind the car ahead (plumbing check 12: the followers settled 1.8 s back), so such a car aims
@@ -282,6 +300,12 @@ class RuleExpert(v12.RuleExpert):
         arrival (its ghost), so v3's constant-speed projection of the same asker is left out: plumbing check 6, on
         development row 22, had it ask the helper to brake at 4.5 m/s^2 while the asker was running up."""
         leaders, rears = super().projections(env, agent)
+        line = _NOW.get('line') if _NOW.get('agent') == agent and (self._gaps or {}).get('line_ahead') else None
+        if line:
+            # close following: a car of its own line further ahead is not a stranger crossing its path. Where the
+            # road's edges join, v3 lists the car two ahead as one, 20 m away, and by v12's 1.5 s rule the car
+            # braked for it at every join (close-line run 1: 2.1 m/s^2 at 22 s)
+            leaders = [leader for leader in leaders if leader[3] not in line]
         m = self.managers.get(agent)
         helping = m.helping if m else None
         if helping and helping['role'] == C.REAR and helping['need'].get('arrive_s') is not None:
@@ -374,8 +398,15 @@ class RuleExpert(v12.RuleExpert):
           proportional to the distance still to close (at most `join_slow_m_s`).
         - Scenario B2: the first car of a line brakes as hard as it can during the test (once, from the first
           decision at or after the test's time at which a car of ours has closed up behind it).
-        Returns dict(extra, drop, ease, lift, kind, gap_s, place) or None when nothing changes."""
+        Returns dict(extra, drop, ease, lift, kind, gap_s, place) or None when nothing changes.
+
+        With the table's `members` set (a staged line), only those cars follow by the table. Any other car of ours
+        drives by v12's own following, and a member treats it as it treats any car that is not in its line."""
         s, ours = self._gaps, set(env.agents)
+        if s.get('members') is not None:
+            ours &= set(s['members'])
+            if agent not in ours:
+                return None
         near = env._context(agent)['neighbors']['own']
         front, rear = near['front'], near['rear']
         speed = state['speed']
@@ -385,7 +416,7 @@ class RuleExpert(v12.RuleExpert):
             message = (getattr(env, 'inbox', None) or {}).get(follower, {}).get(leader)
             return None if message is None else env.time - message['time']
         self._close_log['decisions'] += 1
-        moving = agent not in env.maneuvers
+        moving, inside = agent not in env.maneuvers, False
         follower_kind = follower_gap_s = follower_speed = None
         if rear and rear.get('id') in ours and rear['id'] not in env.maneuvers and moving:
             follower_kind = GAPS.kind(agent, ours, age(rear['id'], agent), s)
@@ -417,15 +448,25 @@ class RuleExpert(v12.RuleExpert):
                                     front['bumper_gap_m'], gap_s, s)
                 self._close_log['short'] += 1
                 leads = False                                        # it is inside a line, not at its head
+                inside = True
             elif kind == GAPS.SILENT:
                 command = GAPS.reopen(last, speed, state.get('acceleration', 0.), leader_speed,
-                                      front['bumper_gap_m'], s)
+                                      front['bumper_gap_m'], s, age(agent, front['id']))
                 self._close_log['silent'] += 1
             if command is not None:
                 self._cacc[agent] = command
                 out.update(extra=dict(cacc=command), drop=front['bumper_gap_m'], kind=kind, gap_s=gap_s, place=place)
+                # With the eased rule, the table's command also governs while the gap reopens behind a silent
+                # leader. Without it v12 drives to the environment's own target, which is made for the 1.5 s rule:
+                # 3.6 m/s for a car 8 m behind another at 60 mph. The car behind the silent car braked at up to
+                # 3.7 m/s^2 and dropped to 15 m/s (close-line run 3).
+                tabled = kind == GAPS.TALKING or (kind == GAPS.SILENT and s['stale_ease_m_s2'] is not None)
+                if tabled and s['line_ahead']:
+                    # its leader and the cars of that leader's line: v12's own terms for them are left out as its
+                    # leader's are (`projections`). The leader follows them by the table
+                    out['line'] = self._line_ahead(env, front['id'], ours, age, s)
                 tracker = (getattr(env, 'merge_trackers', None) or {}).get(agent)
-                if kind == GAPS.TALKING and getattr(tracker, 'status', None) != 'pending' \
+                if tabled and getattr(tracker, 'status', None) != 'pending' \
                         and env.merge_distance(state) is None:
                     # the road's speed, as a free car's target is; not for a car whose own merge is still ahead
                     out['lift'] = min(SETTINGS['free_road_m_s'], state.get('allowed_speed', SETTINGS['free_road_m_s']))
@@ -433,8 +474,13 @@ class RuleExpert(v12.RuleExpert):
                 self._cacc.pop(agent, None)
         else:
             self._cacc.pop(agent, None)
-        ease = 0. if human_behind or follower_speed is None else GAPS.easing(
-            rear['bumper_gap_m'], follower_speed, follower_kind, s)
+        if human_behind or follower_speed is None:
+            ease = 0.
+        elif s['line_easing'] == 'head':
+            # only the first car of a line eases off, for whichever car of its line is furthest behind its place
+            ease = 0. if inside else self._line_lag(env, agent, ours, age, s)
+        else:
+            ease = GAPS.easing(rear['bumper_gap_m'], follower_speed, follower_kind, s)
         if ease > 1e-3:
             out['ease'] = ease
             self._close_log['easing'] += 1
@@ -446,6 +492,39 @@ class RuleExpert(v12.RuleExpert):
             out['brake_test'] = True
             self._close_log['brake_test'] += 1
         return out or None
+
+    @staticmethod
+    def _line_ahead(env, leader, ours, age, s):
+        """A car's leader and the cars ahead of that leader in its lane, each the one the car behind it follows.
+        Its leader stands between it and every one of them, whether they talk to each other or not: behind a car
+        whose radio had stopped, the next car braked at 3 m/s^2 for the cars beyond it (close-line run 4)."""
+        line, current = [leader], leader
+        for _ in range(s['line_max']):
+            ahead = env._context(current)['neighbors']['own']['front'] if current in env.agents else None
+            if not ahead:
+                break
+            current = ahead['id']
+            line.append(current)
+        return tuple(line)
+
+    @staticmethod
+    def _line_lag(env, agent, ours, age, s):
+        """`line_easing` 'head': how far under its target the first car of a line drives. Walking back through its
+        line (each car talking to the one ahead of it, within reach and not changing lanes), the most that any of
+        them would ask of the car directly ahead of it (`GAPS.easing`)."""
+        ease, current = 0., agent
+        for _ in range(s['line_max']):
+            rear = env._context(current)['neighbors']['own']['rear'] if current in env.agents else None
+            if not rear or rear.get('id') not in ours or rear['id'] in env.maneuvers or current in env.maneuvers:
+                break
+            if GAPS.kind(current, ours, age(rear['id'], current), s) != GAPS.TALKING:
+                break
+            speed = max(1., env.states[current]['speed'] + rear['relative_speed_m_s'])
+            if (rear['bumper_gap_m'] - s['standstill_m']) / speed > s['join_range_s']:
+                break
+            ease = max(ease, GAPS.easing(rear['bumper_gap_m'], speed, GAPS.TALKING, s))
+            current = rear['id']
+        return ease
 
     def _slot(self, env, agent, m, state):
         """The asker's own term while its lane-change call is acknowledged and it has not started across: room behind

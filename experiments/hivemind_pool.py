@@ -31,7 +31,9 @@ Phase 3 adds the learned call policies (traffic/hivemind_policy.py). Each is dri
 A policy's weights are a JSON file `hive-<16 hex>.json` in the pool's `policies` folder (`publish`), and the digest
 in the id is checked against the file when a worker loads it.
 
-It also adds this track's later row sets (`hivemind-train`, `hivemind-val`, `hivemind-held-out`).
+It also adds this track's later row sets (`hivemind-train`, `hivemind-val`, `hivemind-held-out`), and the
+showcase's staged rows (`hivemind-stage`): a row that carries a `stage` gets that scene's cars in place of the
+benchmark's seeded traffic, and a close-following driver on it follows closely only in the scene's line.
 """
 from __future__ import annotations
 
@@ -91,6 +93,15 @@ _V06 = dict(_V05, order=dict(_BOND))
 # over v05 was at the I-110 lane end, where no car ran up on a commitment. This id is the time limit with nothing
 # else of v06, so the two can be told apart (experiments/hivemind_time_limit.py).
 V05_30S = V05 + '-30s'
+CLOSE = V05 + '-close02'
+# The line's own settings, after its first run and the offline copy of the loop (documentation/hivemind-close-line-
+# v01.md): a quiet radio is answered over 0.5 s, not at the second lost message; only the line's first car eases off
+# for a car that has fallen behind; a car of the line further ahead is not braked for where the road's edges join;
+# and the follower pulls harder toward its gap and its leader's speed than the pairs of Phase 2 did (0.5 and 3 where
+# they have 0.2 and 2), so a gap is back within a few seconds.
+_CLOSE = dict(_GAP, short_gap_s=.2, delay_s=.1, stale_ease_m_s2=1.5, stale_ramp_s=.5, line_easing='head',
+              line_ahead=True, k_gap=.5, k_speed=3.)
+_BRAKE_AT = (20., 3.)
 DRIVERS = {
     DRIVER: {},
     f'{DRIVER}-nearest': dict(group_rule='nearest'),
@@ -142,6 +153,20 @@ DRIVERS = {
     f'{V04}-gap04': dict(_V04, gaps=dict(_GAP, short_gap_s=.4)),
     f'{V04}-gap04-brake': dict(_V04, gaps=dict(_GAP, short_gap_s=.4, brake_test=(45., 3.))),
     f'{V04}-gap04-brake-loss': dict(_V04, gaps=dict(_GAP, short_gap_s=.4, brake_test=(45., 3.), status_loss=.3)),
+    # The close line (the user, December 2, 2026: "Yes, build it"): driver v05, following 0.2 s behind a talking car
+    # of ours, with 0.1 s allowed for the radio and the brakes where 0.3 s was. That is 7.9 m at 60 mph. A car that
+    # stops hearing its leader opens the gap braking at most 1.5 m/s^2 for the radio's sake. These ids are for the
+    # staged rows (`hivemind-stage`), whose line they follow closely in; the rest of each id is a check of the line:
+    # the first car brakes as hard as it can for 3 s from 20 s; every status message one decision later than usual;
+    # 10% of them lost, as on the cruise case's own rows; the fourth car's radio stops at 20 s (`-silent`), the
+    # same under the earlier rule that brakes at once (`-silent-hard`), and every radio stops (`-silent-all`).
+    CLOSE: dict(_V05, gaps=dict(_CLOSE)),
+    f'{CLOSE}-brake': dict(_V05, gaps=dict(_CLOSE, brake_test=_BRAKE_AT)),
+    f'{CLOSE}-brake-late': dict(_V05, gaps=dict(_CLOSE, brake_test=_BRAKE_AT, status_delay_steps=1)),
+    f'{CLOSE}-brake-loss10': dict(_V05, gaps=dict(_CLOSE, brake_test=_BRAKE_AT, status_loss=.1)),
+    f'{CLOSE}-silent': dict(_V05, gaps=dict(_CLOSE, status_silent=(('agent_3',), 20.))),
+    f'{CLOSE}-silent-hard': dict(_V05, gaps=dict(_CLOSE, stale_ease_m_s2=None, status_silent=(('agent_3',), 20.))),
+    f'{CLOSE}-silent-all': dict(_V05, gaps=dict(_CLOSE, status_silent=(tuple(f'agent_{i}' for i in range(8)), 20.))),
 }
 ROW_SET = scenarios.ROW_SET
 POLICY = 'rule:hivemind-pol-'
@@ -208,7 +233,11 @@ def _row_set(cfg, name):
 def hive_settings(driver, row):
     """A driver variant's settings with the row's channel faults and seed. A learned call policy is driver v04."""
     base = DRIVERS[driver] if driver in DRIVERS else _V04
-    return dict(base, **(row.get('hivemind') or {}), seed=int(row.get('seed', 0)))
+    settings = dict(base, **(row.get('hivemind') or {}), seed=int(row.get('seed', 0)))
+    if row.get('stage') and settings.get('gaps'):          # a staged row: only the scene's line follows closely
+        from traffic import hivemind_stage
+        settings['gaps'] = dict(settings['gaps'], members=hivemind_stage.members(row['stage']))
+    return settings
 
 
 def _chooser(driver, key=None):
@@ -245,7 +274,10 @@ def _driver(driver, task=None, key=None):
 def _env_for(cfg, row, directory, env_class=None, **extra):
     """The benchmark's environment builder with HivemindEnv as the class (V14 unless a driver asks for more)."""
     from environments.hivemind_env import HivemindEnv
-    return _ORIGINAL['env_for'](cfg, row, directory, env_class=env_class or HivemindEnv, **extra)
+    env = _ORIGINAL['env_for'](cfg, row, directory, env_class=env_class or HivemindEnv, **extra)
+    if row.get('stage') is not None:                       # a staged row's cars are the scene's, placed by hand
+        env.hive_stage = row['stage']
+    return env
 
 
 def _worker_main(*args, **kwargs):

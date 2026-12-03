@@ -120,13 +120,50 @@ MORE = {
     VAL2_SET: ((_CLEAN, tuple(range(7403001, 7403011))),),
     CONFIRM_SET: ((tuple(s for s in _CLEAN if s[1] == I110), tuple(range(7405001, 7405021))),),
 }
-ROW_SETS = (ROW_SET,) + tuple(MORE)
+# --------------------------------------------------------------------------- the showcase's staged scenes
+# The user, December 2, 2026: "Yes, build it" (the close line; documentation/hivemind-showcase-driving-v01.md,
+# piece 1). A staged row is a demonstration: its cars are placed by hand (traffic/hivemind_stage.py), not drawn from
+# its seed, and its outcome is not a benchmark result. It is never mixed into another row set.
+# The road is the benchmark's 60 mph cruise case: five through lanes, 2.3 km. No message is lost on a staged row
+# unless a driver id asks for it (the cruise case's own rows lose 10%).
+STAGE_SET = 'hivemind-stage'
+CRUISE = 'v02-development-60mph-cruise'
+STAGE_SPEED_M_S = 26.              # every staged car starts at this speed; the road's limit is 26.82 m/s (60 mph)
+_LINE = dict(name='line', lane=2, cars=8, front_m=390., gap_s=.2, close=True)
+# (scenario id, the scene's groups, seed, decisions). Row 0 is the line by itself, for the checks: 45 s. Row 1 adds
+# four of our cars in the lane on each side, started 1.8 s apart and driven by the ordinary rule, for the picture:
+# 25 s, which is all a steady picture needs (its 16 cars cost twice the SUMO time a second).
+STAGES = (
+    ('L1-close-line', (_LINE,), 7406001, 450),
+    ('L1-close-line-beside', (_LINE, dict(name='left', lane=3, cars=4, front_m=390., gap_s=1.8),
+                              dict(name='right', lane=1, cars=4, front_m=363., gap_s=1.8)), 7406002, 250),
+)
+ROW_SETS = (ROW_SET,) + tuple(MORE) + (STAGE_SET,)
+
+
+def stage_rows(cfg):
+    """The staged rows: the cruise case's own row with the scene in place of its seeded traffic."""
+    from traffic import hivemind_stage
+    base = next(r for r in cfg['validation_rows'] if r['case']['id'] == CRUISE)
+    out = []
+    for name, groups, seed, decisions in STAGES:
+        stage = dict(schema=hivemind_stage.SCHEMA, name=name, speed_m_s=STAGE_SPEED_M_S,
+                     groups=[dict(g) for g in groups])
+        ours, everyone = hivemind_stage.counts(stage)
+        row = deepcopy(base)
+        row['case'] = dict(row['case'], id=f'{CRUISE}-staged-{name}')
+        row.update(controlled_count=ours, total_vehicles=everyone, seed=seed, packet_loss=0.,
+                   horizon_steps=decisions, scenario=name, hivemind={}, stage=stage)
+        out.append(row)
+    return out
 
 
 def build(cfg, name):
     """The rows of one of this track's row sets: scenario by scenario, seed by seed."""
     if name == ROW_SET:
         return rows(cfg)
+    if name == STAGE_SET:
+        return stage_rows(cfg)
     out = []
     for group, seeds in MORE[name]:
         for scenario, road, controlled, faults in group:

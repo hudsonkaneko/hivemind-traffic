@@ -74,7 +74,8 @@ def record(row_set, row, driver, out, expect=None, name=None):
                    same_trace_as_benchmark=None if expect is None else result['trace_sha'] == expect,
                    decisions=result['decisions'], simulated_seconds=result['simulated_seconds'],
                    clock_seconds=round(time.perf_counter() - started, 1), charged=False, staged=str(staged),
-                   frames=len(data.get('frames') or data.get('steps') or []),
+                   episode=str(directory), events=result['events'], passed_recorded_gates=result['passed'],
+                   failures=result['failures'], frames=len(data.get('frames') or data.get('steps') or []),
                    kind='kinematic replay input (SUMO poses); not physics')
     (out / f'{name}.json').write_text(json.dumps(summary, indent=1), encoding='utf-8')
     if expect is not None and not summary['same_trace_as_benchmark']:

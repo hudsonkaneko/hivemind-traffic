@@ -73,6 +73,29 @@ SETTINGS = dict(
     brake_test=None,
     status_loss=None,         # the share of status messages lost while this driver is attached (the environment's
                               # own packet loss, which the benchmark's rows leave at 0); None: the row's own
+    # The close line (documentation/hivemind-close-line-v01.md; the user, December 2, 2026: "Yes, build it"). All
+    # four are off here, so every earlier driver id drives as it did.
+    # Behind one of ours whose messages have stopped: the hardest braking asked for the radio's sake alone. The
+    # bound for a silent leader then holds only as far as this braking reaches; the bound for a talking leader,
+    # which is worked out from the measured gap and speeds, stays in full. None: the bound for a silent leader
+    # applies at once, as before (at a 0.2 s gap that is braking at 4.5 m/s^2 the moment a radio stops).
+    stale_ease_m_s2=None,
+    # ...and that braking grows from nothing to its full value over this long, counted from the moment the leader's
+    # last message stops being fresh. A message or two lost then costs almost nothing, and a radio that has really
+    # stopped is answered in full within `fresh_s` plus this. None: in full at once.
+    stale_ramp_s=None,
+    # Who drives under its target so that a car behind can close up. 'each': every car, for the car directly behind
+    # it, as the pairs of Phase 2 formed. 'head': only the first car of a line, for the car of its line that is
+    # furthest behind its place; a car inside a line stays with its leader. (With 'each', a line of eight that had
+    # been pulled apart ended with every car 2 m/s under its target and only the last one closing: close-line run 1.)
+    line_easing='each',
+    # A car of its own line further ahead is not treated as a stranger crossing its path. Where two edges of the
+    # road join, v3's projection lists the car two ahead as one, about 20 m away, and by v12's 1.5 s rule a close
+    # follower braked for it at every join (close-line run 1). Off: v12's own terms for every such car, as before.
+    line_ahead=False,
+    members=None,             # the cars that follow by this table (ids); None: every car of ours
+    status_delay_steps=None,  # this many more decisions of delay for every status message; None: the usual one
+    status_silent=None,       # (car ids, from s): these cars' status messages reach no one from that time on
 )
 TALKING, SILENT, HUMAN = 'talking', 'silent', 'human'
 DT = .1
@@ -124,7 +147,16 @@ def min_gap_m(speed, leader_speed, s=SETTINGS, delay_s=None):
     return s['standstill_m'] + (s['delay_s'] if delay_s is None else delay_s) * speed + extra
 
 
-def following_bound(speed, leader_speed, gap, leader_kind=HUMAN, s=SETTINGS):
+def stale_share(age_s, s=SETTINGS):
+    """How much of the eased braking a stale leader asks for: 0 while its last message is still fresh, rising to 1
+    over `stale_ramp_s`. With no ramp set, or a leader never heard from (`age_s` None), 1."""
+    ramp = s.get('stale_ramp_s')
+    if age_s is None or not ramp:
+        return 1.
+    return max(0., min(1., (age_s - s['fresh_s']) / ramp))
+
+
+def following_bound(speed, leader_speed, gap, leader_kind=HUMAN, s=SETTINGS, age_s=None):
     """The environment's following bound, as the acceleration that reaches the bound speed in one 0.1 s step.
 
     With the switch on: `safe_speed` behind a talking leader, and the same with the longer `silent_delay_s` behind
@@ -133,11 +165,21 @@ def following_bound(speed, leader_speed, gap, leader_kind=HUMAN, s=SETTINGS):
     Behind a talking leader the bound allows one decision more than `delay_s` (`bound_step_s`). It is applied one
     decision after the state it was computed from, so against a leader braking at 4.5 m/s^2 the follower ran about
     0.43 m/s above the bound's speed: in plumbing check 14's braking test that put it up to 2.4 m inside the
-    smallest gap the arithmetic allows at `delay_s`. With the extra decision the follower stays outside it."""
+    smallest gap the arithmetic allows at `delay_s`. With the extra decision the follower stays outside it.
+
+    With `stale_ease_m_s2` set, the bound behind a silent leader asks for no more braking than that for the radio's
+    sake: it is the larger of the silent bound and (the smaller of the talking bound and minus that braking). So a
+    car that has just lost its leader's messages opens the gap firmly, not as hard as it can, while a leader that
+    really brakes is still answered by the talking bound, which reads the measured gap and speeds. `age_s` is the
+    age of the leader's last message, for `stale_ramp_s`."""
     if s['enabled'] and leader_kind == TALKING:
         safe = safe_speed(leader_speed, gap, s, s['delay_s'] + s['bound_step_s'])
     elif s['enabled'] and leader_kind == SILENT:
         safe = safe_speed(leader_speed, gap, s, s['silent_delay_s'])
+        ease = s.get('stale_ease_m_s2')
+        if ease is not None:
+            close = safe_speed(leader_speed, gap, s, s['delay_s'] + s['bound_step_s'])
+            return max((safe - speed) / DT, min((close - speed) / DT, -float(ease) * stale_share(age_s, s)))
     else:
         safe = max(0., leader_speed + .5 * (gap - 2.5 - 1.5 * speed))
     return (safe - speed) / DT
@@ -155,11 +197,13 @@ def cacc(command, speed, acceleration, leader_speed, leader_planned, gap, gap_s,
     return max(-s['brake_m_s2'], min(s['accel_m_s2'], wanted))
 
 
-def reopen(command, speed, acceleration, leader_speed, gap, s=SETTINGS):
+def reopen(command, speed, acceleration, leader_speed, gap, s=SETTINGS, age_s=None):
     """What a follower does when its leader's messages stop: open the gap back to the normal one, braking at most
-    `reopen_m_s2`, unless the gap is unsafe without messages, when the bound for a silent leader takes over."""
+    `reopen_m_s2`, unless the gap is unsafe without messages, when the bound for a silent leader takes over. With
+    the eased rule and its ramp set, the gentle braking grows with the silence as the bound's does."""
+    share = stale_share(age_s, s) if s.get('stale_ease_m_s2') is not None else 1.
     gentle = cacc(command, speed, acceleration, leader_speed, 0., gap, s['normal_gap_s'], s)
-    return min(max(gentle, -s['reopen_m_s2']), following_bound(speed, leader_speed, gap, SILENT, s))
+    return min(max(gentle, -s['reopen_m_s2'] * share), following_bound(speed, leader_speed, gap, SILENT, s, age_s))
 
 
 def easing(follower_gap_m, follower_speed, follower_kind, s=SETTINGS):
@@ -197,11 +241,13 @@ class Line:
     follower by `cacc` under `following_bound`, hearing its leader's planned acceleration `delay_steps` late.
 
     `lead(t)` gives the first car's acceleration. `silent_from` cuts every message from that time on, so followers
-    fall back to the 'silent' rule. Not SUMO and not physics: cars respond within one step."""
+    fall back to the 'silent' rule; with `silent` (car numbers, 0 the first) only those cars' messages stop. Not
+    SUMO and not physics: cars respond within one step."""
 
-    def __init__(self, cars, speed, gap_s, settings=None, delay_steps=1, silent_from=None):
+    def __init__(self, cars, speed, gap_s, settings=None, delay_steps=1, silent_from=None, silent=None):
         self.s = dict(SETTINGS, enabled=True, short_gap_s=gap_s, **(settings or {}))
         self.n, self.delay_steps, self.silent_from = cars, delay_steps, silent_from
+        self.silent = None if silent is None else set(silent)
         spacing = self.s['standstill_m'] + gap_s * speed
         self.x = [-i * spacing for i in range(cars)]            # bumper positions: each car is a point
         self.v = [float(speed)] * cars
@@ -215,18 +261,20 @@ class Line:
         self.contact = False
 
     def step(self, lead_acceleration):
-        s, talking = self.s, self.silent_from is None or self.t < self.silent_from - 1e-9
+        s, cut = self.s, self.silent_from is not None and self.t >= self.silent_from - 1e-9
         plan = [max(-s['brake_m_s2'], min(s['accel_m_s2'], lead_acceleration))]
         for i in range(1, self.n):
             gap = self.x[i - 1] - self.x[i]
+            talking = not cut or (self.silent is not None and i - 1 not in self.silent)
             if talking:
                 heard = self.sent[i - 1][0]                     # what the leader planned `delay_steps` ago
                 want = cacc(self.u[i], self.v[i], self.a[i], self.v[i - 1], heard, gap,
                             time_gap(TALKING, i, False, s), s)
                 bound = following_bound(self.v[i], self.v[i - 1], gap, TALKING, s)
             else:
-                want = reopen(self.u[i], self.v[i], self.a[i], self.v[i - 1], gap, s)
-                bound = following_bound(self.v[i], self.v[i - 1], gap, SILENT, s)
+                age = self.t - self.silent_from + DT * self.delay_steps      # the age of the last message heard
+                want = reopen(self.u[i], self.v[i], self.a[i], self.v[i - 1], gap, s, age)
+                bound = following_bound(self.v[i], self.v[i - 1], gap, SILENT, s, age)
             plan.append(max(-s['brake_m_s2'], min(want, bound, s['accel_m_s2'])))
         self.u = list(plan)
         for i in range(self.n):
