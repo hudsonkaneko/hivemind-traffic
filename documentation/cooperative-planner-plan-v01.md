@@ -3,7 +3,14 @@
 Written by the main session on branch `2026-11-17-policy-candidate`. Every phase needs the user's go-ahead, and every
 SUMO phase needs a raise of study time (67.2 s are left).
 
-**Status (December 3, 2026): phases 0 and 1 approved and started; nothing run yet.**
+**Status (December 3, 2026): phases 0 and 1 DONE** on branch `2026-12-03-hivemind-planner` (pushed; results in its
+`documentation/hivemind-planner-phase1-results-v01.md`). Step pw-01 charged 72.5 of 120 s (SUMO): on 40 development rows
+the watch driver drove exactly as v05, with 0 planner errors. Human cars are predicted to 0.89 m at 3 s on through lanes
+(92% in the band), but only 56% sit in the band at I-110's ramp and lane end. At the yield ramps the planner rarely has a
+plan (17% of ticks, mostly "reach"); at the I-110 lane end it has one on every task, a median 3.2 s before v05. Next
+user questions (asked December 3): "predict ... with a +- variation" and "make the safe limit in a merge a bit tighter".
+
+**Phase 0 and 1 go-ahead (December 3, 2026):**
 - **The user:** "start 0 and 1 but also i want the projected path to be visualized as well.", in answer to "Should I
   start phases 0 and 1 (an offline check of the predictions, then the planner in watch-only mode with its first
   still, about a 120 s raise), or change the plan first?". Then: "make sure to use subagents and other branches if
