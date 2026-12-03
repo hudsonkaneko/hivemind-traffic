@@ -67,6 +67,11 @@ _V05 = dict(_V04, rear_follow='inside')
 # settings are v05's and every decision is v05's; it has its own id because results are keyed by driver id, and its
 # trace on a row must equal v05's.
 PROBE = V05 + '-probe'
+# The cooperative planner, watch mode (documentation/hivemind-planner-build-v01.md; the user, December 3, 2026: "start
+# 0 and 1 but also i want the projected path to be visualized as well."): driver v05 with the planner riding beside it
+# (experiments/hivemind_planner_watch.Watch). Every decision is v05's and its trace on a row must equal v05's; the
+# planner only writes its predictions and plans to planner.jsonl. Its own id, because results are keyed by driver id.
+WATCH = 'rule:hivemind-v07-watch'
 # Driver v06, first part (plan v02, Phase 1; the user: "ok lets continuie while continually looking at the tests and
 # metrics"): v05, and a ramp car behind another car of ours in its line plans its own place in the merge order and
 # asks for it at once (traffic/hivemind_order.py, traffic/hivemind_driver._turn). The plan's name for this part is
@@ -116,6 +121,7 @@ DRIVERS = {
     V05: dict(_V05),
     f'{V05}-notice': dict(_V05, stream_calls=False, ahead_s=None, refused_s=1e9),     # no call is ever asked
     PROBE: dict(_V05),
+    WATCH: dict(_V05),
     V05_30S: dict(_V05, call_timeout_s=30.),
     V06_ORDER: dict(_V06_ORDER),
     V06: dict(_V06),
@@ -271,6 +277,8 @@ def _driver(driver, task=None, key=None):
         make = hivemind_driver.RuleExpert
         if driver == PROBE:
             from experiments.hivemind_room import Probe as make
+        elif driver == WATCH:
+            from experiments.hivemind_planner_watch import Watch as make
         return make(lambda: P._W.get('env'), hive=hive_settings(driver, row), name=driver)
     return _ORIGINAL['driver'](driver, task, key)
 
