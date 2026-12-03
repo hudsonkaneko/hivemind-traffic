@@ -31,7 +31,10 @@ rear axle, both taken speed * grade_preview_s ahead along the heading. The wheel
 read from the package (physxVehicleWheel:moi) for the versions that use it in the feedforward.
 
 --tick-log also writes physics-ticks.json: one row per physics tick (the controller's inputs and outputs and
-the body's state it saw), for physics plan v01's decision P-3. Off by default; it changes no control.
+the body's state it saw), for physics plan v01's decision P-3. Off by default; it changes no control. Since decision
+P-5 (December 2, 2026) each row also carries the body's velocity vector and, per wheel in the file's wheel_paths
+order, PhysX's spin speed, longitudinal slip, tire force, tire longitudinal direction and suspension force: read only,
+for the force balance of row 52's braking drag.
 """
 from __future__ import annotations
 
@@ -77,6 +80,19 @@ def rotate(q, v):
     # v' = q v q*
     tx, ty, tz = 2 * (y * vz - z * vy), 2 * (z * vx - x * vz), 2 * (x * vy - y * vx)
     return (vx + w * tx + (y * tz - z * ty), vy + w * ty + (z * tx - x * tz), vz + w * tz + (x * ty - y * tx))
+
+
+def wheel_rows(states, keys):
+    """The tick log's per-wheel fields (decision P-5): for each name in keys, one value per wheel state, a float for a
+    scalar, a list of floats for a vector, None where PhysX gives nothing. Plain Python, so it is tested without Isaac."""
+    def value(v):
+        if v is None:
+            return None
+        try:
+            return [round(float(c), 4) for c in v]
+        except TypeError:
+            return round(float(v), 5)
+    return {name: [value(s.get(key)) for s in states] for name, key in keys.items()}
 
 
 def spawn_velocity(speed, forward):
@@ -328,7 +344,7 @@ class Server:
         return dict(chassis=[px, py, pz], yaw=math.atan2(forward[1], forward[0]), grade=forward[2],
                     pitch_rad=math.asin(max(-1., min(1., forward[2]))), roll_rad=math.asin(max(-1., min(1., left[2]))),
                     speed=(velocity[0] * forward[0] + velocity[1] * forward[1]) / max(horizontal, 1e-9),
-                    vertical_speed=velocity[2], bumper=bumper, x=px, y=py,
+                    vertical_speed=velocity[2], velocity=[float(v) for v in velocity], bumper=bumper, x=px, y=py,
                     angle=(90. - math.degrees(math.atan2(forward[1], forward[0]))) % 360.,
                     on_ground=raw['wheel_on_ground'],
                     jounce=[None if s.get(VEHICLE_WHEEL_STATE_SUSPENSION_JOUNCE) is None
@@ -336,6 +352,18 @@ class Server:
                     tire_friction=[None if s.get(VEHICLE_WHEEL_STATE_TIRE_FRICTION) is None
                                    else float(s[VEHICLE_WHEEL_STATE_TIRE_FRICTION]) for s in wheels],
                     ground=[str(s.get(VEHICLE_WHEEL_STATE_GROUND_SHAPE, '')) for s in wheels])
+
+    def wheel_detail(self):
+        """For the tick log only (decision P-5): per wheel, in wheel_paths order, what PhysX reports now: spin speed
+        (rad/s), longitudinal slip, tire force (N), the tire's longitudinal direction and the suspension force (N)."""
+        from omni.physx.bindings._physx import (VEHICLE_WHEEL_STATE_ROTATION_SPEED, VEHICLE_WHEEL_STATE_SUSPENSION_FORCE,
+                                                VEHICLE_WHEEL_STATE_TIRE_FORCE,
+                                                VEHICLE_WHEEL_STATE_TIRE_LONGITUDINAL_DIRECTION,
+                                                VEHICLE_WHEEL_STATE_TIRE_LONGITUDINAL_SLIP)
+        return wheel_rows([self.vehicle.physx.get_wheel_state(p) for p in self.vehicle.wheel_paths], dict(
+            wheel_spin_rad_s=VEHICLE_WHEEL_STATE_ROTATION_SPEED, tire_long_slip=VEHICLE_WHEEL_STATE_TIRE_LONGITUDINAL_SLIP,
+            tire_force_n=VEHICLE_WHEEL_STATE_TIRE_FORCE, tire_long_dir=VEHICLE_WHEEL_STATE_TIRE_LONGITUDINAL_DIRECTION,
+            suspension_force_n=VEHICLE_WHEEL_STATE_SUSPENSION_FORCE))
 
     # --- background and camera -----------------------------------------------------------
     def road_grade(self, state):
@@ -434,6 +462,7 @@ class Server:
                     decision=self.decisions, tick=k, time=round(now + k * dt, 6), speed=state['speed'],
                     commanded_acceleration=float(command['acceleration']), road_grade=inputs.get('road_grade'),
                     pitch_rad=state['pitch_rad'], vertical_speed=state['vertical_speed'], jounce=state['jounce'],
+                    velocity=state['velocity'], **self.wheel_detail(),
                     **{key: control[key] for key in ('reference_speed_m_s', 'wanted_acceleration_m_s2', 'force_n',
                                                      'drive_nm', 'brake_nm', 'saturated', 'hold', 'bias_n',
                                                      'grade_used', 'steer_rad', 'lateral_error_m')}))
@@ -516,8 +545,9 @@ class Server:
                                                                               indent=1), encoding='utf-8')
                     (self.output / 'physics-report.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
                     if self.args.tick_log:
-                        (self.output / 'physics-ticks.json').write_text(json.dumps(dict(ticks=self.tick_rows)),
-                                                                       encoding='utf-8')
+                        (self.output / 'physics-ticks.json').write_text(json.dumps(dict(
+                            ticks=self.tick_rows, wheel_paths=[str(p) for p in self.vehicle.wheel_paths])),
+                            encoding='utf-8')
                     physics_link.send(sock, dict(report=report))
                     return
                 else:
