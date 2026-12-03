@@ -6,7 +6,10 @@ controller" on December 2, 2026: Step 3 doesn't run. The offline controller anal
 `documentation/physics-controller-findings-v01.md`. P-3 ("Yes, test C3") drove controller C3 in PhysX the same day
 (243.0 s in phase `physics-2`, 357.0 s of study time left): it lowers the flags on every row but passes 0 of the 5
 southbound windows. P-4 ("Yes, make C3 the default") made C3 the physics server's default controller (code
-only).
+only). The northbound drives with C3 ("yes, run C3 on the northbound rows", 141.2 s in phase `physics-3`, 215.8 s of
+study time left) complete the 10 rows: **with C3, physics matches SUMO on 3 of 10 rows** (southbound 0 of 5,
+northbound 3 of 5), against 2 of 10 with C2. Row 52 shows a new physics fault (unexplained drag while braking, then
+the bias learner stuck at its limit). P-5 waits on the user.
 
 ## Results (December 2, 2026)
 
@@ -309,3 +312,7 @@ Decision v17-11 (the passing-on-the-right raise) stays open and separate. SUMO r
 - **P-3 answered "Yes, test C3"** on December 2, 2026. Done; the result is in the findings document.
 - **P-4 answered "Yes, make C3 the default"** on December 2, 2026. C3 is the physics server's default controller;
   C2 and stage5 stay selectable.
+- **"yes, run C3 on the northbound rows"** on December 2, 2026. Done: with C3, physics matches SUMO on 3 of 10 rows.
+  The table and the row 52 and 66 analyses are in the findings document's "C3 on all 10 rows".
+- **P-5 (waits on the user):** trace row 52 with wheel spin speeds logged (recommended), or stop the physics track
+  at 3 of 10.

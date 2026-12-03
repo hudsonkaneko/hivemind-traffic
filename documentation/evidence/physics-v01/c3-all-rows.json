@@ -1,0 +1,2076 @@
+{
+ "schema": "highway_physics_v01_c3_northbound_report",
+ "motion": "controlled car: Isaac Sim PhysX rigid-body vehicle (Americano v14, provisional physics) on the LA model's deck colliders, driven by the low-level controller; other cars: SUMO poses (kinematic). Physics, not a replay",
+ "driver": "rule:expert-v12",
+ "controller": "c3",
+ "reading_rule": "With C3 on all 10 physics-drivable rows (P-3's six drives and these four), a row matches when its physics drive has the same verdict as its SUMO reference under each gate set (recorded and re-baselined) and no collision. Headline: \"with C3, physics matches SUMO on k of 10 rows\", southbound and northbound apart. Each physics-only failure gets a cause: \"road\" if at least half its stable-merge window flags fall in decisions where the road slope changes by more than 0.005, otherwise \"driver or controller\". C2's Step 1 reading is given beside it. No gate, verdict or recorded result changes.",
+ "reading": {
+  "per_row": {
+   "11": {
+    "status": "differs",
+    "verdicts": {
+     "recorded": {
+      "sumo": true,
+      "physics": false
+     },
+     "rebaselined": {
+      "sumo": true,
+      "physics": false
+     }
+    },
+    "collision": false,
+    "physics_only_failures": [
+     "recorded",
+     "rebaselined"
+    ],
+    "cause": "road",
+    "window_flags": 6,
+    "window_flags_at_slope_change": 5
+   },
+   "25": {
+    "status": "differs",
+    "verdicts": {
+     "recorded": {
+      "sumo": true,
+      "physics": false
+     },
+     "rebaselined": {
+      "sumo": true,
+      "physics": false
+     }
+    },
+    "collision": false,
+    "physics_only_failures": [
+     "recorded",
+     "rebaselined"
+    ],
+    "cause": "driver or controller",
+    "window_flags": 5,
+    "window_flags_at_slope_change": 2
+   },
+   "39": {
+    "status": "differs",
+    "verdicts": {
+     "recorded": {
+      "sumo": true,
+      "physics": false
+     },
+     "rebaselined": {
+      "sumo": true,
+      "physics": false
+     }
+    },
+    "collision": false,
+    "physics_only_failures": [
+     "recorded",
+     "rebaselined"
+    ],
+    "cause": "road",
+    "window_flags": 6,
+    "window_flags_at_slope_change": 4
+   },
+   "53": {
+    "status": "differs",
+    "verdicts": {
+     "recorded": {
+      "sumo": true,
+      "physics": false
+     },
+     "rebaselined": {
+      "sumo": true,
+      "physics": false
+     }
+    },
+    "collision": false,
+    "physics_only_failures": [
+     "recorded",
+     "rebaselined"
+    ],
+    "cause": "road",
+    "window_flags": 6,
+    "window_flags_at_slope_change": 5
+   },
+   "67": {
+    "status": "differs",
+    "verdicts": {
+     "recorded": {
+      "sumo": true,
+      "physics": false
+     },
+     "rebaselined": {
+      "sumo": true,
+      "physics": false
+     }
+    },
+    "collision": false,
+    "physics_only_failures": [
+     "recorded",
+     "rebaselined"
+    ],
+    "cause": "road",
+    "window_flags": 5,
+    "window_flags_at_slope_change": 4
+   },
+   "10": {
+    "status": "matches",
+    "verdicts": {
+     "recorded": {
+      "sumo": true,
+      "physics": true
+     },
+     "rebaselined": {
+      "sumo": true,
+      "physics": true
+     }
+    },
+    "collision": false,
+    "physics_only_failures": []
+   },
+   "24": {
+    "status": "matches",
+    "verdicts": {
+     "recorded": {
+      "sumo": false,
+      "physics": false
+     },
+     "rebaselined": {
+      "sumo": false,
+      "physics": false
+     }
+    },
+    "collision": false,
+    "physics_only_failures": []
+   },
+   "38": {
+    "status": "matches",
+    "verdicts": {
+     "recorded": {
+      "sumo": false,
+      "physics": false
+     },
+     "rebaselined": {
+      "sumo": false,
+      "physics": false
+     }
+    },
+    "collision": false,
+    "physics_only_failures": []
+   },
+   "52": {
+    "status": "differs",
+    "verdicts": {
+     "recorded": {
+      "sumo": true,
+      "physics": false
+     },
+     "rebaselined": {
+      "sumo": true,
+      "physics": false
+     }
+    },
+    "collision": false,
+    "physics_only_failures": [
+     "recorded",
+     "rebaselined"
+    ],
+    "cause": "driver or controller",
+    "window_flags": 81,
+    "window_flags_at_slope_change": 0
+   },
+   "66": {
+    "status": "differs",
+    "verdicts": {
+     "recorded": {
+      "sumo": true,
+      "physics": false
+     },
+     "rebaselined": {
+      "sumo": true,
+      "physics": false
+     }
+    },
+    "collision": false,
+    "physics_only_failures": [
+     "recorded",
+     "rebaselined"
+    ],
+    "cause": "driver or controller",
+    "window_flags": 0,
+    "window_flags_at_slope_change": 0
+   }
+  },
+  "matches": {
+   "southbound": 0,
+   "northbound": 3
+  },
+  "headline": "with C3, physics matches SUMO on 3 of 10 rows (southbound 0 of 5, northbound 3 of 5)",
+  "physics_only_rows": [
+   11,
+   25,
+   39,
+   53,
+   67,
+   52,
+   66
+  ],
+  "road_rows": 4,
+  "spawn_fix": {
+   "confirmed": true,
+   "spawn": {
+    "11": {
+     "available": true,
+     "sumo_speed": 12.13862,
+     "body_horizontal_speed": 12.13862,
+     "difference": -0.0,
+     "within": true,
+     "pitch_rad": -0.0002963842411603482,
+     "convention": "horizontal (decision 22)"
+    },
+    "25": {
+     "available": true,
+     "sumo_speed": 13.18711,
+     "body_horizontal_speed": 13.18711,
+     "difference": 0.0,
+     "within": true,
+     "pitch_rad": 0.001064911829567588,
+     "convention": "horizontal (decision 22)"
+    },
+    "39": {
+     "available": true,
+     "sumo_speed": 13.23511,
+     "body_horizontal_speed": 13.23511,
+     "difference": 0.0,
+     "within": true,
+     "pitch_rad": 0.045137553535404176,
+     "convention": "horizontal (decision 22)"
+    },
+    "53": {
+     "available": true,
+     "sumo_speed": 12.2413,
+     "body_horizontal_speed": 12.2413,
+     "difference": -0.0,
+     "within": true,
+     "pitch_rad": 0.046916767321586124,
+     "convention": "horizontal (decision 22)"
+    },
+    "67": {
+     "available": true,
+     "sumo_speed": 11.38281,
+     "body_horizontal_speed": 11.38281,
+     "difference": 0.0,
+     "within": true,
+     "pitch_rad": 0.0475636340808171,
+     "convention": "horizontal (decision 22)"
+    },
+    "10": {
+     "available": true,
+     "sumo_speed": 12.13862,
+     "body_horizontal_speed": 12.13862,
+     "difference": -0.0,
+     "within": true,
+     "pitch_rad": 0.06759100743348463,
+     "convention": "horizontal (decision 22)"
+    },
+    "24": {
+     "available": true,
+     "sumo_speed": 13.18711,
+     "body_horizontal_speed": 13.18711,
+     "difference": -0.0,
+     "within": true,
+     "pitch_rad": 2.960496023992774e-16,
+     "convention": "horizontal (decision 22)"
+    },
+    "38": {
+     "available": true,
+     "sumo_speed": 13.23511,
+     "body_horizontal_speed": 13.23511,
+     "difference": 0.0,
+     "within": true,
+     "pitch_rad": 0.0039939863958740355,
+     "convention": "horizontal (decision 22)"
+    },
+    "52": {
+     "available": true,
+     "sumo_speed": 12.2413,
+     "body_horizontal_speed": 12.2413,
+     "difference": -0.0,
+     "within": true,
+     "pitch_rad": 0.015166985078627642,
+     "convention": "horizontal (decision 22)"
+    },
+    "66": {
+     "available": true,
+     "sumo_speed": 11.38281,
+     "body_horizontal_speed": 11.38281,
+     "difference": 0.0,
+     "within": true,
+     "pitch_rad": 0.018218114421922085,
+     "convention": "horizontal (decision 22)"
+    }
+   },
+   "peak_jerk_rows_53_67": {
+    "53": 3.5976096359849663,
+    "67": 3.5043882186485575
+   }
+  }
+ },
+ "c2_reading": {
+  "per_row": {
+   "11": {
+    "status": "differs",
+    "verdicts": {
+     "recorded": {
+      "sumo": true,
+      "physics": false
+     },
+     "rebaselined": {
+      "sumo": true,
+      "physics": false
+     }
+    },
+    "collision": false,
+    "physics_only_failures": [
+     "recorded",
+     "rebaselined"
+    ],
+    "cause": "road",
+    "window_flags": 6,
+    "window_flags_at_slope_change": 3
+   },
+   "25": {
+    "status": "differs",
+    "verdicts": {
+     "recorded": {
+      "sumo": true,
+      "physics": false
+     },
+     "rebaselined": {
+      "sumo": true,
+      "physics": false
+     }
+    },
+    "collision": false,
+    "physics_only_failures": [
+     "recorded",
+     "rebaselined"
+    ],
+    "cause": "road",
+    "window_flags": 7,
+    "window_flags_at_slope_change": 4
+   },
+   "39": {
+    "status": "differs",
+    "verdicts": {
+     "recorded": {
+      "sumo": true,
+      "physics": false
+     },
+     "rebaselined": {
+      "sumo": true,
+      "physics": false
+     }
+    },
+    "collision": false,
+    "physics_only_failures": [
+     "recorded",
+     "rebaselined"
+    ],
+    "cause": "road",
+    "window_flags": 9,
+    "window_flags_at_slope_change": 5
+   },
+   "53": {
+    "status": "differs",
+    "verdicts": {
+     "recorded": {
+      "sumo": true,
+      "physics": false
+     },
+     "rebaselined": {
+      "sumo": true,
+      "physics": false
+     }
+    },
+    "collision": false,
+    "physics_only_failures": [
+     "recorded",
+     "rebaselined"
+    ],
+    "cause": "road",
+    "window_flags": 6,
+    "window_flags_at_slope_change": 4
+   },
+   "67": {
+    "status": "differs",
+    "verdicts": {
+     "recorded": {
+      "sumo": true,
+      "physics": false
+     },
+     "rebaselined": {
+      "sumo": true,
+      "physics": false
+     }
+    },
+    "collision": false,
+    "physics_only_failures": [
+     "recorded",
+     "rebaselined"
+    ],
+    "cause": "road",
+    "window_flags": 7,
+    "window_flags_at_slope_change": 6
+   },
+   "10": {
+    "status": "differs",
+    "verdicts": {
+     "recorded": {
+      "sumo": true,
+      "physics": false
+     },
+     "rebaselined": {
+      "sumo": true,
+      "physics": false
+     }
+    },
+    "collision": false,
+    "physics_only_failures": [
+     "recorded",
+     "rebaselined"
+    ],
+    "cause": "driver or controller",
+    "window_flags": 0,
+    "window_flags_at_slope_change": 0
+   },
+   "24": {
+    "status": "matches",
+    "verdicts": {
+     "recorded": {
+      "sumo": false,
+      "physics": false
+     },
+     "rebaselined": {
+      "sumo": false,
+      "physics": false
+     }
+    },
+    "collision": false,
+    "physics_only_failures": []
+   },
+   "38": {
+    "status": "matches",
+    "verdicts": {
+     "recorded": {
+      "sumo": false,
+      "physics": false
+     },
+     "rebaselined": {
+      "sumo": false,
+      "physics": false
+     }
+    },
+    "collision": false,
+    "physics_only_failures": []
+   },
+   "52": {
+    "status": "not driven"
+   },
+   "66": {
+    "status": "not driven"
+   }
+  },
+  "matches": {
+   "southbound": 0,
+   "northbound": 2
+  },
+  "headline": "physics matches SUMO on 2 of 10 rows (southbound 0 of 5, northbound 2 of 5)"
+ },
+ "drives": {
+  "10": {
+   "row": 10,
+   "available": true,
+   "window_passes": true,
+   "window_flags": 0,
+   "window_decisions": 81,
+   "route_flags": 9,
+   "peak_abs_jerk": 3.246269823089598,
+   "collisions": 0,
+   "recorded": {
+    "passed": true,
+    "failures": []
+   },
+   "rebaselined": {
+    "passed": true,
+    "failures": []
+   },
+   "window_abs_error": {
+    "50": 0.0025,
+    "90": 0.0048,
+    "95": 0.0056,
+    "99": 0.0067,
+    "100": 0.0073
+   },
+   "seconds": 58.81200000003446
+  },
+  "11": {
+   "row": 11,
+   "available": true,
+   "window_passes": false,
+   "window_flags": 6,
+   "window_decisions": 81,
+   "route_flags": 10,
+   "peak_abs_jerk": 4.185934566954508,
+   "collisions": 0,
+   "recorded": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "rebaselined": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "window_abs_error": {
+    "50": 0.0022,
+    "90": 0.0122,
+    "95": 0.0836,
+    "99": 0.154,
+    "100": 0.1761
+   },
+   "seconds": 62.453000000095926
+  },
+  "24": {
+   "row": 24,
+   "available": true,
+   "window_passes": true,
+   "window_flags": 0,
+   "window_decisions": 81,
+   "route_flags": 17,
+   "peak_abs_jerk": 3.2017197439294875,
+   "collisions": 0,
+   "recorded": {
+    "passed": false,
+    "failures": [
+     "per_car_route_comfort_or_control",
+     "rolling_merge_quality"
+    ]
+   },
+   "rebaselined": {
+    "passed": false,
+    "failures": [
+     "per_car_route_comfort_or_control",
+     "rolling_merge_quality"
+    ]
+   },
+   "window_abs_error": {
+    "50": 0.0028,
+    "90": 0.0169,
+    "95": 0.0336,
+    "99": 0.0387,
+    "100": 0.0442
+   },
+   "seconds": 29.969000000040978
+  },
+  "25": {
+   "row": 25,
+   "available": true,
+   "window_passes": false,
+   "window_flags": 5,
+   "window_decisions": 81,
+   "route_flags": 10,
+   "peak_abs_jerk": 3.4124406918099037,
+   "collisions": 0,
+   "recorded": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "rebaselined": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "window_abs_error": {
+    "50": 0.0024,
+    "90": 0.0201,
+    "95": 0.062,
+    "99": 0.1039,
+    "100": 0.1077
+   },
+   "seconds": 39.53200000000652
+  },
+  "38": {
+   "row": 38,
+   "available": true,
+   "window_passes": true,
+   "window_flags": 0,
+   "window_decisions": 81,
+   "route_flags": 4,
+   "peak_abs_jerk": 3.2392448193963475,
+   "collisions": 0,
+   "recorded": {
+    "passed": false,
+    "failures": [
+     "rolling_merge_quality"
+    ]
+   },
+   "rebaselined": {
+    "passed": false,
+    "failures": [
+     "rolling_merge_quality"
+    ]
+   },
+   "window_abs_error": {
+    "50": 0.0025,
+    "90": 0.006,
+    "95": 0.0067,
+    "99": 0.0088,
+    "100": 0.0097
+   },
+   "seconds": 31.79700000002049
+  },
+  "39": {
+   "row": 39,
+   "available": true,
+   "window_passes": false,
+   "window_flags": 6,
+   "window_decisions": 81,
+   "route_flags": 9,
+   "peak_abs_jerk": 3.3113894321404658,
+   "collisions": 0,
+   "recorded": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "rebaselined": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "window_abs_error": {
+    "50": 0.0023,
+    "90": 0.014,
+    "95": 0.0532,
+    "99": 0.1151,
+    "100": 0.1731
+   },
+   "seconds": 37.0
+  },
+  "52": {
+   "row": 52,
+   "available": true,
+   "window_passes": false,
+   "window_flags": 81,
+   "window_decisions": 81,
+   "route_flags": 238,
+   "peak_abs_jerk": 47.094282309628,
+   "collisions": 0,
+   "recorded": {
+    "passed": false,
+    "failures": [
+     "safety_events_or_missing_counts",
+     "per_car_route_comfort_or_control",
+     "stable_merge",
+     "rolling_merge_quality",
+     "raw_request_jerk"
+    ]
+   },
+   "rebaselined": {
+    "passed": false,
+    "failures": [
+     "safety_events_or_missing_counts",
+     "per_car_route_comfort_or_control",
+     "stable_merge",
+     "rolling_merge_quality",
+     "raw_request_jerk"
+    ]
+   },
+   "window_abs_error": {
+    "50": 0.295,
+    "90": 0.3335,
+    "95": 0.3956,
+    "99": 0.4436,
+    "100": 0.4452
+   },
+   "seconds": 25.96799999999348
+  },
+  "53": {
+   "row": 53,
+   "available": true,
+   "window_passes": false,
+   "window_flags": 6,
+   "window_decisions": 81,
+   "route_flags": 10,
+   "peak_abs_jerk": 3.5976096359849663,
+   "collisions": 0,
+   "recorded": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "rebaselined": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "window_abs_error": {
+    "50": 0.0023,
+    "90": 0.0185,
+    "95": 0.0662,
+    "99": 0.1288,
+    "100": 0.1501
+   },
+   "seconds": 34.48499999998603
+  },
+  "66": {
+   "row": 66,
+   "available": true,
+   "window_passes": true,
+   "window_flags": 0,
+   "window_decisions": 81,
+   "route_flags": 16,
+   "peak_abs_jerk": 2.940391233756401,
+   "collisions": 0,
+   "recorded": {
+    "passed": false,
+    "failures": [
+     "per_car_route_comfort_or_control",
+     "rolling_merge_quality"
+    ]
+   },
+   "rebaselined": {
+    "passed": false,
+    "failures": [
+     "per_car_route_comfort_or_control",
+     "rolling_merge_quality"
+    ]
+   },
+   "window_abs_error": {
+    "50": 0.0044,
+    "90": 0.0182,
+    "95": 0.0231,
+    "99": 0.0421,
+    "100": 0.0483
+   },
+   "seconds": 21.703000000095926
+  },
+  "67": {
+   "row": 67,
+   "available": true,
+   "window_passes": false,
+   "window_flags": 5,
+   "window_decisions": 81,
+   "route_flags": 9,
+   "peak_abs_jerk": 3.5043882186485575,
+   "collisions": 0,
+   "recorded": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "rebaselined": {
+    "passed": false,
+    "failures": [
+     "stable_merge",
+     "rolling_merge_quality"
+    ]
+   },
+   "window_abs_error": {
+    "50": 0.0023,
+    "90": 0.0216,
+    "95": 0.0585,
+    "99": 0.1051,
+    "100": 0.13
+   },
+   "seconds": 35.23400000005495
+  }
+ },
+ "sumo": {
+  "10": {
+   "recorded": true,
+   "rebaselined": true
+  },
+  "11": {
+   "recorded": true,
+   "rebaselined": true
+  },
+  "24": {
+   "recorded": false,
+   "rebaselined": false
+  },
+  "25": {
+   "recorded": true,
+   "rebaselined": true
+  },
+  "38": {
+   "recorded": false,
+   "rebaselined": false
+  },
+  "39": {
+   "recorded": true,
+   "rebaselined": true
+  },
+  "52": {
+   "recorded": true,
+   "rebaselined": true
+  },
+  "53": {
+   "recorded": true,
+   "rebaselined": true
+  },
+  "66": {
+   "recorded": true,
+   "rebaselined": true
+  },
+  "67": {
+   "recorded": true,
+   "rebaselined": true
+  }
+ },
+ "ticks": {
+  "rule": "as in experiments/physics_v01_c3.py report",
+  "rows": {
+   "11": {
+    "window_flags": 6,
+    "near_slope_change": 6,
+    "with_a_jolt": 6,
+    "ticks": 5544,
+    "jolt_ticks": 83,
+    "off_std": 0.0461
+   },
+   "25": {
+    "window_flags": 5,
+    "near_slope_change": 5,
+    "with_a_jolt": 4,
+    "ticks": 5412,
+    "jolt_ticks": 380,
+    "off_std": 0.2245
+   },
+   "39": {
+    "window_flags": 6,
+    "near_slope_change": 6,
+    "with_a_jolt": 5,
+    "ticks": 5220,
+    "jolt_ticks": 67,
+    "off_std": 0.044
+   },
+   "53": {
+    "window_flags": 6,
+    "near_slope_change": 6,
+    "with_a_jolt": 5,
+    "ticks": 5208,
+    "jolt_ticks": 67,
+    "off_std": 0.0422
+   },
+   "67": {
+    "window_flags": 5,
+    "near_slope_change": 5,
+    "with_a_jolt": 5,
+    "ticks": 5508,
+    "jolt_ticks": 143,
+    "off_std": 0.1081
+   },
+   "24": {
+    "window_flags": 0,
+    "near_slope_change": 0,
+    "with_a_jolt": 0,
+    "ticks": 3468,
+    "jolt_ticks": 129,
+    "off_std": 0.077
+   },
+   "10": {
+    "window_flags": 0,
+    "near_slope_change": 0,
+    "with_a_jolt": 0,
+    "ticks": 5244,
+    "jolt_ticks": 83,
+    "off_std": 0.0536
+   },
+   "38": {
+    "window_flags": 0,
+    "near_slope_change": 0,
+    "with_a_jolt": 0,
+    "ticks": 4860,
+    "jolt_ticks": 36,
+    "off_std": 0.0375
+   },
+   "52": {
+    "window_flags": 81,
+    "near_slope_change": 0,
+    "with_a_jolt": 62,
+    "ticks": 3432,
+    "jolt_ticks": 1157,
+    "off_std": 0.4542
+   },
+   "66": {
+    "window_flags": 0,
+    "near_slope_change": 0,
+    "with_a_jolt": 0,
+    "ticks": 2316,
+    "jolt_ticks": 71,
+    "off_std": 0.0772
+   }
+  }
+ },
+ "diagnostics": {
+  "rule": "after the run, offline, not part of the reading: residual_force and flag_times",
+  "rows": {
+   "10": {
+    "extra_force": {
+     "per_second": {
+      "0": {
+       "extra_force_n": -84,
+       "brake_force_n": 0,
+       "drive_force_n": 1030,
+       "speed_m_s": 12.12
+      },
+      "1": {
+       "extra_force_n": -99,
+       "brake_force_n": 7,
+       "drive_force_n": 546,
+       "speed_m_s": 11.78
+      },
+      "2": {
+       "extra_force_n": -108,
+       "brake_force_n": 0,
+       "drive_force_n": 2684,
+       "speed_m_s": 12.02
+      },
+      "3": {
+       "extra_force_n": -81,
+       "brake_force_n": 0,
+       "drive_force_n": 852,
+       "speed_m_s": 12.51
+      },
+      "4": {
+       "extra_force_n": -81,
+       "brake_force_n": 1,
+       "drive_force_n": 57,
+       "speed_m_s": 12.51
+      },
+      "5": {
+       "extra_force_n": -75,
+       "brake_force_n": 2,
+       "drive_force_n": 42,
+       "speed_m_s": 12.51
+      },
+      "6": {
+       "extra_force_n": -131,
+       "brake_force_n": 0,
+       "drive_force_n": 2070,
+       "speed_m_s": 12.96
+      },
+      "7": {
+       "extra_force_n": -40,
+       "brake_force_n": 608,
+       "drive_force_n": 702,
+       "speed_m_s": 13.82
+      },
+      "8": {
+       "extra_force_n": 9,
+       "brake_force_n": 4387,
+       "drive_force_n": 0,
+       "speed_m_s": 12.76
+      },
+      "9": {
+       "extra_force_n": -64,
+       "brake_force_n": 4810,
+       "drive_force_n": 0,
+       "speed_m_s": 10.07
+      },
+      "10": {
+       "extra_force_n": -47,
+       "brake_force_n": 4577,
+       "drive_force_n": 0,
+       "speed_m_s": 7.28
+      },
+      "11": {
+       "extra_force_n": -88,
+       "brake_force_n": 3106,
+       "drive_force_n": 0,
+       "speed_m_s": 4.74
+      },
+      "12": {
+       "extra_force_n": -35,
+       "brake_force_n": 568,
+       "drive_force_n": 2,
+       "speed_m_s": 3.92
+      },
+      "13": {
+       "extra_force_n": 0,
+       "brake_force_n": 1624,
+       "drive_force_n": 0,
+       "speed_m_s": 3.47
+      },
+      "14": {
+       "extra_force_n": -84,
+       "brake_force_n": 1948,
+       "drive_force_n": 0,
+       "speed_m_s": 2.79
+      },
+      "15": {
+       "extra_force_n": -15,
+       "brake_force_n": 2006,
+       "drive_force_n": 0,
+       "speed_m_s": 2.12
+      },
+      "16": {
+       "extra_force_n": -9,
+       "brake_force_n": 1551,
+       "drive_force_n": 0,
+       "speed_m_s": 1.58
+      },
+      "17": {
+       "extra_force_n": -7,
+       "brake_force_n": 1408,
+       "drive_force_n": 0,
+       "speed_m_s": 1.24
+      },
+      "18": {
+       "extra_force_n": -10,
+       "brake_force_n": 887,
+       "drive_force_n": 127,
+       "speed_m_s": 1.0
+      },
+      "19": {
+       "extra_force_n": -4,
+       "brake_force_n": 499,
+       "drive_force_n": 603,
+       "speed_m_s": 1.56
+      },
+      "20": {
+       "extra_force_n": -10,
+       "brake_force_n": 962,
+       "drive_force_n": 96,
+       "speed_m_s": 1.47
+      },
+      "21": {
+       "extra_force_n": -21,
+       "brake_force_n": 0,
+       "drive_force_n": 1482,
+       "speed_m_s": 2.17
+      },
+      "22": {
+       "extra_force_n": -37,
+       "brake_force_n": 0,
+       "drive_force_n": 1865,
+       "speed_m_s": 3.57
+      },
+      "23": {
+       "extra_force_n": -54,
+       "brake_force_n": 0,
+       "drive_force_n": 1911,
+       "speed_m_s": 5.06
+      },
+      "24": {
+       "extra_force_n": -57,
+       "brake_force_n": 0,
+       "drive_force_n": 1969,
+       "speed_m_s": 6.56
+      },
+      "25": {
+       "extra_force_n": -86,
+       "brake_force_n": 0,
+       "drive_force_n": 2096,
+       "speed_m_s": 8.06
+      },
+      "26": {
+       "extra_force_n": -116,
+       "brake_force_n": 0,
+       "drive_force_n": 1888,
+       "speed_m_s": 9.56
+      },
+      "27": {
+       "extra_force_n": -74,
+       "brake_force_n": 0,
+       "drive_force_n": 1863,
+       "speed_m_s": 11.06
+      },
+      "28": {
+       "extra_force_n": -90,
+       "brake_force_n": 0,
+       "drive_force_n": 1935,
+       "speed_m_s": 12.56
+      },
+      "29": {
+       "extra_force_n": -102,
+       "brake_force_n": 0,
+       "drive_force_n": 1967,
+       "speed_m_s": 14.06
+      },
+      "30": {
+       "extra_force_n": -109,
+       "brake_force_n": 0,
+       "drive_force_n": 1999,
+       "speed_m_s": 15.56
+      },
+      "31": {
+       "extra_force_n": -104,
+       "brake_force_n": 0,
+       "drive_force_n": 2121,
+       "speed_m_s": 17.06
+      },
+      "32": {
+       "extra_force_n": -116,
+       "brake_force_n": 0,
+       "drive_force_n": 2439,
+       "speed_m_s": 18.56
+      },
+      "33": {
+       "extra_force_n": -147,
+       "brake_force_n": 0,
+       "drive_force_n": 2779,
+       "speed_m_s": 20.06
+      },
+      "34": {
+       "extra_force_n": -164,
+       "brake_force_n": 0,
+       "drive_force_n": 2901,
+       "speed_m_s": 21.56
+      },
+      "35": {
+       "extra_force_n": -167,
+       "brake_force_n": 0,
+       "drive_force_n": 2708,
+       "speed_m_s": 23.02
+      },
+      "36": {
+       "extra_force_n": -185,
+       "brake_force_n": 0,
+       "drive_force_n": 2824,
+       "speed_m_s": 24.42
+      },
+      "37": {
+       "extra_force_n": -143,
+       "brake_force_n": 0,
+       "drive_force_n": 2509,
+       "speed_m_s": 25.81
+      },
+      "38": {
+       "extra_force_n": -114,
+       "brake_force_n": 0,
+       "drive_force_n": 815,
+       "speed_m_s": 26.67
+      },
+      "39": {
+       "extra_force_n": -221,
+       "brake_force_n": 0,
+       "drive_force_n": 792,
+       "speed_m_s": 26.8
+      },
+      "40": {
+       "extra_force_n": -180,
+       "brake_force_n": 0,
+       "drive_force_n": 1024,
+       "speed_m_s": 26.82
+      },
+      "41": {
+       "extra_force_n": -102,
+       "brake_force_n": 280,
+       "drive_force_n": 114,
+       "speed_m_s": 26.58
+      },
+      "42": {
+       "extra_force_n": -200,
+       "brake_force_n": 611,
+       "drive_force_n": 0,
+       "speed_m_s": 25.72
+      },
+      "43": {
+       "extra_force_n": -409,
+       "brake_force_n": 0,
+       "drive_force_n": 1848,
+       "speed_m_s": 25.32
+      }
+     },
+     "most_negative_second_n": -409,
+     "seconds_beyond_1000_n": []
+    },
+    "flag_times": [
+     3.6,
+     3.7,
+     7.6,
+     11.7,
+     11.8,
+     25.7,
+     26.4,
+     26.5,
+     35.5
+    ]
+   },
+   "38": {
+    "extra_force": {
+     "per_second": {
+      "0": {
+       "extra_force_n": 47,
+       "brake_force_n": 2607,
+       "drive_force_n": 0,
+       "speed_m_s": 12.75
+      },
+      "1": {
+       "extra_force_n": -82,
+       "brake_force_n": 4739,
+       "drive_force_n": 0,
+       "speed_m_s": 10.43
+      },
+      "2": {
+       "extra_force_n": -75,
+       "brake_force_n": 5492,
+       "drive_force_n": 0,
+       "speed_m_s": 7.62
+      },
+      "3": {
+       "extra_force_n": -72,
+       "brake_force_n": 5898,
+       "drive_force_n": 0,
+       "speed_m_s": 4.81
+      },
+      "4": {
+       "extra_force_n": -36,
+       "brake_force_n": 4654,
+       "drive_force_n": 0,
+       "speed_m_s": 2.17
+      },
+      "5": {
+       "extra_force_n": -11,
+       "brake_force_n": 1002,
+       "drive_force_n": 0,
+       "speed_m_s": 1.21
+      },
+      "6": {
+       "extra_force_n": -6,
+       "brake_force_n": 1266,
+       "drive_force_n": 0,
+       "speed_m_s": 1.06
+      },
+      "7": {
+       "extra_force_n": -2,
+       "brake_force_n": 884,
+       "drive_force_n": 0,
+       "speed_m_s": 0.93
+      },
+      "8": {
+       "extra_force_n": 1,
+       "brake_force_n": 822,
+       "drive_force_n": 0,
+       "speed_m_s": 0.92
+      },
+      "9": {
+       "extra_force_n": -2,
+       "brake_force_n": 818,
+       "drive_force_n": 0,
+       "speed_m_s": 0.92
+      },
+      "10": {
+       "extra_force_n": -1,
+       "brake_force_n": 818,
+       "drive_force_n": 0,
+       "speed_m_s": 0.92
+      },
+      "11": {
+       "extra_force_n": 19,
+       "brake_force_n": 849,
+       "drive_force_n": 0,
+       "speed_m_s": 0.92
+      },
+      "12": {
+       "extra_force_n": -4,
+       "brake_force_n": 856,
+       "drive_force_n": 0,
+       "speed_m_s": 0.92
+      },
+      "13": {
+       "extra_force_n": -24,
+       "brake_force_n": 858,
+       "drive_force_n": 0,
+       "speed_m_s": 0.92
+      },
+      "14": {
+       "extra_force_n": -17,
+       "brake_force_n": 875,
+       "drive_force_n": 0,
+       "speed_m_s": 0.91
+      },
+      "15": {
+       "extra_force_n": -10,
+       "brake_force_n": 807,
+       "drive_force_n": 0,
+       "speed_m_s": 0.93
+      },
+      "16": {
+       "extra_force_n": -10,
+       "brake_force_n": 726,
+       "drive_force_n": 0,
+       "speed_m_s": 1.0
+      },
+      "17": {
+       "extra_force_n": -20,
+       "brake_force_n": 292,
+       "drive_force_n": 730,
+       "speed_m_s": 1.22
+      },
+      "18": {
+       "extra_force_n": -21,
+       "brake_force_n": 9,
+       "drive_force_n": 780,
+       "speed_m_s": 2.2
+      },
+      "19": {
+       "extra_force_n": -37,
+       "brake_force_n": 0,
+       "drive_force_n": 1703,
+       "speed_m_s": 3.3
+      },
+      "20": {
+       "extra_force_n": -43,
+       "brake_force_n": 0,
+       "drive_force_n": 1956,
+       "speed_m_s": 4.75
+      },
+      "21": {
+       "extra_force_n": -49,
+       "brake_force_n": 0,
+       "drive_force_n": 2070,
+       "speed_m_s": 6.24
+      },
+      "22": {
+       "extra_force_n": -106,
+       "brake_force_n": 0,
+       "drive_force_n": 1884,
+       "speed_m_s": 7.74
+      },
+      "23": {
+       "extra_force_n": -58,
+       "brake_force_n": 0,
+       "drive_force_n": 1829,
+       "speed_m_s": 9.24
+      },
+      "24": {
+       "extra_force_n": -75,
+       "brake_force_n": 0,
+       "drive_force_n": 1908,
+       "speed_m_s": 10.74
+      },
+      "25": {
+       "extra_force_n": -90,
+       "brake_force_n": 0,
+       "drive_force_n": 1949,
+       "speed_m_s": 12.24
+      },
+      "26": {
+       "extra_force_n": -100,
+       "brake_force_n": 0,
+       "drive_force_n": 1971,
+       "speed_m_s": 13.74
+      },
+      "27": {
+       "extra_force_n": -104,
+       "brake_force_n": 0,
+       "drive_force_n": 2023,
+       "speed_m_s": 15.24
+      },
+      "28": {
+       "extra_force_n": -100,
+       "brake_force_n": 0,
+       "drive_force_n": 2201,
+       "speed_m_s": 16.75
+      },
+      "29": {
+       "extra_force_n": -118,
+       "brake_force_n": 0,
+       "drive_force_n": 2552,
+       "speed_m_s": 18.24
+      },
+      "30": {
+       "extra_force_n": -132,
+       "brake_force_n": 0,
+       "drive_force_n": 2713,
+       "speed_m_s": 19.74
+      },
+      "31": {
+       "extra_force_n": -173,
+       "brake_force_n": 0,
+       "drive_force_n": 2756,
+       "speed_m_s": 21.13
+      },
+      "32": {
+       "extra_force_n": -176,
+       "brake_force_n": 0,
+       "drive_force_n": 2906,
+       "speed_m_s": 22.6
+      },
+      "33": {
+       "extra_force_n": -184,
+       "brake_force_n": 0,
+       "drive_force_n": 2929,
+       "speed_m_s": 24.09
+      },
+      "34": {
+       "extra_force_n": -158,
+       "brake_force_n": 0,
+       "drive_force_n": 2807,
+       "speed_m_s": 25.59
+      },
+      "35": {
+       "extra_force_n": -99,
+       "brake_force_n": 0,
+       "drive_force_n": 1062,
+       "speed_m_s": 26.61
+      },
+      "36": {
+       "extra_force_n": -222,
+       "brake_force_n": 0,
+       "drive_force_n": 904,
+       "speed_m_s": 26.8
+      },
+      "37": {
+       "extra_force_n": -153,
+       "brake_force_n": 0,
+       "drive_force_n": 968,
+       "speed_m_s": 26.82
+      },
+      "38": {
+       "extra_force_n": -125,
+       "brake_force_n": 369,
+       "drive_force_n": 27,
+       "speed_m_s": 26.49
+      },
+      "39": {
+       "extra_force_n": -206,
+       "brake_force_n": 523,
+       "drive_force_n": 20,
+       "speed_m_s": 25.6
+      },
+      "40": {
+       "extra_force_n": -383,
+       "brake_force_n": 0,
+       "drive_force_n": 1959,
+       "speed_m_s": 25.28
+      }
+     },
+     "most_negative_second_n": -383,
+     "seconds_beyond_1000_n": []
+    },
+    "flag_times": [
+     1.8,
+     2.4,
+     22.5,
+     22.6
+    ]
+   },
+   "52": {
+    "extra_force": {
+     "per_second": {
+      "0": {
+       "extra_force_n": -135,
+       "brake_force_n": 0,
+       "drive_force_n": 1393,
+       "speed_m_s": 12.35
+      },
+      "1": {
+       "extra_force_n": -172,
+       "brake_force_n": 0,
+       "drive_force_n": 2437,
+       "speed_m_s": 13.27
+      },
+      "2": {
+       "extra_force_n": -159,
+       "brake_force_n": 0,
+       "drive_force_n": 2045,
+       "speed_m_s": 14.69
+      },
+      "3": {
+       "extra_force_n": -283,
+       "brake_force_n": 0,
+       "drive_force_n": 2184,
+       "speed_m_s": 16.18
+      },
+      "4": {
+       "extra_force_n": -228,
+       "brake_force_n": 2020,
+       "drive_force_n": 1539,
+       "speed_m_s": 17.47
+      },
+      "5": {
+       "extra_force_n": -1403,
+       "brake_force_n": 6883,
+       "drive_force_n": 0,
+       "speed_m_s": 14.95
+      },
+      "6": {
+       "extra_force_n": -2276,
+       "brake_force_n": 3503,
+       "drive_force_n": 0,
+       "speed_m_s": 11.59
+      },
+      "7": {
+       "extra_force_n": -2750,
+       "brake_force_n": 1468,
+       "drive_force_n": 0,
+       "speed_m_s": 9.42
+      },
+      "8": {
+       "extra_force_n": -2877,
+       "brake_force_n": 899,
+       "drive_force_n": 0,
+       "speed_m_s": 7.73
+      },
+      "9": {
+       "extra_force_n": -2920,
+       "brake_force_n": 689,
+       "drive_force_n": 0,
+       "speed_m_s": 6.19
+      },
+      "10": {
+       "extra_force_n": -2938,
+       "brake_force_n": 563,
+       "drive_force_n": 0,
+       "speed_m_s": 4.7
+      },
+      "11": {
+       "extra_force_n": -2641,
+       "brake_force_n": 598,
+       "drive_force_n": 0,
+       "speed_m_s": 3.26
+      },
+      "12": {
+       "extra_force_n": -61,
+       "brake_force_n": 52,
+       "drive_force_n": 2757,
+       "speed_m_s": 3.38
+      },
+      "13": {
+       "extra_force_n": -51,
+       "brake_force_n": 0,
+       "drive_force_n": 3485,
+       "speed_m_s": 5.6
+      },
+      "14": {
+       "extra_force_n": -59,
+       "brake_force_n": 0,
+       "drive_force_n": 3485,
+       "speed_m_s": 7.82
+      },
+      "15": {
+       "extra_force_n": -72,
+       "brake_force_n": 0,
+       "drive_force_n": 3485,
+       "speed_m_s": 9.95
+      },
+      "16": {
+       "extra_force_n": -88,
+       "brake_force_n": 0,
+       "drive_force_n": 3485,
+       "speed_m_s": 11.96
+      },
+      "17": {
+       "extra_force_n": -110,
+       "brake_force_n": 0,
+       "drive_force_n": 3485,
+       "speed_m_s": 13.87
+      },
+      "18": {
+       "extra_force_n": -128,
+       "brake_force_n": 0,
+       "drive_force_n": 3485,
+       "speed_m_s": 15.72
+      },
+      "19": {
+       "extra_force_n": -143,
+       "brake_force_n": 0,
+       "drive_force_n": 3485,
+       "speed_m_s": 17.55
+      },
+      "20": {
+       "extra_force_n": -157,
+       "brake_force_n": 0,
+       "drive_force_n": 3485,
+       "speed_m_s": 19.38
+      },
+      "21": {
+       "extra_force_n": -170,
+       "brake_force_n": 0,
+       "drive_force_n": 3485,
+       "speed_m_s": 21.19
+      },
+      "22": {
+       "extra_force_n": -182,
+       "brake_force_n": 0,
+       "drive_force_n": 3485,
+       "speed_m_s": 23.0
+      },
+      "23": {
+       "extra_force_n": -189,
+       "brake_force_n": 0,
+       "drive_force_n": 3485,
+       "speed_m_s": 24.78
+      },
+      "24": {
+       "extra_force_n": -68,
+       "brake_force_n": 14,
+       "drive_force_n": 2906,
+       "speed_m_s": 26.38
+      },
+      "25": {
+       "extra_force_n": -201,
+       "brake_force_n": 0,
+       "drive_force_n": 956,
+       "speed_m_s": 26.84
+      },
+      "26": {
+       "extra_force_n": -52,
+       "brake_force_n": 3214,
+       "drive_force_n": 42,
+       "speed_m_s": 25.77
+      },
+      "27": {
+       "extra_force_n": -339,
+       "brake_force_n": 98,
+       "drive_force_n": 1687,
+       "speed_m_s": 24.48
+      },
+      "28": {
+       "extra_force_n": -250,
+       "brake_force_n": 0,
+       "drive_force_n": 2998,
+       "speed_m_s": 25.13
+      }
+     },
+     "most_negative_second_n": -2938,
+     "seconds_beyond_1000_n": [
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+     ]
+    },
+    "flag_times": [
+     1.3,
+     1.7,
+     3.4,
+     3.5,
+     3.6,
+     3.7,
+     4.2,
+     4.3,
+     4.6,
+     4.7,
+     4.9,
+     5.0,
+     5.2,
+     5.3,
+     5.4,
+     5.5,
+     5.6,
+     5.7,
+     5.8,
+     5.9,
+     6.0,
+     6.1,
+     6.2,
+     6.3,
+     6.4,
+     6.5,
+     6.6,
+     6.7,
+     6.8,
+     6.9,
+     7.0,
+     7.1,
+     7.2,
+     7.3,
+     7.4,
+     7.5,
+     7.6,
+     7.7,
+     7.8,
+     7.9,
+     8.0,
+     8.1,
+     8.2,
+     8.3,
+     8.4,
+     8.5,
+     8.6,
+     8.7,
+     8.8,
+     8.9,
+     9.0,
+     9.1,
+     9.2,
+     9.3,
+     9.4,
+     9.5,
+     9.6,
+     9.7,
+     9.8,
+     9.9,
+     10.0,
+     10.1,
+     10.2,
+     10.3,
+     10.4,
+     10.5,
+     10.6,
+     10.7,
+     10.8,
+     10.9,
+     11.0,
+     11.1,
+     11.2,
+     11.3,
+     11.4,
+     11.5,
+     11.6,
+     11.7,
+     11.8,
+     11.9,
+     12.0,
+     12.1,
+     12.2,
+     12.3,
+     12.4,
+     12.5,
+     12.6,
+     12.7,
+     12.8,
+     12.9,
+     13.0,
+     13.1,
+     13.2,
+     13.3,
+     13.4,
+     13.5,
+     13.6,
+     13.7,
+     13.8,
+     13.9,
+     14.0,
+     14.1,
+     14.2,
+     14.3,
+     14.4,
+     14.5,
+     14.6,
+     14.7,
+     14.8,
+     14.9,
+     15.0,
+     15.1,
+     15.2,
+     15.3,
+     15.4,
+     15.5,
+     15.6,
+     15.7,
+     15.8,
+     15.9,
+     16.0,
+     16.1,
+     16.2,
+     16.3,
+     16.4,
+     16.5,
+     16.6,
+     16.7,
+     16.8,
+     16.9,
+     17.0,
+     17.1,
+     17.2,
+     17.3,
+     17.4,
+     17.5,
+     17.6,
+     17.7,
+     17.8,
+     17.9,
+     18.0,
+     18.1,
+     18.2,
+     18.3,
+     18.4,
+     18.5,
+     18.6,
+     18.7,
+     18.8,
+     18.9,
+     19.0,
+     19.1,
+     19.2,
+     19.3,
+     19.4,
+     19.5,
+     19.6,
+     19.7,
+     19.8,
+     19.9,
+     20.0,
+     20.1,
+     20.2,
+     20.3,
+     20.4,
+     20.5,
+     20.6,
+     20.7,
+     20.8,
+     20.9,
+     21.0,
+     21.1,
+     21.2,
+     21.3,
+     21.4,
+     21.5,
+     21.6,
+     21.7,
+     21.8,
+     21.9,
+     22.0,
+     22.1,
+     22.2,
+     22.3,
+     22.4,
+     22.5,
+     22.6,
+     22.7,
+     22.8,
+     22.9,
+     23.0,
+     23.1,
+     23.2,
+     23.3,
+     23.4,
+     23.5,
+     23.6,
+     23.7,
+     23.8,
+     23.9,
+     24.0,
+     24.1,
+     24.2,
+     24.3,
+     24.4,
+     24.5,
+     24.6,
+     24.7,
+     24.8,
+     24.9,
+     25.0,
+     25.1,
+     25.2,
+     25.3,
+     25.4,
+     25.5,
+     25.6,
+     25.7,
+     25.8,
+     25.9,
+     26.0,
+     26.1,
+     26.2,
+     26.3,
+     26.4,
+     26.5,
+     26.6,
+     26.7,
+     26.9,
+     27.1,
+     27.2,
+     27.3,
+     27.4,
+     27.8,
+     27.9,
+     28.0,
+     28.1,
+     28.5
+    ]
+   },
+   "66": {
+    "extra_force": {
+     "per_second": {
+      "0": {
+       "extra_force_n": -115,
+       "brake_force_n": 0,
+       "drive_force_n": 1418,
+       "speed_m_s": 11.49
+      },
+      "1": {
+       "extra_force_n": -190,
+       "brake_force_n": 0,
+       "drive_force_n": 2289,
+       "speed_m_s": 12.41
+      },
+      "2": {
+       "extra_force_n": -135,
+       "brake_force_n": 0,
+       "drive_force_n": 2027,
+       "speed_m_s": 13.84
+      },
+      "3": {
+       "extra_force_n": -265,
+       "brake_force_n": 0,
+       "drive_force_n": 2162,
+       "speed_m_s": 15.33
+      },
+      "4": {
+       "extra_force_n": -498,
+       "brake_force_n": 0,
+       "drive_force_n": 2357,
+       "speed_m_s": 16.82
+      },
+      "5": {
+       "extra_force_n": -115,
+       "brake_force_n": 0,
+       "drive_force_n": 1973,
+       "speed_m_s": 18.36
+      },
+      "6": {
+       "extra_force_n": -142,
+       "brake_force_n": 0,
+       "drive_force_n": 1984,
+       "speed_m_s": 19.85
+      },
+      "7": {
+       "extra_force_n": -140,
+       "brake_force_n": 0,
+       "drive_force_n": 2052,
+       "speed_m_s": 21.34
+      },
+      "8": {
+       "extra_force_n": -132,
+       "brake_force_n": 0,
+       "drive_force_n": 2318,
+       "speed_m_s": 22.84
+      },
+      "9": {
+       "extra_force_n": -177,
+       "brake_force_n": 0,
+       "drive_force_n": 2768,
+       "speed_m_s": 24.34
+      },
+      "10": {
+       "extra_force_n": -136,
+       "brake_force_n": 0,
+       "drive_force_n": 2622,
+       "speed_m_s": 25.82
+      },
+      "11": {
+       "extra_force_n": -117,
+       "brake_force_n": 0,
+       "drive_force_n": 708,
+       "speed_m_s": 26.68
+      },
+      "12": {
+       "extra_force_n": -166,
+       "brake_force_n": 0,
+       "drive_force_n": 231,
+       "speed_m_s": 26.81
+      },
+      "13": {
+       "extra_force_n": -169,
+       "brake_force_n": 0,
+       "drive_force_n": 178,
+       "speed_m_s": 26.82
+      },
+      "14": {
+       "extra_force_n": -187,
+       "brake_force_n": 0,
+       "drive_force_n": 376,
+       "speed_m_s": 26.82
+      },
+      "15": {
+       "extra_force_n": -219,
+       "brake_force_n": 0,
+       "drive_force_n": 932,
+       "speed_m_s": 26.82
+      },
+      "16": {
+       "extra_force_n": -130,
+       "brake_force_n": 7,
+       "drive_force_n": 733,
+       "speed_m_s": 26.8
+      },
+      "17": {
+       "extra_force_n": -146,
+       "brake_force_n": 535,
+       "drive_force_n": 0,
+       "speed_m_s": 26.29
+      },
+      "18": {
+       "extra_force_n": -269,
+       "brake_force_n": 351,
+       "drive_force_n": 371,
+       "speed_m_s": 25.42
+      },
+      "19": {
+       "extra_force_n": -444,
+       "brake_force_n": 0,
+       "drive_force_n": 2751,
+       "speed_m_s": 25.41
+      }
+     },
+     "most_negative_second_n": -498,
+     "seconds_beyond_1000_n": []
+    },
+    "flag_times": [
+     1.2,
+     1.6,
+     2.0,
+     3.4,
+     3.5,
+     3.7,
+     4.3,
+     4.4,
+     4.6,
+     4.7,
+     4.9,
+     5.0,
+     5.1,
+     5.2,
+     5.3,
+     5.4
+    ]
+   }
+  }
+ },
+ "charge": {
+  "status": "complete",
+  "charged_seconds": 141.2029999999795,
+  "clock_seconds": 141.2029999999795,
+  "decisions": 1321,
+  "evaluation_episodes": 4,
+  "worker_seconds": 138.28000000014435,
+  "simulated_seconds": 320.4,
+  "expected_decisions": 1226,
+  "started_at_unix": 1796269373.6077032,
+  "config_sha256": "5ad951cdb48e0410af48f9643782064de7c368ec994dfef5167b23ffa76d2f07",
+  "estimated_charges": null,
+  "stopped": null
+ },
+ "phase": "physics-3",
+ "cap_seconds": 250.0,
+ "held_out": "none"
+}

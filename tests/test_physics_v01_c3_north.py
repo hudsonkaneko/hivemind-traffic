@@ -26,6 +26,24 @@ def test_the_drives_go_through_the_c3_loop_with_its_own_phase_and_cap():
     assert 'C.budget(PHASE, CAP_S)' in inspect.getsource(N.resolve)
 
 
+def test_extra_force_is_what_torques_and_slope_leave_unexplained(tmp_path):
+    import json
+    spec = dict(mass_kg=1800., wheel_radius_m=.4, wheels=4, wheel_moi_kg_m2=1., braked_wheels=4, driven_wheels=2)
+    mff = 1800. + 4 * 1. / .4 ** 2
+    isaac = tmp_path / 'row52' / 'isaac'
+    isaac.mkdir(parents=True)
+    (isaac / 'physics-report.json').write_text(json.dumps(dict(vehicle=dict(spec=dict(vehicle=spec)))))
+    # 400 N*m of brake on each of 4 wheels (4,000 N) on a flat road, but the car slows at 3 m/s^2: 1,000 N extra drag
+    ticks = [dict(time=k / 120., speed=20. - 3. * k / 120., brake_nm=400., drive_nm=0., grade_used=0., hold=False)
+             for k in range(241)]
+    (isaac / 'physics-ticks.json').write_text(json.dumps(dict(ticks=ticks)))
+    found = N.residual_force(tmp_path, 52)
+    expected = round(-3. * mff + 4000.)
+    assert found['per_second']['0']['extra_force_n'] == expected and found['per_second']['0']['brake_force_n'] == 4000
+    assert found['most_negative_second_n'] == expected and found['seconds_beyond_1000_n'] == [0, 1]
+    assert N.residual_force(tmp_path, 66) is None
+
+
 def drive(row, recorded=True, rebaselined=True, collisions=0, window=6, at_break=0):
     physics = dict(recorded=dict(passed=recorded, failures=[] if recorded else ['stable_merge']),
                    rebaselined=dict(passed=rebaselined, failures=[] if rebaselined else ['stable_merge']),

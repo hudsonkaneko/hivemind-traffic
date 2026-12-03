@@ -4,6 +4,26 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-02 - Physics plan v01: C3 on the northbound rows (run); physics matches SUMO on 3 of 10 rows
+
+- **Asked:** "yes, run C3 on the northbound rows". Expert v12 with C3 in Isaac Sim PhysX on rows 10, 38, 52 and 66,
+  unrendered, with the per-tick log. 141.2 s charged to ledger phase `physics-3` (cap 250 s, no raise); 215.8 s of
+  study time left. No collision, no held-out row.
+- **Result (reading fixed before the drives):** with C3, physics matches SUMO on 3 of 10 rows (southbound 0 of 5,
+  northbound 3 of 5). C2 had 2 of 10.
+  - Row 10 now matches (route flags 34 → 9). Row 38 matches with both controllers (route flags 12 → 4).
+  - Row 66 (first physics drive) fails per-car route and merge quality on 16 flags at the ramp and junction, before
+    its clean window.
+  - Row 52 (first physics drive) fails five gates. v12 switches to a full stop at 4.8 s, which it doesn't do in
+    SUMO.
+  - Row 52 then carries about 2,900 N of drag that the brake and the slope don't explain, from 5 to 12 s, gone when
+    the brakes release. A locked wheel is possible but unverified.
+  - Row 52's bias learner then sticks at its 1,800 N limit while the drive torque saturates.
+- **Code:** `experiments/physics_v01_c3_north.py` (new); `experiments/physics_v01_c3.py` refactored (`drive_rows`,
+  `budget(phase, cap)`, `tick_check(out, rows)`), with P-3's numbers unchanged.
+- **Docs:** `documentation/physics-controller-findings-v01.md` ("C3 on all 10 rows", decision P-5) and
+  `documentation/highway-physics-plan-v01.md`. Evidence: `documentation/evidence/physics-v01/c3-all-rows.json`.
+
 ## 2026-12-02 - Physics plan v01 P-4 "Yes, make C3 default": C3 is the physics server's default controller
 
 - **Asked:** "Yes, make C3 default". Code only: nothing ran and nothing was charged.

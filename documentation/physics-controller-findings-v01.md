@@ -11,6 +11,12 @@
     result" at the end.
 - **P-4 answered "Yes, make C3 the default"** the same day. C3 is now the physics server's default controller.
   C2 and stage5 stay selectable. It was a code change only: nothing ran, and recorded results are unchanged.
+- **C3 on the northbound rows ("yes, run C3 on the northbound rows")** the same evening: rows 10, 38, 52 and 66,
+  141.2 s charged to phase `physics-3` (cap 250 s), 215.8 s of study time left.
+  - **With C3, physics matches SUMO on 3 of 10 rows** (southbound 0 of 5, northbound 3 of 5), against 2 of 10 with
+    C2.
+  - Row 52 shows a new physics problem: about 2,900 N of drag that no torque or slope explains, while braking.
+  - See "C3 on all 10 rows" at the end.
 - **What is unchanged:** the 3D model.
 
 **Physics** here means the Isaac Sim PhysX car on the LA I-10/I-110 3D model, driven by expert v12 through controller
@@ -213,3 +219,127 @@ Either way, I'd stop the controller work for the southbound merge windows here.
 - Runners that use the server's default will drive with C3 from now on: `experiments/v15_stage5_physics.py`,
   `scripts/record_highway_flow_v14_physics.py` and `scripts/run_physics_drive_stage1.py`.
 - The controller work on the southbound windows stops here.
+
+## C3 on all 10 rows (December 2, 2026)
+
+**What ran:**
+- The user asked: "yes, run C3 on the northbound rows".
+- Expert v12 with C3 in Isaac Sim PhysX on northbound rows 10, 38, 52 and 66, with the per-tick log. Unrendered, one
+  drive at a time. Every other car is SUMO.
+- Rows 52 and 66 were driven in physics for the first time.
+- Charged: 141.2 s to ledger phase `physics-3` (cap 250 s, no raise), with 1,321 decisions. 215.8 s of study time is
+  left. The drives took 22–59 s each; the first includes Isaac Sim's start-up.
+- I waited for another project's Isaac Sim job to end before starting. I didn't close it.
+- No collision, no stop rule met, no held-out row.
+- **A fault after the drives:** the run's report step crashed. A dict merge needed string keys and got row numbers.
+  I fixed it and reran the report offline. The drives and their charge were already complete.
+
+**Evidence:**
+- `documentation/evidence/physics-v01/c3-all-rows.json`, written by `experiments/physics_v01_c3_north.py report`.
+  It holds the reading, the drive lines, the tick check and the after-run diagnostics (extra force per second, flag
+  times).
+- The drives are in `outputs/physics-v01/c3-northbound/` (not in Git).
+
+**Reading (fixed before the drives): with C3, physics matches SUMO on 3 of 10 rows** (southbound 0 of 5, northbound
+3 of 5). With C2 it was 2 of 10 (southbound 0 of 5, northbound 2 of 5), and rows 52 and 66 weren't driven.
+
+| Row | SUMO | PhysX with C3 fails | Window flags (at a slope change) | Route flags | Peak jerk (m/s³) | Reading | Cause, by the fixed rule |
+|---|---|---|---|---|---|---|---|
+| 11 SB | passes | stable merge, rolling-merge quality | 6 (5) | 10 | 4.19 | differs | road |
+| 25 SB | passes | stable merge, rolling-merge quality | 5 (2) | 10 | 3.41 | differs | driver or controller |
+| 39 SB | passes | stable merge, rolling-merge quality | 6 (4) | 9 | 3.31 | differs | road |
+| 53 SB | passes | stable merge, rolling-merge quality | 6 (5) | 10 | 3.60 | differs | road |
+| 67 SB | passes | stable merge, rolling-merge quality | 5 (4) | 9 | 3.50 | differs | road |
+| 10 NB | passes | nothing | 0 | 9 | 3.25 | matches | |
+| 24 NB | fails rolling-merge quality | rolling-merge quality, per-car route comfort or control | 0 | 17 | 3.20 | matches by verdict | |
+| 38 NB | fails rolling-merge quality | rolling-merge quality | 0 | 4 | 3.24 | matches | |
+| 52 NB | passes | safety events, per-car route comfort or control, stable merge, rolling-merge quality, raw request jerk | 81 (0) | 238 | 47.1 | differs | driver or controller |
+| 66 NB | passes | per-car route comfort or control, rolling-merge quality | 0 | 16 | 2.94 | differs | driver or controller |
+
+- **"At a slope change"** uses physics_v01's per-decision test: the slope changes by more than 0.005 inside the
+  flag's own decision.
+  - **Row 25** reads "driver or controller" with C3 (2 of 5) where it read "road" with C2 (4 of 7).
+  - By the wider per-tick test, all 5 of row 25's window flags are within 0.5 s of a slope change, as on the other
+    southbound rows.
+  - So the southbound picture is the one in "C3 test result" above.
+- **Road rows:** 4 of the 7 physics-only failures.
+
+**Rows 10 and 38, C2 → C3:**
+- **Row 10:** route flags 34 → 9. With C2 it failed the per-car route check, because more flagged decisions than the
+  5% the check allows. With C3 it passes every gate, so it now matches SUMO. Peak jerk 3.45 → 3.25; window flags
+  0 in both.
+- **Row 38:** route flags 12 → 4. It fails rolling-merge quality with both controllers, as SUMO does, so it matches
+  either way. Peak jerk 3.09 → 3.24.
+
+**Row 66 (first physics drive):**
+- The stable-merge window is clean (0 flags) and the stable merge passes.
+- **16 flags, all between 1.2 and 5.4 s:** on the ramp, through the junction, and in the lane change onto the
+  freeway lane (`sb2_0`). That is before the window starts.
+  - They are 12% of the merge-quality history, which allows 5%.
+  - They are 8.3% of the route, which allows 5%.
+  - SUMO has none.
+- **Not separated yet:**
+  - 9 of the 16 are within 0.5 s of a road slope change by the per-tick test; only 1 is, by physics_v01's
+    per-decision test.
+  - The junction and the lane change overlap those slope changes, and I haven't told them apart.
+  - The fixed rule reads "driver or controller" only because it counts window flags, and this window is clean.
+
+**Row 52 (first physics drive): five gates fail. What happened, in order:**
+1. **On the ramp** the car has a few flags (4.2–4.7 s). At 4.8 s it is 0.08 m/s slower than in SUMO, accelerating
+   about 0.2 m/s² less.
+2. **At 4.8 s v12's merge logic switches its target speed from 18.9 m/s to 0.** It asks for −4.5 m/s², its hardest
+   braking.
+   - In SUMO at the same moment, it keeps accelerating (+1.42 m/s²) and never brakes.
+   - Its decision record gives no reason for the switch. I haven't traced which rule fired.
+   - The step from +1.21 to −3.50 m/s² realized, within one decision, is the 47 m/s³ jerk peak.
+3. **From 5 to 12 s, braking down the ramp's 5% grade, the car carries 2,300–2,940 N of drag that its brake torque
+   and the slope don't explain.**
+   - Rolling resistance and air drag show up as about 100–200 N on every row.
+   - The drag doesn't scale with the brake: the brake force falls from about 6,900 to 560 N while the drag stays near
+     2,900 N.
+   - It vanishes the moment the brakes release at 12 s.
+   - Rows 10, 38 and 66 never exceed 500 N, row 10 included through its hard braking (about 4,800 N of brake force).
+   - **Possible cause, unverified:** its size matches one wheel sliding at the tire friction of 0.75, i.e. a wheel
+     locked by the sudden brake. The logs carry no wheel spin speeds, so I can't check it.
+4. **v12 releases its brake slowly.** It eases the brake by 0.3 m/s² per decision, starting from the acceleration the
+   car actually realized.
+   - The drag keeps the realized value about 0.2 m/s² below each request, so the release stretches out.
+   - The car slows to 2.6 m/s at 12 s.
+   - The window (6.5–14.6 s) fails on progress, with all 81 decisions flagged.
+5. **C3's bias learner winds up to its limit.** It climbs to 1,800 N trying to cancel the drag.
+   - From 12 s the car accelerates and the drive torque saturates.
+   - The learner doesn't learn from saturated decisions, so the bias stays at its limit.
+   - The car over-accelerates by 0.12–0.34 m/s² until 24 s.
+- **Ruled out:**
+  - contact with background cars: they are visual only in the physics scene;
+  - engine braking: there is no engine, and the server sets wheel torques directly;
+  - a different deck or friction: the car is on the same deck as row 66 at the same place, friction 0.75 everywhere,
+    all four wheels on the ground.
+- **Also:** SUMO saw one emergency braking at 5.0 s. Most likely it's a car behind reacting to our sudden stop; I
+  haven't checked.
+
+**What this means:**
+- **C3 helps the northbound rows:** row 10 now matches SUMO, and flags fell on rows 10 and 38.
+- **Rows 52 and 66 are new physics-only failures.** Neither is the southbound slope-break problem.
+- **Row 52 shows two faults in the physics car:**
+  - drag while braking, not traced. Wheel spin speeds in the log would settle it.
+  - the bias learner's windup and lock-in under saturation, a controller design fault. It also turns a tracking error
+    into a stuck offset on any row with a long hard brake.
+- Nothing was adopted or changed.
+
+## Decision P-5 (waits on the user)
+
+**Recommended: "Yes, trace row 52".**
+- Add per-wheel spin speeds to the tick log (code, uncharged).
+- Re-drive row 52 once with C3, unrendered: about 30 s plus start-up, in its own ledger phase with a 90 s cap. No
+  raise; 215.8 s of study time is left.
+- It shows whether a wheel locks under the sudden brake.
+- It also shows whether row 52's switch to stopping repeats, since physics drives aren't guaranteed to repeat
+  exactly.
+
+**Then, by what it shows:**
+- a controller fix: unwind the bias in saturated decisions, or reset it at a large command step;
+- or a brake fix: limit how fast brake torque can rise.
+- Either would be code, then one re-drive.
+
+**Or stop the physics track here** at "3 of 10" and write it up as it stands.

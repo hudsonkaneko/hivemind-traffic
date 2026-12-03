@@ -28,6 +28,7 @@ if str(ROOT) not in sys.path:
 
 from experiments import physics_v01 as PV                 # noqa: E402
 from experiments import physics_v01_c3 as C               # noqa: E402
+from experiments import physics_v01_flags as FL           # noqa: E402
 
 R, S5P, B, P3 = PV.R, PV.S5P, PV.B, PV.P3
 SCHEMA = 'highway_physics_v01_c3_northbound'
@@ -111,11 +112,46 @@ def _summaries(folder, rows):
     return found
 
 
+def residual_force(folder, row):
+    """After the run, offline, from the per-tick log: the force (N) acting on the car beyond what its wheel torques and
+    the road grade give, (dv/dt - (drive*2/r - brake*4/r - m g grade) / (m + wheel inertia)) * (m + wheel inertia),
+    as means over each second, with the mean wheel brake and drive force. Rolling resistance and air drag are in it."""
+    folder = Path(folder) / f'row{row:02d}'
+    report_path, tick_path = folder / 'isaac/physics-report.json', folder / 'isaac/physics-ticks.json'
+    if not report_path.is_file() or not tick_path.is_file():
+        return None
+    spec = json.loads(report_path.read_text(encoding='utf-8'))['vehicle']['spec']['vehicle']
+    m, r = float(spec['mass_kg']), float(spec['wheel_radius_m'])
+    mff = m + spec['wheels'] * spec['wheel_moi_kg_m2'] / r ** 2
+    ticks = json.loads(tick_path.read_text(encoding='utf-8'))['ticks']
+    bins = {}
+    for a, b in zip(ticks, ticks[1:]):
+        if a['hold']:
+            continue
+        brake, drive = a['brake_nm'] * spec['braked_wheels'] / r, a['drive_nm'] * spec['driven_wheels'] / r
+        extra = ((b['speed'] - a['speed']) * 120. - (drive - brake - m * C.GRAVITY * a['grade_used']) / mff) * mff
+        bins.setdefault(int(a['time']), []).append((extra, brake, drive, a['speed']))
+    seconds = {str(s): dict(extra_force_n=round(sum(x[0] for x in v) / len(v)), brake_force_n=round(sum(x[1] for x in v) / len(v)),
+                            drive_force_n=round(sum(x[2] for x in v) / len(v)), speed_m_s=round(sum(x[3] for x in v) / len(v), 2))
+               for s, v in sorted(bins.items())}
+    worst = min(seconds.values(), key=lambda x: x['extra_force_n'])
+    return dict(per_second=seconds, most_negative_second_n=worst['extra_force_n'],
+                seconds_beyond_1000_n=[int(s) for s, x in seconds.items() if abs(x['extra_force_n']) > 1000])
+
+
+def flag_times(folder, row):
+    """The decisions (end time, s) whose realization was flagged, over the whole route."""
+    path = Path(folder) / f'row{row:02d}'
+    if not path.is_dir():
+        return None
+    return [x['t'] for x in FL.load(row, path.parent)['decisions'] if x['flag']]
+
+
 def report():
     reference = json.loads((PV.out_dir('sumo') / 'reference.json').read_text(encoding='utf-8'))['rows']
     sumo = {int(r): dict(recorded=t['recorded']['passed'], rebaselined=t['rebaselined']['passed'])
             for r, t in reference.items()}
-    c3 = dict(_summaries(C.OUT, C.ROWS), **_summaries(OUT, ROWS))
+    c3 = {**_summaries(C.OUT, C.ROWS), **_summaries(OUT, ROWS)}          # keyed by int row
     c2 = PV.drive_results()
     reading = {k: v for k, v in PV.reading(sumo, c3).items() if k not in ('next_step',)}
     reading['headline'] = 'with C3, ' + reading['headline']
@@ -127,6 +163,9 @@ def report():
                   sumo={str(r): sumo[r] for r in sorted(sumo)},
                   ticks=dict(rule='as in experiments/physics_v01_c3.py report',
                              rows=dict(C.tick_check(C.OUT, C.ROWS), **C.tick_check(OUT, ROWS))),
+                  diagnostics=dict(rule='after the run, offline, not part of the reading: residual_force and flag_times',
+                                   rows={str(r): dict(extra_force=residual_force(OUT, r), flag_times=flag_times(OUT, r))
+                                         for r in ROWS}),
                   charge=charge, phase=PHASE, cap_seconds=CAP_S, held_out='none')
     if OUT.is_dir():
         S5P._write(OUT, 'report.json', result)
