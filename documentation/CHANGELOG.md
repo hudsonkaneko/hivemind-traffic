@@ -4,6 +4,40 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-03 - Hive-mind branch: the whole test suite passes again; the close line's last checks in SUMO; the merge into the line started
+
+- **Asked:** "check recent github commits that are failing", then "fix the errors then recommit anything that's
+  useful".
+- **Why the clean-clone workflow failed on this branch from `c4bbdc8` on, and on the branches cut from it:**
+  - `experiments/hivemind_pool.py` registers the hive-mind drivers in the benchmark's worker pool when it is
+    imported, over plan v16's registration.
+  - A run of the whole suite imports every test module before it runs any. So `tests/test_v16_rule_expert_v5.py`,
+    which checks that the pool's hooks are v16's own, failed.
+  - This branch only ever ran the hive-mind tests, so it never showed here.
+- **Fix, in this track's files only:**
+  - `experiments/hivemind_pool.uninstall()` takes the registration out again.
+  - A new `tests/conftest.py` does so while `tests/test_v15_*.py` and `tests/test_v16_*.py` run, and puts it back
+    after each. Every other module keeps it, because other tracks' code drives hive-mind drivers through the pool.
+  - Nothing in v15's or v16's pool changed. Commits `d9a4dc3` and `da98185`; branches cut from this one need both.
+- **The whole suite, run here:**
+  - 5,394 passed, 270 skipped, 2 failed.
+  - The two failures are v15 tests that look for a model checkpoint missing from this worktree's `outputs/`. They fail
+    the same way with no hive-mind module loaded, and CI skips them.
+  - CI runs again on the next push.
+- **Not this branch's:** the main session's branch fails `tests/test_physics_v01_fit.py`, which reads a file under the
+  git-ignored `outputs/`. Its cause was passed to the main session.
+- **The close line's three leftover checks, in SUMO** (four runs, 84.9 of the merge piece's 600 s):
+  - **Every message one decision late:** the line holds; smallest gap 5.95 m; steady again 10.6 s after the braking.
+  - **Every radio stopping at once:** no car brakes harder than 1.55 m/s².
+  - **10% of messages lost:** no safety event, but the line takes 17.7 s to form again after the braking, over its
+    15 s line.
+  - Write-up updated: `documentation/hivemind-close-line-v01.md`.
+- **The merge into the line (piece 3, "Yes, start it"), started:**
+  - `traffic/hivemind_merge.py`, with the driver's and the environment's side of it.
+  - Switched off by the gap table for every earlier driver name.
+  - 10 tests of its arithmetic.
+  - Still to do: the staged scene and its checks. No SUMO run of the merge yet.
+
 ## 2026-12-03 - Hive-mind showcase: the close line. Eight of our cars 7.9 m apart at 60 mph in SUMO
 
 - **Asked:** "Yes, build it", in answer to "Build the close line first, about 8 m apart at 60 mph, with up to 200 s
