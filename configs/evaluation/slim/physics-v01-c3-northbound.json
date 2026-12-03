@@ -1,0 +1,129 @@
+{
+ "generated": [
+  "rows"
+ ],
+ "note": "Generated sections are rebuilt by the runner at run time; the full resolved configuration is written to the run's outputs/ folder (experiments/v15_runner.py).",
+ "resolved_sha256": "5ad951cdb48e0410af48f9643782064de7c368ec994dfef5167b23ffa76d2f07",
+ "schema": "highway_merge_v15_slim_config_v01",
+ "settings": {
+  "authorization": "Physics plan v01, after decision P-4: the user's \"yes, run C3 on the northbound rows\" (December 2, 2026). Expert v12 with controller C3 and the per-tick log in PhysX on development rows 10, 38, 52 and 66, unrendered, at most 250 s in ledger phase physics-3, no raise. Not authorized: rendering, any road or 3D-model change, held-out rows, training, gate changes, other drivers, SUMO alongside physics, merging to main.",
+  "backend": "libsumo",
+  "background": "idm",
+  "cases": {
+   "northbound": "v12-val-la-nb-pasadena-model-merge-focused-1of16-medium",
+   "southbound": "v12-val-la-sb-adams-model-merge-focused-1of16-medium"
+  },
+  "charge": {
+   "cap_seconds": 250.0,
+   "decisions_left": 5000,
+   "estimate_source": "the longest C3 drive of decision P-3 (62.5 s, row 11 with start-up), per drive",
+   "expected_clock_seconds": 250.0,
+   "expected_decisions": 1226,
+   "expected_episodes": 4,
+   "per_drive_estimate_seconds": 62.5,
+   "phase_cap_seconds": 250.0,
+   "phase_used": {
+    "decisions": 0,
+    "seconds": 0.0,
+    "segments": 0
+   },
+   "projected_decisions": 1226,
+   "reserve_seconds": 250.0,
+   "seconds_left": 250.0,
+   "study_seconds_left": 357.04,
+   "total_wall_seconds": 75385.1380000002
+  },
+  "controller": "c3",
+  "controllers": {
+   "c3": {
+    "gains": {
+     "bias_gain": 0.3,
+     "bias_limit_m_s2": 1.0,
+     "bias_pause_hold_s": 0.5,
+     "bias_pause_slope_change": 0.005,
+     "curvature_preview_s": 0.3,
+     "curvature_window_m": 6.0,
+     "grade_preview_s": 0.05,
+     "grade_source": "road",
+     "heading_gain": 1.0,
+     "integral_band_m": 0.2,
+     "lateral_gain": 3.0,
+     "lateral_integral_limit": 2.0,
+     "lateral_soft_speed_m_s": 2.0,
+     "path_smoothing_m": 8.0,
+     "speed_kp": 20.0,
+     "steady_command_m_s2": 0.2,
+     "stop_speed_m_s": 0.3,
+     "wheel_inertia_feedforward": true
+    },
+    "sha256": "a2ed7126303ed901e0603a8978916713a656c10b2cbca88f5527ff46586c54c3"
+   }
+  },
+  "driver": "rule:expert-v12",
+  "held_out": "none: development rows 10, 38, 52 and 66 only",
+  "motion": "controlled car: Isaac Sim PhysX rigid-body vehicle (Americano v14, provisional physics) on the LA model's deck colliders, driven by the low-level controller; other cars: SUMO poses (kinematic). Physics, not a replay",
+  "order": [
+   10,
+   38,
+   52,
+   66
+  ],
+  "phase": "physics-3",
+  "priority": "below_normal",
+  "reading": "With C3 on all 10 physics-drivable rows (P-3's six drives and these four), a row matches when its physics drive has the same verdict as its SUMO reference under each gate set (recorded and re-baselined) and no collision. Headline: \"with C3, physics matches SUMO on k of 10 rows\", southbound and northbound apart. Each physics-only failure gets a cause: \"road\" if at least half its stable-merge window flags fall in decisions where the road slope changes by more than 0.005, otherwise \"driver or controller\". C2's Step 1 reading is given beside it. No gate, verdict or recorded result changes.",
+  "render_hz": 0,
+  "road_model": "highway_usd/la_10_110/la_10_110_flat.usdc (unchanged)",
+  "round_index": 24,
+  "schema": "highway_physics_v01_c3_northbound",
+  "sources": {
+   "environments/highway_flow_rl_v14_physical_env.py": "804156b9b84f4f1d009b2c6a1d78e58f0efef64e9932a46f0407cb50ee6a415a",
+   "experiments/physics_v01.py": "46cea2fe0c505d7b8799951bd33c85a0813faf27cba87a57ce64462263aafb94",
+   "experiments/physics_v01_c3.py": "836e1a0fe50bfb9d424546ca025ee6020136444701a53af33aa8b55173495bc0",
+   "experiments/physics_v01_c3_north.py": "aa74c1fd1987d63ee55ee7f7fe1e5378b1b9ca4bb6e5b50f0ac553c293861154",
+   "experiments/physics_v01_flags.py": "2b1498aed24ca2d40d0e6570ae84b025618c29a103313bccb28ec1ed2df3c03f",
+   "experiments/v15_physics_gap.py": "63547a8ba26e85146330cbd73b09fc512806ff298f9383fae9195e34c17341c1",
+   "experiments/v15_pool.py": "9e2c3f831b9721eafb7fc0f598d7cd96128a95814d0a9a04157eaa44e964326c",
+   "experiments/v15_regrade.py": "515c3b7cccdf8598f18a9449341e7bf57dd12a4052d3e67ee42dfe3a86f0932d",
+   "experiments/v15_stage5_physics.py": "d6b3798ce4ccfa49bd501c1ebe71333b98301fd70ad7f09eba3f93e0eb5544b5",
+   "experiments/v16_pool.py": "b6ec288b7ea797a2b9fbb2eca65118fbee33bfc146e5d929aadf57a0c5d59be5",
+   "scripts/physics_drive_server.py": "cb73bb28fd61643ea8128a2da26c4078d1649ca6cf31e2404e3d7182adbcbe51",
+   "traffic/physical_controller.py": "9464b8d8d17ef16ecaa623dd35304c6938edefd79c8acfe74d9acc3555f34e59",
+   "traffic/physics_link.py": "c4b96e837ed09908f3e2038cc4dd995a2b6f41ee8869edc9cd2a9acb83098bef",
+   "traffic/v16_rule_expert_v12.py": "92e8173e45ca73044919ba3125d3723e8a47b5c1696a7e48bae79aee3ff325cd"
+  },
+  "step": "c3-northbound",
+  "stop_rule": "Before each drive: the lock is free, no SUMO run, no Isaac Sim this run did not start (stop and ask, never close it), and the larger of 62.5 s and the longest drive so far fits what is left of the 250 s cap (never trimmed). The run stops at a collision in physics, a drive that ends without a result, or a server that does not report C3 with its frozen gains. Never held-out rows.",
+  "sumo": {
+   "10": {
+    "decisions": 437,
+    "key": "ae57234989ad9008517261ee1d5c31adb14ce6f2df706e7dbdb0ae55ca0a7328",
+    "report_sha": "b4b3d3ca73cf0c48855f0e19e2b30825415a4d6ac7552828540798cfb5036066",
+    "seed": 6952001,
+    "trace_sha": "d376105333bfecd99a6674d6f61b141db9f561267192e4bf367a92049db1a1a8"
+   },
+   "38": {
+    "decisions": 405,
+    "key": "68be732dbbb331c482fdf3271dae138de795d987b37c261f2af5f41c6c47ac1e",
+    "report_sha": "8acd14f022f0b2d2a9d1800465490b6b01b480a742f0ac778879f2ca996192b2",
+    "seed": 6952003,
+    "trace_sha": "5c9c60f6b045e778766c30382d02e5921e1957a257749767d50a4500d7bec742"
+   },
+   "52": {
+    "decisions": 191,
+    "key": "42ac934c64d0178e37bd962108fdd792b32b55b15a15a3c40cb049c6b598c946",
+    "report_sha": "a90cafb65e70321f4efcdabf699bb76b78edd99ad83ccb34cafaa8e56ba29e03",
+    "seed": 6952004,
+    "trace_sha": "405b9736ac3c38c9ac01f49f6a668118f0739df61c4f628d8d35b177b80950bf"
+   },
+   "66": {
+    "decisions": 193,
+    "key": "5609816532838b0934c7f678596abbc639c123502991bb30772ee3135f9222c4",
+    "report_sha": "341eef8185972e156db2e916a0b7284529fe6393a56049162cfdbf7e77375d42",
+    "seed": 6952005,
+    "trace_sha": "2a937d13e9ad2ec92929b4a03607d902dfcea270db4c4d091205ee7438d9dcc5"
+   }
+  },
+  "tick_log": true,
+  "workers": 1
+ }
+}

@@ -67,8 +67,9 @@ class StopAndAsk(PV.StopAndAsk):
     """A stop rule was met: the run stops and the user is told."""
 
 
-def budget():
+def budget(phase=None, cap=None):
     """The study's and the phase's time left, with decision P-3's raise in experiments/v16_benchmark.STUDY_RAISE_S."""
+    phase, cap = phase or PHASE, cap or CAP_S
     from traffic import highway_flow_rl_v14_contract as contract
     from experiments import v15_ledger as L
     if B.STUDY_RAISE_S < EARLIER_RAISES_S + RAISE_S - 1e-9:
@@ -78,12 +79,12 @@ def budget():
     totals = L.totals(ledger)
     hivemind = sum(v['seconds'] for k, v in totals['v15'].items() if str(k).startswith('hivemind-'))
     total_wall = cfg['budget']['total_wall_seconds'] + B.STUDY_RAISE_S + hivemind
-    used = totals['v15'].get(PHASE, dict(segments=0, decisions=0, seconds=0.))
+    used = totals['v15'].get(phase, dict(segments=0, decisions=0, seconds=0.))
     study_left = total_wall - totals['total']
     return dict(total_wall_seconds=total_wall, study_seconds_left=round(study_left, 3),
                 phase_used=dict(segments=used['segments'], decisions=used['decisions'], seconds=round(used['seconds'], 3)),
-                seconds_left=round(min(study_left, CAP_S - used['seconds']), 3),
-                decisions_left=DECISION_ALLOWANCE - used['decisions'], cap_seconds=CAP_S, phase_cap_seconds=CAP_S)
+                seconds_left=round(min(study_left, cap - used['seconds']), 3),
+                decisions_left=DECISION_ALLOWANCE - used['decisions'], cap_seconds=cap, phase_cap_seconds=cap)
 
 
 def _controller(name):
@@ -197,33 +198,26 @@ def _check_server(server):
     return dict(controller=CONTROLLER, bias_paused_decisions=report.get('bias_paused_decisions'))
 
 
-def run():
-    resolved = json.loads(json.dumps(resolve()))
-    sha = R.pin(CONFIG, resolved)
-    R.check_limits(resolved)
-    R.check_fit(resolved['charge'])
-    PV._committed(SOURCES)
-    if (OUT / 'charge.json').exists():
-        raise ValueError(f'The C3 drives have already run ({OUT})')
-    PV._check_no_isaac()
-    S5P._set_priority()
-    R.write_resolved(OUT, resolved)
+def drive_rows(resolved, sha, out, *, phase, estimate, allowance, step):
+    """One unrendered C3 drive per row of resolved['order'] under one ledger segment, by the stop rule; writes each
+    drive's summary.json and the step's charge.json in `out`. Returns the stop reason (None: all rows driven)."""
+    out = Path(out)
     reference = PV.sumo_reference()
     results, longest, most, stopped = {}, None, 0, None
-    with R.session(resolved, sha, OUT, phase=PHASE, decision_allowance=DECISION_ALLOWANCE) as session:
-        session.segment.update(physics_step='c3', v15_work=['evaluation', 'physics'], training_episodes=0, render_hz=0)
+    with R.session(resolved, sha, out, phase=phase, decision_allowance=allowance) as session:
+        session.segment.update(physics_step=step, v15_work=['evaluation', 'physics'], training_episodes=0, render_hz=0)
         for row in resolved['order']:
             sumo_decisions = resolved['sumo'][str(row)]['decisions']
-            PV._fits(session, max(DRIVE_ESTIMATE_S, longest or 0.), max(sumo_decisions, most))
+            PV._fits(session, max(estimate, longest or 0.), max(sumo_decisions, most))
             PV._check_no_isaac()
             name = f'row{row:02d}'
-            drive_out = OUT / name
+            drive_out = out / name
             drive_out.mkdir(parents=True)
             started = time.monotonic()
             physical = server = record = failure = None
             try:
                 physical = _remote(row, drive_out)
-                record = PV.drive(row, drive_out, physical, run_name=f'physics-v01-c3-{name}')
+                record = PV.drive(row, drive_out, physical, run_name=f'physics-v01-{step}-{name}')
             except Exception as error:          # a link or physics failure ends that drive; it is reported
                 failure = f'{type(error).__name__}: {error}'[:1000]
             if physical is not None:
@@ -263,9 +257,25 @@ def run():
                 break
         session.segment.update(stopped=stopped)
     segment = session.segment
-    S5P._write(OUT, 'charge.json', {k: segment.get(k) for k in (
+    S5P._write(out, 'charge.json', {k: segment.get(k) for k in (
         'status', 'charged_seconds', 'clock_seconds', 'decisions', 'evaluation_episodes', 'worker_seconds',
         'simulated_seconds', 'expected_decisions', 'started_at_unix', 'config_sha256', 'estimated_charges', 'stopped')})
+    return stopped
+
+
+def run():
+    resolved = json.loads(json.dumps(resolve()))
+    sha = R.pin(CONFIG, resolved)
+    R.check_limits(resolved)
+    R.check_fit(resolved['charge'])
+    PV._committed(SOURCES)
+    if (OUT / 'charge.json').exists():
+        raise ValueError(f'The C3 drives have already run ({OUT})')
+    PV._check_no_isaac()
+    S5P._set_priority()
+    R.write_resolved(OUT, resolved)
+    stopped = drive_rows(resolved, sha, OUT, phase=PHASE, estimate=DRIVE_ESTIMATE_S, allowance=DECISION_ALLOWANCE,
+                         step='c3')
     return dict(stopped=stopped, charge=json.loads((OUT / 'charge.json').read_text()), report=report())
 
 
@@ -275,14 +285,14 @@ SLOPE_TICK = .001        # a tick where the feedforward road grade moves by more
 NEAR_S = .5
 
 
-def tick_check():
+def tick_check(out=None, rows=None):
     """After the run, from the per-tick log (no simulation): per tick, the car's acceleration against what the
     controller's force should give, (force - m g grade - bias) / (m + wheel inertia); and whether each window flag lies
     within NEAR_S of a tick where the road slope changes, and holds a tick off by more than JOLT_M_S2."""
-    out = {}
-    for row in ROWS:
-        path = OUT / f'row{row:02d}' / 'isaac/physics-ticks.json'
-        report_path = OUT / f'row{row:02d}' / 'isaac/physics-report.json'
+    folder, found = Path(out or OUT), {}
+    for row in rows or ROWS:
+        path = folder / f'row{row:02d}' / 'isaac/physics-ticks.json'
+        report_path = folder / f'row{row:02d}' / 'isaac/physics-report.json'
         if not path.is_file() or not report_path.is_file():
             continue
         spec = json.loads(report_path.read_text(encoding='utf-8'))['vehicle']['spec']['vehicle']
@@ -298,13 +308,13 @@ def tick_check():
                 off[i] = (speed[i + 1] - speed[i]) * 120. - (t['force_n'] - mass * GRAVITY * t['grade_used']
                                                               - t['bias_n']) / mff
         slope_times = tm[np.abs(np.diff(grade, prepend=grade[0])) > SLOPE_TICK]
-        flags = [x for x in FL.load(row, OUT)['decisions'] if x['flag'] and x['window']]
+        flags = [x for x in FL.load(row, folder)['decisions'] if x['flag'] and x['window']]
         near = sum(bool(np.any(np.abs(slope_times - (x['t'] - .05)) < NEAR_S + .05)) for x in flags)
         jolt = sum(bool(np.any(np.abs(off[(tm >= x['t'] - .1 - 1e-6) & (tm < x['t'] - 1e-6)]) > JOLT_M_S2))
                    for x in flags)
-        out[str(row)] = dict(window_flags=len(flags), near_slope_change=near, with_a_jolt=jolt, ticks=len(ticks),
+        found[str(row)] = dict(window_flags=len(flags), near_slope_change=near, with_a_jolt=jolt, ticks=len(ticks),
                              jolt_ticks=int(np.sum(np.abs(off) > JOLT_M_S2)), off_std=round(float(off.std()), 4))
-    return out
+    return found
 
 
 def report():
