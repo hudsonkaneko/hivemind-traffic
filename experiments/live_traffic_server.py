@@ -72,7 +72,14 @@ class Server:
         self.client = None
         self.lock = threading.Lock()
         self.rate, self.paused = float(args.rate), False
-        self.loop = LiveLoop(self.out, total=args.total, ours=args.ours, seed=args.seed)
+        if args.scene == 'la':
+            from traffic.la_live import LaPolicyLoop
+            self.loop = LaPolicyLoop(self.out, total=args.total, ours=args.ours, seed=args.seed)
+        elif args.scene == 'la-sumo':
+            from traffic.la_live import LaLoop
+            self.loop = LaLoop(self.out, total=args.total, ours=args.ours, seed=args.seed)
+        else:
+            self.loop = LiveLoop(self.out, total=args.total, ours=args.ours, seed=args.seed)
         self.health_file = (self.out / 'health.jsonl').open('a', encoding='utf-8')
         self.step_ms = []
         self.stop = threading.Event()
@@ -244,6 +251,10 @@ class Server:
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    parser.add_argument('--scene', choices=('la', 'la-sumo', 'i110'), default='la',
+                        help='la: the LA I-10/I-110 model (the primary road model), the policy on its Adams on-ramp '
+                             'corridor inside SUMO traffic on the whole model and its loops; la-sumo: the same model '
+                             'with SUMO driving every car; i110: the older I-110 MLK corridor with the policy driving')
     parser.add_argument('--total', type=int, default=80)
     parser.add_argument('--ours', type=int, default=8)
     parser.add_argument('--seed', type=int, default=1)

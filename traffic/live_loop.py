@@ -48,8 +48,9 @@ MAX_OURS = 24
 DEAD_END_CLEAR_M = 40.
 START_MAX = 120                 # a new scene's fallback start size, when SUMO refuses a packed start
 # initial_speed_m_s: at most 0.9 of the MLK ramp's 13.41 m/s limit (SUMO aborts a start above a lane's limit)
-SETTINGS = dict(ramp_share=.12, recycle_m=12., initial_speed_m_s=12., min_pitch_m=LENGTH + MIN_GAP + 1.)
+SETTINGS = dict(ramp_share=.12, ramp_cap=8, recycle_m=12., initial_speed_m_s=12., min_pitch_m=LENGTH + MIN_GAP + 1.)
 ROW_SET, ROW = 'hivemind-train', 181         # the I-110 case the scene borrows: network, limits, radio settings
+LA_ROW = 20                                   # hivemind-train row 20, A1-adams-16of16: the LA model's Adams on-ramp
 DRIVER = 'rule:hivemind-v05'
 CONTROL = dict(speed_mode=96, lane_change_mode=0)  # traffic/highway_flow_rl_v14_rewards.CONTROL, read at runtime
 
@@ -256,7 +257,16 @@ class LiveLoopEnv(HivemindEnv):
                                if lane['edge'] == self._end_edge and not lane['internal'])
 
     def _route_back(self):
-        return 'ramp' if self._loop['rng'].random() < SETTINGS['ramp_share'] else 'main_0'
+        # A returning car goes to the ramp with probability ramp_share, unless the ramp already holds ramp_cap cars
+        # (on or waiting for it). SUMO's ramp cars yield at the ramp end and drain slowly into a busy road; without
+        # the cap the ramp became a standing queue (Adams corridor, 0 cars of ours: 22 of 23 ramp cars stopped at
+        # 150 s).
+        if self._loop['rng'].random() >= SETTINGS['ramp_share']:
+            return 'main_0'
+        on_ramp = sum(1 for state in self.states.values()
+                      if self.graph.lanes.get(state['lane_id'], {}).get('edge') == RAMP_ROUTE[0])
+        waiting = sum(1 for route in self._loop['waiting'].values() if route == 'ramp')
+        return 'ramp' if on_ramp + waiting < SETTINGS['ramp_cap'] else 'main_0'
 
     def _native_type(self, vid):
         try:
@@ -451,7 +461,7 @@ def section_density(env):
 class LiveLoop:
     """The live scene: environment, driver, and one decision every 0.1 s of simulated time."""
 
-    def __init__(self, out, total=60, ours=8, seed=1, backend='libsumo'):
+    def __init__(self, out, total=60, ours=8, seed=1, backend='libsumo', row=ROW):
         import sys
         root = Path(__file__).resolve().parents[1]
         if str(root) not in sys.path:
@@ -460,7 +470,7 @@ class LiveLoop:
         from experiments import v15_pool as P
         P._worker_setup(backend, 24, Path(out) / 'policy-unused')
         self.P, self.cfg, self.out = P, P._W['cfg'], Path(out)
-        self.row_template = P._W['rows'][ROW_SET][ROW]
+        self.row_template = P._W['rows'][ROW_SET][row]
         self.base = P._W['base']
         self.env = self.driver = None
         self.scene = 0

@@ -47,6 +47,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NETWORK = ROOT / 'outputs/highway-flow-rl/v02/network-screen-01/candidate/network.net.xml'
+LA_NETWORK = ROOT / 'outputs/live-loop/la-net-01/network.net.xml'     # traffic/la_loop_network.py builds it
+LA_CORRIDOR_NETWORK = ROOT / 'outputs/highway-flow-rl/v12/la-corridors-exact-01/la-110-sb-adams-onramp/network.net.xml'
+LA_MODEL = ROOT / 'highway_usd/la_10_110/la_10_110.usda'
+LA_VIEWS = dict(overview='Overview_FromSouth', merge='Interchange_FromSE', loops='TopDown_WithLoops')
 TRAFFIC_PYTHON = Path(r'C:\Users\hudso\Documents\highwaysim\.venv-traffic\Scripts\python.exe')
 SIMREADY = Path(r'C:\Users\hudso\Documents\highwaysim\vehicles\sim_ready\americano-i7-ev\v14\assets\vehicle.usda')
 PORT = 47110
@@ -116,7 +120,7 @@ class Link:
 
 
 # --- static layers, written once ---------------------------------------------------------------------------------
-def write_layers(out, network, vehicle='full'):
+def write_layers(out, network, vehicle='full', road_layer=True):
     """road.usda (the payload of /World/Road) and vehicles.usda (the prototypes, with the `detail` variant set)."""
     from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade
     sys.path.insert(0, str(ROOT))
@@ -149,9 +153,16 @@ def write_layers(out, network, vehicle='full'):
         item.CreateDisplayColorAttr([Gf.Vec3f(*color)])
         return item
 
-    road = new('road.usda', '/Road')
     points = [p for lane in lanes.values() for p in lane['points']]
     bounds = [(min(p[i] for p in points), max(p[i] for p in points)) for i in range(3)]
+    road = new('road.usda', '/Road') if road_layer else None
+    if road_layer:
+        _road_meshes(road, lanes, bounds, mesh, cube, R)
+
+    return _vehicles(out, vehicle, new, cube, R, lanes, bounds)
+
+
+def _road_meshes(road, lanes, bounds, mesh, cube, R):
     cube(road, '/Road/Ground', (sum(bounds[0]) / 2, sum(bounds[1]) / 2, bounds[2][0] - 1.2),
          (bounds[0][1] - bounds[0][0] + 600., bounds[1][1] - bounds[1][0] + 600., 1.), (.2, .26, .2))
     for identity, lane in lanes.items():
@@ -164,6 +175,9 @@ def write_layers(out, network, vehicle='full'):
                 mesh(road, path + '/RightEdge', R.road_quads(lane, -lane['width'] / 2, .14), (.9, .9, .85))
     road.GetRootLayer().Save()
 
+
+def _vehicles(out, vehicle, new, cube, R, lanes, bounds):
+    from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade
     prepared = None
     if vehicle == 'full' and SIMREADY.is_file():
         try:
@@ -556,7 +570,10 @@ class Viewer:
         self.out = Path(args.out).resolve()
         self.out.mkdir(parents=True, exist_ok=True)
         self.events = (self.out / 'viewer.jsonl').open('a', encoding='utf-8')
-        lanes, self.bounds, full = write_layers(self.out / 'layers', NETWORK, args.vehicle)
+        self.la = args.scene.startswith('la')
+        # the model's own cameras; with the policy on the Adams corridor (--scene la) Merge looks at that on-ramp
+        self.la_views = {k: v for k, v in LA_VIEWS.items() if not (args.scene == 'la' and k == 'merge')}
+        lanes, self.bounds, full = write_layers(self.out / 'layers', NETWORK, args.vehicle, road_layer=not self.la)
         self.full_car = full
         context = omni.usd.get_context()
         context.new_stage()
@@ -568,7 +585,8 @@ class Viewer:
         world = UsdGeom.Xform.Define(stage, '/World')
         stage.SetDefaultPrim(world.GetPrim())
         road = stage.DefinePrim('/World/Road', 'Xform')
-        road.GetPayloads().AddPayload(str(self.out / 'layers/road.usda'))
+        # the road: the LA model itself (its own layers, unchanged) or the corridor built from the SUMO lanes
+        road.GetPayloads().AddPayload(str(LA_MODEL) if self.la else str(self.out / 'layers/road.usda'))
         stage.DefinePrim('/World/Traffic', 'Xform')
         UsdLux.DomeLight.Define(stage, '/World/Lights/Sky').CreateIntensityAttr(900.)
         sun = UsdLux.DistantLight.Define(stage, '/World/Lights/Sun')
@@ -614,7 +632,8 @@ class Viewer:
             self.cameras[name] = camera
         # the overview frames the road itself (sb1 to sb5 and the ramp, from the network's lane shapes), not the
         # layers' bounds, which include the ground plane
-        (rx0, rx1), (ry0, ry1), rz = self._road_extent()
+        (rx0, rx1), (ry0, ry1), rz = self._road_extent() if not self.la else (self.bounds[0], self.bounds[1],
+                                                                                   self.bounds[2][0])
         rcx, rcy, length = (rx0 + rx1) / 2, (ry0 + ry1) / 2, math.hypot(rx1 - rx0, ry1 - ry0)
         self._look('overview', (rcx + .16 * length, rcy - .20 * length, rz + .10 * length), (rcx, rcy, rz))
         merge = self._merge_point()
@@ -634,7 +653,13 @@ class Viewer:
     def _merge_point(self):
         """Where the MLK ramp meets the main road (start of sb2), from the network."""
         import xml.etree.ElementTree as ET
-        for lane in ET.parse(NETWORK).findall('.//lane'):
+        network = NETWORK
+        if self.la:
+            network = LA_CORRIDOR_NETWORK                # the Adams on-ramp, where the policy drives
+            if not network.exists():
+                (x0, x1), (y0, y1), (z0, _) = self.bounds
+                return ((x0 + x1) / 2, (y0 + y1) / 2, z0)
+        for lane in ET.parse(network).findall('.//lane'):
             if lane.get('id') == 'sb2_0':
                 x, y, *z = map(float, lane.get('shape').split()[0].split(','))
                 return (x, y, z[0] if z else 0.)
@@ -653,7 +678,10 @@ class Viewer:
         self.view = name
         if name in ('follow', 'chase'):
             self.follow_id = None
-        get_active_viewport().camera_path = f'/World/Cameras/{name}'
+        path = f'/World/Cameras/{name}'
+        if self.la and name in self.la_views:           # the model's own cameras, under its payload
+            path = f'/World/Road/Cameras/{self.la_views[name]}'
+        get_active_viewport().camera_path = path
         self.log('view', view=name)
 
     def toggle_detail(self):
@@ -858,6 +886,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--out', required=True)
     parser.add_argument('--port', type=int, default=PORT)
+    parser.add_argument('--scene', choices=('la', 'la-sumo', 'i110'), default='la',
+                        help='la: the LA I-10/I-110 model and its loops, the policy on its Adams on-ramp corridor '
+                             '(default); la-sumo: the same with SUMO driving every car; i110: the older MLK corridor')
     parser.add_argument('--total', type=int, default=80)
     parser.add_argument('--ours', type=int, default=8)
     parser.add_argument('--max-total', type=int, default=250)
@@ -865,7 +896,7 @@ def main():
     parser.add_argument('--fleet-mode', choices=FLEET_MODES, default='points')
     parser.add_argument('--vehicle', choices=('full', 'proxy'), default='full')
     parser.add_argument('--launch-server', action='store_true', help='start experiments/live_traffic_server.py')
-    parser.add_argument('--test', help='a JSON list of [seconds, action, value] steps: a scripted test')
+    parser.add_argument('--test', help='a JSON list of [seconds, action, value] steps, or @file holding one: a scripted test')
     parser.add_argument('--bench', help='comma-separated car counts: time the three fleet modes, then exit')
     parser.add_argument('--exit-after', type=float)
     parser.add_argument('--window', choices=('desktop', 'isaac'), default='desktop',
@@ -878,6 +909,12 @@ def main():
     parser.add_argument('--width', type=int, default=1280)
     parser.add_argument('--height', type=int, default=720)
     args = parser.parse_args()
+    global NETWORK
+    if args.scene.startswith('la'):
+        NETWORK = LA_NETWORK
+        if args.max_total == 250:
+            args.max_total = 2500                     # the LA loops hold about 2,000 cars at 15 per km per lane
+    args.capacity = max(args.capacity, args.max_total + 100)
 
     from isaacsim import SimulationApp
     headless = args.window == 'desktop' or bool(args.bench)
@@ -890,6 +927,7 @@ def main():
             out.mkdir(parents=True, exist_ok=True)
             log = (out / 'server.log').open('w', encoding='utf-8')
             server = subprocess.Popen([str(TRAFFIC_PYTHON), str(ROOT / 'experiments/live_traffic_server.py'),
+                                       '--scene', args.scene,
                                        '--total', str(args.total), '--ours', str(args.ours),
                                        '--port', str(args.port), '--max-total', str(args.max_total),
                                        '--out', str(out / 'traffic'), '--exit-with-viewer'],
@@ -908,7 +946,7 @@ def main():
             bench(viewer, [int(c) for c in args.bench.split(',')])
         else:
             viewer.set_view(args.view)
-            script = scripted_test(json.loads(args.test)) if args.test else None
+            script = scripted_test(json.loads(Path(args.test[1:]).read_text(encoding='utf-8') if args.test.startswith('@') else args.test)) if args.test else None
             viewer.run(script)
         viewer.log('end')
     except BaseException:
