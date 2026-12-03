@@ -197,3 +197,6 @@ Read: with the merge gate grading the approach speed (the user's "Keep it as is"
 up only within about 1-2 m/s of the environment's target, and that buys little: about the same gates as v05, merges
 about a second earlier. Lining up by slowing harder saves much more time (18-20 s on row 181) but fails the gate's
 speed match. Not adopted; nothing changed.
+
+**Decision, December 3, 2026:** asked whether the merge gate should allow a short stretch under 1.5 s, the user
+answered "Keep the gate". The gate stays as it is; options 1, 4 and 5 stay unadopted labelled options.
