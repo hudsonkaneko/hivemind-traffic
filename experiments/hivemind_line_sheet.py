@@ -188,13 +188,60 @@ def draw_sheet(base, out):
     return dict(file=str(out), size=list(image.size), runs={k: v[0] for k, v in RUNS.items()}, said=said)
 
 
+# The still for the user to judge before any film: two views of one moment of the picture's run, drawn by the
+# project's replay renderer (experiments/hivemind_render.py; the renderer itself is unchanged). (folder, the rows of
+# the 720-line frame kept, what the view is)
+STILL_T = 15.
+STILL_VIEWS = (('still-01', (262, 492), 'From the side: all eight cars of the line, and two in each lane beside it'),
+               ('still-02', (150, 720), 'From behind the last car'))
+
+
+def compose_still(base, out):
+    """The two rendered views of `STILL_T` one above the other, with what the recording says of that moment.
+    Returns what was written on it."""
+    from PIL import Image, ImageDraw
+    fonts, base = _fonts(), Path(base)
+    cars, gaps = moment(frames(base / 'isaac-input' / RUNS['steady'][0])[STILL_T])
+    others = []
+    for lane in (1, 3):
+        behind = sorted((c['s'] for c in cars.values() if c['lane'] == lane), reverse=True)
+        others += [a - b - CAR_M for a, b in zip(behind, behind[1:])]
+    speeds = [c['speed'] for c in cars.values() if c['ours']]
+    head = f'Eight of our cars {_gaps(gaps)} apart at {_mph(speeds)}'
+    lines = [f'Yellow: the close line, {sum(gaps) / len(gaps) / CAR_M:.1f} car lengths apart. Cyan: the same cars under '
+             f'the ordinary rule, {_gaps(others)} apart.',
+             f'A staged SUMO run at {STILL_T:g} s, drawn as a kinematic replay. Not physics and not a benchmark result.']
+    views = []
+    for folder, (top, bottom), what in STILL_VIEWS:
+        frame = Image.open(base / 'renders' / folder / 'frames' / '00000.png').convert('RGB')
+        views.append((frame.crop((0, top, frame.width, bottom)), what))
+    width = views[0][0].width
+    height = 150 + sum(view.height + 52 for view, _ in views) + 16
+    image = Image.new('RGB', (width, height), SURFACE)
+    draw = ImageDraw.Draw(image)
+    draw.text((24, 16), head, font=fonts['head'], fill=INK)
+    for k, line in enumerate(lines):
+        draw.text((24, 66 + 34 * k), line, font=fonts['small'], fill=MUTED)
+    y = 150
+    for view, what in views:
+        draw.text((24, y), what, font=fonts['bold'], fill=INK)
+        image.paste(view, (0, y + 40))
+        y += view.height + 52
+    out = Path(out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    image.save(out)
+    return dict(file=str(out), size=list(image.size), t=STILL_T, head=head, lines=lines,
+                views=[folder for folder, _, _ in STILL_VIEWS])
+
+
 def main(argv=None):
     from experiments import hivemind_line as L
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--base', default=str(L.OUT))
     parser.add_argument('--out', required=True)
+    parser.add_argument('--still', action='store_true', help='compose the rendered still, not the drawn sheet')
     args = parser.parse_args(argv)
-    print(json.dumps(draw_sheet(args.base, args.out), indent=1))
+    print(json.dumps((compose_still if args.still else draw_sheet)(args.base, args.out), indent=1))
 
 
 if __name__ == '__main__':
