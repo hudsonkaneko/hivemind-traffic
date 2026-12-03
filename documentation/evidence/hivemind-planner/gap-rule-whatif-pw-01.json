@@ -1,0 +1,895 @@
+{
+ "schema": "hivemind_gap_rule_whatif_v01",
+ "headways": [
+  1.5,
+  1.0
+ ],
+ "agreement": {
+  "start_allowed_recomputed": 14,
+  "start_refused_recomputed": 0,
+  "env_both": 0,
+  "env_recorded_only": 0,
+  "env_recomputed_only": 193,
+  "env_neither": 2186,
+  "v12": 2359,
+  "v12_differ": 20
+ },
+ "episodes": [
+  {
+   "episode": "episodes/0dd99b4f6e71a202/first/episode-7400104-fcbb6a9b",
+   "agreement": {
+    "start_allowed_recomputed": 1,
+    "start_refused_recomputed": 0,
+    "env_both": 0,
+    "env_recorded_only": 0,
+    "env_recomputed_only": 0,
+    "env_neither": 200,
+    "v12": 200,
+    "v12_differ": 0
+   },
+   "tasks": [
+    {
+     "agent": "agent_0",
+     "v05_change_start": 29.2,
+     "window": [
+      9.0,
+      29.1
+     ],
+     "another_layer_refused": 0,
+     "levels": {
+      "now (1.5 s, recorded)": null,
+      "environment at 1.0 s, v12 unchanged": {
+       "t": 28.6,
+       "earlier_s": 0.6,
+       "speed": 11.25,
+       "allowed_ticks": 6,
+       "ticks": 200,
+       "rear_brake_m_s2": -1.206,
+       "front": {
+        "id": "main_6",
+        "gap_m": 33.83,
+        "time_gap_s": 3.01
+       },
+       "rear": {
+        "id": "agent_2",
+        "gap_m": 13.74,
+        "time_gap_s": 1.52
+       }
+      },
+      "environment and v12 headroom at 1.0 s, MOBIL kept": {
+       "t": 28.6,
+       "earlier_s": 0.6,
+       "speed": 11.25,
+       "allowed_ticks": 6,
+       "ticks": 200,
+       "rear_brake_m_s2": -1.206,
+       "front": {
+        "id": "main_6",
+        "gap_m": 33.83,
+        "time_gap_s": 3.01
+       },
+       "rear": {
+        "id": "agent_2",
+        "gap_m": 13.74,
+        "time_gap_s": 1.52
+       }
+      },
+      "environment and v12 headroom at 1.0 s, MOBIL dropped": {
+       "t": 27.7,
+       "earlier_s": 1.5,
+       "speed": 9.91,
+       "allowed_ticks": 15,
+       "ticks": 200,
+       "rear_brake_m_s2": -4.969,
+       "front": {
+        "id": "main_6",
+        "gap_m": 29.74,
+        "time_gap_s": 3.0
+       },
+       "rear": {
+        "id": "agent_2",
+        "gap_m": 12.64,
+        "time_gap_s": 1.27
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "episode": "episodes/1c0b361fe5494895/first/episode-7400101-b34f1d17",
+   "agreement": {
+    "start_allowed_recomputed": 1,
+    "start_refused_recomputed": 0,
+    "env_both": 0,
+    "env_recorded_only": 0,
+    "env_recomputed_only": 40,
+    "env_neither": 0,
+    "v12": 40,
+    "v12_differ": 0
+   },
+   "tasks": [
+    {
+     "agent": "agent_0",
+     "v05_change_start": 7.6,
+     "window": [
+      3.6,
+      7.5
+     ],
+     "another_layer_refused": 40,
+     "levels": {
+      "now (1.5 s, recorded)": null,
+      "environment at 1.0 s, v12 unchanged": null,
+      "environment and v12 headroom at 1.0 s, MOBIL kept": null,
+      "environment and v12 headroom at 1.0 s, MOBIL dropped": null
+     }
+    }
+   ]
+  },
+  {
+   "episode": "episodes/24a38069ce625796/first/episode-7400103-597ce8b9",
+   "agreement": {
+    "start_allowed_recomputed": 1,
+    "start_refused_recomputed": 0,
+    "env_both": 0,
+    "env_recorded_only": 0,
+    "env_recomputed_only": 0,
+    "env_neither": 160,
+    "v12": 160,
+    "v12_differ": 0
+   },
+   "tasks": [
+    {
+     "agent": "agent_0",
+     "v05_change_start": 20.2,
+     "window": [
+      4.1,
+      20.1
+     ],
+     "another_layer_refused": 0,
+     "levels": {
+      "now (1.5 s, recorded)": null,
+      "environment at 1.0 s, v12 unchanged": {
+       "t": 19.2,
+       "earlier_s": 1.0,
+       "speed": 16.13,
+       "allowed_ticks": 10,
+       "ticks": 160,
+       "rear_brake_m_s2": -0.769,
+       "front": {
+        "id": "agent_7",
+        "gap_m": 25.16,
+        "time_gap_s": 1.56
+       },
+       "rear": {
+        "id": "agent_1",
+        "gap_m": 60.8,
+        "time_gap_s": 3.45
+       }
+      },
+      "environment and v12 headroom at 1.0 s, MOBIL kept": {
+       "t": 15.1,
+       "earlier_s": 5.1,
+       "speed": 16.07,
+       "allowed_ticks": 50,
+       "ticks": 160,
+       "rear_brake_m_s2": -0.462,
+       "front": {
+        "id": "agent_7",
+        "gap_m": 18.78,
+        "time_gap_s": 1.17
+       },
+       "rear": {
+        "id": "agent_1",
+        "gap_m": 64.71,
+        "time_gap_s": 4.0
+       }
+      },
+      "environment and v12 headroom at 1.0 s, MOBIL dropped": {
+       "t": 15.1,
+       "earlier_s": 5.1,
+       "speed": 16.07,
+       "allowed_ticks": 50,
+       "ticks": 160,
+       "rear_brake_m_s2": -0.462,
+       "front": {
+        "id": "agent_7",
+        "gap_m": 18.78,
+        "time_gap_s": 1.17
+       },
+       "rear": {
+        "id": "agent_1",
+        "gap_m": 64.71,
+        "time_gap_s": 4.0
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "episode": "episodes/363035b32c4c98c4/first/episode-7400102-6ec146bf",
+   "agreement": {
+    "start_allowed_recomputed": 4,
+    "start_refused_recomputed": 0,
+    "env_both": 0,
+    "env_recorded_only": 0,
+    "env_recomputed_only": 70,
+    "env_neither": 654,
+    "v12": 724,
+    "v12_differ": 0
+   },
+   "tasks": [
+    {
+     "agent": "agent_0",
+     "v05_change_start": 19.1,
+     "window": [
+      3.2,
+      19.0
+     ],
+     "another_layer_refused": 0,
+     "levels": {
+      "now (1.5 s, recorded)": null,
+      "environment at 1.0 s, v12 unchanged": {
+       "t": 18.9,
+       "earlier_s": 0.2,
+       "speed": 16.55,
+       "allowed_ticks": 2,
+       "ticks": 158,
+       "rear_brake_m_s2": -1.248,
+       "front": {
+        "id": "agent_7",
+        "gap_m": 26.93,
+        "time_gap_s": 1.63
+       },
+       "rear": {
+        "id": "agent_2",
+        "gap_m": 47.95,
+        "time_gap_s": 2.68
+       }
+      },
+      "environment and v12 headroom at 1.0 s, MOBIL kept": {
+       "t": 13.6,
+       "earlier_s": 5.5,
+       "speed": 16.34,
+       "allowed_ticks": 54,
+       "ticks": 158,
+       "rear_brake_m_s2": -0.799,
+       "front": {
+        "id": "agent_7",
+        "gap_m": 19.59,
+        "time_gap_s": 1.2
+       },
+       "rear": {
+        "id": "agent_2",
+        "gap_m": 50.91,
+        "time_gap_s": 3.07
+       }
+      },
+      "environment and v12 headroom at 1.0 s, MOBIL dropped": {
+       "t": 13.6,
+       "earlier_s": 5.5,
+       "speed": 16.34,
+       "allowed_ticks": 54,
+       "ticks": 158,
+       "rear_brake_m_s2": -0.799,
+       "front": {
+        "id": "agent_7",
+        "gap_m": 19.59,
+        "time_gap_s": 1.2
+       },
+       "rear": {
+        "id": "agent_2",
+        "gap_m": 50.91,
+        "time_gap_s": 3.07
+       }
+      }
+     }
+    },
+    {
+     "agent": "agent_11",
+     "v05_change_start": 16.2,
+     "window": [
+      8.6,
+      16.1
+     ],
+     "another_layer_refused": 70,
+     "levels": {
+      "now (1.5 s, recorded)": null,
+      "environment at 1.0 s, v12 unchanged": {
+       "t": 8.6,
+       "earlier_s": 7.6,
+       "speed": 13.26,
+       "allowed_ticks": 6,
+       "ticks": 76,
+       "rear_brake_m_s2": -0.417,
+       "front": {
+        "id": "agent_2",
+        "gap_m": 20.8,
+        "time_gap_s": 1.57
+       },
+       "rear": {
+        "id": "agent_14",
+        "gap_m": 41.54,
+        "time_gap_s": 3.24
+       }
+      },
+      "environment and v12 headroom at 1.0 s, MOBIL kept": {
+       "t": 8.6,
+       "earlier_s": 7.6,
+       "speed": 13.26,
+       "allowed_ticks": 6,
+       "ticks": 76,
+       "rear_brake_m_s2": -0.417,
+       "front": {
+        "id": "agent_2",
+        "gap_m": 20.8,
+        "time_gap_s": 1.57
+       },
+       "rear": {
+        "id": "agent_14",
+        "gap_m": 41.54,
+        "time_gap_s": 3.24
+       }
+      },
+      "environment and v12 headroom at 1.0 s, MOBIL dropped": {
+       "t": 8.6,
+       "earlier_s": 7.6,
+       "speed": 13.26,
+       "allowed_ticks": 6,
+       "ticks": 76,
+       "rear_brake_m_s2": -0.417,
+       "front": {
+        "id": "agent_2",
+        "gap_m": 20.8,
+        "time_gap_s": 1.57
+       },
+       "rear": {
+        "id": "agent_14",
+        "gap_m": 41.54,
+        "time_gap_s": 3.24
+       }
+      }
+     }
+    },
+    {
+     "agent": "agent_12",
+     "v05_change_start": 29.9,
+     "window": [
+      5.9,
+      29.8
+     ],
+     "another_layer_refused": 0,
+     "levels": {
+      "now (1.5 s, recorded)": null,
+      "environment at 1.0 s, v12 unchanged": {
+       "t": 29.3,
+       "earlier_s": 0.6,
+       "speed": 10.93,
+       "allowed_ticks": 6,
+       "ticks": 239,
+       "rear_brake_m_s2": -0.588,
+       "front": {
+        "id": "agent_11",
+        "gap_m": 13.88,
+        "time_gap_s": 1.27
+       },
+       "rear": {
+        "id": "agent_14",
+        "gap_m": 59.0,
+        "time_gap_s": 4.36
+       }
+      },
+      "environment and v12 headroom at 1.0 s, MOBIL kept": {
+       "t": 29.3,
+       "earlier_s": 0.6,
+       "speed": 10.93,
+       "allowed_ticks": 6,
+       "ticks": 239,
+       "rear_brake_m_s2": -0.588,
+       "front": {
+        "id": "agent_11",
+        "gap_m": 13.88,
+        "time_gap_s": 1.27
+       },
+       "rear": {
+        "id": "agent_14",
+        "gap_m": 59.0,
+        "time_gap_s": 4.36
+       }
+      },
+      "environment and v12 headroom at 1.0 s, MOBIL dropped": {
+       "t": 29.3,
+       "earlier_s": 0.6,
+       "speed": 10.93,
+       "allowed_ticks": 6,
+       "ticks": 239,
+       "rear_brake_m_s2": -0.588,
+       "front": {
+        "id": "agent_11",
+        "gap_m": 13.88,
+        "time_gap_s": 1.27
+       },
+       "rear": {
+        "id": "agent_14",
+        "gap_m": 59.0,
+        "time_gap_s": 4.36
+       }
+      }
+     }
+    },
+    {
+     "agent": "agent_6",
+     "v05_change_start": 36.6,
+     "window": [
+      11.3,
+      36.5
+     ],
+     "another_layer_refused": 0,
+     "levels": {
+      "now (1.5 s, recorded)": null,
+      "environment at 1.0 s, v12 unchanged": {
+       "t": 35.0,
+       "earlier_s": 1.6,
+       "speed": 10.18,
+       "allowed_ticks": 1,
+       "ticks": 251,
+       "rear_brake_m_s2": null,
+       "front": {
+        "id": "agent_14",
+        "gap_m": 16.88,
+        "time_gap_s": 1.66
+       },
+       "rear": null
+      },
+      "environment and v12 headroom at 1.0 s, MOBIL kept": {
+       "t": 33.2,
+       "earlier_s": 3.4,
+       "speed": 10.71,
+       "allowed_ticks": 34,
+       "ticks": 251,
+       "rear_brake_m_s2": null,
+       "front": {
+        "id": "agent_14",
+        "gap_m": 13.95,
+        "time_gap_s": 1.3
+       },
+       "rear": null
+      },
+      "environment and v12 headroom at 1.0 s, MOBIL dropped": {
+       "t": 33.2,
+       "earlier_s": 3.4,
+       "speed": 10.71,
+       "allowed_ticks": 34,
+       "ticks": 251,
+       "rear_brake_m_s2": null,
+       "front": {
+        "id": "agent_14",
+        "gap_m": 13.95,
+        "time_gap_s": 1.3
+       },
+       "rear": null
+      }
+     }
+    }
+   ]
+  },
+  {
+   "episode": "episodes/4e77f12a3872f133/first/episode-7400101-5c4faf17",
+   "agreement": {
+    "start_allowed_recomputed": 1,
+    "start_refused_recomputed": 0,
+    "env_both": 0,
+    "env_recorded_only": 0,
+    "env_recomputed_only": 0,
+    "env_neither": 196,
+    "v12": 196,
+    "v12_differ": 0
+   },
+   "tasks": [
+    {
+     "agent": "agent_0",
+     "v05_change_start": 23.3,
+     "window": [
+      3.6,
+      23.2
+     ],
+     "another_layer_refused": 0,
+     "levels": {
+      "now (1.5 s, recorded)": null,
+      "environment at 1.0 s, v12 unchanged": {
+       "t": 22.2,
+       "earlier_s": 1.1,
+       "speed": 14.69,
+       "allowed_ticks": 9,
+       "ticks": 196,
+       "rear_brake_m_s2": -0.399,
+       "front": {
+        "id": "main_11",
+        "gap_m": 23.02,
+        "time_gap_s": 1.57
+       },
+       "rear": {
+        "id": "agent_3",
+        "gap_m": 65.98,
+        "time_gap_s": 4.4
+       }
+      },
+      "environment and v12 headroom at 1.0 s, MOBIL kept": {
+       "t": 19.0,
+       "earlier_s": 4.3,
+       "speed": 14.62,
+       "allowed_ticks": 43,
+       "ticks": 196,
+       "rear_brake_m_s2": -0.741,
+       "front": {
+        "id": "main_11",
+        "gap_m": 17.27,
+        "time_gap_s": 1.18
+       },
+       "rear": {
+        "id": "agent_3",
+        "gap_m": 70.82,
+        "time_gap_s": 3.98
+       }
+      },
+      "environment and v12 headroom at 1.0 s, MOBIL dropped": {
+       "t": 19.0,
+       "earlier_s": 4.3,
+       "speed": 14.62,
+       "allowed_ticks": 43,
+       "ticks": 196,
+       "rear_brake_m_s2": -0.741,
+       "front": {
+        "id": "main_11",
+        "gap_m": 17.27,
+        "time_gap_s": 1.18
+       },
+       "rear": {
+        "id": "agent_3",
+        "gap_m": 70.82,
+        "time_gap_s": 3.98
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "episode": "episodes/5f64ee37ebe15ebd/first/episode-7400102-aeda8aac",
+   "agreement": {
+    "start_allowed_recomputed": 2,
+    "start_refused_recomputed": 0,
+    "env_both": 0,
+    "env_recorded_only": 0,
+    "env_recomputed_only": 43,
+    "env_neither": 235,
+    "v12": 258,
+    "v12_differ": 20
+   },
+   "tasks": [
+    {
+     "agent": "agent_0",
+     "v05_change_start": 19.1,
+     "window": [
+      3.2,
+      19.0
+     ],
+     "another_layer_refused": 0,
+     "levels": {
+      "now (1.5 s, recorded)": null,
+      "environment at 1.0 s, v12 unchanged": {
+       "t": 18.9,
+       "earlier_s": 0.2,
+       "speed": 16.55,
+       "allowed_ticks": 2,
+       "ticks": 158,
+       "rear_brake_m_s2": -1.248,
+       "front": {
+        "id": "agent_7",
+        "gap_m": 26.93,
+        "time_gap_s": 1.63
+       },
+       "rear": {
+        "id": "agent_2",
+        "gap_m": 47.95,
+        "time_gap_s": 2.68
+       }
+      },
+      "environment and v12 headroom at 1.0 s, MOBIL kept": {
+       "t": 13.6,
+       "earlier_s": 5.5,
+       "speed": 16.34,
+       "allowed_ticks": 54,
+       "ticks": 158,
+       "rear_brake_m_s2": -0.799,
+       "front": {
+        "id": "agent_7",
+        "gap_m": 19.59,
+        "time_gap_s": 1.2
+       },
+       "rear": {
+        "id": "agent_2",
+        "gap_m": 50.91,
+        "time_gap_s": 3.07
+       }
+      },
+      "environment and v12 headroom at 1.0 s, MOBIL dropped": {
+       "t": 13.6,
+       "earlier_s": 5.5,
+       "speed": 16.34,
+       "allowed_ticks": 54,
+       "ticks": 158,
+       "rear_brake_m_s2": -0.799,
+       "front": {
+        "id": "agent_7",
+        "gap_m": 19.59,
+        "time_gap_s": 1.2
+       },
+       "rear": {
+        "id": "agent_2",
+        "gap_m": 50.91,
+        "time_gap_s": 3.07
+       }
+      }
+     }
+    },
+    {
+     "agent": "agent_6",
+     "v05_change_start": 24.5,
+     "window": [
+      12.5,
+      24.4
+     ],
+     "another_layer_refused": 43,
+     "levels": {
+      "now (1.5 s, recorded)": null,
+      "environment at 1.0 s, v12 unchanged": null,
+      "environment and v12 headroom at 1.0 s, MOBIL kept": {
+       "t": 13.8,
+       "earlier_s": 10.7,
+       "speed": 13.86,
+       "allowed_ticks": 14,
+       "ticks": 120,
+       "rear_brake_m_s2": null,
+       "front": {
+        "id": "main_1",
+        "gap_m": 16.79,
+        "time_gap_s": 1.21
+       },
+       "rear": null
+      },
+      "environment and v12 headroom at 1.0 s, MOBIL dropped": {
+       "t": 13.8,
+       "earlier_s": 10.7,
+       "speed": 13.86,
+       "allowed_ticks": 14,
+       "ticks": 120,
+       "rear_brake_m_s2": null,
+       "front": {
+        "id": "main_1",
+        "gap_m": 16.79,
+        "time_gap_s": 1.21
+       },
+       "rear": null
+      }
+     }
+    }
+   ]
+  },
+  {
+   "episode": "episodes/b4019e8725c89b3f/first/episode-7400103-1e6e93cd",
+   "agreement": {
+    "start_allowed_recomputed": 1,
+    "start_refused_recomputed": 0,
+    "env_both": 0,
+    "env_recorded_only": 0,
+    "env_recomputed_only": 0,
+    "env_neither": 160,
+    "v12": 160,
+    "v12_differ": 0
+   },
+   "tasks": [
+    {
+     "agent": "agent_0",
+     "v05_change_start": 20.2,
+     "window": [
+      4.1,
+      20.1
+     ],
+     "another_layer_refused": 0,
+     "levels": {
+      "now (1.5 s, recorded)": null,
+      "environment at 1.0 s, v12 unchanged": {
+       "t": 20.0,
+       "earlier_s": 0.2,
+       "speed": 16.46,
+       "allowed_ticks": 2,
+       "ticks": 160,
+       "rear_brake_m_s2": -0.64,
+       "front": {
+        "id": "agent_7",
+        "gap_m": 26.45,
+        "time_gap_s": 1.61
+       },
+       "rear": {
+        "id": "agent_1",
+        "gap_m": 60.01,
+        "time_gap_s": 3.52
+       }
+      },
+      "environment and v12 headroom at 1.0 s, MOBIL kept": {
+       "t": 15.4,
+       "earlier_s": 4.8,
+       "speed": 16.21,
+       "allowed_ticks": 48,
+       "ticks": 160,
+       "rear_brake_m_s2": -0.479,
+       "front": {
+        "id": "agent_7",
+        "gap_m": 19.4,
+        "time_gap_s": 1.2
+       },
+       "rear": {
+        "id": "agent_1",
+        "gap_m": 64.96,
+        "time_gap_s": 3.96
+       }
+      },
+      "environment and v12 headroom at 1.0 s, MOBIL dropped": {
+       "t": 15.4,
+       "earlier_s": 4.8,
+       "speed": 16.21,
+       "allowed_ticks": 48,
+       "ticks": 160,
+       "rear_brake_m_s2": -0.479,
+       "front": {
+        "id": "agent_7",
+        "gap_m": 19.4,
+        "time_gap_s": 1.2
+       },
+       "rear": {
+        "id": "agent_1",
+        "gap_m": 64.96,
+        "time_gap_s": 3.96
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "episode": "episodes/f4bc0e146b533951/first/episode-7400104-0b5a0351",
+   "agreement": {
+    "start_allowed_recomputed": 3,
+    "start_refused_recomputed": 0,
+    "env_both": 0,
+    "env_recorded_only": 0,
+    "env_recomputed_only": 40,
+    "env_neither": 581,
+    "v12": 621,
+    "v12_differ": 0
+   },
+   "tasks": [
+    {
+     "agent": "agent_0",
+     "v05_change_start": 31.0,
+     "window": [
+      8.4,
+      30.9
+     ],
+     "another_layer_refused": 0,
+     "levels": {
+      "now (1.5 s, recorded)": null,
+      "environment at 1.0 s, v12 unchanged": {
+       "t": 30.7,
+       "earlier_s": 0.3,
+       "speed": 12.82,
+       "allowed_ticks": 3,
+       "ticks": 225,
+       "rear_brake_m_s2": null,
+       "front": {
+        "id": "agent_2",
+        "gap_m": 20.67,
+        "time_gap_s": 1.61
+       },
+       "rear": null
+      },
+      "environment and v12 headroom at 1.0 s, MOBIL kept": {
+       "t": 28.2,
+       "earlier_s": 2.8,
+       "speed": 13.08,
+       "allowed_ticks": 28,
+       "ticks": 225,
+       "rear_brake_m_s2": null,
+       "front": {
+        "id": "agent_2",
+        "gap_m": 15.71,
+        "time_gap_s": 1.2
+       },
+       "rear": null
+      },
+      "environment and v12 headroom at 1.0 s, MOBIL dropped": {
+       "t": 28.2,
+       "earlier_s": 2.8,
+       "speed": 13.08,
+       "allowed_ticks": 28,
+       "ticks": 225,
+       "rear_brake_m_s2": null,
+       "front": {
+        "id": "agent_2",
+        "gap_m": 15.71,
+        "time_gap_s": 1.2
+       },
+       "rear": null
+      }
+     }
+    },
+    {
+     "agent": "agent_13",
+     "v05_change_start": 10.0,
+     "window": [
+      6.0,
+      9.9
+     ],
+     "another_layer_refused": 40,
+     "levels": {
+      "now (1.5 s, recorded)": null,
+      "environment at 1.0 s, v12 unchanged": null,
+      "environment and v12 headroom at 1.0 s, MOBIL kept": null,
+      "environment and v12 headroom at 1.0 s, MOBIL dropped": null
+     }
+    },
+    {
+     "agent": "agent_15",
+     "v05_change_start": 39.2,
+     "window": [
+      3.5,
+      39.1
+     ],
+     "another_layer_refused": 0,
+     "levels": {
+      "now (1.5 s, recorded)": null,
+      "environment at 1.0 s, v12 unchanged": null,
+      "environment and v12 headroom at 1.0 s, MOBIL kept": {
+       "t": 5.4,
+       "earlier_s": 33.8,
+       "speed": 15.27,
+       "allowed_ticks": 37,
+       "ticks": 356,
+       "rear_brake_m_s2": 0.353,
+       "front": {
+        "id": "agent_6",
+        "gap_m": 17.89,
+        "time_gap_s": 1.17
+       },
+       "rear": {
+        "id": "agent_11",
+        "gap_m": 79.78,
+        "time_gap_s": 5.65
+       }
+      },
+      "environment and v12 headroom at 1.0 s, MOBIL dropped": {
+       "t": 5.4,
+       "earlier_s": 33.8,
+       "speed": 15.27,
+       "allowed_ticks": 98,
+       "ticks": 356,
+       "rear_brake_m_s2": 0.353,
+       "front": {
+        "id": "agent_6",
+        "gap_m": 17.89,
+        "time_gap_s": 1.17
+       },
+       "rear": {
+        "id": "agent_11",
+        "gap_m": 79.78,
+        "time_gap_s": 5.65
+       }
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
