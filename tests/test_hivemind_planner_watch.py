@@ -413,3 +413,30 @@ def test_a_failing_planner_is_written_down_and_the_car_drives_on_as_v05(tmp_path
     kinds = [line['kind'] for line in read(other)]
     assert kinds.count('error') == 1 == blind.planner_errors and kinds.count('frame') == 6 and 'head' not in kinds
     assert read(other)[0]['where'] == 'head'
+
+
+def test_an_episode_speed_limit_is_the_one_the_cars_are_predicted_under(tmp_path, scripted):
+    """Code check 1 (December 3, 2026): on the I-110 row the environment's map held a lower limit than the network
+    file on 51 lanes. The watch driver then reads the lanes' limits from the map, on a copy of the shared table."""
+    import types
+    from experiments import hivemind_planner_watch as W
+    shared = W.lanes_of(NET)
+    lane = next(iter(shared.limit))
+    lower = shared.limit[lane] - 5.
+    env = types.SimpleNamespace(graph=types.SimpleNamespace(path=NET, speed_limits={**shared.limit, lane: lower}),
+                                directory=None, time=0.)
+    driver = object.__new__(W.Watch)
+    driver.name = W.DRIVER
+    head = W.Watch._watch_first(driver, env)
+    assert head['lane_limits_differ'] == 1 and head['lane_limits'] == "the environment's"
+    assert driver._watch_net.limit[lane] == lower and driver._watch_net is not shared
+    assert W.lanes_of(NET).limit[lane] == lower + 5.          # the shared table is untouched
+    same = types.SimpleNamespace(graph=types.SimpleNamespace(path=NET, speed_limits=dict(shared.limit)),
+                                 directory=None, time=0.)
+    other = object.__new__(W.Watch)
+    other.name = W.DRIVER
+    head = W.Watch._watch_first(other, same)
+    capped = sum(limit > W.P.COMMON['max_speed'] + 1e-6 for limit in shared.limit.values())
+    assert head['lane_limits_differ'] == capped          # only lanes above the cars' own top speed count
+    assert (other._watch_net is shared) == (capped == 0)
+

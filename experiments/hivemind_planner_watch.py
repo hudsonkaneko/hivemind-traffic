@@ -47,6 +47,7 @@ settings `dict(_V05)`, `Watch` as the class, as the probe has it).
 """
 from __future__ import annotations
 
+import copy
 import json
 import math
 import sys
@@ -194,13 +195,20 @@ class Watch(H.RuleExpert):
     def _watch_first(self, env):
         """The `head` line, and what an episode is read with: its lane table and its cars' SUMO types."""
         self._watch_head = True
-        self._watch_net = lanes_of(env.graph.path)
+        table = lanes_of(env.graph.path)
         directory = getattr(env, 'directory', None)
         self._watch_types, width = ({}, None) if directory is None else sumo_types(Path(directory) / 'routes.rou.xml')
         limits = getattr(env.graph, 'speed_limits', None)
         differ = None if limits is None else sum(
             abs(limits[lane] - min(P.COMMON['max_speed'], limit)) > 1e-6
-            for lane, limit in self._watch_net.limit.items() if lane in limits)
+            for lane, limit in table.limit.items() if lane in limits)
+        if differ:
+            # An episode speed limit is in force (environments/highway_merge_v15_env.py:497-517 writes it to SUMO and
+            # reads it back into the map): the cars are predicted and planned under the limits they drive under. Code
+            # check 1 found 51 such lanes on the I-110 row. The table read from the file is shared; this is a copy.
+            table = copy.copy(table)
+            table.limit = {lane: limits.get(lane, limit) for lane, limit in table.limit.items()}
+        self._watch_net = table
         return dict(kind='head', schema=SCHEMA, driver=self.name, parent=PARENT, every=EVERY,
                     horizon_s=PL.SETTINGS['horizon_s'], step_s=PL.SETTINGS['step_s'], seen_m=SEEN_M, settings=P.BAND,
                     car_width_m=SUMO_CAR_WIDTH_M if width is None else width,
@@ -213,7 +221,8 @@ class Watch(H.RuleExpert):
                          'comfort limit',
                     network=Path(env.graph.path).name, sumo_types=len(self._watch_types),
                     # lanes whose limit in the environment's map is not the network file's (an episode speed limit)
-                    lane_limits_differ=differ)
+                    lane_limits_differ=differ,
+                    lane_limits=None if differ is None else "the environment's" if differ else "the network file's")
 
     @staticmethod
     def _watch_frame(env):
