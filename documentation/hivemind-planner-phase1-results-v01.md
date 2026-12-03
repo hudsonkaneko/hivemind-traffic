@@ -92,3 +92,29 @@ environment's own neighbour search. Evidence: `documentation/evidence/hivemind-p
   IDM 1.75-2.0 s, so a car that merges 1.2 s behind its new leader drops back afterwards, and the follower brakes to
   restore its own gap; whether that costs the time gained, or trips the merge gate or a braking event, needs a SUMO run.
 - Yield ramps (Adams, Pasadena) are not governed by this rule; nothing changes there.
+
+## The 1.0 s gap rule in SUMO (step gw-01, December 3, 2026)
+
+The user: "Yes, test 1.0 s", then "raise" (phase `hivemind-11`, 75 s). Charged **42.0 s**; 8 I-110 development rows
+(160-163, 180-183), driver `rule:hivemind-v07-watch-gap10` (`experiments/hivemind_gap_rule.py`: v05 with the three
+1.5 s lane-change checks at 1.0 s; v12's IDM check on the new leader, T 1.8 s, and MOBIL kept). Compared with v05's
+runs of the same rows (step pw-01, equal to d2-02). Code checks gap-check-01/02 (uncharged, row 181): the 1.5 s
+version gives v05's trace exactly; the first check found the environment's refusal check still at 1.5 s, fixed.
+
+- **Safety events:** none (no collision, emergency, stop, cut-in or override). Cars behind a merge braked at most
+  1.1 m/s².
+- **Merges move earlier:** 10 of 14 lane-end changes start earlier (median 3.6 s; 4.3-5.5 s on five rows, 12.8 s
+  and 31.2 s on row 183), 2 later (0.3 s, 3.6 s).
+- **Cars are back at speed much sooner:** the merging car is back at 17 m/s 6.8-8.0 s sooner on rows 160, 161, 162,
+  181 and 182, 21 s sooner for row 183's agent_0 and 40.5 s sooner for agent_15 (under v05 it crawled to 0.2 m/s
+  before a gap passed the 1.5 s rule).
+- **But the recorded gates fail:** 2 of 8 rows pass (v05: 6 of 8). Every row with an early merge fails the same three
+  gates together: `rolling_merge_quality`, `per_car_route_comfort_or_control` and `raw_request_jerk`.
+- **The cause is the car following after the merge, not the merge:** on 6 of 12 changed merges the car enters about
+  1.2 s behind its new leader and v12's following target, still the environment's 1.5 s, asks the full -4.5 m/s²
+  for a moment to open the gap (row 162: 16.0 to 11.5 m/s in 2 s; v05, merging 5.1 s later, brakes at -1.6). The
+  lowest speed is the same as v05's; only the braking is sharper.
+
+Read: a tighter lane-change rule alone trades a large time gain for a moment of hard braking that the grading counts
+as a failed merge. The rule and the car following have to change together (for example: after a change into a
+short gap, open it at a capped deceleration while the new leader is not slower). Not adopted; nothing changed.
