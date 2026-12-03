@@ -8,7 +8,7 @@ from traffic.physical_controller import CONTROLLERS, ControllerGains
 
 
 def test_c2_is_the_servers_default_and_stage5_stays_selectable():
-    assert server.DEFAULT_CONTROLLER == 'c2' and set(CONTROLLERS) == {'stage5', 'c1', 'c2'}
+    assert server.DEFAULT_CONTROLLER == 'c2' and set(CONTROLLERS) == {'stage5', 'c1', 'c2', 'c3'}
     assert "parser.add_argument('--controller', default=DEFAULT_CONTROLLER, choices=sorted(CONTROLLERS))" in \
         inspect.getsource(server.main)
     assert CONTROLLERS['stage5'] == ControllerGains()                     # Stage 5's gains, unchanged

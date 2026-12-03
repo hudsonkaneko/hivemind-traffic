@@ -150,14 +150,15 @@ class ControllerVersionTests(unittest.TestCase):
 
     def test_versions_are_as_approved(self):
         c1, c2 = CONTROLLERS['c1'], CONTROLLERS['c2']
-        self.assertEqual(sorted(CONTROLLERS), ['c1', 'c2', 'stage5'])
+        self.assertEqual(sorted(CONTROLLERS), ['c1', 'c2', 'c3', 'stage5'])
         self.assertEqual((c1.grade_source, c1.grade_preview_s, c1.bias_pause_slope_change, c1.bias_pause_hold_s,
                           c1.wheel_inertia_feedforward, c1.speed_kp), ('road', .05, .005, .5, True, 2.))
         self.assertEqual(c2, replace(c1, speed_kp=6.))
+        self.assertEqual(CONTROLLERS['c3'], replace(c1, speed_kp=20.))     # decision P-3: C2 with speed gain 20
         self.assertEqual(replace(c1, grade_source='pitch', grade_preview_s=0., bias_pause_slope_change=None,
                                  bias_pause_hold_s=0., wheel_inertia_feedforward=False), ControllerGains())
         with self.assertRaises(ValueError):
-            controller_gains('c3')
+            controller_gains('c4')
 
     def test_feedforward_mass_includes_the_wheels_inertia(self):
         self.assertAlmostEqual(AMERICANO.feedforward_mass_kg(True), 1800. + 4 * 1.225 / .4017 ** 2, places=9)

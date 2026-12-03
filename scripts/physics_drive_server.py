@@ -24,10 +24,13 @@ runs 12 physics ticks and replies with the new front-bumper pose, forward speed 
 --controller picks the low-level controller version (traffic/physical_controller.CONTROLLERS; plan v15
 "Physics gap proposal", decision 11). 'c2' is the default (decision 17, November 27, 2026); 'stage5', the
 controller of every drive before decision 11 and the default until decision 17, stays selectable. For
-the versions that take the grade from the road model ('c1', 'c2') the server gives the controller, at
+the versions that take the grade from the road model ('c1', 'c2', 'c3') the server gives the controller, at
 every tick, road_grade: the sine of the slope between the model's lane surface under the front and the
 rear axle, both taken speed * grade_preview_s ahead along the heading. The wheels' moment of inertia is
 read from the package (physxVehicleWheel:moi) for the versions that use it in the feedforward.
+
+--tick-log also writes physics-ticks.json: one row per physics tick (the controller's inputs and outputs and
+the body's state it saw), for physics plan v01's decision P-3. Off by default; it changes no control.
 """
 from __future__ import annotations
 
@@ -143,6 +146,7 @@ class Server:
         self.output = args.output
         self.frames_dir = self.output / 'frames'
         self.log_rows, self.frames, self.events = [], [], []
+        self.tick_rows = []
         self.agent = None
         self.removed = False
         self.decisions = 0
@@ -423,6 +427,14 @@ class Server:
             if road:
                 inputs['road_grade'] = self.road_grade(state)
             control = self.controller.command(inputs, now + k * dt, dt)
+            if self.args.tick_log:
+                self.tick_rows.append(dict(
+                    decision=self.decisions, tick=k, time=round(now + k * dt, 6), speed=state['speed'],
+                    commanded_acceleration=float(command['acceleration']), road_grade=inputs.get('road_grade'),
+                    pitch_rad=state['pitch_rad'], vertical_speed=state['vertical_speed'], jounce=state['jounce'],
+                    **{key: control[key] for key in ('reference_speed_m_s', 'wanted_acceleration_m_s2', 'force_n',
+                                                     'drive_nm', 'brake_nm', 'saturated', 'hold', 'bias_n',
+                                                     'grade_used', 'steer_rad', 'lateral_error_m')}))
             applied = AppliedControl(control['steer_rad'],
                                      control['drive_nm'] / self.spec.max_drive_nm_per_wheel if self.spec.max_drive_nm_per_wheel else 0.,
                                      control['brake_nm'] / self.spec.max_brake_nm_per_wheel if self.spec.max_brake_nm_per_wheel else 0.,
@@ -501,6 +513,9 @@ class Server:
                     (self.output / 'physics-log.json').write_text(json.dumps(dict(rows=self.log_rows, frames=self.frames),
                                                                               indent=1), encoding='utf-8')
                     (self.output / 'physics-report.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+                    if self.args.tick_log:
+                        (self.output / 'physics-ticks.json').write_text(json.dumps(dict(ticks=self.tick_rows)),
+                                                                       encoding='utf-8')
                     physics_link.send(sock, dict(report=report))
                     return
                 else:
@@ -527,6 +542,7 @@ def main():
     parser.add_argument('--max-brake-nm', type=float, default=1500.)
     parser.add_argument('--link-port', type=int, required=True)
     parser.add_argument('--controller', default=DEFAULT_CONTROLLER, choices=sorted(CONTROLLERS))
+    parser.add_argument('--tick-log', action='store_true')
     args = parser.parse_args()
     args.output = args.output.resolve()
     if not args.output.is_relative_to(ROOT / 'outputs') or args.output.exists():

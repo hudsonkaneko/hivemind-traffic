@@ -25,8 +25,8 @@ STEP, PITCH = .05, .005             # a command change (m/s^2) and a suspension-
 SPEED_KP = 6.                       # C2
 
 
-def load(row):
-    d = DRIVES / f'row{row}'
+def load(row, drives=DRIVES):
+    d = Path(drives) / f'row{row}'
     phys = {round(r['time'], 1): r for r in
             json.loads((d / 'isaac/physics-log.json').read_text(encoding='utf-8'))['rows']}
     report = json.loads(next(d.glob('episodes/*/first/report.json')).read_text(encoding='utf-8'))

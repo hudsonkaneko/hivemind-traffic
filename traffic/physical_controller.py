@@ -106,7 +106,10 @@ class ControllerGains:
 
 _C1 = ControllerGains(grade_source='road', grade_preview_s=.05, bias_pause_slope_change=.005, bias_pause_hold_s=.5,
                       wheel_inertia_feedforward=True)
-CONTROLLERS = {'stage5': ControllerGains(), 'c1': _C1, 'c2': replace(_C1, speed_kp=6.)}
+# 'c3': physics plan v01's decision P-3 (the user's "Yes, test C3", December 2, 2026): C2 with speed gain 20, to cut the
+# share of a steady disturbance reaching a decision's measured acceleration from 0.75 to 0.43
+# (documentation/physics-controller-findings-v01.md). Selectable only; C2 stays the server's default.
+CONTROLLERS = {'stage5': ControllerGains(), 'c1': _C1, 'c2': replace(_C1, speed_kp=6.), 'c3': replace(_C1, speed_kp=20.)}
 
 
 def controller_gains(name):

@@ -24,7 +24,7 @@ def test_tasks_are_expert_v11_on_the_rows_and_the_parity_row_last():
 def test_the_step_has_its_own_phase_the_adopted_background_and_the_users_raise():
     assert F.PHASE == 'v17-13' and F.PHASE not in O.PHASES.values()
     assert F.BACKGROUND == O.BACKGROUND == 'idm-overtake-right'
-    assert F.RAISE_S == 15. and B.STUDY_RAISE_S == 800. + 300. + 50. + 571. + 5.5 + F.RAISE_S
+    assert F.RAISE_S == 15. and B.STUDY_RAISE_S == 800. + 300. + 50. + 571. + 5.5 + F.RAISE_S + 571.7
     assert 'Yes, raise 15 s' in F.AUTHORIZATION and 'try running other simulations that were failing now' in F.AUTHORIZATION
     assert 'experiments/v17_failing_rows.py' in F.SOURCES and set(O.SOURCES) <= set(F.SOURCES)
 
