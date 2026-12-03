@@ -9,7 +9,11 @@ southbound windows. P-4 ("Yes, make C3 the default") made C3 the physics server'
 only). The northbound drives with C3 ("yes, run C3 on the northbound rows", 141.2 s in phase `physics-3`, 215.8 s of
 study time left) complete the 10 rows: **with C3, physics matches SUMO on 3 of 10 rows** (southbound 0 of 5,
 northbound 3 of 5), against 2 of 10 with C2. Row 52 shows a new physics fault (unexplained drag while braking, then
-the bias learner stuck at its limit). P-5 waits on the user.
+the bias learner stuck at its limit). P-5 was answered "Split it" the same night (a separate offline road session;
+row 52 traced here): 60.6 s in phases `physics-4` and `physics-5`, 155.2 s of study time left. Row 52's sudden stop
+came from the lane-occupancy rule (fixed as a selectable option, not yet the default); its drag is a rear wheel
+locked by the sudden brake. With the option row 52 fails 2 gates instead of 5 but still differs, so the count stays
+3 of 10. P-6 waits on the user.
 
 ## Results (December 2, 2026)
 
@@ -314,5 +318,6 @@ Decision v17-11 (the passing-on-the-right raise) stays open and separate. SUMO r
   C2 and stage5 stay selectable.
 - **"yes, run C3 on the northbound rows"** on December 2, 2026. Done: with C3, physics matches SUMO on 3 of 10 rows.
   The table and the row 52 and 66 analyses are in the findings document's "C3 on all 10 rows".
-- **P-5 (waits on the user):** trace row 52 with wheel spin speeds logged (recommended), or stop the physics track
-  at 3 of 10.
+- **P-5 answered "Split it"** on December 2, 2026: the road's slope joints went to a separate offline session, and
+  row 52 was traced here, with the fix the trace pointed to. Done; see the findings document's "Row 52 traced".
+- **P-6 (waits on the user):** see the findings document.

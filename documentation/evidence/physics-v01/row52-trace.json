@@ -1,0 +1,2286 @@
+{
+ "schema": "highway_physics_v01_row52_trace_report",
+ "motion": "controlled car: Isaac Sim PhysX rigid-body vehicle (Americano v14, provisional physics) on the LA model's deck colliders, driven by the low-level controller; other cars: SUMO poses (kinematic). Physics, not a replay",
+ "driver": "rule:expert-v12",
+ "controller": "c3",
+ "reading_rule": "Per second of the drive: the tires' push along the car's travel, the brake and drive torques' ask, and unexplained_n (mass times acceleration less tires, suspensions and gravity). The drag is the tires' if, in seconds with more than 1,000 N of drag beyond brake and slope, the tires carry it and unexplained_n stays under a third of it; outside the tires if unexplained_n carries at least two thirds; not reproduced if no second has more than 1,000 N of drag. The per-wheel spin and slip name the wheel. No gate, verdict or recorded result changes.",
+ "drives": {
+  "52": {
+   "driver": "rule:expert-v12",
+   "row": 52,
+   "direction": "northbound",
+   "key": "42ac934c64d0178e37bd962108fdd792b32b55b15a15a3c40cb049c6b598c946",
+   "sides": {
+    "sumo": {
+     "recorded": {
+      "passed": true,
+      "failures": []
+     },
+     "rebaselined": {
+      "passed": true,
+      "failures": []
+     },
+     "decisions": 191,
+     "events": {},
+     "collisions": 0,
+     "peak_abs_jerk": 3.0000003054738045,
+     "intervention_fraction": 0.0,
+     "stable_merge": {
+      "agent_0": {
+       "succeeded": true,
+       "entry_time_s": 4.6,
+       "lateral_merge_complete_time_s": 4.6
+      }
+     },
+     "directory": "outputs/physics-v01/sumo/episodes/42ac934c64d0178e/first"
+    },
+    "physics": {
+     "recorded": {
+      "passed": false,
+      "failures": [
+       "safety_events_or_missing_counts",
+       "per_car_route_comfort_or_control",
+       "stable_merge",
+       "rolling_merge_quality",
+       "raw_request_jerk"
+      ]
+     },
+     "rebaselined": {
+      "passed": false,
+      "failures": [
+       "safety_events_or_missing_counts",
+       "per_car_route_comfort_or_control",
+       "stable_merge",
+       "rolling_merge_quality",
+       "raw_request_jerk"
+      ]
+     },
+     "decisions": 286,
+     "events": {
+      "override_episodes": 11
+     },
+     "collisions": 0,
+     "peak_abs_jerk": 47.094282309628,
+     "intervention_fraction": 0.8321678321678322,
+     "stable_merge": {
+      "agent_0": {
+       "succeeded": false,
+       "entry_time_s": 4.6,
+       "lateral_merge_complete_time_s": 6.5
+      }
+     },
+     "directory": "outputs/physics-v01/row52-trace/row52/episodes/42ac934c64d0178e/first"
+    }
+   },
+   "metrics": {
+    "flags": 238,
+    "override_causes": {
+     "comfort_rate_limit": 1,
+     "emergency_braking_observed": 1,
+     "native_realization_unattributed": 238
+    },
+    "overspeed_steps": 12,
+    "peak_abs_jerk": 47.094282309628,
+    "intervention_fraction": 0.8321678321678322,
+    "collisions": 0,
+    "stable_merge_window": {
+     "agent_0": {
+      "succeeded": false,
+      "decisions": 81,
+      "intervention_fraction": 1.0,
+      "flags": 81,
+      "failure_reasons": [
+       "insufficient_progress",
+       "intervention_fraction"
+      ]
+     }
+    }
+   },
+   "sumo_metrics": {
+    "flags": 0,
+    "override_causes": {},
+    "overspeed_steps": 0,
+    "peak_abs_jerk": 3.0000003054738045,
+    "intervention_fraction": 0.0,
+    "collisions": 0,
+    "stable_merge_window": {
+     "agent_0": {
+      "succeeded": true,
+      "decisions": 81,
+      "intervention_fraction": 0.0,
+      "flags": 0,
+      "failure_reasons": []
+     }
+    }
+   },
+   "physics": {
+    "decisions": 286,
+    "frames": 0,
+    "acceleration_error": {
+     "mean_abs": 0.18874145390818783,
+     "max_abs": 0.9985792459308911,
+     "unsaturated_mean_abs": 0.18189812189648763,
+     "saturated_decisions": 125
+    },
+    "max_abs_lateral_error_m": 0.29530673898427706,
+    "wheels_off_ground_decisions": 0,
+    "wheels_off_ground_times": [],
+    "max_abs_pitch_rad": 0.0647345884124553,
+    "max_abs_roll_rad": 0.03183062036898876,
+    "server": {
+     "schema": "physics_drive_server_v01",
+     "agent": "agent_0",
+     "decisions": 286,
+     "controller": "c3",
+     "bias_paused_decisions": 22,
+     "vehicle": {
+      "package": "C:\\Users\\hudso\\Documents\\highwaysim\\vehicles\\sim_ready\\americano-i7-ev\\v14",
+      "spec": {
+       "vehicle": {
+        "mass_kg": 1800.0,
+        "wheelbase_m": 3.0001000254756396,
+        "front_bumper_m": 2.4084640938062964,
+        "rear_axle_m": 1.5000514077729683,
+        "wheel_radius_m": 0.40172801013898807,
+        "max_drive_nm_per_wheel": 700.0,
+        "max_brake_nm_per_wheel": 1500.0,
+        "driven_wheels": 2,
+        "braked_wheels": 4,
+        "max_steer_rad": 0.5,
+        "max_steer_rate_rad_s": 0.5,
+        "understeer_rad_per_m_s2": 0.0037644521516241296,
+        "rear_slip_rad_per_m_s2": 0.00800010270053309,
+        "wheels": 4,
+        "wheel_moi_kg_m2": 1.225000023841858
+       },
+       "gains": {
+        "speed_kp": 20.0,
+        "bias_gain": 0.3,
+        "bias_limit_m_s2": 1.0,
+        "heading_gain": 1.0,
+        "lateral_gain": 3.0,
+        "lateral_soft_speed_m_s": 2.0,
+        "lateral_integral_limit": 2.0,
+        "integral_band_m": 0.2,
+        "curvature_window_m": 6.0,
+        "curvature_preview_s": 0.3,
+        "path_smoothing_m": 8.0,
+        "steady_command_m_s2": 0.2,
+        "stop_speed_m_s": 0.3,
+        "grade_source": "road",
+        "grade_preview_s": 0.05,
+        "bias_pause_slope_change": 0.005,
+        "bias_pause_hold_s": 0.5,
+        "wheel_inertia_feedforward": true
+       },
+       "law": "longitudinal: per-decision speed reference v0 + a_cmd * (t - t0), force feedforward m * (a + g * grade) + learned bias + proportional speed correction; lateral: curvature feedforward + heading error + Stanley term at the front bumper + small integral; versions: grade from the road model under the axles, 0.05 s ahead; no bias learning from a decision whose road slope changes by more than 0.005, nor for 0.5 s after; acceleration feedforward mass m + n I / r^2 = 1830.4 kg"
+      },
+      "provisional_physics": true
+     },
+     "scene": {
+      "road_model": "C:\\Users\\hudso\\Documents\\highwaysim\\outputs\\worktrees\\claude-policy-2026-11-17\\highway_usd\\la_10_110\\la_10_110_flat.usdc",
+      "road_decks_in_ground_group": 149,
+      "road_physics_scene": "deactivated in this stage",
+      "package_ground_plane": "deactivated",
+      "asphalt_tire_friction": 0.75,
+      "tire_friction_table": {
+       "materials": [
+        "/World/Physics/Resources/TarmacMaterial",
+        "/World/Physics/Resources/GravelMaterial",
+        "/World/Environment/RoadModel/Looks/PhysAsphalt"
+       ],
+       "values": [
+        0.75,
+        0.6000000238418579,
+        0.75
+       ]
+      },
+      "surface": {
+       "source": "model lane graph",
+       "corridor_manifest": "C:\\Users\\hudso\\Documents\\highwaysim\\outputs\\worktrees\\claude-policy-2026-11-17\\outputs\\highway-flow-rl\\v12\\la-corridors-exact-01\\la-110-nb-pasadena-onramp\\corridor-manifest.json",
+       "corridor_manifest_sha256": "2533e51447844bd7d77dced850ee57c5893546c772137f63f09a5475df2b2eca",
+       "lanegraph": "C:\\Users\\hudso\\Documents\\highwaysim\\outputs\\worktrees\\claude-policy-2026-11-17\\highway_usd\\la_10_110\\lanegraph.json",
+       "lanegraph_sha256": "0fa1f197ec656316557d76fbf7623b2cc56a7c7336b228e6b850479e016a9fae",
+       "lanes": [
+        "1020818512_0",
+        "113403564_0",
+        "113403565_0",
+        "113403568_0",
+        "113403568_1",
+        "113403568_2",
+        "11340357200_0",
+        "11340357200_1",
+        "11340357200_2",
+        "11340357201_0",
+        "11340357201_1",
+        "11340357201_2",
+        "113403576_0",
+        "113403576_1",
+        "113403576_2",
+        "148249774_0",
+        "148249774_1",
+        "148249774_2",
+        "148249776_0",
+        "148249776_1",
+        "148249776_2",
+        "148356751_0",
+        "229633967_0",
+        "229633967_1",
+        "229633967_2"
+       ]
+      },
+      "physics_hz": 120,
+      "background": "visual only, SUMO poses",
+      "cornering": {
+       "understeer_rad_per_m_s2": 0.0037644521516241296,
+       "rear_slip_rad_per_m_s2": 0.00800010270053309,
+       "front_axle_mass_kg": 899.9884461900273,
+       "rear_axle_mass_kg": 900.0115538099727,
+       "tire_lateral_stiffness_n_rad": {
+        "FrontTire": 38250.0,
+        "RearTire": 56250.0
+       },
+       "source": "asset mass, centre of mass, wheel positions and lateralStiffnessGraph; linear bicycle model"
+      },
+      "controller": "c3",
+      "wheel_moi_kg_m2": {
+       "FrontWheel": 1.225000023841858,
+       "RearWheel": 1.225000023841858
+      }
+     },
+     "spawn": {
+      "requested": {
+       "time": 0.1,
+       "x": 29.731468026278517,
+       "y": 91.8092102081914,
+       "angle": 6.138545566964733,
+       "speed": 12.24129709594048,
+       "acceleration": 0.0,
+       "lane_id": "mlk_on_0",
+       "route": [
+        "mlk_on",
+        "sb2",
+        "sb3",
+        "sb4",
+        "sb5"
+       ]
+      },
+      "chassis": [
+       29.47392377106993,
+       89.41455569286707,
+       7.19831334199931
+      ],
+      "yaw_rad": 1.46365849536766,
+      "pitch_rad": 0.015166985078627642,
+      "road_height_front_axle": 6.221181339378907,
+      "road_height_rear_axle": 6.175675377646355,
+      "rest_height_m": 1.0,
+      "speed_along_road_m_s": 12.24270520920725,
+      "speed_convention": "horizontal (decision 22)",
+      "after_start": {
+       "chassis": [
+        29.495634078979492,
+        89.61625671386719,
+        7.201403617858887
+       ],
+       "yaw": 1.4636588703132773,
+       "grade": 0.01500794920840054,
+       "pitch_rad": 0.015008512660272345,
+       "roll_rad": 2.2627495847070904e-05,
+       "speed": 12.241297027478254,
+       "vertical_speed": 0.18567781150341034,
+       "velocity": [
+        1.308998465538025,
+        12.17110824584961,
+        0.18567781150341034
+       ],
+       "bumper": [
+        29.753148459744132,
+        92.01064189967393
+       ],
+       "x": 29.495634078979492,
+       "y": 89.61625671386719,
+       "angle": 6.138524084163308,
+       "on_ground": [
+        true,
+        true,
+        true,
+        true
+       ],
+       "jounce": [
+        0.1009657084941864,
+        0.09958884119987488,
+        0.09898761659860611,
+        0.09851618111133575
+       ],
+       "tire_friction": [
+        0.75,
+        0.75,
+        0.75,
+        0.75
+       ],
+       "ground": [
+        "/World/Environment/RoadModel/Freeway/motorway_link_113403565/Deck",
+        "/World/Environment/RoadModel/Freeway/motorway_link_113403565/Deck",
+        "/World/Environment/RoadModel/Freeway/motorway_link_113403565/Deck",
+        "/World/Environment/RoadModel/Freeway/motorway_link_113403565/Deck"
+       ]
+      },
+      "start": {
+       "before_steps": 0,
+       "before_time_s": 0.0,
+       "origin_steps": 2,
+       "origin_time_s": 0.016666666666666666,
+       "initialization_steps": 2,
+       "initialization_note": "Installed manager warm-up precedes episode tick zero"
+      }
+     },
+     "frames": 0,
+     "max_abs_acceleration_error": 0.9985792459308911,
+     "mean_abs_acceleration_error": 0.1887414539081878,
+     "max_abs_lateral_error_m": 0.29530673898427706,
+     "max_abs_pitch_rad": 0.0647345884124553,
+     "max_abs_roll_rad": 0.03183062036898876,
+     "saturated_decisions": 125,
+     "wheels_off_ground_decisions": 0,
+     "ground_shapes": [
+      "/World/Environment/RoadModel/Freeway/CA_110_11340357201/Deck",
+      "/World/Environment/RoadModel/Freeway/motorway_link_113403564/Deck",
+      "/World/Environment/RoadModel/Freeway/motorway_link_113403565/Deck"
+     ],
+     "motion_authority": "PhysX (Isaac Sim) for the physics car; SUMO poses drawn for background cars"
+    }
+   },
+   "flags_at_breaks": {
+    "window_start_s": 6.5,
+    "window_flags": 81,
+    "window_flags_at_slope_change": 0,
+    "route_flags": 238,
+    "route_flags_at_slope_change": 2
+   },
+   "spawn": {
+    "available": true,
+    "sumo_speed": 12.2413,
+    "body_horizontal_speed": 12.2413,
+    "difference": -0.0,
+    "within": true,
+    "pitch_rad": 0.015166985078627642,
+    "convention": "horizontal (decision 22)"
+   },
+   "seconds": 37.10900000005495,
+   "failure": null,
+   "schema": "highway_physics_v01_c3_drive",
+   "motion": "controlled car: Isaac Sim PhysX rigid-body vehicle (Americano v14, provisional physics) on the LA model's deck colliders, driven by the low-level controller; other cars: SUMO poses (kinematic). Physics, not a replay",
+   "charged": true,
+   "render_hz": 0,
+   "controller": "c3",
+   "env_kwargs": {},
+   "server": {
+    "controller": "c3",
+    "bias_paused_decisions": 22
+   }
+  }
+ },
+ "balance": {
+  "wheel_detail": true,
+  "wheel_paths": [
+   "/World/Vehicles/vehicle_ego/Chassis/FrontLeftWheel",
+   "/World/Vehicles/vehicle_ego/Chassis/FrontRightWheel",
+   "/World/Vehicles/vehicle_ego/Chassis/RearLeftWheel",
+   "/World/Vehicles/vehicle_ego/Chassis/RearRightWheel"
+  ],
+  "per_second": {
+   "0": {
+    "speed_m_s": 12.35,
+    "tires_along_n": 1227.0,
+    "tires_longitudinal_n": 1227.0,
+    "brake_ask_n": 0.0,
+    "drive_ask_n": 1382.0,
+    "gravity_along_n": -419.0,
+    "unexplained_n": -0.0,
+    "drag_beyond_brake_n": -142.0,
+    "rim_over_speed": [
+     1.143,
+     1.144,
+     0.995,
+     0.996
+    ],
+    "slip": [
+     0.138,
+     0.138,
+     -0.004,
+     -0.004
+    ]
+   },
+   "1": {
+    "speed_m_s": 13.27,
+    "tires_along_n": 2315.0,
+    "tires_longitudinal_n": 2316.0,
+    "brake_ask_n": 0.0,
+    "drive_ask_n": 2441.0,
+    "gravity_along_n": 64.0,
+    "unexplained_n": 0.0,
+    "drag_beyond_brake_n": -97.0,
+    "rim_over_speed": [
+     1.27,
+     1.271,
+     0.988,
+     0.989
+    ],
+    "slip": [
+     0.274,
+     0.273,
+     -0.006,
+     -0.006
+    ]
+   },
+   "2": {
+    "speed_m_s": 14.71,
+    "tires_along_n": 1870.0,
+    "tires_longitudinal_n": 1892.0,
+    "brake_ask_n": 0.0,
+    "drive_ask_n": 2045.0,
+    "gravity_along_n": 827.0,
+    "unexplained_n": 0.0,
+    "drag_beyond_brake_n": -142.0,
+    "rim_over_speed": [
+     1.218,
+     1.224,
+     0.987,
+     0.993
+    ],
+    "slip": [
+     0.222,
+     0.219,
+     -0.007,
+     -0.007
+    ]
+   },
+   "3": {
+    "speed_m_s": 16.2,
+    "tires_along_n": 1856.0,
+    "tires_longitudinal_n": 2014.0,
+    "brake_ask_n": 0.0,
+    "drive_ask_n": 2183.0,
+    "gravity_along_n": 850.0,
+    "unexplained_n": 0.0,
+    "drag_beyond_brake_n": -284.0,
+    "rim_over_speed": [
+     1.249,
+     1.264,
+     0.979,
+     1.0
+    ],
+    "slip": [
+     0.261,
+     0.249,
+     -0.009,
+     -0.008
+    ]
+   },
+   "4": {
+    "speed_m_s": 17.5,
+    "tires_along_n": -570.0,
+    "tires_longitudinal_n": -194.0,
+    "brake_ask_n": 1962.0,
+    "drive_ask_n": 1558.0,
+    "gravity_along_n": 887.0,
+    "unexplained_n": 0.0,
+    "drag_beyond_brake_n": -173.0,
+    "rim_over_speed": [
+     1.103,
+     1.08,
+     0.873,
+     0.817
+    ],
+    "slip": [
+     0.094,
+     0.105,
+     -0.132,
+     -0.159
+    ]
+   },
+   "5": {
+    "speed_m_s": 14.97,
+    "tires_along_n": -8207.0,
+    "tires_longitudinal_n": -8193.0,
+    "brake_ask_n": 6899.0,
+    "drive_ask_n": 0.0,
+    "gravity_along_n": 930.0,
+    "unexplained_n": 0.0,
+    "drag_beyond_brake_n": -1426.0,
+    "rim_over_speed": [
+     0.585,
+     0.584,
+     0.552,
+     0.0
+    ],
+    "slip": [
+     -0.413,
+     -0.416,
+     -0.446,
+     -0.993
+    ]
+   },
+   "6": {
+    "speed_m_s": 11.61,
+    "tires_along_n": -5726.0,
+    "tires_longitudinal_n": -5719.0,
+    "brake_ask_n": 3530.0,
+    "drive_ask_n": 0.0,
+    "gravity_along_n": 889.0,
+    "unexplained_n": 0.0,
+    "drag_beyond_brake_n": -2277.0,
+    "rim_over_speed": [
+     0.803,
+     0.803,
+     0.799,
+     0.0
+    ],
+    "slip": [
+     -0.197,
+     -0.197,
+     -0.201,
+     -0.991
+    ]
+   },
+   "7": {
+    "speed_m_s": 9.43,
+    "tires_along_n": -4176.0,
+    "tires_longitudinal_n": -4167.0,
+    "brake_ask_n": 1478.0,
+    "drive_ask_n": 0.0,
+    "gravity_along_n": 880.0,
+    "unexplained_n": 0.0,
+    "drag_beyond_brake_n": -2753.0,
+    "rim_over_speed": [
+     0.921,
+     0.921,
+     0.92,
+     0.0
+    ],
+    "slip": [
+     -0.079,
+     -0.079,
+     -0.08,
+     -0.989
+    ]
+   },
+   "8": {
+    "speed_m_s": 7.74,
+    "tires_along_n": -3736.0,
+    "tires_longitudinal_n": -3725.0,
+    "brake_ask_n": 902.0,
+    "drive_ask_n": 0.0,
+    "gravity_along_n": 869.0,
+    "unexplained_n": 0.0,
+    "drag_beyond_brake_n": -2881.0,
+    "rim_over_speed": [
+     0.953,
+     0.952,
+     0.952,
+     0.0
+    ],
+    "slip": [
+     -0.047,
+     -0.047,
+     -0.048,
+     -0.987
+    ]
+   },
+   "9": {
+    "speed_m_s": 6.19,
+    "tires_along_n": -3570.0,
+    "tires_longitudinal_n": -3559.0,
+    "brake_ask_n": 691.0,
+    "drive_ask_n": 0.0,
+    "gravity_along_n": 849.0,
+    "unexplained_n": 0.0,
+    "drag_beyond_brake_n": -2925.0,
+    "rim_over_speed": [
+     0.964,
+     0.964,
+     0.964,
+     0.0
+    ],
+    "slip": [
+     -0.036,
+     -0.036,
+     -0.036,
+     -0.984
+    ]
+   },
+   "10": {
+    "speed_m_s": 4.7,
+    "tires_along_n": -3462.0,
+    "tires_longitudinal_n": -3450.0,
+    "brake_ask_n": 564.0,
+    "drive_ask_n": 0.0,
+    "gravity_along_n": 818.0,
+    "unexplained_n": 0.0,
+    "drag_beyond_brake_n": -2944.0,
+    "rim_over_speed": [
+     0.971,
+     0.971,
+     0.971,
+     0.0
+    ],
+    "slip": [
+     -0.029,
+     -0.029,
+     -0.029,
+     -0.979
+    ]
+   },
+   "11": {
+    "speed_m_s": 3.26,
+    "tires_along_n": -3204.0,
+    "tires_longitudinal_n": -3192.0,
+    "brake_ask_n": 578.0,
+    "drive_ask_n": 0.0,
+    "gravity_along_n": 782.0,
+    "unexplained_n": -1.0,
+    "drag_beyond_brake_n": -2667.0,
+    "rim_over_speed": [
+     0.971,
+     0.971,
+     0.97,
+     0.089
+    ],
+    "slip": [
+     -0.029,
+     -0.029,
+     -0.029,
+     -0.885
+    ]
+   },
+   "12": {
+    "speed_m_s": 3.39,
+    "tires_along_n": 2552.0,
+    "tires_longitudinal_n": 2552.0,
+    "brake_ask_n": 72.0,
+    "drive_ask_n": 2728.0,
+    "gravity_along_n": 755.0,
+    "unexplained_n": -15.0,
+    "drag_beyond_brake_n": -64.0,
+    "rim_over_speed": [
+     1.326,
+     1.329,
+     0.99,
+     0.992
+    ],
+    "slip": [
+     0.316,
+     0.316,
+     -0.008,
+     -0.008
+    ]
+   },
+   "13": {
+    "speed_m_s": 5.6,
+    "tires_along_n": 3361.0,
+    "tires_longitudinal_n": 3361.0,
+    "brake_ask_n": 0.0,
+    "drive_ask_n": 3485.0,
+    "gravity_along_n": 689.0,
+    "unexplained_n": 0.0,
+    "drag_beyond_brake_n": -54.0,
+    "rim_over_speed": [
+     1.422,
+     1.422,
+     0.992,
+     0.992
+    ],
+    "slip": [
+     0.414,
+     0.414,
+     -0.005,
+     -0.005
+    ]
+   },
+   "14": {
+    "speed_m_s": 7.82,
+    "tires_along_n": 3348.0,
+    "tires_longitudinal_n": 3348.0,
+    "brake_ask_n": 0.0,
+    "drive_ask_n": 3485.0,
+    "gravity_along_n": 576.0,
+    "unexplained_n": 0.0,
+    "drag_beyond_brake_n": -71.0,
+    "rim_over_speed": [
+     1.419,
+     1.419,
+     0.992,
+     0.992
+    ],
+    "slip": [
+     0.412,
+     0.412,
+     -0.006,
+     -0.006
+    ]
+   },
+   "15": {
+    "speed_m_s": 9.95,
+    "tires_along_n": 3336.0,
+    "tires_longitudinal_n": 3336.0,
+    "brake_ask_n": 0.0,
+    "drive_ask_n": 3485.0,
+    "gravity_along_n": 394.0,
+    "unexplained_n": 0.0,
+    "drag_beyond_brake_n": -86.0,
+    "rim_over_speed": [
+     1.417,
+     1.415,
+     0.993,
+     0.991
+    ],
+    "slip": [
+     0.41,
+     0.411,
+     -0.006,
+     -0.006
+    ]
+   },
+   "16": {
+    "speed_m_s": 11.96,
+    "tires_along_n": 3323.0,
+    "tires_longitudinal_n": 3324.0,
+    "brake_ask_n": 0.0,
+    "drive_ask_n": 3485.0,
+    "gravity_along_n": 193.0,
+    "unexplained_n": 0.0,
+    "drag_beyond_brake_n": -99.0,
+    "rim_over_speed": [
+     1.415,
+     1.413,
+     0.993,
+     0.991
+    ],
+    "slip": [
+     0.409,
+     0.41,
+     -0.007,
+     -0.007
+    ]
+   },
+   "17": {
+    "speed_m_s": 13.87,
+    "tires_along_n": 3313.0,
+    "tires_longitudinal_n": 3314.0,
+    "brake_ask_n": 0.0,
+    "drive_ask_n": 3485.0,
+    "gravity_along_n": 58.0,
+    "unexplained_n": 0.0,
+    "drag_beyond_brake_n": -114.0,
+    "rim_over_speed": [
+     1.413,
+     1.412,
+     0.992,
+     0.99
+    ],
+    "slip": [
+     0.409,
+     0.41,
+     -0.007,
+     -0.007
+    ]
+   },
+   "18": {
+    "speed_m_s": 15.72,
+    "tires_along_n": 3301.0,
+    "tires_longitudinal_n": 3301.0,
+    "brake_ask_n": 0.0,
+    "drive_ask_n": 3485.0,
+    "gravity_along_n": 8.0,
+    "unexplained_n": -0.0,
+    "drag_beyond_brake_n": -128.0,
+    "rim_over_speed": [
+     1.412,
+     1.411,
+     0.991,
+     0.99
+    ],
+    "slip": [
+     0.408,
+     0.409,
+     -0.008,
+     -0.008
+    ]
+   },
+   "19": {
+    "speed_m_s": 17.55,
+    "tires_along_n": 3287.0,
+    "tires_longitudinal_n": 3288.0,
+    "brake_ask_n": 0.0,
+    "drive_ask_n": 3485.0,
+    "gravity_along_n": 1.0,
+    "unexplained_n": -0.0,
+    "drag_beyond_brake_n": -143.0,
+    "rim_over_speed": [
+     1.41,
+     1.41,
+     0.991,
+     0.989
+    ],
+    "slip": [
+     0.407,
+     0.409,
+     -0.008,
+     -0.008
+    ]
+   },
+   "20": {
+    "speed_m_s": 19.38,
+    "tires_along_n": 3273.0,
+    "tires_longitudinal_n": 3275.0,
+    "brake_ask_n": 0.0,
+    "drive_ask_n": 3485.0,
+    "gravity_along_n": 0.0,
+    "unexplained_n": 0.0,
+    "drag_beyond_brake_n": -157.0,
+    "rim_over_speed": [
+     1.409,
+     1.409,
+     0.991,
+     0.988
+    ],
+    "slip": [
+     0.405,
+     0.409,
+     -0.009,
+     -0.009
+    ]
+   },
+   "21": {
+    "speed_m_s": 21.19,
+    "tires_along_n": 3260.0,
+    "tires_longitudinal_n": 3262.0,
+    "brake_ask_n": 0.0,
+    "drive_ask_n": 3485.0,
+    "gravity_along_n": -0.0,
+    "unexplained_n": 0.0,
+    "drag_beyond_brake_n": -170.0,
+    "rim_over_speed": [
+     1.407,
+     1.408,
+     0.99,
+     0.988
+    ],
+    "slip": [
+     0.404,
+     0.407,
+     -0.009,
+     -0.009
+    ]
+   },
+   "22": {
+    "speed_m_s": 23.0,
+    "tires_along_n": 3248.0,
+    "tires_longitudinal_n": 3250.0,
+    "brake_ask_n": 0.0,
+    "drive_ask_n": 3485.0,
+    "gravity_along_n": -4.0,
+    "unexplained_n": -0.0,
+    "drag_beyond_brake_n": -183.0,
+    "rim_over_speed": [
+     1.406,
+     1.406,
+     0.989,
+     0.988
+    ],
+    "slip": [
+     0.403,
+     0.405,
+     -0.01,
+     -0.01
+    ]
+   },
+   "23": {
+    "speed_m_s": 24.78,
+    "tires_along_n": 3235.0,
+    "tires_longitudinal_n": 3239.0,
+    "brake_ask_n": 0.0,
+    "drive_ask_n": 3485.0,
+    "gravity_along_n": -94.0,
+    "unexplained_n": -0.0,
+    "drag_beyond_brake_n": -200.0,
+    "rim_over_speed": [
+     1.403,
+     1.404,
+     0.989,
+     0.987
+    ],
+    "slip": [
+     0.4,
+     0.403,
+     -0.01,
+     -0.01
+    ]
+   },
+   "24": {
+    "speed_m_s": 26.39,
+    "tires_along_n": 2836.0,
+    "tires_longitudinal_n": 2845.0,
+    "brake_ask_n": 11.0,
+    "drive_ask_n": 2935.0,
+    "gravity_along_n": -564.0,
+    "unexplained_n": -0.0,
+    "drag_beyond_brake_n": -47.0,
+    "rim_over_speed": [
+     1.349,
+     1.35,
+     0.99,
+     0.987
+    ],
+    "slip": [
+     0.348,
+     0.352,
+     -0.011,
+     -0.011
+    ]
+   },
+   "25": {
+    "speed_m_s": 26.87,
+    "tires_along_n": 752.0,
+    "tires_longitudinal_n": 756.0,
+    "brake_ask_n": 3.0,
+    "drive_ask_n": 951.0,
+    "gravity_along_n": -837.0,
+    "unexplained_n": -0.0,
+    "drag_beyond_brake_n": -194.0,
+    "rim_over_speed": [
+     1.089,
+     1.088,
+     0.991,
+     0.989
+    ],
+    "slip": [
+     0.088,
+     0.088,
+     -0.009,
+     -0.009
+    ]
+   },
+   "26": {
+    "speed_m_s": 25.8,
+    "tires_along_n": -3136.0,
+    "tires_longitudinal_n": -3133.0,
+    "brake_ask_n": 3201.0,
+    "drive_ask_n": 47.0,
+    "gravity_along_n": -868.0,
+    "unexplained_n": -0.0,
+    "drag_beyond_brake_n": -51.0,
+    "rim_over_speed": [
+     0.825,
+     0.824,
+     0.815,
+     0.814
+    ],
+    "slip": [
+     -0.173,
+     -0.174,
+     -0.184,
+     -0.184
+    ]
+   },
+   "27": {
+    "speed_m_s": 24.51,
+    "tires_along_n": 1208.0,
+    "tires_longitudinal_n": 1239.0,
+    "brake_ask_n": 111.0,
+    "drive_ask_n": 1669.0,
+    "gravity_along_n": -874.0,
+    "unexplained_n": -0.0,
+    "drag_beyond_brake_n": -343.0,
+    "rim_over_speed": [
+     1.169,
+     1.167,
+     0.985,
+     0.98
+    ],
+    "slip": [
+     0.163,
+     0.167,
+     -0.017,
+     -0.017
+    ]
+   },
+   "28": {
+    "speed_m_s": 25.16,
+    "tires_along_n": 2692.0,
+    "tires_longitudinal_n": 2701.0,
+    "brake_ask_n": 0.0,
+    "drive_ask_n": 2987.0,
+    "gravity_along_n": -675.0,
+    "unexplained_n": -0.0,
+    "drag_beyond_brake_n": -261.0,
+    "rim_over_speed": [
+     1.333,
+     1.334,
+     0.989,
+     0.987
+    ],
+    "slip": [
+     0.33,
+     0.333,
+     -0.01,
+     -0.01
+    ]
+   }
+  },
+  "dragged_seconds": [
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10",
+   "11"
+  ],
+  "locked_wheel_ticks": 815,
+  "first_locked": [
+   4.8833,
+   4.8917,
+   4.9,
+   4.9083,
+   4.9167
+  ],
+  "verdict": "the tires"
+ },
+ "residual_now": {
+  "per_second": {
+   "0": {
+    "extra_force_n": -135,
+    "brake_force_n": 0,
+    "drive_force_n": 1393,
+    "speed_m_s": 12.35
+   },
+   "1": {
+    "extra_force_n": -172,
+    "brake_force_n": 0,
+    "drive_force_n": 2437,
+    "speed_m_s": 13.27
+   },
+   "2": {
+    "extra_force_n": -159,
+    "brake_force_n": 0,
+    "drive_force_n": 2045,
+    "speed_m_s": 14.69
+   },
+   "3": {
+    "extra_force_n": -283,
+    "brake_force_n": 0,
+    "drive_force_n": 2184,
+    "speed_m_s": 16.18
+   },
+   "4": {
+    "extra_force_n": -228,
+    "brake_force_n": 2020,
+    "drive_force_n": 1539,
+    "speed_m_s": 17.47
+   },
+   "5": {
+    "extra_force_n": -1403,
+    "brake_force_n": 6883,
+    "drive_force_n": 0,
+    "speed_m_s": 14.95
+   },
+   "6": {
+    "extra_force_n": -2276,
+    "brake_force_n": 3503,
+    "drive_force_n": 0,
+    "speed_m_s": 11.59
+   },
+   "7": {
+    "extra_force_n": -2750,
+    "brake_force_n": 1468,
+    "drive_force_n": 0,
+    "speed_m_s": 9.42
+   },
+   "8": {
+    "extra_force_n": -2877,
+    "brake_force_n": 899,
+    "drive_force_n": 0,
+    "speed_m_s": 7.73
+   },
+   "9": {
+    "extra_force_n": -2920,
+    "brake_force_n": 689,
+    "drive_force_n": 0,
+    "speed_m_s": 6.19
+   },
+   "10": {
+    "extra_force_n": -2938,
+    "brake_force_n": 563,
+    "drive_force_n": 0,
+    "speed_m_s": 4.7
+   },
+   "11": {
+    "extra_force_n": -2641,
+    "brake_force_n": 598,
+    "drive_force_n": 0,
+    "speed_m_s": 3.26
+   },
+   "12": {
+    "extra_force_n": -61,
+    "brake_force_n": 52,
+    "drive_force_n": 2757,
+    "speed_m_s": 3.38
+   },
+   "13": {
+    "extra_force_n": -51,
+    "brake_force_n": 0,
+    "drive_force_n": 3485,
+    "speed_m_s": 5.6
+   },
+   "14": {
+    "extra_force_n": -59,
+    "brake_force_n": 0,
+    "drive_force_n": 3485,
+    "speed_m_s": 7.82
+   },
+   "15": {
+    "extra_force_n": -72,
+    "brake_force_n": 0,
+    "drive_force_n": 3485,
+    "speed_m_s": 9.95
+   },
+   "16": {
+    "extra_force_n": -88,
+    "brake_force_n": 0,
+    "drive_force_n": 3485,
+    "speed_m_s": 11.96
+   },
+   "17": {
+    "extra_force_n": -110,
+    "brake_force_n": 0,
+    "drive_force_n": 3485,
+    "speed_m_s": 13.87
+   },
+   "18": {
+    "extra_force_n": -128,
+    "brake_force_n": 0,
+    "drive_force_n": 3485,
+    "speed_m_s": 15.72
+   },
+   "19": {
+    "extra_force_n": -143,
+    "brake_force_n": 0,
+    "drive_force_n": 3485,
+    "speed_m_s": 17.55
+   },
+   "20": {
+    "extra_force_n": -157,
+    "brake_force_n": 0,
+    "drive_force_n": 3485,
+    "speed_m_s": 19.38
+   },
+   "21": {
+    "extra_force_n": -170,
+    "brake_force_n": 0,
+    "drive_force_n": 3485,
+    "speed_m_s": 21.19
+   },
+   "22": {
+    "extra_force_n": -182,
+    "brake_force_n": 0,
+    "drive_force_n": 3485,
+    "speed_m_s": 23.0
+   },
+   "23": {
+    "extra_force_n": -189,
+    "brake_force_n": 0,
+    "drive_force_n": 3485,
+    "speed_m_s": 24.78
+   },
+   "24": {
+    "extra_force_n": -68,
+    "brake_force_n": 14,
+    "drive_force_n": 2906,
+    "speed_m_s": 26.38
+   },
+   "25": {
+    "extra_force_n": -201,
+    "brake_force_n": 0,
+    "drive_force_n": 956,
+    "speed_m_s": 26.84
+   },
+   "26": {
+    "extra_force_n": -52,
+    "brake_force_n": 3214,
+    "drive_force_n": 42,
+    "speed_m_s": 25.77
+   },
+   "27": {
+    "extra_force_n": -339,
+    "brake_force_n": 98,
+    "drive_force_n": 1687,
+    "speed_m_s": 24.48
+   },
+   "28": {
+    "extra_force_n": -250,
+    "brake_force_n": 0,
+    "drive_force_n": 2998,
+    "speed_m_s": 25.13
+   }
+  },
+  "most_negative_second_n": -2938,
+  "seconds_beyond_1000_n": [
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ]
+ },
+ "residual_c3_drive": {
+  "most_negative_second_n": -2938,
+  "seconds_beyond_1000_n": [
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ]
+ },
+ "other_lane": {
+  "c3_drive": {
+   "decisions": 286,
+   "two_lane_decisions": 16,
+   "limited_by_other_lane": [
+    4.9,
+    5.0,
+    5.1,
+    23.7,
+    23.8,
+    26.3
+   ]
+  },
+  "trace": {
+   "decisions": 286,
+   "two_lane_decisions": 16,
+   "limited_by_other_lane": [
+    4.9,
+    5.0,
+    5.1,
+    23.7,
+    23.8,
+    26.3
+   ]
+  },
+  "fix": {
+   "decisions": 190,
+   "two_lane_decisions": 0,
+   "limited_by_other_lane": []
+  }
+ },
+ "charge": {
+  "status": "complete",
+  "charged_seconds": 37.67200000002049,
+  "clock_seconds": 37.67200000002049,
+  "decisions": 286,
+  "evaluation_episodes": 1,
+  "worker_seconds": 37.10900000005495,
+  "simulated_seconds": 80.1,
+  "expected_decisions": 191,
+  "started_at_unix": 1796282858.8198383,
+  "config_sha256": "8cc9dd27408430c5c7e7ba023c36062bc9dc48a00fe3f22b41caa633b3a74492",
+  "estimated_charges": null,
+  "stopped": null
+ },
+ "fix": {
+  "reading_rule": "Row 52 once more with ego_occupancy=\"body\" (environments/highway_flow_rl_v14_physical_env.PhysicalEgoLaneGraph; selectable, not the default). The fix works if no decision of the drive is limited by a lane other than the car's own while it is not changing lanes; then row 52's physics verdict is set beside SUMO's under both gate sets (match or not, by physics_v01.reading's rule). The other 9 rows are not re-driven: in their C3 drives no decision was limited by another lane. Making it the default stays the user's call.",
+  "env_kwargs": {
+   "ego_occupancy": "body"
+  },
+  "drives": {
+   "52": {
+    "driver": "rule:expert-v12",
+    "row": 52,
+    "direction": "northbound",
+    "key": "42ac934c64d0178e37bd962108fdd792b32b55b15a15a3c40cb049c6b598c946",
+    "sides": {
+     "sumo": {
+      "recorded": {
+       "passed": true,
+       "failures": []
+      },
+      "rebaselined": {
+       "passed": true,
+       "failures": []
+      },
+      "decisions": 191,
+      "events": {},
+      "collisions": 0,
+      "peak_abs_jerk": 3.0000003054738045,
+      "intervention_fraction": 0.0,
+      "stable_merge": {
+       "agent_0": {
+        "succeeded": true,
+        "entry_time_s": 4.6,
+        "lateral_merge_complete_time_s": 4.6
+       }
+      },
+      "directory": "outputs/physics-v01/sumo/episodes/42ac934c64d0178e/first"
+     },
+     "physics": {
+      "recorded": {
+       "passed": false,
+       "failures": [
+        "per_car_route_comfort_or_control",
+        "rolling_merge_quality"
+       ]
+      },
+      "rebaselined": {
+       "passed": false,
+       "failures": [
+        "per_car_route_comfort_or_control",
+        "rolling_merge_quality"
+       ]
+      },
+      "decisions": 190,
+      "events": {
+       "override_episodes": 6
+      },
+      "collisions": 0,
+      "peak_abs_jerk": 3.406110328373657,
+      "intervention_fraction": 0.07894736842105263,
+      "stable_merge": {
+       "agent_0": {
+        "succeeded": true,
+        "entry_time_s": 4.6,
+        "lateral_merge_complete_time_s": 5.9
+       }
+      },
+      "directory": "outputs/physics-v01/row52-body/row52/episodes/42ac934c64d0178e/first"
+     }
+    },
+    "metrics": {
+     "flags": 15,
+     "override_causes": {
+      "native_realization_unattributed": 15
+     },
+     "overspeed_steps": 0,
+     "peak_abs_jerk": 3.406110328373657,
+     "intervention_fraction": 0.07894736842105263,
+     "collisions": 0,
+     "stable_merge_window": {
+      "agent_0": {
+       "succeeded": true,
+       "decisions": 81,
+       "intervention_fraction": 0.0,
+       "flags": 0,
+       "failure_reasons": []
+      }
+     }
+    },
+    "sumo_metrics": {
+     "flags": 0,
+     "override_causes": {},
+     "overspeed_steps": 0,
+     "peak_abs_jerk": 3.0000003054738045,
+     "intervention_fraction": 0.0,
+     "collisions": 0,
+     "stable_merge_window": {
+      "agent_0": {
+       "succeeded": true,
+       "decisions": 81,
+       "intervention_fraction": 0.0,
+       "flags": 0,
+       "failure_reasons": []
+      }
+     }
+    },
+    "physics": {
+     "decisions": 190,
+     "frames": 0,
+     "acceleration_error": {
+      "mean_abs": 0.016009433638077598,
+      "max_abs": 0.21547515145942242,
+      "unsaturated_mean_abs": 0.016009433638077598,
+      "saturated_decisions": 0
+     },
+     "max_abs_lateral_error_m": 0.29530673898427706,
+     "wheels_off_ground_decisions": 0,
+     "wheels_off_ground_times": [],
+     "max_abs_pitch_rad": 0.0647345884124553,
+     "max_abs_roll_rad": 0.03183062036898876,
+     "server": {
+      "schema": "physics_drive_server_v01",
+      "agent": "agent_0",
+      "decisions": 190,
+      "controller": "c3",
+      "bias_paused_decisions": 28,
+      "vehicle": {
+       "package": "C:\\Users\\hudso\\Documents\\highwaysim\\vehicles\\sim_ready\\americano-i7-ev\\v14",
+       "spec": {
+        "vehicle": {
+         "mass_kg": 1800.0,
+         "wheelbase_m": 3.0001000254756396,
+         "front_bumper_m": 2.4084640938062964,
+         "rear_axle_m": 1.5000514077729683,
+         "wheel_radius_m": 0.40172801013898807,
+         "max_drive_nm_per_wheel": 700.0,
+         "max_brake_nm_per_wheel": 1500.0,
+         "driven_wheels": 2,
+         "braked_wheels": 4,
+         "max_steer_rad": 0.5,
+         "max_steer_rate_rad_s": 0.5,
+         "understeer_rad_per_m_s2": 0.0037644521516241296,
+         "rear_slip_rad_per_m_s2": 0.00800010270053309,
+         "wheels": 4,
+         "wheel_moi_kg_m2": 1.225000023841858
+        },
+        "gains": {
+         "speed_kp": 20.0,
+         "bias_gain": 0.3,
+         "bias_limit_m_s2": 1.0,
+         "heading_gain": 1.0,
+         "lateral_gain": 3.0,
+         "lateral_soft_speed_m_s": 2.0,
+         "lateral_integral_limit": 2.0,
+         "integral_band_m": 0.2,
+         "curvature_window_m": 6.0,
+         "curvature_preview_s": 0.3,
+         "path_smoothing_m": 8.0,
+         "steady_command_m_s2": 0.2,
+         "stop_speed_m_s": 0.3,
+         "grade_source": "road",
+         "grade_preview_s": 0.05,
+         "bias_pause_slope_change": 0.005,
+         "bias_pause_hold_s": 0.5,
+         "wheel_inertia_feedforward": true
+        },
+        "law": "longitudinal: per-decision speed reference v0 + a_cmd * (t - t0), force feedforward m * (a + g * grade) + learned bias + proportional speed correction; lateral: curvature feedforward + heading error + Stanley term at the front bumper + small integral; versions: grade from the road model under the axles, 0.05 s ahead; no bias learning from a decision whose road slope changes by more than 0.005, nor for 0.5 s after; acceleration feedforward mass m + n I / r^2 = 1830.4 kg"
+       },
+       "provisional_physics": true
+      },
+      "scene": {
+       "road_model": "C:\\Users\\hudso\\Documents\\highwaysim\\outputs\\worktrees\\claude-policy-2026-11-17\\highway_usd\\la_10_110\\la_10_110_flat.usdc",
+       "road_decks_in_ground_group": 149,
+       "road_physics_scene": "deactivated in this stage",
+       "package_ground_plane": "deactivated",
+       "asphalt_tire_friction": 0.75,
+       "tire_friction_table": {
+        "materials": [
+         "/World/Physics/Resources/TarmacMaterial",
+         "/World/Physics/Resources/GravelMaterial",
+         "/World/Environment/RoadModel/Looks/PhysAsphalt"
+        ],
+        "values": [
+         0.75,
+         0.6000000238418579,
+         0.75
+        ]
+       },
+       "surface": {
+        "source": "model lane graph",
+        "corridor_manifest": "C:\\Users\\hudso\\Documents\\highwaysim\\outputs\\worktrees\\claude-policy-2026-11-17\\outputs\\highway-flow-rl\\v12\\la-corridors-exact-01\\la-110-nb-pasadena-onramp\\corridor-manifest.json",
+        "corridor_manifest_sha256": "2533e51447844bd7d77dced850ee57c5893546c772137f63f09a5475df2b2eca",
+        "lanegraph": "C:\\Users\\hudso\\Documents\\highwaysim\\outputs\\worktrees\\claude-policy-2026-11-17\\highway_usd\\la_10_110\\lanegraph.json",
+        "lanegraph_sha256": "0fa1f197ec656316557d76fbf7623b2cc56a7c7336b228e6b850479e016a9fae",
+        "lanes": [
+         "1020818512_0",
+         "113403564_0",
+         "113403565_0",
+         "113403568_0",
+         "113403568_1",
+         "113403568_2",
+         "11340357200_0",
+         "11340357200_1",
+         "11340357200_2",
+         "11340357201_0",
+         "11340357201_1",
+         "11340357201_2",
+         "113403576_0",
+         "113403576_1",
+         "113403576_2",
+         "148249774_0",
+         "148249774_1",
+         "148249774_2",
+         "148249776_0",
+         "148249776_1",
+         "148249776_2",
+         "148356751_0",
+         "229633967_0",
+         "229633967_1",
+         "229633967_2"
+        ]
+       },
+       "physics_hz": 120,
+       "background": "visual only, SUMO poses",
+       "cornering": {
+        "understeer_rad_per_m_s2": 0.0037644521516241296,
+        "rear_slip_rad_per_m_s2": 0.00800010270053309,
+        "front_axle_mass_kg": 899.9884461900273,
+        "rear_axle_mass_kg": 900.0115538099727,
+        "tire_lateral_stiffness_n_rad": {
+         "FrontTire": 38250.0,
+         "RearTire": 56250.0
+        },
+        "source": "asset mass, centre of mass, wheel positions and lateralStiffnessGraph; linear bicycle model"
+       },
+       "controller": "c3",
+       "wheel_moi_kg_m2": {
+        "FrontWheel": 1.225000023841858,
+        "RearWheel": 1.225000023841858
+       }
+      },
+      "spawn": {
+       "requested": {
+        "time": 0.1,
+        "x": 29.731468026278517,
+        "y": 91.8092102081914,
+        "angle": 6.138545566964733,
+        "speed": 12.24129709594048,
+        "acceleration": 0.0,
+        "lane_id": "mlk_on_0",
+        "route": [
+         "mlk_on",
+         "sb2",
+         "sb3",
+         "sb4",
+         "sb5"
+        ]
+       },
+       "chassis": [
+        29.47392377106993,
+        89.41455569286707,
+        7.19831334199931
+       ],
+       "yaw_rad": 1.46365849536766,
+       "pitch_rad": 0.015166985078627642,
+       "road_height_front_axle": 6.221181339378907,
+       "road_height_rear_axle": 6.175675377646355,
+       "rest_height_m": 1.0,
+       "speed_along_road_m_s": 12.24270520920725,
+       "speed_convention": "horizontal (decision 22)",
+       "after_start": {
+        "chassis": [
+         29.495634078979492,
+         89.61625671386719,
+         7.201403617858887
+        ],
+        "yaw": 1.4636588703132773,
+        "grade": 0.01500794920840054,
+        "pitch_rad": 0.015008512660272345,
+        "roll_rad": 2.2627495847070904e-05,
+        "speed": 12.241297027478254,
+        "vertical_speed": 0.18567781150341034,
+        "velocity": [
+         1.308998465538025,
+         12.17110824584961,
+         0.18567781150341034
+        ],
+        "bumper": [
+         29.753148459744132,
+         92.01064189967393
+        ],
+        "x": 29.495634078979492,
+        "y": 89.61625671386719,
+        "angle": 6.138524084163308,
+        "on_ground": [
+         true,
+         true,
+         true,
+         true
+        ],
+        "jounce": [
+         0.1009657084941864,
+         0.09958884119987488,
+         0.09898761659860611,
+         0.09851618111133575
+        ],
+        "tire_friction": [
+         0.75,
+         0.75,
+         0.75,
+         0.75
+        ],
+        "ground": [
+         "/World/Environment/RoadModel/Freeway/motorway_link_113403565/Deck",
+         "/World/Environment/RoadModel/Freeway/motorway_link_113403565/Deck",
+         "/World/Environment/RoadModel/Freeway/motorway_link_113403565/Deck",
+         "/World/Environment/RoadModel/Freeway/motorway_link_113403565/Deck"
+        ]
+       },
+       "start": {
+        "before_steps": 0,
+        "before_time_s": 0.0,
+        "origin_steps": 2,
+        "origin_time_s": 0.016666666666666666,
+        "initialization_steps": 2,
+        "initialization_note": "Installed manager warm-up precedes episode tick zero"
+       }
+      },
+      "frames": 0,
+      "max_abs_acceleration_error": 0.21547515145942242,
+      "mean_abs_acceleration_error": 0.016009433638077598,
+      "max_abs_lateral_error_m": 0.29530673898427706,
+      "max_abs_pitch_rad": 0.0647345884124553,
+      "max_abs_roll_rad": 0.03183062036898876,
+      "saturated_decisions": 0,
+      "wheels_off_ground_decisions": 0,
+      "ground_shapes": [
+       "/World/Environment/RoadModel/Freeway/CA_110_11340357201/Deck",
+       "/World/Environment/RoadModel/Freeway/motorway_link_113403564/Deck",
+       "/World/Environment/RoadModel/Freeway/motorway_link_113403565/Deck"
+      ],
+      "motion_authority": "PhysX (Isaac Sim) for the physics car; SUMO poses drawn for background cars"
+     }
+    },
+    "flags_at_breaks": {
+     "window_start_s": 5.9,
+     "window_flags": 0,
+     "window_flags_at_slope_change": 0,
+     "route_flags": 15,
+     "route_flags_at_slope_change": 2
+    },
+    "spawn": {
+     "available": true,
+     "sumo_speed": 12.2413,
+     "body_horizontal_speed": 12.2413,
+     "difference": -0.0,
+     "within": true,
+     "pitch_rad": 0.015166985078627642,
+     "convention": "horizontal (decision 22)"
+    },
+    "seconds": 22.311999999918044,
+    "failure": null,
+    "schema": "highway_physics_v01_c3_drive",
+    "motion": "controlled car: Isaac Sim PhysX rigid-body vehicle (Americano v14, provisional physics) on the LA model's deck colliders, driven by the low-level controller; other cars: SUMO poses (kinematic). Physics, not a replay",
+    "charged": true,
+    "render_hz": 0,
+    "controller": "c3",
+    "env_kwargs": {
+     "ego_occupancy": "body"
+    },
+    "server": {
+     "controller": "c3",
+     "bias_paused_decisions": 28
+    }
+   }
+  },
+  "reading": {
+   "status": "differs",
+   "verdicts": {
+    "recorded": {
+     "sumo": true,
+     "physics": false
+    },
+    "rebaselined": {
+     "sumo": true,
+     "physics": false
+    }
+   },
+   "collision": false,
+   "physics_only_failures": [
+    "recorded",
+    "rebaselined"
+   ],
+   "cause": "driver or controller",
+   "window_flags": 0,
+   "window_flags_at_slope_change": 0
+  },
+  "balance": {
+   "wheel_detail": true,
+   "wheel_paths": [
+    "/World/Vehicles/vehicle_ego/Chassis/FrontLeftWheel",
+    "/World/Vehicles/vehicle_ego/Chassis/FrontRightWheel",
+    "/World/Vehicles/vehicle_ego/Chassis/RearLeftWheel",
+    "/World/Vehicles/vehicle_ego/Chassis/RearRightWheel"
+   ],
+   "per_second": {
+    "0": {
+     "speed_m_s": 12.35,
+     "tires_along_n": 1227.0,
+     "tires_longitudinal_n": 1227.0,
+     "brake_ask_n": 0.0,
+     "drive_ask_n": 1382.0,
+     "gravity_along_n": -419.0,
+     "unexplained_n": -0.0,
+     "drag_beyond_brake_n": -142.0,
+     "rim_over_speed": [
+      1.143,
+      1.144,
+      0.995,
+      0.996
+     ],
+     "slip": [
+      0.138,
+      0.138,
+      -0.004,
+      -0.004
+     ]
+    },
+    "1": {
+     "speed_m_s": 13.27,
+     "tires_along_n": 2315.0,
+     "tires_longitudinal_n": 2316.0,
+     "brake_ask_n": 0.0,
+     "drive_ask_n": 2441.0,
+     "gravity_along_n": 64.0,
+     "unexplained_n": 0.0,
+     "drag_beyond_brake_n": -97.0,
+     "rim_over_speed": [
+      1.27,
+      1.271,
+      0.988,
+      0.989
+     ],
+     "slip": [
+      0.274,
+      0.273,
+      -0.006,
+      -0.006
+     ]
+    },
+    "2": {
+     "speed_m_s": 14.71,
+     "tires_along_n": 1870.0,
+     "tires_longitudinal_n": 1892.0,
+     "brake_ask_n": 0.0,
+     "drive_ask_n": 2045.0,
+     "gravity_along_n": 827.0,
+     "unexplained_n": 0.0,
+     "drag_beyond_brake_n": -142.0,
+     "rim_over_speed": [
+      1.218,
+      1.224,
+      0.987,
+      0.993
+     ],
+     "slip": [
+      0.222,
+      0.219,
+      -0.007,
+      -0.007
+     ]
+    },
+    "3": {
+     "speed_m_s": 16.2,
+     "tires_along_n": 1856.0,
+     "tires_longitudinal_n": 2014.0,
+     "brake_ask_n": 0.0,
+     "drive_ask_n": 2183.0,
+     "gravity_along_n": 850.0,
+     "unexplained_n": 0.0,
+     "drag_beyond_brake_n": -284.0,
+     "rim_over_speed": [
+      1.249,
+      1.264,
+      0.979,
+      1.0
+     ],
+     "slip": [
+      0.261,
+      0.249,
+      -0.009,
+      -0.008
+     ]
+    },
+    "4": {
+     "speed_m_s": 17.6,
+     "tires_along_n": 1476.0,
+     "tires_longitudinal_n": 1851.0,
+     "brake_ask_n": 0.0,
+     "drive_ask_n": 2027.0,
+     "gravity_along_n": 887.0,
+     "unexplained_n": 0.0,
+     "drag_beyond_brake_n": -524.0,
+     "rim_over_speed": [
+      1.263,
+      1.249,
+      1.002,
+      0.973
+     ],
+     "slip": [
+      0.246,
+      0.267,
+      -0.009,
+      -0.009
+     ]
+    },
+    "5": {
+     "speed_m_s": 19.14,
+     "tires_along_n": 2135.0,
+     "tires_longitudinal_n": 2139.0,
+     "brake_ask_n": 0.0,
+     "drive_ask_n": 2310.0,
+     "gravity_along_n": 925.0,
+     "unexplained_n": 0.0,
+     "drag_beyond_brake_n": -118.0,
+     "rim_over_speed": [
+      1.25,
+      1.251,
+      0.989,
+      0.99
+     ],
+     "slip": [
+      0.25,
+      0.249,
+      -0.009,
+      -0.009
+     ]
+    },
+    "6": {
+     "speed_m_s": 20.72,
+     "tires_along_n": 1843.0,
+     "tires_longitudinal_n": 1843.0,
+     "brake_ask_n": 0.0,
+     "drive_ask_n": 2033.0,
+     "gravity_along_n": 881.0,
+     "unexplained_n": 0.0,
+     "drag_beyond_brake_n": -144.0,
+     "rim_over_speed": [
+      1.213,
+      1.213,
+      0.99,
+      0.99
+     ],
+     "slip": [
+      0.212,
+      0.212,
+      -0.009,
+      -0.009
+     ]
+    },
+    "7": {
+     "speed_m_s": 22.22,
+     "tires_along_n": 1872.0,
+     "tires_longitudinal_n": 1872.0,
+     "brake_ask_n": 0.0,
+     "drive_ask_n": 2080.0,
+     "gravity_along_n": 819.0,
+     "unexplained_n": 0.0,
+     "drag_beyond_brake_n": -164.0,
+     "rim_over_speed": [
+      1.218,
+      1.217,
+      0.99,
+      0.989
+     ],
+     "slip": [
+      0.216,
+      0.216,
+      -0.009,
+      -0.009
+     ]
+    },
+    "8": {
+     "speed_m_s": 23.71,
+     "tires_along_n": 2161.0,
+     "tires_longitudinal_n": 2163.0,
+     "brake_ask_n": 0.0,
+     "drive_ask_n": 2399.0,
+     "gravity_along_n": 506.0,
+     "unexplained_n": 0.0,
+     "drag_beyond_brake_n": -193.0,
+     "rim_over_speed": [
+      1.255,
+      1.254,
+      0.99,
+      0.989
+     ],
+     "slip": [
+      0.252,
+      0.253,
+      -0.01,
+      -0.01
+     ]
+    },
+    "9": {
+     "speed_m_s": 25.18,
+     "tires_along_n": 2461.0,
+     "tires_longitudinal_n": 2467.0,
+     "brake_ask_n": 0.0,
+     "drive_ask_n": 2692.0,
+     "gravity_along_n": 107.0,
+     "unexplained_n": 0.0,
+     "drag_beyond_brake_n": -182.0,
+     "rim_over_speed": [
+      1.296,
+      1.295,
+      0.99,
+      0.988
+     ],
+     "slip": [
+      0.293,
+      0.295,
+      -0.01,
+      -0.01
+     ]
+    },
+    "10": {
+     "speed_m_s": 26.4,
+     "tires_along_n": 1500.0,
+     "tires_longitudinal_n": 1505.0,
+     "brake_ask_n": 0.0,
+     "drive_ask_n": 1621.0,
+     "gravity_along_n": 4.0,
+     "unexplained_n": 0.0,
+     "drag_beyond_brake_n": -96.0,
+     "rim_over_speed": [
+      1.176,
+      1.175,
+      0.99,
+      0.988
+     ],
+     "slip": [
+      0.177,
+      0.178,
+      -0.01,
+      -0.01
+     ]
+    },
+    "11": {
+     "speed_m_s": 26.77,
+     "tires_along_n": 185.0,
+     "tires_longitudinal_n": 194.0,
+     "brake_ask_n": 0.0,
+     "drive_ask_n": 346.0,
+     "gravity_along_n": -0.0,
+     "unexplained_n": -0.0,
+     "drag_beyond_brake_n": -158.0,
+     "rim_over_speed": [
+      1.03,
+      1.027,
+      0.991,
+      0.989
+     ],
+     "slip": [
+      0.029,
+      0.029,
+      -0.009,
+      -0.009
+     ]
+    },
+    "12": {
+     "speed_m_s": 26.82,
+     "tires_along_n": 17.0,
+     "tires_longitudinal_n": 21.0,
+     "brake_ask_n": 0.0,
+     "drive_ask_n": 185.0,
+     "gravity_along_n": -0.0,
+     "unexplained_n": -0.0,
+     "drag_beyond_brake_n": -168.0,
+     "rim_over_speed": [
+      1.011,
+      1.01,
+      0.991,
+      0.989
+     ],
+     "slip": [
+      0.011,
+      0.011,
+      -0.008,
+      -0.008
+     ]
+    },
+    "13": {
+     "speed_m_s": 26.82,
+     "tires_along_n": 17.0,
+     "tires_longitudinal_n": 20.0,
+     "brake_ask_n": 0.0,
+     "drive_ask_n": 190.0,
+     "gravity_along_n": -16.0,
+     "unexplained_n": -0.0,
+     "drag_beyond_brake_n": -174.0,
+     "rim_over_speed": [
+      1.011,
+      1.01,
+      0.991,
+      0.99
+     ],
+     "slip": [
+      0.011,
+      0.011,
+      -0.008,
+      -0.008
+     ]
+    },
+    "14": {
+     "speed_m_s": 26.82,
+     "tires_along_n": 290.0,
+     "tires_longitudinal_n": 295.0,
+     "brake_ask_n": 0.0,
+     "drive_ask_n": 489.0,
+     "gravity_along_n": -264.0,
+     "unexplained_n": -0.0,
+     "drag_beyond_brake_n": -202.0,
+     "rim_over_speed": [
+      1.041,
+      1.04,
+      0.992,
+      0.99
+     ],
+     "slip": [
+      0.039,
+      0.039,
+      -0.009,
+      -0.008
+     ]
+    },
+    "15": {
+     "speed_m_s": 26.84,
+     "tires_along_n": 799.0,
+     "tires_longitudinal_n": 807.0,
+     "brake_ask_n": 0.0,
+     "drive_ask_n": 990.0,
+     "gravity_along_n": -774.0,
+     "unexplained_n": -0.0,
+     "drag_beyond_brake_n": -182.0,
+     "rim_over_speed": [
+      1.096,
+      1.094,
+      0.992,
+      0.99
+     ],
+     "slip": [
+      0.094,
+      0.094,
+      -0.009,
+      -0.009
+     ]
+    },
+    "16": {
+     "speed_m_s": 26.78,
+     "tires_along_n": 336.0,
+     "tires_longitudinal_n": 338.0,
+     "brake_ask_n": 72.0,
+     "drive_ask_n": 515.0,
+     "gravity_along_n": -842.0,
+     "unexplained_n": -0.0,
+     "drag_beyond_brake_n": -116.0,
+     "rim_over_speed": [
+      1.046,
+      1.045,
+      0.988,
+      0.988
+     ],
+     "slip": [
+      0.047,
+      0.047,
+      -0.011,
+      -0.011
+     ]
+    },
+    "17": {
+     "speed_m_s": 26.12,
+     "tires_along_n": -762.0,
+     "tires_longitudinal_n": -748.0,
+     "brake_ask_n": 639.0,
+     "drive_ask_n": 0.0,
+     "gravity_along_n": -895.0,
+     "unexplained_n": -0.0,
+     "drag_beyond_brake_n": -150.0,
+     "rim_over_speed": [
+      0.961,
+      0.959,
+      0.962,
+      0.96
+     ],
+     "slip": [
+      -0.039,
+      -0.039,
+      -0.039,
+      -0.039
+     ]
+    },
+    "18": {
+     "speed_m_s": 25.35,
+     "tires_along_n": 345.0,
+     "tires_longitudinal_n": 373.0,
+     "brake_ask_n": 179.0,
+     "drive_ask_n": 850.0,
+     "gravity_along_n": -764.0,
+     "unexplained_n": -0.0,
+     "drag_beyond_brake_n": -332.0,
+     "rim_over_speed": [
+      1.065,
+      1.061,
+      0.982,
+      0.978
+     ],
+     "slip": [
+      0.06,
+      0.061,
+      -0.019,
+      -0.019
+     ]
+    },
+    "19": {
+     "speed_m_s": 25.47,
+     "tires_along_n": 2618.0,
+     "tires_longitudinal_n": 2618.0,
+     "brake_ask_n": 0.0,
+     "drive_ask_n": 3071.0,
+     "gravity_along_n": -567.0,
+     "unexplained_n": -0.0,
+     "drag_beyond_brake_n": -424.0,
+     "rim_over_speed": [
+      1.322,
+      1.323,
+      0.988,
+      0.988
+     ],
+     "slip": [
+      0.317,
+      0.317,
+      -0.009,
+      -0.009
+     ]
+    }
+   },
+   "dragged_seconds": [],
+   "locked_wheel_ticks": 0,
+   "first_locked": [],
+   "verdict": "not reproduced"
+  },
+  "residual": {
+   "per_second": {
+    "0": {
+     "extra_force_n": -135,
+     "brake_force_n": 0,
+     "drive_force_n": 1393,
+     "speed_m_s": 12.35
+    },
+    "1": {
+     "extra_force_n": -172,
+     "brake_force_n": 0,
+     "drive_force_n": 2437,
+     "speed_m_s": 13.27
+    },
+    "2": {
+     "extra_force_n": -159,
+     "brake_force_n": 0,
+     "drive_force_n": 2045,
+     "speed_m_s": 14.69
+    },
+    "3": {
+     "extra_force_n": -283,
+     "brake_force_n": 0,
+     "drive_force_n": 2184,
+     "speed_m_s": 16.18
+    },
+    "4": {
+     "extra_force_n": -564,
+     "brake_force_n": 0,
+     "drive_force_n": 2029,
+     "speed_m_s": 17.57
+    },
+    "5": {
+     "extra_force_n": -109,
+     "brake_force_n": 0,
+     "drive_force_n": 2306,
+     "speed_m_s": 19.11
+    },
+    "6": {
+     "extra_force_n": -145,
+     "brake_force_n": 0,
+     "drive_force_n": 2033,
+     "speed_m_s": 20.69
+    },
+    "7": {
+     "extra_force_n": -141,
+     "brake_force_n": 0,
+     "drive_force_n": 2081,
+     "speed_m_s": 22.19
+    },
+    "8": {
+     "extra_force_n": -141,
+     "brake_force_n": 0,
+     "drive_force_n": 2403,
+     "speed_m_s": 23.69
+    },
+    "9": {
+     "extra_force_n": -170,
+     "brake_force_n": 0,
+     "drive_force_n": 2692,
+     "speed_m_s": 25.18
+    },
+    "10": {
+     "extra_force_n": -96,
+     "brake_force_n": 0,
+     "drive_force_n": 1605,
+     "speed_m_s": 26.4
+    },
+    "11": {
+     "extra_force_n": -158,
+     "brake_force_n": 0,
+     "drive_force_n": 343,
+     "speed_m_s": 26.77
+    },
+    "12": {
+     "extra_force_n": -168,
+     "brake_force_n": 0,
+     "drive_force_n": 185,
+     "speed_m_s": 26.82
+    },
+    "13": {
+     "extra_force_n": -170,
+     "brake_force_n": 0,
+     "drive_force_n": 190,
+     "speed_m_s": 26.82
+    },
+    "14": {
+     "extra_force_n": -200,
+     "brake_force_n": 0,
+     "drive_force_n": 494,
+     "speed_m_s": 26.82
+    },
+    "15": {
+     "extra_force_n": -207,
+     "brake_force_n": 0,
+     "drive_force_n": 991,
+     "speed_m_s": 26.82
+    },
+    "16": {
+     "extra_force_n": -117,
+     "brake_force_n": 75,
+     "drive_force_n": 506,
+     "speed_m_s": 26.75
+    },
+    "17": {
+     "extra_force_n": -152,
+     "brake_force_n": 642,
+     "drive_force_n": 0,
+     "speed_m_s": 26.09
+    },
+    "18": {
+     "extra_force_n": -316,
+     "brake_force_n": 172,
+     "drive_force_n": 871,
+     "speed_m_s": 25.32
+    },
+    "19": {
+     "extra_force_n": -438,
+     "brake_force_n": 0,
+     "drive_force_n": 3111,
+     "speed_m_s": 25.45
+    }
+   },
+   "most_negative_second_n": -564,
+   "seconds_beyond_1000_n": []
+  },
+  "charge": {
+   "status": "complete",
+   "charged_seconds": 22.921999999904074,
+   "clock_seconds": 22.921999999904074,
+   "decisions": 190,
+   "evaluation_episodes": 1,
+   "worker_seconds": 22.311999999918044,
+   "simulated_seconds": 80.1,
+   "expected_decisions": 191,
+   "started_at_unix": 1796282915.6302154,
+   "config_sha256": "9309cf0d5349ffdb32ba59dc53ca330cd36adb80cd7253619b6f5e332041624d",
+   "estimated_charges": null,
+   "stopped": null
+  }
+ }
+}

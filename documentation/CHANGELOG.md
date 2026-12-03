@@ -4,6 +4,30 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-02 - Physics plan v01 P-5 "Split it": row 52 traced (run); still 3 of 10
+
+- **Asked:** "Split it". The road's slope joints went to a separate offline session. Row 52 was traced here, and the
+  fix the trace pointed to was built and driven, within the 215.8 s of study time left.
+- **Ran:** two physics drives of row 52, 60.6 s charged (37.7 s in `physics-4`, 22.9 s in `physics-5`), 155.2 s of
+  study time left. No collision, no held-out row.
+- **Found:**
+  - **v12's stop at 4.8 s:** v05's lane-occupancy rule put the physics car, 8 cm off centre, into the next lane. A
+    car alongside there became its leader at 0 m. SUMO cars sit on the centre, so the rule never fires there.
+  - **The drag:** the rear-right wheel locks under the sudden 1,400 N·m brake and stays locked until the brake falls
+    to about 5 N·m. The force balance closes within 15 N.
+  - **The tires:** longitudinal stiffness 5,000 N per unit slip, so the tires slip 20–40% in ordinary driving.
+- **Fix (selectable, not the default):** `ego_occupancy='body'` in the physical environment. With it, row 52 fails 2
+  gates instead of 5: its route flags fall on the ramp and junction, as on row 66. It still differs from SUMO, so the
+  count stays 3 of 10.
+- **Code:**
+  - `scripts/physics_drive_server.py`: per-wheel tick fields;
+  - `environments/highway_flow_rl_v14_physical_env.py`;
+  - `experiments/physics_v01_row52.py` (new);
+  - `env_kwargs` through `experiments/physics_v01.py` and `experiments/physics_v01_c3.py`;
+  - `tests/test_physics_v01_row52.py`.
+- **Docs:** `documentation/physics-controller-findings-v01.md` ("Row 52 traced", decision P-6). Evidence:
+  `documentation/evidence/physics-v01/row52-trace.json`.
+
 ## 2026-12-02 - Physics plan v01: C3 on the northbound rows (run); physics matches SUMO on 3 of 10 rows
 
 - **Asked:** "yes, run C3 on the northbound rows". Expert v12 with C3 in Isaac Sim PhysX on rows 10, 38, 52 and 66,

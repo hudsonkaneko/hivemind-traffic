@@ -17,7 +17,16 @@
     C2.
   - Row 52 shows a new physics problem: about 2,900 N of drag that no torque or slope explains, while braking.
   - See "C3 on all 10 rows" at the end.
-- **What is unchanged:** the 3D model.
+- **P-5 answered "Split it"** the same night: the road's slope joints went to a separate offline session, and row 52
+  was traced here. Two drives of row 52: 60.6 s charged to phases `physics-4` and `physics-5`, 155.2 s of study time
+  left.
+  - Row 52's sudden stop came from the lane-occupancy rule, not from physics. It is fixed as a selectable option,
+    not yet the default.
+  - The drag is a rear wheel locked by the sudden brake.
+  - The tires are very soft: 20–40% slip in ordinary driving.
+  - With the fix row 52 fails 2 gates instead of 5, but still differs from SUMO: **still 3 of 10**. See "Row 52
+    traced" at the end.
+- **What is unchanged:** the 3D model and the vehicle package.
 
 **Physics** here means the Isaac Sim PhysX car on the LA I-10/I-110 3D model, driven by expert v12 through controller
 C2, from physics plan v01's Step 1 drives. Every other car is SUMO. Nothing here is a kinematic replay.
@@ -327,7 +336,7 @@ Either way, I'd stop the controller work for the southbound merge windows here.
     into a stuck offset on any row with a long hard brake.
 - Nothing was adopted or changed.
 
-## Decision P-5 (waits on the user)
+## Decision P-5 (answered "Split it", December 2, 2026)
 
 **Recommended: "Yes, trace row 52".**
 - Add per-wheel spin speeds to the tick log (code, uncharged).
@@ -343,3 +352,85 @@ Either way, I'd stop the controller work for the southbound merge windows here.
 - Either would be code, then one re-drive.
 
 **Or stop the physics track here** at "3 of 10" and write it up as it stands.
+
+## Row 52 traced (December 2, 2026)
+
+**Asked:** "Split it". The road's slope joints went to a separate offline session. Here, row 52 was traced, and the
+fix the trace pointed to was built and driven, within the 215.8 s of study time left.
+
+**Ran:** two physics drives of row 52, unrendered. Expert v12 drove with C3; every other car was SUMO.
+- **Trace:** today's environment, with the tick log now carrying, per wheel, spin speed, slip, tire force and
+  suspension force. 37.7 s charged to phase `physics-4` (cap 90 s).
+- **Fix:** the new option `ego_occupancy='body'`. 22.9 s charged to phase `physics-5` (cap 90 s).
+- No collision, no held-out row. 155.2 s of study time left.
+
+**1. Why v12 stopped at 4.8 s (found offline, before driving):** a lane-occupancy rule, not physics.
+- v05's rule puts any car more than 0.02 m off its lane's centre into the next lane too
+  (`ContinuousMotionLaneGraph.occupied_lanes`).
+- A SUMO car outside a lane change sits on the centre, so in SUMO the rule only marks lane changes.
+- The physics car was 8 cm off centre, so the environment put it in both lanes. A car alongside in the other lane
+  (main_14, about 1.9 m away) became its leader at 0 m, and v12 braked at −4.5 m/s². It did the same at 26.3 s.
+- Across the 10 C3 drives the physics car was in two lanes in 282 of 3,851 decisions (SUMO: 0). Only 6 decisions
+  were bound by the other lane, all on row 52.
+- **Fix:** `ego_occupancy='body'` in `environments/highway_flow_rl_v14_physical_env.py`.
+  - Outside a lane change, a physics car is in the next lane only when its body crosses the lane line.
+  - During a lane change, and for every other car, v05's rule is unchanged.
+  - The default stays `'measured'`, today's rule.
+
+**2. The drag is a locked wheel (measured).** The force balance closes to 15 N or less in every second, so the new
+log accounts for all of the drag.
+- At 4.8 s the brake rises to about 1,400 N·m per wheel within 50 ms. All four tires skid, at slip −0.8 to −0.99.
+- The rear-right wheel carries the least load (3,100–3,900 N, against 5,500 N on the left). It locks at 4.89 s.
+- It stays locked until 11.7 s. The other three never lock (their rims stay at 1 m/s or faster) and recover as the brake
+  eases.
+- Its sliding tire is the drag: 2,300–2,940 N, about friction times its load.
+- It stays locked under 25–110 N·m of brake, though its sliding tire pushes about ten times harder. It frees only
+  when the brake falls to about 5 N·m. That is what PhysX does here; I haven't checked why.
+- The repeat drive reproduced the first one exactly: the same drag in every second, the same 6 decisions bound by
+  the other lane. So these physics drives repeat.
+
+**3. The tires are very soft (measured, and read from the package).**
+- `vehicles/sim_ready/americano-i7-ev/v14/assets/vehicle-physics.usda` sets `physxVehicleTire:longitudinalStiffness =
+  5000` (N per unit slip). The friction-vs-slip curve is flat (1 at every slip).
+- In the drives the front tires run at 20–40% slip just to accelerate, and a hard brake skids all four.
+- So any change of force needs a large change of wheel speed first. That is a likely contributor to the realization
+  flags on every row, but it is **not tested**.
+
+**4. Row 52 with the fix (physics):**
+- No decision is bound by another lane, and there is no hard brake, no locked wheel and no drag (at most 564 N).
+- Stable-merge window: 0 flags. Peak jerk 3.41 m/s³ (SUMO 3.00).
+- It still fails per-car route and merge quality, as recorded and as re-baselined. SUMO passes both. **Row 52 still
+  differs, so the count stays 3 of 10.** The other 9 rows weren't re-driven, since no decision of theirs was bound by
+  another lane.
+- Its 15 route flags (7.9% of 190 decisions against 5%) all fall between 1.3 and 5.4 s, matching row 66's 16 on the
+  same ramp:
+  - 1.2–2.0 s: the slope change at the top of the ramp (0 to −5%);
+  - 3.4–4.9 s: a sharp S at the junction, with steering going from +0.10 to −0.14 rad within about a second and up to
+    0.26 m of lateral error;
+  - 5.0–5.4 s: the steady 5% descent.
+
+**Not built:**
+- an ABS-like brake limit;
+- the C3 bias-windup fix (not triggered without the drag);
+- making `ego_occupancy='body'` the default;
+- any tire or path change.
+
+**Code:**
+- `scripts/physics_drive_server.py`: per-wheel tick fields, read only.
+- `environments/highway_flow_rl_v14_physical_env.py`: `PhysicalEgoLaneGraph` and `ego_occupancy`.
+- `experiments/physics_v01.py` and `experiments/physics_v01_c3.py`: pass `env_kwargs`.
+- `experiments/physics_v01_row52.py` (new).
+- Tests: `tests/test_physics_v01_row52.py`.
+
+**Evidence:** `documentation/evidence/physics-v01/row52-trace.json`.
+
+## Decision P-6 (waits on the user)
+
+**Recommended: "Default fix, test tires".**
+1. Make `ego_occupancy='body'` the physics default. Code only, uncharged.
+2. Size a stiffer longitudinal tire offline from the PhysX and Isaac Sim vehicle documentation. The value and its
+   source go in the plan before any drive.
+3. Drive rows 11, 52 and 66 with it: about 120 s of the 155.2 s left, no raise.
+- Changing the vehicle package's tire is a change to the physics model, so it needs your yes.
+
+**Or stop the physics track here** at 3 of 10, with these findings written up.
