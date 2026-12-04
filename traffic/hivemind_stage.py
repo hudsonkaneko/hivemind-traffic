@@ -26,7 +26,12 @@ A scene is a dict (`check` says what is allowed):
 - a `close` group is a line that follows by the gap table (traffic/hivemind_gaps.py): `members` gives its cars, and
   only they follow closely. Its cars are written with SUMO's insertion checks off, because SUMO would not place a
   car 8 m behind another at 60 mph. Every other car is placed with SUMO's checks on, so a group that is not close
-  must start at 1.5 s or more.
+  must start at 1.5 s or more;
+- a `ramp` group starts on the on-ramp (`RAMP_LANE`, the road's `mlk_on`) instead of a through lane, on the
+  benchmark's own ramp route, its first car's front end `front_m` along the ramp. It has no `lane`, and there is
+  at most one. Its cars of ours are the scene's merging cars, as the benchmark's ramp cars are. A close ramp group's
+  cars are members of the scene's close line (piece 3, the merge into the line, December 3, 2026);
+- a group may have its own `speed_m_s` (a ramp's limit is lower than the road's); else it starts at the scene's.
 
 The cars all depart at time 0, so the whole scene is on the road after SUMO's first step and the first movement of
 any car of ours is its driver's own decision (the environment switches SUMO's own car-following off for our cars
@@ -36,14 +41,20 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 
-from traffic.highway_v05_demand import (CAP, LENGTH, MAIN_ROUTE, MIN_GAP, PROFILES, DemandManifest, _lane_limit,
-                                        _through_paths)
+from traffic.highway_v05_demand import (CAP, LENGTH, MAIN_ROUTE, MIN_GAP, PROFILES, RAMP_ROUTE, DemandManifest,
+                                        _lane_limit, _through_paths)
 
 SCHEMA = 'hivemind_stage_v01'
 STANDSTILL_M = 2.5              # the gap at rest in every following rule here (the vehicle type's minGap)
 ORDINARY_GAP_S = 1.5            # the environment's own following rule between any two cars
 EDGE_MARGIN_M = 10.             # no car starts this close to either end of the edge
-_GROUP = dict(name=None, lane=None, cars=None, front_m=None, gap_s=None, close=False, profile=None)
+RAMP_LANE = 'mlk_on_0'          # the on-ramp's lane, the first edge of the benchmark's ramp route (RAMP_ROUTE)
+_GROUP = dict(name=None, lane=None, cars=None, front_m=None, gap_s=None, close=False, profile=None, ramp=False,
+              speed_m_s=None)
+
+
+def _number(value):
+    return not isinstance(value, bool) and isinstance(value, (int, float))
 
 
 def check(stage):
@@ -64,12 +75,18 @@ def check(stage):
         g = dict(_GROUP, **raw)
         if not g['name'] or not isinstance(g['name'], str):
             raise ValueError('Every group has a name')
-        for key, low in (('lane', 0), ('cars', 1)):
+        if not isinstance(g['ramp'], bool):
+            raise ValueError(f'{g["name"]}: ramp is True or False')
+        if g['ramp'] and g['lane'] is not None:
+            raise ValueError(f'{g["name"]}: a ramp group starts on the ramp and has no lane')
+        for key, low in ((('cars', 1),) if g['ramp'] else (('lane', 0), ('cars', 1))):
             if isinstance(g[key], bool) or not isinstance(g[key], int) or g[key] < low:
                 raise ValueError(f'{g["name"]}: {key} is a whole number, {low} or more')
         for key in ('front_m', 'gap_s'):
-            if isinstance(g[key], bool) or not isinstance(g[key], (int, float)) or g[key] < 0.:
+            if not _number(g[key]) or g[key] < 0.:
                 raise ValueError(f'{g["name"]}: {key} is a number, 0 or more')
+        if g['speed_m_s'] is not None and (not _number(g['speed_m_s']) or not 0. < g['speed_m_s'] <= CAP):
+            raise ValueError(f'{g["name"]}: speed_m_s is over 0 and at most {CAP}, or left out')
         if g['profile'] is not None and g['profile'] not in PROFILES:
             raise ValueError(f'{g["name"]}: profile is one of {sorted(PROFILES)}, or left out for cars of ours')
         if g['close'] and g['profile'] is not None:
@@ -79,14 +96,22 @@ def check(stage):
         groups.append(g)
     if not groups:
         raise ValueError('A scene has at least one group')
-    if len({g['name'] for g in groups}) != len(groups) or len({g['lane'] for g in groups}) != len(groups):
+    through = [g['lane'] for g in groups if not g['ramp']]
+    if len({g['name'] for g in groups}) != len(groups) or len(set(through)) != len(through):
         raise ValueError('Group names differ, and so do their lanes')
+    if len(groups) - len(through) > 1:
+        raise ValueError('A scene has at most one ramp group')
     return dict(schema=SCHEMA, name=str(stage.get('name') or 'staged'), speed_m_s=float(speed), groups=groups)
 
 
 def gap_m(group, speed):
     """The gap between two cars of a group, bumper to bumper."""
     return STANDSTILL_M + group['gap_s'] * speed
+
+
+def speed_of(stage, group):
+    """The speed a group's cars start at: its own, or the scene's."""
+    return float(stage['speed_m_s'] if group['speed_m_s'] is None else group['speed_m_s'])
 
 
 def ids(stage):
@@ -120,19 +145,24 @@ def layout(graph, stage, ceiling=CAP):
     paths = _through_paths(graph)
     rows = []
     for g in stage['groups']:
-        if g['lane'] >= len(paths):
-            raise ValueError(f'{g["name"]}: the road has {len(paths)} through lanes')
-        lane_id = paths[g['lane']][0]
-        length = graph.lanes[lane_id]['length']
-        if stage['speed_m_s'] > _lane_limit(graph, lane_id, ceiling) + 1e-9:
-            raise ValueError(f'{g["name"]}: the scene\'s speed is over the lane\'s limit')
-        pitch = LENGTH + gap_m(g, stage['speed_m_s'])
+        if g['ramp']:
+            if RAMP_LANE not in graph.lanes:
+                raise ValueError(f'{g["name"]}: the road has no on-ramp ({RAMP_LANE})')
+            lane_id, route = RAMP_LANE, 'ramp'
+        else:
+            if g['lane'] >= len(paths):
+                raise ValueError(f'{g["name"]}: the road has {len(paths)} through lanes')
+            lane_id, route = paths[g['lane']][0], 'main'
+        length, speed = graph.lanes[lane_id]['length'], speed_of(stage, g)
+        if speed > _lane_limit(graph, lane_id, ceiling) + 1e-9:
+            raise ValueError(f'{g["name"]}: its speed is over the lane\'s limit')
+        pitch = LENGTH + gap_m(g, speed)
         for i, vehicle_id in enumerate(names[g['name']]):
             position = g['front_m'] - i * pitch
             if not max(EDGE_MARGIN_M, LENGTH + MIN_GAP) <= position <= length - EDGE_MARGIN_M:
                 raise ValueError(f'{g["name"]}: car {i} would start at {position:.1f} m of a {length:.1f} m edge')
-            rows.append(dict(slot=f'{g["name"]}_{i}', route='main', edge=0, lane=graph.lanes[lane_id]['index'],
-                             lane_id=lane_id, position=float(position), speed=float(stage['speed_m_s']), depart=0.,
+            rows.append(dict(slot=f'{g["name"]}_{i}', route=route, edge=0, lane=graph.lanes[lane_id]['index'],
+                             lane_id=lane_id, position=float(position), speed=speed, depart=0.,
                              initial_cohort=True, driver_profile=g['profile'], vehicle_id=vehicle_id,
                              controlled=g['profile'] is None, group=g['name'], close=bool(g['close'])))
     return rows
@@ -162,15 +192,18 @@ def write(path, graph, stage, *, controlled_count, total_vehicles, speed_limit_m
         ET.SubElement(root, 'vType', id=name, carFollowModel='IDM',
                       **{key: str(value) for key, value in profile.items()}, **common)
     ET.SubElement(root, 'route', id='main', edges=' '.join(MAIN_ROUTE))
-    # SUMO wants departures sorted by time; at equal times the cars go in front to back, as the benchmark's do
-    for row in sorted(rows, key=lambda item: (-item['position'], item['slot'])):
+    if any(row['route'] == 'ramp' for row in rows):
+        ET.SubElement(root, 'route', id='ramp', edges=' '.join(RAMP_ROUTE))
+    # SUMO wants departures sorted by time; at equal times the cars go in by route and front to back, as the
+    # benchmark's do
+    for row in sorted(rows, key=lambda item: (item['route'], -item['position'], item['slot'])):
         attributes = dict(id=row['vehicle_id'], type='controlled' if row['controlled'] else row['driver_profile'],
-                          route='main', depart='0.0', departEdge='0', departLane=str(row['lane']),
+                          route=row['route'], depart='0.0', departEdge='0', departLane=str(row['lane']),
                           departPos=str(row['position']), departSpeed=str(row['speed']))
         if row['close']:
             attributes['insertionChecks'] = 'none'
         vehicle = ET.SubElement(root, 'vehicle', **attributes)
-        for key, value in (('research.origin', 'main'), ('research.population_slot', row['slot']),
+        for key, value in (('research.origin', row['route']), ('research.population_slot', row['slot']),
                            ('research.initial_cohort', 'true')):
             ET.SubElement(vehicle, 'param', key=key, value=value)
     ET.ElementTree(root).write(path, encoding='utf-8', xml_declaration=True)

@@ -102,6 +102,7 @@ CLOSE = V05 + '-close02'
 _CLOSE = dict(_GAP, short_gap_s=.2, delay_s=.1, stale_ease_m_s2=1.5, stale_ramp_s=.5, line_easing='head',
               line_ahead=True, k_gap=.5, k_speed=3.)
 _BRAKE_AT = (20., 3.)
+JOIN = V05 + '-join02'
 DRIVERS = {
     DRIVER: {},
     f'{DRIVER}-nearest': dict(group_rule='nearest'),
@@ -171,6 +172,11 @@ DRIVERS = {
     f'{CLOSE}-silent': dict(_V05, gaps=dict(_CLOSE, status_silent=(('agent_3',), 20.))),
     f'{CLOSE}-silent-hard': dict(_V05, gaps=dict(_CLOSE, stale_ease_m_s2=None, status_silent=(('agent_3',), 20.))),
     f'{CLOSE}-silent-all': dict(_V05, gaps=dict(_CLOSE, status_silent=(tuple(f'agent_{i}' for i in range(8)), 20.))),
+    # The merge into the close line (the user, December 3, 2026: "Yes, start it"): the close line's driver with the
+    # gap table's `merge` on (traffic/hivemind_merge.py), for the staged row M1-line-merge. Its ramp car asks for a
+    # place 4 s before it reaches the lane it will have to leave, where v05 asks 6 s before (in the offline sketch a
+    # line of seven had no place for it when asked at 6 s), and asks again 0.3 s after a refused change, not 1 s.
+    JOIN: dict(_V05, ahead_s=4., refused_s=.3, gaps=dict(_CLOSE, merge=True)),
 }
 ROW_SET = scenarios.ROW_SET
 POLICY = 'rule:hivemind-pol-'

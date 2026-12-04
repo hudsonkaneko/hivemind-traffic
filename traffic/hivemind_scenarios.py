@@ -138,23 +138,38 @@ STAGES = (
     ('L1-close-line-beside', (_LINE, dict(name='left', lane=3, cars=4, front_m=390., gap_s=1.8),
                               dict(name='right', lane=1, cars=4, front_m=363., gap_s=1.8)), 7406002, 250),
 )
+# Piece 3 (the user, December 3, 2026: "Yes, start it", to "Start the merge into this line at the I-110 lane end,
+# with up to 600 s of SUMO?"): one of our cars comes off the on-ramp and merges into a close line of seven before
+# its lane ends. The road is the benchmark's I-110 lane end (v05-validation-i110-merge): the ramp joins an auxiliary
+# lane at n2, 223 m along the main road's first edge, and that lane ends at n4, about 368 m on. The line is in the
+# through lane beside it, 0.2 s apart at 17.5 m/s (the row's ceiling is 18.0 m/s); the ramp car starts at 13.0 m/s
+# (the ramp's limit is 13.41). They start where, at constant speeds, the line's first car is 36 m before n2 when
+# the ramp car is 4 s (52 m) from the end of its ramp, where it asks for a place (`ahead_s` 4). In the offline
+# sketch every first-car position from 22 to 38 m before n2 put the place inside the line. 32 s: the change, ten
+# seconds after it, and the line's first car still on the road at the end (751 m of road).
+MERGE_SPEED_M_S = 17.5
+MERGE_STAGES = (
+    ('M1-line-merge', (dict(name='ramp', ramp=True, cars=1, front_m=221., gap_s=.2, close=True, speed_m_s=13.),
+                       dict(name='line', lane=0, cars=7, front_m=155., gap_s=.2, close=True)), 7406003, 320),
+)
 ROW_SETS = (ROW_SET,) + tuple(MORE) + (STAGE_SET,)
 
 
 def stage_rows(cfg):
-    """The staged rows: the cruise case's own row with the scene in place of its seeded traffic."""
+    """The staged rows: a case's own row with the scene in place of its seeded traffic. Rows 0 and 1 are on the
+    cruise case (`STAGES`), row 2 on the I-110 lane end (`MERGE_STAGES`)."""
     from traffic import hivemind_stage
-    base = next(r for r in cfg['validation_rows'] if r['case']['id'] == CRUISE)
     out = []
-    for name, groups, seed, decisions in STAGES:
-        stage = dict(schema=hivemind_stage.SCHEMA, name=name, speed_m_s=STAGE_SPEED_M_S,
-                     groups=[dict(g) for g in groups])
-        ours, everyone = hivemind_stage.counts(stage)
-        row = deepcopy(base)
-        row['case'] = dict(row['case'], id=f'{CRUISE}-staged-{name}')
-        row.update(controlled_count=ours, total_vehicles=everyone, seed=seed, packet_loss=0.,
-                   horizon_steps=decisions, scenario=name, hivemind={}, stage=stage)
-        out.append(row)
+    for case, speed, stages in ((CRUISE, STAGE_SPEED_M_S, STAGES), (I110, MERGE_SPEED_M_S, MERGE_STAGES)):
+        base = next(r for r in cfg['validation_rows'] if r['case']['id'] == case)
+        for name, groups, seed, decisions in stages:
+            stage = dict(schema=hivemind_stage.SCHEMA, name=name, speed_m_s=speed, groups=[dict(g) for g in groups])
+            ours, everyone = hivemind_stage.counts(stage)
+            row = deepcopy(base)
+            row['case'] = dict(row['case'], id=f'{case}-staged-{name}')
+            row.update(controlled_count=ours, total_vehicles=everyone, seed=seed, packet_loss=0.,
+                       horizon_steps=decisions, scenario=name, hivemind={}, stage=stage)
+            out.append(row)
     return out
 
 
