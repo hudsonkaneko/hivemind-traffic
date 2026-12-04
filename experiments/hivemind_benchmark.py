@@ -96,7 +96,8 @@ RATE = 1_866.6                                             # decisions per clock
 # the same rule with the following rule relaxed for a few seconds after a change (experiments/hivemind_relax.py).
 # `st` is the planner steering a lane-end merge and naming the helper (experiments/hivemind_steer.py)
 PHASES = dict(p2='hivemind-2', p3='hivemind-3', p4='hivemind-4', p0='hivemind-5', d2='hivemind-6', d3='hivemind-7',
-              tl='hivemind-8', tc='hivemind-9', pw='hivemind-10', gw='hivemind-11', rx='hivemind-12', st='hivemind-13')
+              tl='hivemind-8', tc='hivemind-9', pw='hivemind-10', gw='hivemind-11', rx='hivemind-12', st='hivemind-13',
+              sd='hivemind-14')
 # This track's own allowances. Each is also a raise of the study's time cap, for that phase only.
 ALLOWANCE = {'hivemind-2': dict(decisions=2_360_000, seconds=1_300.),
              # Phases 3 and 4: the plan's caps, at Phase 2's ratio of decisions to seconds
@@ -129,7 +130,10 @@ ALLOWANCE = {'hivemind-2': dict(decisions=2_360_000, seconds=1_300.),
              # was charged 42.0 s on the same rows; at the same ratio
              'hivemind-12': dict(decisions=136_000, seconds=75.),
              # options 4 and 5 of "do 1 4 5", quoted "about 120 s plus code": 120 s, at the same ratio
-             'hivemind-13': dict(decisions=218_000, seconds=120.)}
+             'hivemind-13': dict(decisions=218_000, seconds=120.),
+             # the sensor driver against driver v05 ("Yes, run it", to "Should I run it with a 650 s cap?"): 650 s,
+             # at the same ratio (branch 2026-12-03-isaac-live-test)
+             'hivemind-14': dict(decisions=1_180_000, seconds=650.)}
 # Expert v11's decisions on the 70 development rows in plan v16's dev-06, as the mean of each case's five rows (the
 # row's index modulo 14), and per car of ours on the three merge roads (the 8-of-16 cases): estimates for sizing only.
 DEV_MEAN = {0: 3182, 1: 1648, 2: 1623, 3: 3080, 4: 779, 5: 6666, 6: 841, 7: 815, 8: 2216, 9: 2434, 10: 303, 11: 443,
@@ -208,7 +212,15 @@ AUTHORIZATIONS = {
                     'merge gate band allows) and, when the car behind the planned gap is ours, that car is the one '
                     'asked to make room. The lane-change rules stay at 1.5 s. It is run once on the eight I-110 '
                     'development rows (160-163 and 180-183 of hivemind-train), compared with driver v05 (step pw-01). '
-                    'Not adopted. No fresh validation row and no held-out row is run.')}
+                    'Not adopted. No fresh validation row and no held-out row is run.'),
+    'hivemind-14': ('The user, December 4, 2026: "Yes, run it", in answer to "Should I run it with a 650 s cap? Yes, or '
+                    'not now." (the scored comparison of the sensor driver, branch 2026-12-03-isaac-live-test, '
+                    'documentation/sensor-driver-v01.md). rule:hivemind-v05-sensors, driver v05 deciding from the sensor tracks '
+                    'of each car (traffic/sensor_driver.py), and rule:hivemind-v05 are each run once on the 140 '
+                    'development rows of hivemind-train with 4, 8 or 12 of the 16 cars ours (rows 40-179: the Pasadena '
+                    'and Adams ramps at 4, 8 and 12 of 16 and the I-110 lane end at 8 of 16, 20 seeds each). v05 is run '
+                    'again because the environment and driver code changed since its saved runs (step d2-02). No fresh '
+                    'validation row and no held-out row is run.')}
 SOURCES = ('traffic/hivemind_channel.py', 'traffic/hivemind_call.py', 'traffic/hivemind_group.py',
            'traffic/hivemind_ghost.py', 'traffic/hivemind_gaps.py', 'traffic/hivemind_metrics.py',
            'traffic/hivemind_driver.py', 'traffic/hivemind_scenarios.py', 'environments/hivemind_env.py',
@@ -218,7 +230,8 @@ SOURCES = ('traffic/hivemind_channel.py', 'traffic/hivemind_call.py', 'traffic/h
            'experiments/v15_regrade.py', 'experiments/v16_regrade.py', 'traffic/hivemind_policy.py',
            'traffic/hivemind_follow_gate.py', 'experiments/hivemind_room.py', 'traffic/hivemind_order.py',
            'traffic/hivemind_predict.py', 'traffic/hivemind_planner.py', 'experiments/hivemind_planner_watch.py', 'experiments/hivemind_gap_rule.py',
-           'experiments/hivemind_relax.py', 'experiments/hivemind_steer.py')
+           'experiments/hivemind_relax.py', 'experiments/hivemind_steer.py', 'traffic/sensor_model.py',
+           'traffic/sensor_tracker.py', 'traffic/sensor_driver.py')
 
 
 class ParityMismatch(RuntimeError):
