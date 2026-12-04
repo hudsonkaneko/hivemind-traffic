@@ -15,6 +15,7 @@ lidar and the cheap model and the performance savings. start working on that."
 | `experiments/sensor_calibration.py record` | SUMO on the whole LA model: records the cars around three hero cars every 0.1 s |
 | `scripts/sensor_calibration_capture.py` | Isaac Sim, headless: replays the recording with an RTX lidar on each hero car and saves every scan's returns |
 | `experiments/sensor_calibration.py fit` | Counts the lidar's returns on each car, compares them with the model's answer for the same moment, and fits the model's numbers |
+| `experiments/sensor_calibration.py fit --use FIT.json` | The same comparison on another recording, scored with a saved fit and without refitting |
 | `experiments/sensor_model_bench.py` | Times the model with every car sensing on the whole model |
 | `tests/test_sensor_model.py` | 8 tests of the geometry, occlusion, decks, range and repeatable random draws |
 
@@ -104,6 +105,58 @@ are detected.
 The fitted numbers are saved in `documentation/evidence/sensor-model-v01/detection-fit.json` and load with
 `Detection.load`.
 
+## Held-out check (`outputs/sensor-model/calib-02`, evidence in `documentation/evidence/sensor-model-v01/held-out/`)
+
+A second recording, made after the fit was saved, scored with the saved numbers as they are. Nothing was refitted
+and the model was not changed.
+
+- **Recording.** Same settings, seed 2: 2,000 cars, 20 s warm-up, 30 s. 0 collisions, 0 teleports. Hero cars
+  `sumo_249`, `sumo_1048` and `sumo_1450` (54, 37 and 37 neighbours).
+- **Capture.** Same lidar and block cars, 900 complete scans, 37,480 sightings.
+- **How independent it is.** The traffic is a different draw, but the busiest spots are the same places. Two of the
+  three hero cars start within 20 m and 26 m of a hero car of the first recording and drive the same stretches. Only
+  `sumo_1450` drives a stretch the fit has not seen (548 m from the nearest earlier hero).
+
+| Measure | First recording (fitted on it) | Second recording (saved fit, not refitted) |
+|---|---|---|
+| Brier score of the detection probability | 0.104 | **0.083** |
+| Brier score of a constant rate, for scale | 0.235 | 0.242 |
+| Correlation of log returns | 0.92 | 0.96 |
+| Lidar detects, all sightings | 62.2% | 59.2% |
+| Model's mean probability | 59.7% | 56.7% |
+| Model blind but lidar detects | 807 (10.5% of the model-blind) | 845 (8.6%) |
+
+The second recording's own fit would be 0.82 returns per expected return, midpoint 2.28, slope 2.55, with a Brier
+score of 0.081. The saved fit's 0.083 is close to that, so the saved numbers are kept.
+
+By hero car, second recording:
+
+| Hero car | Stretch | Sightings | Lidar detects | Model's mean probability | Brier score |
+|---|---|---|---|---|---|
+| `sumo_1450` | not seen by the fit | 10,580 | 48.6% | 48.0% | 0.046 |
+| `sumo_1048` | same as a first-recording hero | 7,359 | 56.4% | 59.0% | 0.083 |
+| `sumo_249` | same as a first-recording hero, ends in a queue | 19,541 | 65.9% | 60.5% | 0.103 |
+
+By range, second recording:
+
+| Range | Sightings | Lidar detects | Model's mean probability |
+|---|---|---|---|
+| 0–20 m | 6,268 | 95.4% | 92.9% |
+| 20–40 m | 8,762 | 77.5% | 64.4% |
+| 40–60 m | 5,705 | 85.5% | 76.4% |
+| 60–80 m | 5,715 | 51.6% | 53.4% |
+| 80–100 m | 4,596 | 22.1% | 30.8% |
+| 100–120 m | 4,334 | 11.4% | 20.4% |
+
+Where the saved fit is off, in both recordings:
+
+- **Beyond 80 m the model is too generous** by about 9 points: it says 30.8% and 20.4% where the lidar detects
+  22.1% and 11.4%. The fitted curve looks too flat at one or two expected returns (the second recording's own slope
+  is 2.55 against the saved 1.81).
+- **At 20–40 m the model is too strict** by 13 points. 644 of the 845 model-blind detections are in this band, and
+  727 of the 845 belong to the hero car that ends in the queue (586 of 807 for the hero car at the same place in the
+  first recording). So the fault is tied to cars standing close together in a queue. The cause is not found.
+
 ## Speed
 
 | What | Measured |
@@ -111,6 +164,7 @@ The fitted numbers are saved in `documentation/evidence/sensor-model-v01/detecti
 | Cheap model, all 1,993 cars sensing every 0.1 s step (SUMO only) | 116 ms per step: 0.058 ms per car. Each car sees 21 others on average; 32,000 detections a step |
 | RTX lidar, 1 hero car, about 400 block cars on the LA model (12 steps) | 121 ms per step |
 | RTX lidar, 3 hero cars, same scene (300 steps) | 158 ms per step, 0.63 of real time |
+| RTX lidar, 3 hero cars, second recording, about 420 block cars (300 steps) | 172 ms per step, 0.58 of real time |
 
 So each added lidar cost about 18.5 ms per step here, against 0.058 ms per car for the cheap model: roughly 300
 times cheaper. The one-lidar figure comes from a 12-step run, so the ratio is rough.
@@ -130,9 +184,13 @@ than the sensor's.
   (0 elements in 1,797 packets). The log shows PhysX rejecting the car's vehicle parts once the timeline plays; that
   is a lead, not a confirmed cause. The block car is 4.6 × 1.8 m and 1.5 m high, with a narrower cabin above 1.07 m.
   The model's box is 4.8 × 1.8 × 1.5 m. The full car's shape would change the return counts.
-- **In-sample.** The fit and the agreement figures use the same 30 s recording. No second recording has checked them.
-- **Model blind, lidar detects (10.5%).** Most are at 20–40 m (593 of 807). Unexplained. One candidate is the block
-  car's narrow cabin letting sight lines pass that the model's full-height box blocks.
+- **One held-out recording, mostly the same roads.** The held-out check above uses new traffic, but only one of its
+  three hero cars drives a stretch the fit had not seen. Both recordings are 30 s at 2,000 cars.
+- **Model blind, lidar detects (10.5% and 8.6%).** Most are at 20–40 m and at the hero car in the queue.
+  Unexplained. One candidate is the block car's narrow cabin letting sight lines pass that the model's full-height
+  box blocks.
+- **Too generous beyond 80 m.** See the held-out check. The saved fit was kept as it is, since refitting on the
+  second recording would use up the check.
 - **Cars only.** One size, no trucks, and no hiding by the road's own structure.
 - **Range error is not fitted.** The model's range noise stays at zero.
 - **Detection rule.** "Detected" is 3 returns on the car, not a run of the September tracker.
@@ -145,7 +203,6 @@ than the sensor's.
 ## Not done yet
 
 - The full car in the lidar scene.
-- A second recording as a check.
 - The September tracker run on the hero cars' scans.
 - A map preview for each car.
 - The driver reading only its sensor list.

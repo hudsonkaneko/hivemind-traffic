@@ -1,0 +1,54 @@
+{
+ "calib-01": [
+  {
+   "hero": "sumo_112",
+   "sightings": 8106,
+   "lidar_detected": 0.584,
+   "model_probability": 0.627,
+   "brier": 0.1146,
+   "model_blind_lidar_detects": 73
+  },
+  {
+   "hero": "sumo_1518",
+   "sightings": 7123,
+   "lidar_detected": 0.573,
+   "model_probability": 0.572,
+   "brier": 0.0988,
+   "model_blind_lidar_detects": 148
+  },
+  {
+   "hero": "sumo_1966",
+   "sightings": 17631,
+   "lidar_detected": 0.658,
+   "model_probability": 0.593,
+   "brier": 0.1006,
+   "model_blind_lidar_detects": 586
+  }
+ ],
+ "calib-02": [
+  {
+   "hero": "sumo_1048",
+   "sightings": 7359,
+   "lidar_detected": 0.564,
+   "model_probability": 0.59,
+   "brier": 0.0827,
+   "model_blind_lidar_detects": 61
+  },
+  {
+   "hero": "sumo_1450",
+   "sightings": 10580,
+   "lidar_detected": 0.486,
+   "model_probability": 0.48,
+   "brier": 0.046,
+   "model_blind_lidar_detects": 57
+  },
+  {
+   "hero": "sumo_249",
+   "sightings": 19541,
+   "lidar_detected": 0.659,
+   "model_probability": 0.605,
+   "brier": 0.103,
+   "model_blind_lidar_detects": 727
+  }
+ ]
+}

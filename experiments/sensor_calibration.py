@@ -16,6 +16,7 @@ firing, world-frame output), 1.8 m above the road at the car's middle.
     python experiments/sensor_calibration.py record --out outputs/sensor-model/calib-01
     C:/isaacsim/python.bat scripts/sensor_calibration_capture.py --run outputs/sensor-model/calib-01
     python experiments/sensor_calibration.py fit --run outputs/sensor-model/calib-01
+    python experiments/sensor_calibration.py fit --run outputs/sensor-model/calib-02 --use FIT.json   (a check: no refit)
 """
 from __future__ import annotations
 
@@ -202,8 +203,24 @@ def fit(args):
     midpoint = float(math.exp(-a / b)) if b else float('nan')
     fitted = S.Detection(midpoint_returns=midpoint, slope=b, returns_scale=scale, fitted=True,
                          source=f'{run.as_posix()} ({len(rows)} car sightings, RTX lidar light profile)')
+    refit = fitted
+    if args.use:
+        # a check on a recording the fit has not seen: the saved numbers are scored as they are, and this
+        # recording's own fit is reported beside them only to show how far the two are apart
+        fitted = S.Detection.load(args.use)
+        scale = fitted.returns_scale
     predicted = fitted.probability(table['expected'])
     predicted[~seen] = 0.
+    refit_predicted = refit.probability(table['expected'])
+    refit_predicted[~seen] = 0.
+    base = float(detected.mean())
+
+    def by_expected(lo, hi):
+        m = (table['expected'] >= lo) & (table['expected'] < hi)
+        if not m.any():
+            return None
+        return dict(expected=f'{lo:g} or more' if hi > 1e8 else f'{lo:g}-{hi:g}', sightings=int(m.sum()), lidar_detected=round(float(detected[m].mean()), 3),
+                    model_probability=round(float(predicted[m].mean()), 3))
 
     def by_range(lo, hi):
         m = (table['distance_m'] >= lo) & (table['distance_m'] < hi)
@@ -219,7 +236,20 @@ def fit(args):
         what='cheap sensor model fitted to the RTX lidar (kinematic replay of SUMO on the LA model)',
         run=run.as_posix(), offset=args.offset, lidar_returns_on_cars=int(table['returns'].sum()), sightings=len(rows), scans=int(len(scans['scan_step'])),
         heroes=info['heroes'], lidar=capture.get('lidar'), detection_rule=f'{MIN_RETURNS} returns or more on the car',
-        fit=dict(returns_scale=round(scale, 4), midpoint_returns=round(midpoint, 3), slope=round(b, 3)),
+        fit=dict(returns_scale=round(fitted.returns_scale, 4), midpoint_returns=round(fitted.midpoint_returns, 3),
+                 slope=round(fitted.slope, 3)),
+        held_out=dict(fit_used=Path(args.use).as_posix(), fit_source=fitted.source,
+                      this_recording_own_fit=dict(returns_scale=round(refit.returns_scale, 4),
+                                                  midpoint_returns=round(refit.midpoint_returns, 3),
+                                                  slope=round(refit.slope, 3)),
+                      brier_with_own_fit=round(float(((refit_predicted - detected) ** 2).mean()), 4),
+                      log_return_correlation=round(float(np.corrcoef(
+                          np.log(table['expected'][both]), np.log(table['returns'][both]))[0, 1]), 4)
+                      if both.sum() > 2 else None) if args.use else None,
+        lidar_detected_overall=round(base, 4), model_probability_overall=round(float(predicted.mean()), 4),
+        brier_constant_rate=round(base * (1. - base), 4),
+        by_expected=[r for r in (by_expected(lo, hi) for lo, hi in
+                                 ((0., .5), (.5, 2.), (2., 3.), (3., 5.), (5., 10.), (10., 30.), (30., 1e9))) if r],
         agreement=dict(model_sees_equals_lidar_detects=round(agree_seen, 4),
                        lidar_detects_but_model_blind=int((detected & ~seen).sum()),
                        model_sees_but_lidar_misses=int((seen & ~detected).sum()),
@@ -228,7 +258,8 @@ def fit(args):
                        lidar_detected_when_model_fully_hidden=round(float(detected[~seen].mean()), 4)
                        if (~seen).any() else None),
         by_range=[r for r in (by_range(lo, lo + 20) for lo in range(0, 120, 20)) if r])
-    fitted.save(run / f'detection-fit{args.tag}.json')
+    if not args.use:
+        fitted.save(run / f'detection-fit{args.tag}.json')
     (run / f'fit{args.tag}.json').write_text(json.dumps(summary, indent=1), encoding='utf-8')
     print(json.dumps(summary, indent=1))
 
@@ -249,6 +280,7 @@ def main():
                    help='a scan saved after step k is compared with the poses of steps k+offset to k+offset+1')
     f.add_argument('--every', type=int, default=1, help='use every Nth scan (a quick look)')
     f.add_argument('--tag', default='')
+    f.add_argument('--use', help='score this saved detection-fit.json on the run instead of fitting (a held-out check)')
     args = parser.parse_args()
     (record if args.command == 'record' else fit)(args)
 
