@@ -190,7 +190,8 @@ than the sensor's.
   Unexplained. One candidate is the block car's narrow cabin letting sight lines pass that the model's full-height
   box blocks.
 - **Too generous beyond 80 m.** See the held-out check. The saved fit was kept as it is, since refitting on the
-  second recording would use up the check.
+  second recording would use up the check. Fit v02 (`sensor-tracker-v01.md`) later added a range term, fitted on
+  the first recording alone: it scores 0.076 on the second recording against v01's 0.083.
 - **Cars only.** One size, no trucks, and no hiding by the road's own structure.
 - **Range error is not fitted.** The model's range noise stays at zero.
 - **Detection rule.** "Detected" is 3 returns on the car, not a run of the September tracker.
@@ -199,6 +200,10 @@ than the sensor's.
 - **Viewer instancing not checked.** The live viewer draws its fleet with a point instancer, a different mechanism
   from the instancing that failed here. Its screenshots showed standing ramp cars, but the same check has not been
   run on it.
+
+## Later work
+
+`sensor-tracker-v01.md`: a tracker with memory on top of this model, and fit v02 (a range term and held misses).
 
 ## Not done yet
 

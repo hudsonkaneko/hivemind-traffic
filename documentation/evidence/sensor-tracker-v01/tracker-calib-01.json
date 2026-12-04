@@ -1,0 +1,772 @@
+{
+ "what": "tracker with memory on the calibration recording (kinematic replay of SUMO on the LA model)",
+ "run": "outputs/sensor-model/calib-01",
+ "heroes": [
+  "sumo_1966",
+  "sumo_1518",
+  "sumo_112"
+ ],
+ "sightings": 32860,
+ "fit": "outputs/sensor-model/calib-01 (32860 car sightings, RTX lidar light profile)",
+ "seed": 0,
+ "tracker": {
+  "gate_m": 4.0,
+  "new_gate_m": 7.0,
+  "memory_s": 1.0,
+  "confirm_hits": 2,
+  "alpha": 0.7,
+  "beta": 0.2,
+  "beta_new": 1.0
+ },
+ "hold_steps": 2,
+ "on_car_m": 2.0,
+ "detection_rule": "lidar: 3 returns or more on the car; model: a draw from the fitted curve",
+ "misses_in_a_row": {
+  "lidar": [
+   {
+    "range": "0-20 m",
+    "miss": 0.03,
+    "miss_after_a_miss": 0.85,
+    "miss_after_a_detection": 0.005
+   },
+   {
+    "range": "20-40 m",
+    "miss": 0.206,
+    "miss_after_a_miss": 0.908,
+    "miss_after_a_detection": 0.025
+   },
+   {
+    "range": "40-60 m",
+    "miss": 0.194,
+    "miss_after_a_miss": 0.862,
+    "miss_after_a_detection": 0.029
+   },
+   {
+    "range": "60-80 m",
+    "miss": 0.403,
+    "miss_after_a_miss": 0.825,
+    "miss_after_a_detection": 0.12
+   },
+   {
+    "range": "80-100 m",
+    "miss": 0.622,
+    "miss_after_a_miss": 0.829,
+    "miss_after_a_detection": 0.282
+   },
+   {
+    "range": "100-120 m",
+    "miss": 0.787,
+    "miss_after_a_miss": 0.9,
+    "miss_after_a_detection": 0.385
+   }
+  ],
+  "model": [
+   {
+    "range": "0-20 m",
+    "miss": 0.057,
+    "miss_after_a_miss": 0.887,
+    "miss_after_a_detection": 0.007
+   },
+   {
+    "range": "20-40 m",
+    "miss": 0.309,
+    "miss_after_a_miss": 0.922,
+    "miss_after_a_detection": 0.036
+   },
+   {
+    "range": "40-60 m",
+    "miss": 0.191,
+    "miss_after_a_miss": 0.797,
+    "miss_after_a_detection": 0.045
+   },
+   {
+    "range": "60-80 m",
+    "miss": 0.373,
+    "miss_after_a_miss": 0.808,
+    "miss_after_a_detection": 0.118
+   },
+   {
+    "range": "80-100 m",
+    "miss": 0.629,
+    "miss_after_a_miss": 0.848,
+    "miss_after_a_detection": 0.265
+   },
+   {
+    "range": "100-120 m",
+    "miss": 0.82,
+    "miss_after_a_miss": 0.913,
+    "miss_after_a_detection": 0.406
+   }
+  ]
+ },
+ "results": [
+  {
+   "detections": "lidar",
+   "memory_s": 0.0,
+   "detected_this_scan": 0.6216,
+   "known": 0.5746,
+   "known_on_memory": 0.0,
+   "tracks": 18760,
+   "ghost_tracks": 0,
+   "ghost_share": 0.0,
+   "track_changes": 808,
+   "on_memory": [],
+   "position_error_m": {
+    "median": 0.01,
+    "p95": 0.66
+   },
+   "speed_error_ms": {
+    "median": 0.48,
+    "p95": 3.68
+   },
+   "by_range": [
+    {
+     "range": "0-20 m",
+     "detected_this_scan": 0.97,
+     "known": 0.965
+    },
+    {
+     "range": "20-40 m",
+     "detected_this_scan": 0.794,
+     "known": 0.786
+    },
+    {
+     "range": "40-60 m",
+     "detected_this_scan": 0.805,
+     "known": 0.772
+    },
+    {
+     "range": "60-80 m",
+     "detected_this_scan": 0.597,
+     "known": 0.525
+    },
+    {
+     "range": "80-100 m",
+     "detected_this_scan": 0.378,
+     "known": 0.274
+    },
+    {
+     "range": "100-120 m",
+     "detected_this_scan": 0.213,
+     "known": 0.136
+    }
+   ]
+  },
+  {
+   "detections": "lidar",
+   "memory_s": 0.5,
+   "detected_this_scan": 0.6216,
+   "known": 0.7078,
+   "known_on_memory": 0.1009,
+   "tracks": 23258,
+   "ghost_tracks": 120,
+   "ghost_share": 0.0052,
+   "track_changes": 170,
+   "on_memory": [
+    {
+     "coasted_s": "0-0.5",
+     "tracks": 3405,
+     "on_its_car": 0.964,
+     "on_another_car": 0.001,
+     "on_no_car": 0.034
+    }
+   ],
+   "position_error_m": {
+    "median": 0.0,
+    "p95": 0.67
+   },
+   "speed_error_ms": {
+    "median": 0.54,
+    "p95": 2.82
+   },
+   "by_range": [
+    {
+     "range": "0-20 m",
+     "detected_this_scan": 0.97,
+     "known": 0.978
+    },
+    {
+     "range": "20-40 m",
+     "detected_this_scan": 0.794,
+     "known": 0.847
+    },
+    {
+     "range": "40-60 m",
+     "detected_this_scan": 0.805,
+     "known": 0.848
+    },
+    {
+     "range": "60-80 m",
+     "detected_this_scan": 0.597,
+     "known": 0.739
+    },
+    {
+     "range": "80-100 m",
+     "detected_this_scan": 0.378,
+     "known": 0.572
+    },
+    {
+     "range": "100-120 m",
+     "detected_this_scan": 0.213,
+     "known": 0.375
+    }
+   ]
+  },
+  {
+   "detections": "lidar",
+   "memory_s": 1.0,
+   "detected_this_scan": 0.6216,
+   "known": 0.7397,
+   "known_on_memory": 0.1305,
+   "tracks": 24537,
+   "ghost_tracks": 303,
+   "ghost_share": 0.0123,
+   "track_changes": 97,
+   "on_memory": [
+    {
+     "coasted_s": "0-0.5",
+     "tracks": 3539,
+     "on_its_car": 0.963,
+     "on_another_car": 0.001,
+     "on_no_car": 0.035
+    },
+    {
+     "coasted_s": "0.5-1",
+     "tracks": 1047,
+     "on_its_car": 0.813,
+     "on_another_car": 0.019,
+     "on_no_car": 0.168
+    }
+   ],
+   "position_error_m": {
+    "median": 0.0,
+    "p95": 0.68
+   },
+   "speed_error_ms": {
+    "median": 0.55,
+    "p95": 2.78
+   },
+   "by_range": [
+    {
+     "range": "0-20 m",
+     "detected_this_scan": 0.97,
+     "known": 0.989
+    },
+    {
+     "range": "20-40 m",
+     "detected_this_scan": 0.794,
+     "known": 0.87
+    },
+    {
+     "range": "40-60 m",
+     "detected_this_scan": 0.805,
+     "known": 0.86
+    },
+    {
+     "range": "60-80 m",
+     "detected_this_scan": 0.597,
+     "known": 0.775
+    },
+    {
+     "range": "80-100 m",
+     "detected_this_scan": 0.378,
+     "known": 0.633
+    },
+    {
+     "range": "100-120 m",
+     "detected_this_scan": 0.213,
+     "known": 0.445
+    }
+   ]
+  },
+  {
+   "detections": "lidar",
+   "memory_s": 2.0,
+   "detected_this_scan": 0.6216,
+   "known": 0.7629,
+   "known_on_memory": 0.153,
+   "tracks": 25945,
+   "ghost_tracks": 894,
+   "ghost_share": 0.0345,
+   "track_changes": 77,
+   "on_memory": [
+    {
+     "coasted_s": "0-0.5",
+     "tracks": 3590,
+     "on_its_car": 0.959,
+     "on_another_car": 0.001,
+     "on_no_car": 0.04
+    },
+    {
+     "coasted_s": "0.5-1",
+     "tracks": 1100,
+     "on_its_car": 0.797,
+     "on_another_car": 0.016,
+     "on_no_car": 0.186
+    },
+    {
+     "coasted_s": "1-2",
+     "tracks": 1266,
+     "on_its_car": 0.537,
+     "on_another_car": 0.032,
+     "on_no_car": 0.43
+    }
+   ],
+   "position_error_m": {
+    "median": 0.0,
+    "p95": 0.71
+   },
+   "speed_error_ms": {
+    "median": 0.56,
+    "p95": 2.79
+   },
+   "by_range": [
+    {
+     "range": "0-20 m",
+     "detected_this_scan": 0.97,
+     "known": 0.994
+    },
+    {
+     "range": "20-40 m",
+     "detected_this_scan": 0.794,
+     "known": 0.891
+    },
+    {
+     "range": "40-60 m",
+     "detected_this_scan": 0.805,
+     "known": 0.872
+    },
+    {
+     "range": "60-80 m",
+     "detected_this_scan": 0.597,
+     "known": 0.797
+    },
+    {
+     "range": "80-100 m",
+     "detected_this_scan": 0.378,
+     "known": 0.675
+    },
+    {
+     "range": "100-120 m",
+     "detected_this_scan": 0.213,
+     "known": 0.491
+    }
+   ]
+  },
+  {
+   "detections": "lidar",
+   "memory_s": 3.0,
+   "detected_this_scan": 0.6216,
+   "known": 0.7698,
+   "known_on_memory": 0.1603,
+   "tracks": 26933,
+   "ghost_tracks": 1573,
+   "ghost_share": 0.0584,
+   "track_changes": 88,
+   "on_memory": [
+    {
+     "coasted_s": "0-0.5",
+     "tracks": 3600,
+     "on_its_car": 0.958,
+     "on_another_car": 0.001,
+     "on_no_car": 0.041
+    },
+    {
+     "coasted_s": "0.5-1",
+     "tracks": 1123,
+     "on_its_car": 0.779,
+     "on_another_car": 0.016,
+     "on_no_car": 0.205
+    },
+    {
+     "coasted_s": "1-2",
+     "tracks": 1308,
+     "on_its_car": 0.513,
+     "on_another_car": 0.037,
+     "on_no_car": 0.45
+    },
+    {
+     "coasted_s": "2-3",
+     "tracks": 905,
+     "on_its_car": 0.233,
+     "on_another_car": 0.099,
+     "on_no_car": 0.667
+    }
+   ],
+   "position_error_m": {
+    "median": 0.0,
+    "p95": 0.72
+   },
+   "speed_error_ms": {
+    "median": 0.56,
+    "p95": 2.84
+   },
+   "by_range": [
+    {
+     "range": "0-20 m",
+     "detected_this_scan": 0.97,
+     "known": 0.996
+    },
+    {
+     "range": "20-40 m",
+     "detected_this_scan": 0.794,
+     "known": 0.901
+    },
+    {
+     "range": "40-60 m",
+     "detected_this_scan": 0.805,
+     "known": 0.877
+    },
+    {
+     "range": "60-80 m",
+     "detected_this_scan": 0.597,
+     "known": 0.801
+    },
+    {
+     "range": "80-100 m",
+     "detected_this_scan": 0.378,
+     "known": 0.684
+    },
+    {
+     "range": "100-120 m",
+     "detected_this_scan": 0.213,
+     "known": 0.506
+    }
+   ]
+  },
+  {
+   "detections": "model",
+   "memory_s": 0.0,
+   "detected_this_scan": 0.5936,
+   "known": 0.5467,
+   "known_on_memory": 0.0,
+   "tracks": 17902,
+   "ghost_tracks": 0,
+   "ghost_share": 0.0,
+   "track_changes": 1197,
+   "on_memory": [],
+   "position_error_m": {
+    "median": 0.09,
+    "p95": 0.74
+   },
+   "speed_error_ms": {
+    "median": 0.38,
+    "p95": 2.52
+   },
+   "by_range": [
+    {
+     "range": "0-20 m",
+     "detected_this_scan": 0.943,
+     "known": 0.936
+    },
+    {
+     "range": "20-40 m",
+     "detected_this_scan": 0.692,
+     "known": 0.667
+    },
+    {
+     "range": "40-60 m",
+     "detected_this_scan": 0.81,
+     "known": 0.766
+    },
+    {
+     "range": "60-80 m",
+     "detected_this_scan": 0.627,
+     "known": 0.555
+    },
+    {
+     "range": "80-100 m",
+     "detected_this_scan": 0.373,
+     "known": 0.277
+    },
+    {
+     "range": "100-120 m",
+     "detected_this_scan": 0.18,
+     "known": 0.111
+    }
+   ]
+  },
+  {
+   "detections": "model",
+   "memory_s": 0.5,
+   "detected_this_scan": 0.5936,
+   "known": 0.7084,
+   "known_on_memory": 0.132,
+   "tracks": 23453,
+   "ghost_tracks": 193,
+   "ghost_share": 0.0082,
+   "track_changes": 284,
+   "on_memory": [
+    {
+     "coasted_s": "0-0.5",
+     "tracks": 4527,
+     "on_its_car": 0.952,
+     "on_another_car": 0.006,
+     "on_no_car": 0.043
+    }
+   ],
+   "position_error_m": {
+    "median": 0.08,
+    "p95": 0.73
+   },
+   "speed_error_ms": {
+    "median": 0.41,
+    "p95": 2.52
+   },
+   "by_range": [
+    {
+     "range": "0-20 m",
+     "detected_this_scan": 0.943,
+     "known": 0.957
+    },
+    {
+     "range": "20-40 m",
+     "detected_this_scan": 0.692,
+     "known": 0.753
+    },
+    {
+     "range": "40-60 m",
+     "detected_this_scan": 0.81,
+     "known": 0.873
+    },
+    {
+     "range": "60-80 m",
+     "detected_this_scan": 0.627,
+     "known": 0.795
+    },
+    {
+     "range": "80-100 m",
+     "detected_this_scan": 0.373,
+     "known": 0.632
+    },
+    {
+     "range": "100-120 m",
+     "detected_this_scan": 0.18,
+     "known": 0.397
+    }
+   ]
+  },
+  {
+   "detections": "model",
+   "memory_s": 1.0,
+   "detected_this_scan": 0.5936,
+   "known": 0.7491,
+   "known_on_memory": 0.168,
+   "tracks": 25115,
+   "ghost_tracks": 492,
+   "ghost_share": 0.0196,
+   "track_changes": 144,
+   "on_memory": [
+    {
+     "coasted_s": "0-0.5",
+     "tracks": 4614,
+     "on_its_car": 0.953,
+     "on_another_car": 0.006,
+     "on_no_car": 0.041
+    },
+    {
+     "coasted_s": "0.5-1",
+     "tracks": 1413,
+     "on_its_car": 0.764,
+     "on_another_car": 0.021,
+     "on_no_car": 0.215
+    }
+   ],
+   "position_error_m": {
+    "median": 0.07,
+    "p95": 0.74
+   },
+   "speed_error_ms": {
+    "median": 0.42,
+    "p95": 2.61
+   },
+   "by_range": [
+    {
+     "range": "0-20 m",
+     "detected_this_scan": 0.943,
+     "known": 0.961
+    },
+    {
+     "range": "20-40 m",
+     "detected_this_scan": 0.692,
+     "known": 0.775
+    },
+    {
+     "range": "40-60 m",
+     "detected_this_scan": 0.81,
+     "known": 0.883
+    },
+    {
+     "range": "60-80 m",
+     "detected_this_scan": 0.627,
+     "known": 0.831
+    },
+    {
+     "range": "80-100 m",
+     "detected_this_scan": 0.373,
+     "known": 0.716
+    },
+    {
+     "range": "100-120 m",
+     "detected_this_scan": 0.18,
+     "known": 0.52
+    }
+   ]
+  },
+  {
+   "detections": "model",
+   "memory_s": 2.0,
+   "detected_this_scan": 0.5936,
+   "known": 0.7727,
+   "known_on_memory": 0.1908,
+   "tracks": 26765,
+   "ghost_tracks": 1321,
+   "ghost_share": 0.0494,
+   "track_changes": 125,
+   "on_memory": [
+    {
+     "coasted_s": "0-0.5",
+     "tracks": 4653,
+     "on_its_car": 0.948,
+     "on_another_car": 0.005,
+     "on_no_car": 0.046
+    },
+    {
+     "coasted_s": "0.5-1",
+     "tracks": 1454,
+     "on_its_car": 0.748,
+     "on_another_car": 0.019,
+     "on_no_car": 0.233
+    },
+    {
+     "coasted_s": "1-2",
+     "tracks": 1526,
+     "on_its_car": 0.461,
+     "on_another_car": 0.037,
+     "on_no_car": 0.501
+    }
+   ],
+   "position_error_m": {
+    "median": 0.07,
+    "p95": 0.75
+   },
+   "speed_error_ms": {
+    "median": 0.43,
+    "p95": 2.66
+   },
+   "by_range": [
+    {
+     "range": "0-20 m",
+     "detected_this_scan": 0.943,
+     "known": 0.963
+    },
+    {
+     "range": "20-40 m",
+     "detected_this_scan": 0.692,
+     "known": 0.801
+    },
+    {
+     "range": "40-60 m",
+     "detected_this_scan": 0.81,
+     "known": 0.892
+    },
+    {
+     "range": "60-80 m",
+     "detected_this_scan": 0.627,
+     "known": 0.841
+    },
+    {
+     "range": "80-100 m",
+     "detected_this_scan": 0.373,
+     "known": 0.762
+    },
+    {
+     "range": "100-120 m",
+     "detected_this_scan": 0.18,
+     "known": 0.578
+    }
+   ]
+  },
+  {
+   "detections": "model",
+   "memory_s": 3.0,
+   "detected_this_scan": 0.5936,
+   "known": 0.7815,
+   "known_on_memory": 0.2002,
+   "tracks": 27925,
+   "ghost_tracks": 2099,
+   "ghost_share": 0.0752,
+   "track_changes": 133,
+   "on_memory": [
+    {
+     "coasted_s": "0-0.5",
+     "tracks": 4658,
+     "on_its_car": 0.948,
+     "on_another_car": 0.005,
+     "on_no_car": 0.047
+    },
+    {
+     "coasted_s": "0.5-1",
+     "tracks": 1472,
+     "on_its_car": 0.743,
+     "on_another_car": 0.02,
+     "on_no_car": 0.237
+    },
+    {
+     "coasted_s": "1-2",
+     "tracks": 1558,
+     "on_its_car": 0.453,
+     "on_another_car": 0.043,
+     "on_no_car": 0.504
+    },
+    {
+     "coasted_s": "2-3",
+     "tracks": 1100,
+     "on_its_car": 0.226,
+     "on_another_car": 0.096,
+     "on_no_car": 0.677
+    }
+   ],
+   "position_error_m": {
+    "median": 0.07,
+    "p95": 0.75
+   },
+   "speed_error_ms": {
+    "median": 0.44,
+    "p95": 2.68
+   },
+   "by_range": [
+    {
+     "range": "0-20 m",
+     "detected_this_scan": 0.943,
+     "known": 0.963
+    },
+    {
+     "range": "20-40 m",
+     "detected_this_scan": 0.692,
+     "known": 0.814
+    },
+    {
+     "range": "40-60 m",
+     "detected_this_scan": 0.81,
+     "known": 0.897
+    },
+    {
+     "range": "60-80 m",
+     "detected_this_scan": 0.627,
+     "known": 0.851
+    },
+    {
+     "range": "80-100 m",
+     "detected_this_scan": 0.373,
+     "known": 0.776
+    },
+    {
+     "range": "100-120 m",
+     "detected_this_scan": 0.18,
+     "known": 0.594
+    }
+   ]
+  }
+ ]
+}

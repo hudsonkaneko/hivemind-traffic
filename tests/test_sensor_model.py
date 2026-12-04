@@ -96,3 +96,15 @@ def test_detection_draws_repeat_and_do_not_depend_on_other_cars():
     p = float(model.probability(few['expected'])[0])
     assert 0.05 < p < 0.95 and abs(np.mean(draws) - p) < 0.12
     assert [bool((S.detect(few, model, seed=3, step=s)['target'] == 1).any()) for s in range(200)] == draws
+
+
+def test_a_fit_with_a_range_term_needs_the_range_and_detects_fewer_cars_far_away():
+    plain, ranged = S.Detection(midpoint_returns=2., slope=2.), S.Detection(midpoint_returns=2., slope=2.,
+                                                                             range_slope=-.03)
+    assert plain.probability(4.) == pytest.approx(plain.probability(4., 90.))
+    with pytest.raises(ValueError):
+        ranged.probability(4.)
+    near, far = ranged.probability([4., 4.], [10., 90.])
+    assert far < near < plain.probability(4.)
+    saved = S.Detection(**{k: v for k, v in vars(plain).items() if k not in ('range_slope', 'hold_steps')})
+    assert saved.range_slope == 0. and saved.hold_steps == 1     # a v01 fit file loads unchanged

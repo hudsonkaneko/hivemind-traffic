@@ -203,10 +203,33 @@ class Detection:
     range_bias_m: float = 0.
     fitted: bool = False
     source: str = 'placeholder defaults, not fitted'
+    range_slope: float = 0.          # added to the curve's logit per metre of range (0: no range term); with it,
+                                     #   `midpoint_returns` is the midpoint at range 0
+    hold_steps: int = 1              # a pair's detection draw is held this many steps: the lidar's misses come in
+                                     #   runs (experiments/sensor_tracker_eval.py), independent draws do not
 
-    def probability(self, expected):
+    def uniform(self, seed, step, ego, target):
+        """The detection draw for each pair at `step`: a number in [0, 1) that stays the same for `hold_steps`
+        steps, with each pair's blocks starting at its own step. Still fixed by the seed, the step and the two cars
+        alone."""
+        step = np.asarray(step, np.int64)
+        if self.hold_steps > 1:
+            with np.errstate(over='ignore'):
+                phase = np.floor(_uniform(seed + 7, 0, ego, target) * self.hold_steps).astype(np.int64)
+            step = (step + phase) // self.hold_steps
+        with np.errstate(over='ignore'):
+            return _uniform(seed, step, ego, target)
+
+    def probability(self, expected, range_m=None):
+        """The chance a car with this many expected returns is detected. With a fitted `range_slope` the nearest
+        hit's range is needed too: at the same expected returns the RTX lidar detects fewer cars far away."""
         e = np.maximum(np.asarray(expected, float) * self.returns_scale, 1e-9)
-        return 1. / (1. + np.exp(-self.slope * (np.log(e) - math.log(self.midpoint_returns))))
+        logit = self.slope * (np.log(e) - math.log(self.midpoint_returns))
+        if self.range_slope:
+            if range_m is None:
+                raise ValueError('this fit has a range term: pass the range')
+            logit = logit + self.range_slope * np.nan_to_num(np.asarray(range_m, float))
+        return 1. / (1. + np.exp(-logit))
 
     def save(self, path):
         Path(path).write_text(json.dumps(asdict(self), indent=1), encoding='utf-8')
@@ -220,7 +243,8 @@ def _uniform(seed, step, ego, target):
     """A number in [0, 1) fixed by the seed, the step and the two cars, so a draw does not depend on the order or
     on which other cars are present."""
     v = (np.asarray(ego, np.uint64) * np.uint64(0x9E3779B97F4A7C15) + np.asarray(target, np.uint64)
-         * np.uint64(0xC2B2AE3D27D4EB4F) + np.uint64(step) * np.uint64(0x165667B19E3779F9) + np.uint64(seed))
+         * np.uint64(0xC2B2AE3D27D4EB4F) + np.asarray(step, np.int64).astype(np.uint64)
+         * np.uint64(0x165667B19E3779F9) + np.uint64(seed))
     v ^= v >> np.uint64(33)
     v *= np.uint64(0xFF51AFD7ED558CCD)
     v ^= v >> np.uint64(33)
@@ -235,11 +259,11 @@ def detect(sweep, model=None, seed=0, step=0, ids=None):
     (default: the indices)."""
     model = model or Detection()
     expected = sweep['expected']
-    p = model.probability(expected)
+    p = model.probability(expected, sweep['range_m'])
     ego = sweep['ego'] if ids is None else np.asarray(ids)[sweep['ego']]
     target = sweep['target'] if ids is None else np.asarray(ids)[sweep['target']]
     with np.errstate(over='ignore'):
-        keep = _uniform(seed, step, ego, target) < p
+        keep = model.uniform(seed, step, ego, target) < p
         u1 = np.maximum(_uniform(seed + 1, step, ego, target), 1e-12)
         u2 = _uniform(seed + 2, step, ego, target)
     noise = np.sqrt(-2. * np.log(u1)) * np.cos(2 * np.pi * u2)

@@ -131,19 +131,18 @@ def _returns_on_cars(points, hero, before, after):
     return counts
 
 
-def _logistic(x, y, iterations=60):
-    """y in {0, 1} against x: P = 1 / (1 + exp(-(a + b x))). Newton steps with a small ridge."""
-    a, b = 0., 1.
+def _logistic(X, y, iterations=80):
+    """y in {0, 1} against the columns of X: P = 1 / (1 + exp(-X w)). Newton steps with a small ridge."""
+    w = np.zeros(X.shape[1])
+    w[1] = 1.
     for _ in range(iterations):
-        p = 1. / (1. + np.exp(-(a + b * x)))
-        w = np.maximum(p * (1. - p), 1e-9)
-        g = np.array([(y - p).sum(), ((y - p) * x).sum()])
-        h = np.array([[w.sum() + 1e-6, (w * x).sum()], [(w * x).sum(), (w * x * x).sum() + 1e-6]])
-        step = np.linalg.solve(h, g)
-        a, b = a + step[0], b + step[1]
+        p = 1. / (1. + np.exp(-X @ w))
+        weight = np.maximum(p * (1. - p), 1e-9)
+        step = np.linalg.solve((X * weight[:, None]).T @ X + 1e-6 * np.eye(len(w)), X.T @ (y - p))
+        w += step
         if np.abs(step).max() < 1e-9:
             break
-    return float(a), float(b)
+    return w
 
 
 def fit(args):
@@ -153,7 +152,7 @@ def fit(args):
     scans = np.load(run / 'scans.npz')
     capture = json.loads((run / 'capture.json').read_text(encoding='utf-8'))
     rows = []
-    for k in range(len(scans['scan_step'])):
+    for k in range(0 if args.reuse else len(scans['scan_step'])):
         step, hero = int(scans['scan_step'][k]) + args.offset, int(scans['scan_hero'][k])
         if step < 0 or step + 1 >= len(d['starts']) - 1 or (args.every > 1 and k % args.every):
             continue
@@ -189,19 +188,29 @@ def fit(args):
                              dz_m=round(float(mid['z'][i] - mid['z'][me]), 2), heading_deg=round(heading, 1),
                              model_range_m=model_range, returns=int(measured.get(car, 0)),
                              expected=expected))
-    if not rows:
-        raise RuntimeError('No scans matched the recording')
-    table = {k: np.array([r[k] for r in rows], float) for k in rows[0]}
-    np.savez_compressed(run / f'pairs{args.tag}.npz', **table)
+    if args.reuse:
+        table = dict(np.load(run / 'pairs.npz'))          # the sightings of an earlier `fit` on this run
+        rows = table['step']
+    else:
+        if not rows:
+            raise RuntimeError('No scans matched the recording')
+        table = {k: np.array([r[k] for r in rows], float) for k in rows[0]}
+        np.savez_compressed(run / f'pairs{args.tag}.npz', **table)
     detected = table['returns'] >= MIN_RETURNS
     seen = table['hits'] > 0
     # 1. returns per expected return (cars the model sees, with returns)
     both = seen & (table['returns'] > 0)
     scale = float(np.median(table['returns'][both] / table['expected'][both])) if both.any() else float('nan')
     # 2. detection against log expected returns
-    a, b = _logistic(np.log(np.maximum(table['expected'][seen] * scale, 1e-3)), detected[seen].astype(float))
-    midpoint = float(math.exp(-a / b)) if b else float('nan')
+    #    'range' adds the nearest hit's range: at the same expected returns the lidar detects fewer cars far away
+    columns = [np.ones(int(seen.sum())), np.log(np.maximum(table['expected'][seen] * scale, 1e-3))]
+    if args.form == 'range':
+        columns.append(table['model_range_m'][seen])
+    w = _logistic(np.column_stack(columns), detected[seen].astype(float))
+    b = float(w[1])
+    midpoint = float(math.exp(-w[0] / b)) if b else float('nan')
     fitted = S.Detection(midpoint_returns=midpoint, slope=b, returns_scale=scale, fitted=True,
+                         range_slope=float(w[2]) if args.form == 'range' else 0., hold_steps=args.hold,
                          source=f'{run.as_posix()} ({len(rows)} car sightings, RTX lidar light profile)')
     refit = fitted
     if args.use:
@@ -209,9 +218,9 @@ def fit(args):
         # recording's own fit is reported beside them only to show how far the two are apart
         fitted = S.Detection.load(args.use)
         scale = fitted.returns_scale
-    predicted = fitted.probability(table['expected'])
+    predicted = fitted.probability(table['expected'], table['model_range_m'])
     predicted[~seen] = 0.
-    refit_predicted = refit.probability(table['expected'])
+    refit_predicted = refit.probability(table['expected'], table['model_range_m'])
     refit_predicted[~seen] = 0.
     base = float(detected.mean())
 
@@ -237,11 +246,13 @@ def fit(args):
         run=run.as_posix(), offset=args.offset, lidar_returns_on_cars=int(table['returns'].sum()), sightings=len(rows), scans=int(len(scans['scan_step'])),
         heroes=info['heroes'], lidar=capture.get('lidar'), detection_rule=f'{MIN_RETURNS} returns or more on the car',
         fit=dict(returns_scale=round(fitted.returns_scale, 4), midpoint_returns=round(fitted.midpoint_returns, 3),
-                 slope=round(fitted.slope, 3)),
+                 slope=round(fitted.slope, 3), range_slope_per_m=round(fitted.range_slope, 5),
+                 hold_steps=fitted.hold_steps),
         held_out=dict(fit_used=Path(args.use).as_posix(), fit_source=fitted.source,
                       this_recording_own_fit=dict(returns_scale=round(refit.returns_scale, 4),
                                                   midpoint_returns=round(refit.midpoint_returns, 3),
-                                                  slope=round(refit.slope, 3)),
+                                                  slope=round(refit.slope, 3),
+                                                  range_slope_per_m=round(refit.range_slope, 5)),
                       brier_with_own_fit=round(float(((refit_predicted - detected) ** 2).mean()), 4),
                       log_return_correlation=round(float(np.corrcoef(
                           np.log(table['expected'][both]), np.log(table['returns'][both]))[0, 1]), 4)
@@ -280,6 +291,11 @@ def main():
                    help='a scan saved after step k is compared with the poses of steps k+offset to k+offset+1')
     f.add_argument('--every', type=int, default=1, help='use every Nth scan (a quick look)')
     f.add_argument('--tag', default='')
+    f.add_argument('--reuse', action='store_true', help='take the sightings from this run\'s pairs.npz')
+    f.add_argument('--form', choices=('returns', 'range'), default='range',
+                   help="the detection curve: on expected returns alone (v01) or with the range as well (v02)")
+    f.add_argument('--hold', type=int, default=1,
+                   help='steps a detection draw is held, written into the fit (chosen with sensor_tracker_eval.py)')
     f.add_argument('--use', help='score this saved detection-fit.json on the run instead of fitting (a held-out check)')
     args = parser.parse_args()
     (record if args.command == 'record' else fit)(args)
