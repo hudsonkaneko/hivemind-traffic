@@ -20,21 +20,48 @@ from pathlib import Path
 from traffic.highway_v05_demand import CAP, LENGTH, MIN_GAP, PROFILES
 from traffic.la_loop_network import build, extend_route
 
-NETWORK_DIR = 'outputs/live-loop/la-net-01'
+NETWORK_DIR = 'outputs/live-loop/la-net-02'     # v02: merge nodes are zipper nodes
 START_GAP_M = 30.              # bumper to bumper at the start
 START_SPEED = 12.
+START_END_M = 40.              # a start spot is at least this far before its lane ends
+START_AHEAD_M = 300.          # and its first stretch this long follows lane links, with no lane change
 
 
 def vehicle_types_file(path):
     root = ET.Element('routes')
+    # lcStrategic / lcAssertive: background cars move toward the lanes their route needs earlier and take a
+    # slightly shorter gap; with SUMO's defaults cars reached the end of a lane (the last 70 m of way 9000000012)
+    # still needing to change and stood there (live scene, December 4, 2026). Background cars only.
     common = dict(length=str(LENGTH), minGap=str(MIN_GAP), emergencyDecel='9', maxSpeed=str(CAP), speedDev='0',
-                  sigma='0')
+                  sigma='0', lcStrategic='4', lcAssertive='1.5')
     ET.SubElement(root, 'vType', id='controlled', carFollowModel='Krauss', tau='1.5', accel='2', decel='4.5',
                   speedFactor='1', color='1,0.42,0.05', **common)
     for name, profile in PROFILES.items():
         ET.SubElement(root, 'vType', id=name, carFollowModel='IDM',
                       **{key: str(value) for key, value in profile.items()}, **common)
     ET.ElementTree(root).write(path, encoding='utf-8', xml_declaration=True)
+
+
+
+_SURFACE = []
+
+
+def on_model_road(cars, back_m=2.3):
+    """Each drawn car's height from the LA model's road surface under its middle (traffic/road_surface.py), in
+    place of SUMO's, whose junctions are flat. Only the drawing changes. `cars`: frame rows [id, x, y, z, angle,
+    ...] with SUMO's front-bumper pose; changed in place and returned."""
+    if not cars:
+        return cars
+    if not _SURFACE:
+        from traffic.road_surface import RoadSurface
+        _SURFACE.append(RoadSurface())
+    import numpy as np
+    a = np.array([c[1:5] for c in cars], float)
+    yaw = np.radians(90. - a[:, 3])
+    z = _SURFACE[0].height(a[:, 0] - back_m * np.cos(yaw), a[:, 1] - back_m * np.sin(yaw), a[:, 2])
+    for c, h in zip(cars, z):
+        c[3] = round(float(h), 3)
+    return cars
 
 
 class LaLive:
@@ -94,14 +121,40 @@ class LaLive:
             for k in range(int(usable // pitch) + 1):
                 spots.append((edge, index, pitch + k * pitch + LENGTH))
         self.rng.shuffle(spots)
-        spots = spots[:total]
+        # Only spots SUMO can start a car on at the start speed (December 4, 2026: six cars a scene were refused,
+        # "junction too close", "too many lane changes required", "slow lane ahead", and never appeared): the car's
+        # next road is one its own lane leads to, the start speed suits this lane and the next, and the lane's end
+        # is at least START_END_M ahead.
+        lane = self.conn.lane
+        chosen = []
+        keep = set(self.manifest['circulating_edges'])
+        for edge, index, position in spots:
+            if len(chosen) == total:
+                break
+            lane_id = f'{edge}_{index}'
+            if lane.getLength(lane_id) - position < START_END_M:
+                continue
+            # follow the lane's own links for START_AHEAD_M, so no lane change is needed early on
+            path, current, ahead, speed = [], lane_id, lane.getLength(lane_id) - position, START_SPEED
+            while ahead < START_AHEAD_M:
+                links = [link[0] for link in lane.getLinks(current) if link[0].rsplit('_', 1)[0] in keep]
+                if not links:
+                    break
+                current = self.rng.choice(links)
+                path.append(current.rsplit('_', 1)[0])
+                speed = min(speed, .9 * lane.getMaxSpeed(current))
+                ahead += lane.getLength(current)
+            if ahead < START_AHEAD_M:
+                continue
+            speed = min(speed, .9 * lane.getMaxSpeed(lane_id))
+            chosen.append((edge, index, position, path, speed))
+        spots = chosen
         mine = set(self.rng.sample(range(len(spots)), min(ours, len(spots))))
         profiles = sorted(PROFILES)
-        for k, (edge, index, position) in enumerate(spots):
+        for k, (edge, index, position, path, speed) in enumerate(spots):
             vid = f'agent_{len([m for m in mine if m < k])}' if k in mine else f'sumo_{k}'
             route_id = f'r_{vid}'
-            self.conn.route.add(route_id, extend_route(self.manifest, [edge], self.rng))
-            speed = min(START_SPEED, .9 * self.conn.lane.getMaxSpeed(f'{edge}_{index}'))
+            self.conn.route.add(route_id, extend_route(self.manifest, [edge, *path], self.rng))
             self.conn.vehicle.add(vid, route_id, typeID='controlled' if k in mine else profiles[k % 3],
                                   depart='now', departLane=str(index), departPos=f'{position:.2f}',
                                   departSpeed=f'{speed:.2f}')
@@ -222,6 +275,7 @@ class LaLoop(LaLive):
 
     def frame(self):
         out = super().frame()
+        on_model_road(out['cars'])
         out.update(present=self.present(), ours_on_road=len(self.agents), health=dict(self.health),
                    density=self.density(), loop={k: v for k, v in self._loop.items() if isinstance(v, int)})
         return out
@@ -369,6 +423,8 @@ class LaPolicyLoop:
                            teleports=h['teleports'] + bg.health['teleports'],
                            collisions_corridor=h['collisions'], collisions_background=bg.health['collisions'],
                            emergency_background=bg.health['emergency'])
+        self.health.update({k: h[k] for k in ('overrides_ours', 'safety_overrides_ours', 'safety_override_share_ours', 'stopped_free_ours', 'jerk_over_10_ours',
+                                              'override_share_ours') if k in h})
 
     def frame(self):
         corridor = self.policy.frame()
@@ -380,6 +436,7 @@ class LaPolicyLoop:
             x, y, z = v.getPosition3D(vid)
             cars.append([f'bg:{vid}', round(x, 3), round(y, 3), round(z, 3), round(v.getAngle(vid), 2),
                          round(v.getSpeed(vid), 2), 0, 0])
+        on_model_road(cars)
         density = {f'corridor {k}': d for k, d in corridor['density'].items()}
         density.update(self.background.density(self.hidden))
         return dict(t=corridor['t'], cars=cars, present=self.present(), ours_on_road=corridor['ours_on_road'],

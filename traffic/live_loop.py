@@ -48,7 +48,13 @@ MAX_OURS = 24
 DEAD_END_CLEAR_M = 40.
 START_MAX = 120                 # a new scene's fallback start size, when SUMO refuses a packed start
 # initial_speed_m_s: at most 0.9 of the MLK ramp's 13.41 m/s limit (SUMO aborts a start above a lane's limit)
-SETTINGS = dict(ramp_share=.12, ramp_cap=8, recycle_m=12., initial_speed_m_s=12., min_pitch_m=LENGTH + MIN_GAP + 1.)
+SETTINGS = dict(ramp_share=.12, ramp_cap=8, recycle_m=12., initial_speed_m_s=12., min_pitch_m=LENGTH + MIN_GAP + 1.,
+                ramp_sumo=False)
+# ramp_sumo: whether SUMO's own cars use the ramp. They do not (December 4, 2026): on the Adams corridor the ramp
+# joins the right lane through a 43 m junction lane it must yield at, and a SUMO car that stopped at the line waited
+# for a gap to cross all of it from standstill; the road's 2-3 s gaps never were one, so the first SUMO ramp car
+# stood there for the whole 620 s run and the ramp's cars of ours queued behind it. The benchmark row the scene
+# borrows (A1-adams-16of16) has only cars of ours, which the policy merges; so does the live ramp now.
 ROW_SET, ROW = 'hivemind-train', 181         # the I-110 case the scene borrows: network, limits, radio settings
 LA_ROW = 20                                   # hivemind-train row 20, A1-adams-16of16: the LA model's Adams on-ramp
 DRIVER = 'rule:hivemind-v05'
@@ -73,7 +79,8 @@ def layout(graph, total, ours, seed, s=SETTINGS):
     ramp_lane = next(l for l, lane in graph.lanes.items() if lane['edge'] == RAMP_ROUTE[0] and not lane['internal'])
     lanes = [(i, lid) for i, edge in enumerate(MAIN_ROUTE) for lid, lane in sorted(graph.lanes.items())
              if lane['edge'] == edge and not lane['internal']]
-    lanes.append((None, ramp_lane))
+    if s.get('ramp_sumo', True):
+        lanes.append((None, ramp_lane))
     capacity = []
     for index, lid in lanes:
         length = graph.lanes[lid]['length']
@@ -256,12 +263,14 @@ class LiveLoopEnv(HivemindEnv):
         self._end_length = min(lane['length'] for lane in self.graph.lanes.values()
                                if lane['edge'] == self._end_edge and not lane['internal'])
 
-    def _route_back(self):
+    def _route_back(self, ours=True):
         # A returning car goes to the ramp with probability ramp_share, unless the ramp already holds ramp_cap cars
         # (on or waiting for it). SUMO's ramp cars yield at the ramp end and drain slowly into a busy road; without
         # the cap the ramp became a standing queue (Adams corridor, 0 cars of ours: 22 of 23 ramp cars stopped at
         # 150 s).
         if self._loop['rng'].random() >= SETTINGS['ramp_share']:
+            return 'main_0'
+        if not ours and not SETTINGS['ramp_sumo']:
             return 'main_0'
         on_ramp = sum(1 for state in self.states.values()
                       if self.graph.lanes.get(state['lane_id'], {}).get('edge') == RAMP_ROUTE[0])
@@ -302,6 +311,9 @@ class LiveLoopEnv(HivemindEnv):
                 self.last_change[agent] = -5.
                 self.maneuvers.pop(agent, None)
                 dict.clear(self.inbox[agent])
+                # its post-merge intervention count starts again with the new tracker (a stale count made the
+                # next difference negative and the environment raised; found by the physics run, December 4)
+                getattr(self, '_window_interventions', {}).pop(agent, None)
                 # a new trip: fresh post-merge records, and a ramp car is a merge car again (the v12 speed target
                 # reads its merge tracker), as the environment sets both up at a reset
                 from traffic.highway_v05_metrics import PostMergeTracker
@@ -325,7 +337,7 @@ class LiveLoopEnv(HivemindEnv):
                 continue
             if state['lane_position'] < self._end_length - SETTINGS['recycle_m']:
                 continue
-            route = self._route_back()
+            route = self._route_back(ours=vid in self.possible_agents)
             if vid in self.possible_agents:
                 v.remove(vid)
                 if vid in self.agents:
@@ -382,7 +394,7 @@ class LiveLoopEnv(HivemindEnv):
             lanes.setdefault(state['lane_id'], []).append(state)
         cache = self._loop.setdefault('lane_info', {})
         candidates = []
-        for edge in MAIN_ROUTE + RAMP_ROUTE[:1]:
+        for edge in MAIN_ROUTE + (tuple(RAMP_ROUTE[:1]) if SETTINGS['ramp_sumo'] else ()):
             route = 'ramp' if edge == RAMP_ROUTE[0] else f'main_{MAIN_ROUTE.index(edge)}'
             for lane_id, lane in self.graph.lanes.items():
                 if lane['edge'] != edge or lane['internal']:
@@ -458,10 +470,33 @@ def section_density(env):
     return out
 
 
+def forget(driver, agent):
+    """A car of ours starting a new trip: the driver's memory of that car goes (December 4, 2026).
+
+    The benchmark gives each car one trip, so the drivers keep per-car records for a whole episode: v12's merge and
+    yield state, the hive-mind's call manager, refusals, holds and bonds. In the live loop a car comes back at the
+    start, and its last trip's records stayed. Every dict on the driver keyed by the car loses that key, one level
+    down too ({asker: {car: ...}}); a dict not keyed by cars is untouched (pop of a missing key does nothing)."""
+    seen = set()
+
+    def clear(value, depth):
+        if id(value) in seen or depth > 1:
+            return
+        seen.add(id(value))
+        if isinstance(value, dict):
+            value.pop(agent, None)
+            for inner in value.values():
+                if isinstance(inner, dict):
+                    clear(inner, depth + 1)
+    for value in vars(driver).values():
+        clear(value, 0)
+
+
 class LiveLoop:
     """The live scene: environment, driver, and one decision every 0.1 s of simulated time."""
 
-    def __init__(self, out, total=60, ours=8, seed=1, backend='libsumo', row=ROW):
+    def __init__(self, out, total=60, ours=8, seed=1, backend='libsumo', row=ROW, network=None):
+        """`network`: (path from the project root, sha256) of a live-only copy of the row's network, or None."""
         import sys
         root = Path(__file__).resolve().parents[1]
         if str(root) not in sys.path:
@@ -471,6 +506,9 @@ class LiveLoop:
         P._worker_setup(backend, 24, Path(out) / 'policy-unused')
         self.P, self.cfg, self.out = P, P._W['cfg'], Path(out)
         self.row_template = P._W['rows'][ROW_SET][row]
+        if network is not None:
+            self.row_template = dict(self.row_template, case=dict(self.row_template['case'], network=str(network[0]),
+                                                                    network_sha256=network[1]))
         self.base = P._W['base']
         self.env = self.driver = None
         self.scene = 0
@@ -480,6 +518,8 @@ class LiveLoop:
         import numpy as np
         if self.env is not None:
             self.env.close()
+        if getattr(self, 'carlog', None) is not None:
+            self.carlog.close()
         total, ours = int(total), int(ours)
         if not 0 <= ours <= min(MAX_OURS, total):
             raise ValueError(f'Cars of ours: 0 to {min(MAX_OURS, total)}')
@@ -516,6 +556,8 @@ class LiveLoop:
         self.np = np
         self.health = dict(scene=self.scene, total=total, ours=ours, steps=0, decisions=0, collisions=0,
                            hard_brakes_ours=0, teleports=0)
+        from traffic.live_carlog import CarLog
+        self.carlog = CarLog(directory)
         return self
 
     def step(self):
@@ -531,6 +573,13 @@ class LiveLoop:
                 actions, *_ = self.driver.act(local)
             chosen = {a: actions[i].numpy() for i, a in enumerate(self.P_AGENTS) if a in agents}
             nxt, rewards, term, trunc, infos = env.step(chosen)
+            self.carlog.record(env.time, env.conn, infos, list(chosen))
+            c = self.carlog.count
+            self.health.update(overrides_ours=c['overrides'], safety_overrides_ours=c['safety_overrides'],
+                               safety_override_share_ours=round(c['safety_overrides'] / max(c['car_steps'], 1), 5),
+                               stopped_free_ours=c['stopped_free'],
+                               jerk_over_10_ours=c['jerk_over_10'],
+                               override_share_ours=round(c['overrides'] / max(c['car_steps'], 1), 5))
             self.health['decisions'] += len(chosen)
             self.obs = {a: nxt[a] for a in env.agents if a in nxt}
             for a in chosen:
@@ -540,7 +589,10 @@ class LiveLoop:
         else:
             env._advance()
             env.steps += 1
-        self.obs.update(env.loop_tick())
+        rejoined = env.loop_tick()
+        self.obs.update(rejoined)
+        for agent in rejoined:
+            forget(self.driver, agent)
         self.obs = {a: o for a, o in self.obs.items() if a in env.agents}
         self.health['steps'] += 1
         self.health['collisions'] = int(env.stats.get('collisions', 0))
@@ -562,5 +614,8 @@ class LiveLoop:
                     loop={k: v for k, v in env._loop.items() if isinstance(v, int)})
 
     def close(self):
+        if getattr(self, 'carlog', None) is not None:
+            self.carlog.close()
+            self.carlog = None
         if self.env is not None:
             self.env.close()

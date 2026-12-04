@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MODEL = ROOT / 'highway_usd/la_10_110'
 LANEGRAPH = MODEL / 'lanegraph.json'
 LANE_WIDTH = 3.66
-SCHEMA = 'la_loop_network_v01'
+SCHEMA = 'la_loop_network_v02'
 
 
 def load(path=LANEGRAPH):
@@ -142,10 +142,17 @@ def plain_xml(lanes, ways):
         node_points[find(('start', way))].append(points[0])
         node_points[find(('end', way))].append(points[-1])
     names = {key: f'n{i}' for i, key in enumerate(sorted(node_points, key=str))}
+    # A node where two or more ways join into one is a merge: cars from both sides take turns ("zipper"). As a
+    # priority node SUMO made one side give way on every lane, and in steady traffic its cars waited for minutes
+    # with an empty lane ahead (live scene, December 4, 2026: the 4-lane ways 9000000013 and 9000000014 into the
+    # 5-lane 9000000012, and a 1-lane ramp into 2 lanes at node n35).
+    into = collections.Counter(find(('end', way)) for way in centre)
+    out_of = collections.Counter(find(('start', way)) for way in centre)
     nodes = ET.Element('nodes')
     for key, points in sorted(node_points.items(), key=lambda kv: names[kv[0]]):
         x, y, z = (sum(p[k] for p in points) / len(points) for k in range(3))
-        ET.SubElement(nodes, 'node', id=names[key], x=f'{x:.3f}', y=f'{y:.3f}', z=f'{z:.3f}', type='priority')
+        kind = 'zipper' if into[key] >= 2 and out_of[key] == 1 else 'priority'
+        ET.SubElement(nodes, 'node', id=names[key], x=f'{x:.3f}', y=f'{y:.3f}', z=f'{z:.3f}', type=kind)
     edges = ET.Element('edges')
     for way, members in sorted(ways.items()):
         shape = ' '.join(f'{x:.3f},{y:.3f},{z:.3f}' for x, y, z in centre[way])
@@ -184,7 +191,10 @@ def build(output, lanegraph=LANEGRAPH):
     arguments = ['--node-files', 'nodes.nod.xml', '--edge-files', 'edges.edg.xml',
                  '--connection-files', 'connections.con.xml', '--output-file', 'network.net.xml',
                  '--no-turnarounds', 'true', '--offset.disable-normalization', 'true',
-                 '--junctions.join', 'false', '--geometry.remove', 'false']
+                 '--junctions.join', 'false', '--geometry.remove', 'false',
+                 # the model's ways meet at small kinks (up to about 21 degrees over 2 m) where its road is smooth;
+                 # SUMO's turn-speed limit slowed cars there by up to 18.8 m/s (v02, December 4, 2026)
+                 '--junctions.limit-turn-speed', '-1']
     result = subprocess.run([str(binary), *arguments], cwd=output, capture_output=True, text=True, timeout=300)
     (output / 'netconvert.log').write_text(result.stdout + result.stderr, encoding='utf-8')
     result.check_returncode()

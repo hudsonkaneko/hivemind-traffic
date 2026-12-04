@@ -937,6 +937,7 @@ def main():
     parser.add_argument('--total', type=int, default=80)
     parser.add_argument('--ours', type=int, default=8)
     parser.add_argument('--max-total', type=int, default=250)
+    parser.add_argument('--physics', type=int, default=0, help='with --launch-server --scene la: this many cars of ours drive as PhysX cars (a second Isaac process)')
     parser.add_argument('--capacity', type=int, default=640, help='car slots (more than the most cars at once)')
     parser.add_argument('--fleet-mode', choices=FLEET_MODES, default='points')
     parser.add_argument('--vehicle', choices=('full', 'proxy'), default='full')
@@ -986,6 +987,7 @@ def main():
             server = subprocess.Popen([str(TRAFFIC_PYTHON), str(ROOT / 'experiments/live_traffic_server.py'),
                                        '--scene', args.scene,
                                        '--total', str(args.total), '--ours', str(args.ours),
+                                       '--physics', str(args.physics),
                                        '--port', str(args.port), '--max-total', str(args.max_total),
                                        '--out', str(out / 'traffic'), '--exit-with-viewer'],
                                       cwd=str(ROOT), stdout=log, stderr=subprocess.STDOUT)

@@ -1,0 +1,14 @@
+{
+ "midpoint_returns": 0.3680081895199234,
+ "slope": 1.5433841684151537,
+ "returns_scale": 0.7777777777777778,
+ "range_sigma_m": 0.02,
+ "range_bias_m": 0.0,
+ "fitted": true,
+ "source": "outputs/sensor-model/calib-01 (32860 car sightings, RTX lidar light profile): detection curve of fit v02; v03 adds point errors (range 0.02 m, bearing 0.0025 rad) and slow detection draws (weight 0.85, 10 steps), chosen on calib-01 with experiments/sensor_tracker_eval.py (noise; score --model-set)",
+ "range_slope": -0.033949467346292526,
+ "hold_steps": 2,
+ "bearing_sigma_rad": 0.0025,
+ "slow_weight": 0.85,
+ "slow_steps": 10
+}

@@ -37,7 +37,9 @@ def test_layout_spreads_cars_over_the_whole_road(loop):
     assert len(rows) == 120 and sum(r['controlled'] for r in rows) == 12
     assert {r['vehicle_id'] for r in rows if r['controlled']} == {f'agent_{i}' for i in range(12)}
     edges = {MAIN_ROUTE[int(r['route'].split('_')[1])] if r['route'] != 'ramp' else 'mlk_on' for r in rows}
-    assert edges == set(MAIN_ROUTE) | {'mlk_on'}
+    assert edges == set(MAIN_ROUTE)          # SUMO's cars do not use the live ramp (SETTINGS['ramp_sumo'])
+    with_ramp = layout(graph, 120, 12, seed=5, s=dict(SETTINGS, ramp_sumo=True))
+    assert any(r['route'] == 'ramp' for r in with_ramp)
     by_lane = {}
     for r in rows:
         by_lane.setdefault(r['lane_id'], []).append(r['position'])

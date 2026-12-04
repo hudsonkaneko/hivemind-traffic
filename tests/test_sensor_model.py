@@ -108,3 +108,63 @@ def test_a_fit_with_a_range_term_needs_the_range_and_detects_fewer_cars_far_away
     assert far < near < plain.probability(4.)
     saved = S.Detection(**{k: v for k, v in vars(plain).items() if k not in ('range_slope', 'hold_steps')})
     assert saved.range_slope == 0. and saved.hold_steps == 1     # a v01 fit file loads unchanged
+
+
+# --- v02 -------------------------------------------------------------------------------------------------------------
+def test_v02_output_is_sorted_by_sensing_car_then_seen_car_and_a_subset_of_sensing_cars_gives_the_same_rows():
+    rng = np.random.default_rng(4)
+    n = 60
+    x, y = rng.uniform(0, 200, n), rng.uniform(-8, 8, n)
+    args = (x, y, np.zeros(n), rng.uniform(-.2, .2, n), np.full(n, L), np.full(n, W))
+    every = S.scan(*args)
+    key = every['ego'] * n + every['target']
+    assert np.all(np.diff(key) > 0)
+    some = S.scan(*args, egos=[40, 3, 17])
+    rows = np.isin(every['ego'], [3, 17, 40])
+    for k in ('ego', 'target', 'hits', 'span', 'range_m', 'expected', 'bearing'):
+        assert np.array_equal(some[k], every[k][rows])
+
+
+def test_free_range_sectors_end_at_the_nearest_car_in_them_and_are_open_elsewhere():
+    sweep = S.scan(*cars((0, 0, 0, 0), (20, 0, 0, 0), (0, 30, 0, 0)), egos=[0], sectors=72)
+    free = sweep['free_range_m'][0]
+    assert sweep['sector_egos'].tolist() == [0] and free.shape == (72,)
+    # the car ahead spans bearing 0: sectors 0 (0 to 5 degrees) and 71 (355 to 360) end at its rear face
+    assert free[0] == pytest.approx(20 - L / 2, abs=.05) and free[71] == pytest.approx(20 - L / 2, abs=.05)
+    # the car 30 m to the left (bearing 90 degrees) ends sector 18 at its near side
+    assert free[18] == pytest.approx(30 - W / 2, abs=.05)
+    open_ = np.ones(72, bool)
+    open_[[0, 71, 17, 18]] = False
+    assert np.all(free[open_] == S.SETTINGS['range_m'])
+    with pytest.raises(ValueError):
+        S.scan(*cars((0, 0, 0, 0), (20, 0, 0, 0)), sectors=7)
+
+
+def test_detect_keeps_the_sector_arrays_and_draws_a_bearing_error_only_when_asked():
+    sweep = S.scan(*cars((0, 0, 0, 0), (20, 0, 0, 0), (40, 3, 0, 0)), egos=[0], sectors=36)
+    plain = S.detect(sweep, S.Detection(midpoint_returns=.1, slope=5.), seed=2, step=3)
+    assert np.array_equal(plain['measured_bearing'], plain['bearing'])
+    assert plain['free_range_m'].shape == (1, 36)
+    noisy = S.detect(sweep, S.Detection(midpoint_returns=.1, slope=5., bearing_sigma_rad=.01), seed=2, step=3)
+    assert np.array_equal(noisy['target'], plain['target'])            # the error does not change what is detected
+    assert np.array_equal(noisy['measured_range_m'], plain['measured_range_m'])
+    assert not np.array_equal(noisy['measured_bearing'], plain['measured_bearing'])
+    assert np.all(np.abs(noisy['measured_bearing'] - plain['bearing']) < .06)
+
+
+def test_slow_draws_keep_how_often_a_car_is_detected_and_make_its_misses_last_longer():
+    ego, target = np.repeat(np.arange(300), 20), np.tile(np.arange(1000, 1020), 300)
+    held, slow = S.Detection(hold_steps=2), S.Detection(hold_steps=2, slow_weight=.85, slow_steps=10)
+    draws = {name: np.array([m.uniform(5, step, ego, target) for step in range(100)]) < .5
+             for name, m in (('held', held), ('slow', slow))}
+    for d in draws.values():
+        assert abs(d.mean() - .5) < .02
+    # a miss five steps after a miss: far likelier with the slow part
+    later = {name: float((~d[5:][~d[:-5]]).mean()) for name, d in draws.items()}
+    assert later['held'] < .55 < .6 < later['slow']               # measured: 0.50 and 0.63
+    assert np.array_equal(slow.uniform(5, 17, ego[:9], target[:9]) < .5, draws['slow'][17][:9])   # no hidden state
+
+
+def test_a_v02_fit_file_loads_without_the_v03_fields():
+    fit = S.Detection.load('documentation/evidence/sensor-model-v01/detection-fit-v02.json')
+    assert fit.bearing_sigma_rad == 0. and fit.slow_weight == 0. and fit.hold_steps == 2

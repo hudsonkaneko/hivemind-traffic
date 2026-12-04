@@ -73,7 +73,12 @@ class Server:
         self.client = None
         self.lock = threading.Lock()
         self.rate, self.paused = float(args.rate), False
-        if args.scene == 'la':
+        if args.scene == 'la' and getattr(args, 'physics', 0):
+            # the first `physics` cars of ours drive as PhysX cars (traffic/live_physics.py), the rest as SUMO's
+            from traffic.live_physics import la_physics_loop_class
+            self.loop = la_physics_loop_class()(self.out, total=args.total, ours=args.ours, seed=args.seed,
+                                                physics=args.physics)
+        elif args.scene == 'la':
             from traffic.la_live import LaPolicyLoop
             self.loop = LaPolicyLoop(self.out, total=args.total, ours=args.ours, seed=args.seed)
         elif args.scene == 'la-sumo':
@@ -272,6 +277,8 @@ def main(argv=None):
     parser.add_argument('--total', type=int, default=80)
     parser.add_argument('--ours', type=int, default=8)
     parser.add_argument('--seed', type=int, default=1)
+    parser.add_argument('--physics', type=int, default=0,
+                        help='la only: this many cars of ours drive as PhysX cars (controller C3), 0: none')
     parser.add_argument('--rate', type=float, default=1.)
     parser.add_argument('--port', type=int, default=PORT)
     parser.add_argument('--max-total', type=int, default=250)
