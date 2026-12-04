@@ -180,3 +180,28 @@ main road. This is a scene setting and changes nothing in the environment. It ap
 
 The LA corridor networks (`outputs/highway-flow-rl/v12/la-corridors-exact-01`) are kept out of Git. This worktree
 uses a copy from the policy worktree.
+
+## Addendum: the policy-share slider (December 3, 2026)
+
+The window has a third slider, **Policy share of the section it drives (%)**. The policy drives only on the Adams
+corridor. That section keeps the same number of cars at any share: its share of the lane length, 20 to 160
+(`LaPolicyLoop.corridor_cars`). The slider sets how many of those cars the policy drives.
+
+- **The policy's limit.** It has at most 24 cars, the benchmark's slot count in the pinned environment. At 2,000 cars
+  the section holds 51, so the share stops at 47% (24 of 51), and the window says so. 100% is possible only while the
+  section holds 24 cars or fewer, which happens at about 945 cars in the scene or fewer.
+- **Live readout.** A stats line gives the section's mean speed now, overall and for policy and SUMO cars apart. It is
+  a live reading for watching, not a measured result.
+- **Run `outputs/live-loop/la-share-02`.** 2,000 cars, share 0 → 25 → 50%. It gave 0, 13 and 24 policy cars, with the
+  section at 51 cars throughout, 0 collisions and 0 teleports. Each move sent one command and both sliders followed.
+- **Faults found and fixed.**
+  - The window echoed the reported share back, so 50% became 45%.
+  - The car-count slider did not follow a share move.
+- **Still wrong.**
+  - Moving cars smear in the window. Denoiser off (the default now) does not remove it, and FXAA
+    (`--antialias fxaa`) does not either; the cause is not found.
+  - Everything shown is a kinematic SUMO replay, not physics.
+
+**What it is not.** This is a demonstration, not the paper's measurement. A paper needs a share sweep run offline on
+fixed traffic patterns, with SUMO-only and non-cooperative baselines and whole-traffic measures. It has not been
+planned or run.

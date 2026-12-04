@@ -61,6 +61,14 @@ class Window:
                              command=lambda v: self._slid('ours', v))
         self.ours.set(args.ours)
         self.ours.pack(anchor='w')
+        tk.Label(side, text='Policy share of the section it drives (%)', fg=fg, bg='#1d1f22',
+                 font=('Segoe UI', 11, 'bold')).pack(anchor='w', pady=(8, 0))
+        tk.Label(side, text='same cars on the section, the policy takes over a share; at most 24 policy cars; a change starts a new scene',
+                 fg='#9aa0a6', bg='#1d1f22', font=font, justify='left', wraplength=300).pack(anchor='w')
+        self.share_pct = tk.Scale(side, from_=0, to=100, resolution=1, orient='horizontal', length=300, fg=fg,
+                                  bg='#1d1f22', highlightthickness=0, troughcolor='#3a3d42',
+                                  command=lambda v: self._slid('share', v))
+        self.share_pct.pack(anchor='w')
         self.share = tk.Label(side, text='', fg='#ff8a3d', bg='#1d1f22', font=('Segoe UI', 10, 'bold'))
         self.share.pack(anchor='w', pady=(4, 8))
         rows = (('New scene', dict(cmd='restart')), ('Pause / resume', dict(cmd='pause')),
@@ -147,9 +155,9 @@ class Window:
             self.shown += 1
             # the sliders follow the viewer's settings (a scripted move) unless a person moved one in the last 2 s
             if time.perf_counter() - self.touched > 2.:
-                for scale, key in ((self.total, 'total'), (self.ours, 'ours')):
-                    if key in header:
-                        self.synced[key] = int(header[key])
+                for scale, key in ((self.total, 'total'), (self.ours, 'ours'), (self.share_pct, 'share_pct')):
+                    if key in header:                   # kept under the key the slider sends (share_pct -> share)
+                        self.synced['share' if key == 'share_pct' else key] = int(header[key])
                     if key in header and int(scale.get()) != int(header[key]):
                         self.syncing = True
                         scale.set(int(header[key]))

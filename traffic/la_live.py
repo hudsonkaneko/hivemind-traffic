@@ -268,9 +268,13 @@ class LaPolicyLoop:
         self.restart(total, ours, seed)
 
     # sizes ------------------------------------------------------------------------------------------------------
+    def corridor_cars(self, total):
+        """Cars on the corridor for `total` in the whole scene: its share of the lane length, 20 to 160. It does not
+        depend on how many the policy drives, so the policy share can change with the traffic held the same."""
+        return min(int(total), max(20, min(160, round(int(total) * (self.share or 0.)))))
+
     def _split(self, total, ours):
-        """Cars on the corridor for `total` in the whole scene: its share of the lane length, at least ours + 20."""
-        corridor = max(int(ours) + 20, min(160, round(total * self.share)))
+        corridor = max(int(ours), self.corridor_cars(total))
         return min(corridor, total), max(0, total - corridor)
 
     def restart(self, total, ours, seed=None):
@@ -298,7 +302,8 @@ class LaPolicyLoop:
         self.background.start(background_total, 0, seed)
         self._background_place_skip()
         self.health = dict(self.policy.health)
-        self.health.update(scene=self.scene, total=int(total), ours=int(ours), policy='rule:hivemind-v05 (corridor)')
+        self.health.update(scene=self.scene, total=int(total), ours=int(ours), policy='rule:hivemind-v05 (corridor)',
+                           corridor_cars=int(corridor_total))
         return self
 
     def _background_place_skip(self):
@@ -328,6 +333,7 @@ class LaPolicyLoop:
     def set_total(self, total):
         corridor_total, background_total = self._split(int(total), self.health['ours'])
         self.policy.env.set_total(corridor_total)
+        self.health['corridor_cars'] = int(corridor_total)
         bg = self.background
         bg_now = bg.conn.vehicle.getIDCount() + len(bg.conn.simulation.getPendingVehicles())
         difference = background_total - bg_now

@@ -8,6 +8,7 @@ big-endian length), the same framing as traffic/physics_link.py.
 Messages from the viewer:
     dict(cmd='total', value=N)            cars in the scene; SUMO cars are added or taken off at once
     dict(cmd='ours', value=K)             cars the policy drives (0-24); a new scene starts with the same total
+    dict(cmd='share', value=P)            the policy's percent of the cars on the section it drives; a new scene
     dict(cmd='restart')                   a new scene with the current settings and the next seed
     dict(cmd='pause', value=True/False)
     dict(cmd='rate', value=x)             simulated seconds per wall-clock second (0.25 to 4)
@@ -161,6 +162,19 @@ class Server:
             except Exception:
                 loop.health.update(total=total, ours=ours)
                 raise                           # reported; the clock loop starts a scene with _recover
+        elif cmd == 'share':
+            # the policy's share of the cars on the section it drives (the Adams corridor; the whole road for
+            # --scene i110), in percent; that section keeps its car count, the policy takes over part of it
+            total = loop.health['total']
+            section = loop.corridor_cars(total) if hasattr(loop, 'corridor_cars') else total
+            wanted = max(0., min(float(value), 100.))
+            ours = min(24, section, round(wanted / 100. * section))
+            loop.restart(max(total, ours), ours)
+            loop.health['share_wanted'] = wanted
+            if ours < round(wanted / 100. * section):
+                return dict(event='applied', cmd=cmd, value=value,
+                            note=f'{wanted:.0f}% of {section} cars needs {round(wanted / 100. * section)} policy cars; '
+                                 f'the policy has 24 slots, so {ours} ({100. * ours / section:.0f}%)')
         elif cmd == 'restart':
             loop.restart(loop.health['total'], loop.health['ours'])
         elif cmd == 'pause':
@@ -206,7 +220,7 @@ class Server:
                 if self.loop.scene != scene:
                     events.clear()                  # the window shows only what happened in the scene it shows
                 events.append(event)
-                if message.get('cmd') in ('ours', 'restart') or events[-1].get('event') == 'new scene':
+                if message.get('cmd') in ('ours', 'share', 'restart') or events[-1].get('event') == 'new scene':
                     started, simulated = time.perf_counter(), 0.
             if self.paused:
                 self._publish(dict(self.loop.frame(), paused=True, rate=self.rate, events=events[-5:]))

@@ -417,6 +417,9 @@ class Panel:
 
     def set(self, key, value):
         """Scripted test: move a slider as a person would."""
+        if key == 'share':
+            self._changed('share', int(value))
+            return
         (self.total if key == 'total' else self.ours).set_value(int(value))
 
 
@@ -432,8 +435,18 @@ class RemotePanel:
         self.values = dict(total=viewer.args.total, ours=viewer.args.ours)
         self.stats, self.paused = _Text(), False
 
+    def share_pct(self):
+        """The policy's share of the cars on the section it drives, from the server's last report."""
+        h = self.viewer.health or {}
+        section = h.get('corridor_cars') or h.get('total') or self.values['total']
+        return round(100. * h.get('ours', self.values['ours']) / max(section, 1))
+
     def share_text(self):
-        total, ours = self.values['total'], self.values['ours']
+        h = self.viewer.health or {}
+        total, ours = self.values['total'], h.get('ours', self.values['ours'])
+        if h.get('corridor_cars'):
+            return (f"Policy drives {ours} of {h['corridor_cars']} cars on the Adams section ({self.share_pct()}%), "
+                    f"{ours} of {total} in the scene")
         return f'Policy share: {ours} of {total} cars ({100. * ours / max(total, 1):.0f}%)'
 
     def _changed(self, key, value):
@@ -443,7 +456,9 @@ class RemotePanel:
 
     def handle(self, message):
         cmd = message.get('cmd')
-        if cmd == 'slider' and message.get('key') in ('total', 'ours'):
+        if cmd == 'slider' and message.get('key') == 'share':
+            self._changed('share', message['value'])
+        elif cmd == 'slider' and message.get('key') in ('total', 'ours'):
             if self.values[message['key']] != int(message['value']):
                 self._changed(message['key'], message['value'])
         elif cmd == 'restart':
@@ -566,7 +581,7 @@ class Viewer:
     def __init__(self, args, app):
         import omni.usd
         from pxr import Gf, Sdf, UsdGeom, UsdLux
-        self.args, self.app = args, app
+        self.args, self.app, self.health = args, app, {}
         self.out = Path(args.out).resolve()
         self.out.mkdir(parents=True, exist_ok=True)
         self.events = (self.out / 'viewer.jsonl').open('a', encoding='utf-8')
@@ -710,6 +725,12 @@ class Viewer:
 
     def _stats(self, frame, drawn):
         h = frame.get('health', {})
+        self.health = h
+        if hasattr(self.panel, 'values') and 'ours' in h and not self.panel.pending:
+            self.panel.values['ours'] = int(h['ours'])      # a share move changes it on the server
+        section = [c for c in frame['cars'] if not str(c[0]).startswith('bg:')]
+        speeds = {flag: [c[5] for c in section if bool(c[6]) == flag] for flag in (True, False)}
+        mean = {flag: 3.6 * sum(v) / len(v) if v else float('nan') for flag, v in speeds.items()}
         density = frame.get('density', {})
         fps = (len(self.fps) - 1) / max(self.fps[-1] - self.fps[0], 1e-6) if len(self.fps) > 2 else 0.
         lines = [
@@ -722,6 +743,9 @@ class Viewer:
             f"   hard brakes by policy cars {h.get('hard_brakes_ours', 0)}   decisions {h.get('decisions', 0)}",
             f"Loop: {frame['loop'].get('recycled', 0)} SUMO cars and {frame['loop'].get('recycled_ours', 0)} policy "
             f"cars back to the start   scene {h.get('scene', '?')}",
+            f"Policy section now: mean speed {3.6 * sum(c[5] for c in section) / max(len(section), 1):.0f} km/h "
+            f"over {len(section)} cars (policy " + (f"{mean[True]:.0f}" if speeds[True] else "-") + ", SUMO "
+            + (f"{mean[False]:.0f}" if speeds[False] else "-") + ")",
             'Cars per km per lane: ' + '  '.join(f'{k} {v["per_km_lane"]:.0f}' for k, v in density.items()),
             f"Fleet: {self.args.fleet_mode}   detail: {self.detail}   view: {self.view}"
             + ('   PAUSED' if frame.get('paused') else ''),
@@ -773,7 +797,8 @@ class Viewer:
                     else:
                         self.panel.handle(message)
                 header = dict(stats=self.panel.stats.text, share=self.panel.share_text(),
-                              total=self.panel.values['total'], ours=self.panel.values['ours'])
+                              total=self.panel.values['total'], ours=self.panel.values['ours'],
+                              share_pct=self.panel.share_pct())
                 if self.window_shot and not self.window_out.busy and self.window_out.connected():
                     header['shot'], self.window_shot = self.window_shot, None
                 self.window_out.capture(header)
@@ -798,13 +823,13 @@ class Viewer:
 
 # --- scripted test and bench ---------------------------------------------------------------------------------------
 def scripted_test(steps):
-    """steps: [(seconds, action, value)], action in total, ours, view, look, shot, detail, restart."""
+    """steps: [(seconds, action, value)], action in total, ours, share, view, look, shot, detail, restart."""
     pending = list(sorted(steps, key=lambda s: s[0]))
 
     def script(viewer, elapsed, frame):
         while pending and elapsed >= pending[0][0]:
             _, action, value = pending.pop(0)
-            if action in ('total', 'ours'):
+            if action in ('total', 'ours', 'share'):
                 viewer.panel.set(action, value)
             elif action == 'view':
                 viewer.set_view(value)
@@ -917,6 +942,8 @@ def main():
     parser.add_argument('--denoiser', choices=('on', 'off'), default='off',
                         help="Isaac Sim's real-time denoiser; on, it leaves a trail of earlier frames behind each "
                              'moving car (seen December 3, 2026, as in experiments/hivemind_film.py)')
+    parser.add_argument('--antialias', choices=('default', 'fxaa', 'none'), default='default',
+                        help="the renderer's anti-aliasing; the default one blends earlier frames, fxaa and none do not")
     args = parser.parse_args()
     global NETWORK
     if args.scene.startswith('la'):
@@ -929,9 +956,11 @@ def main():
     headless = args.window == 'desktop' or bool(args.bench)
     app = SimulationApp({'headless': headless, 'width': args.width, 'height': args.height,
                          'window_width': args.width + 40, 'window_height': args.height + 80})
+    import carb.settings
     if args.denoiser == 'off':
-        import carb.settings
         carb.settings.get_settings().set('/rtx-transient/dldenoiser/enabled', False)
+    if args.antialias != 'default':                 # RTX post anti-aliasing: 0 none, 2 FXAA (no frame history)
+        carb.settings.get_settings().set('/rtx/post/aa/op', dict(none=0, fxaa=2)[args.antialias])
     server = window = None
     try:
         if args.launch_server and not args.bench:
