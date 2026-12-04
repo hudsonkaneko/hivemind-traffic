@@ -1,0 +1,9 @@
+{
+ "midpoint_returns": 2.0534986561508104,
+ "slope": 1.8103904771702806,
+ "returns_scale": 0.7777777777777778,
+ "range_sigma_m": 0.0,
+ "range_bias_m": 0.0,
+ "fitted": true,
+ "source": "outputs/sensor-model/calib-01 (32860 car sightings, RTX lidar light profile)"
+}

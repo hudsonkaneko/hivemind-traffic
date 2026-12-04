@@ -1,0 +1,75 @@
+{
+ "what": "cheap sensor model, every car sensing every 0.1 s step, whole LA model, SUMO only",
+ "total_asked": 2000,
+ "steps": 300,
+ "seed": 1,
+ "settings": {
+  "range_m": 120.0,
+  "bin_deg": 0.5,
+  "deck_dz_m": 2.5,
+  "sensor_height_m": 1.8,
+  "car_height_m": 1.5,
+  "body_bottom_m": 0.2,
+  "beams_deg": [
+   -15.0,
+   10.0
+  ],
+  "beams": 32
+ },
+ "detection": "outputs/sensor-model/calib-01 (32860 car sightings, RTX lidar light profile)",
+ "cars": {
+  "mean": 1993.0,
+  "p95": 1993.0,
+  "max": 1993.0
+ },
+ "sumo_ms": {
+  "mean": 11.311,
+  "p95": 12.981,
+  "max": 13.46
+ },
+ "poses_ms": {
+  "mean": 2.215,
+  "p95": 2.287,
+  "max": 2.744
+ },
+ "scan_ms": {
+  "mean": 115.892,
+  "p95": 119.225,
+  "max": 121.517
+ },
+ "detect_ms": {
+  "mean": 2.198,
+  "p95": 2.567,
+  "max": 3.072
+ },
+ "rays": {
+  "mean": 581700.703,
+  "p95": 597057.65,
+  "max": 602603.0
+ },
+ "pairs_seen": {
+  "mean": 41919.553,
+  "p95": 42134.3,
+  "max": 42381.0
+ },
+ "pairs_detected": {
+  "mean": 31749.497,
+  "p95": 31966.2,
+  "max": 32109.0
+ },
+ "seen_per_car_mean": {
+  "mean": 21.033,
+  "p95": 21.141,
+  "max": 21.265
+ },
+ "seen_per_car_max": {
+  "mean": 49.023,
+  "p95": 55.0,
+  "max": 60.0
+ },
+ "hidden_pairs": {
+  "mean": 9039.147,
+  "p95": 9496.9,
+  "max": 9699.0
+ }
+}

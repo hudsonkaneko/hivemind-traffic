@@ -1,0 +1,22 @@
+{
+ "what": "SUMO recording for the sensor calibration (kinematic, whole LA model)",
+ "total": 2000,
+ "seed": 1,
+ "warm_s": 20.0,
+ "seconds": 30.0,
+ "steps": 301,
+ "dt": 0.1,
+ "heroes": [
+  "sumo_1966",
+  "sumo_1518",
+  "sumo_112"
+ ],
+ "hero_neighbours_at_start": [
+  59,
+  40,
+  40
+ ],
+ "keep_m": 260.0,
+ "collisions": 0,
+ "teleports": 0
+}

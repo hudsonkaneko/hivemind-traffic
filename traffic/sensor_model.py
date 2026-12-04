@@ -1,0 +1,249 @@
+"""A cheap sensor for every car: what a roof lidar would see of the cars around it, without tracing a lidar.
+
+The user, December 3, 2026: "i like the ideas from 3 both the calibration to fit into simulate lidar and the cheap
+model and the performance savings. start working on that." (documentation/policy-everywhere-and-gains-v01.md,
+section 7: an RTX lidar on every car is not feasible live, so every car gets this model and a few hero cars get the
+RTX lidar the model is fitted to.)
+
+What it models, for each sensing car, from the cars' true poses and sizes only:
+
+- **A ring of azimuth bins** (`bin_deg`, 0.5 degrees: the light lidar profile's horizontal step). Each bin is one
+  vertical fan of elevation beams from the sensor (`beams`, 32 from -15 to +10 degrees).
+- **Cars are boxes**: length by width by height. In a bin the cars are taken nearest first.
+- **A nearer car hides what is below the sight line over its top.** The sensor is on the roof (`sensor_height_m`),
+  so it looks over a car of its own height and still sees the upper part of the car behind; a taller vehicle hides
+  more. The first calibration (December 3, 2026) showed why this is needed: with cars as walls of unlimited height
+  the RTX lidar detected 37% of the cars the model called fully hidden.
+- **Range.** A ray ends at `range_m`.
+- **Decks.** Cars more than `deck_dz_m` above or below the sensing car are on another deck of the interchange and are
+  neither seen nor in the way.
+
+For each (sensing car, seen car) pair it returns the bins in which at least one beam lands on the seen car (`hits`),
+the bins it would fill with no other car there (`span`), the number of beams that land on it summed over its bins
+(`expected`: the lidar returns to expect), and the nearest hit's range and bearing. `Detection` turns `expected`
+into a probability of being detected and a range error. Its numbers are what the RTX lidar calibration fits
+(experiments/sensor_calibration.py); the defaults here are placeholders until a fit is loaded.
+
+What it does not model: the road itself (barriers, deck edges, crests and curves hiding a car), rain or dust,
+reflectivity, the car's own body in the way of its lidar, and anything that is not a car. Those are reasons the
+calibration is done against the RTX lidar on the real model rather than assumed.
+
+Coordinates are the LA model's (ENU metres, as SUMO's network built by traffic/la_loop_network.py). `from_sumo`
+converts SUMO's front-bumper position and compass angle to the box centre and a mathematical yaw.
+"""
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import dataclass, asdict
+from pathlib import Path
+
+import numpy as np
+
+SETTINGS = dict(
+    range_m=120.,          # a ray's reach (the earlier actor's neighbour range, documentation/sensor-input-audit.md)
+    bin_deg=.5,            # azimuth step of the light lidar profile (documentation/realtime-lidar.md)
+    deck_dz_m=2.5,         # cars further apart in height are on another deck
+    sensor_height_m=1.8,   # roof lidar origin above the road (documentation/cooperative-lidar-summary.md, item 3)
+    car_height_m=1.5,      # a car's height when none is given (SUMO's default, and the viewer's block car)
+    body_bottom_m=.2,      # below this a beam passes under the body
+    beams_deg=(-15., 10.), # the light lidar profile's elevation beams, evenly spaced (read back from the RTX lidar
+    beams=32,              #   on December 3, 2026: -15.0, -14.19, ... 10.0)
+)
+def from_sumo(x, y, angle_deg, length):
+    """SUMO gives the front bumper's centre and a compass angle (degrees clockwise from north). Returns the box
+    centre and the yaw in radians, counter-clockwise from +x (east)."""
+    yaw = np.deg2rad(90. - np.asarray(angle_deg, float))
+    half = np.asarray(length, float) / 2.
+    return np.asarray(x, float) - half * np.cos(yaw), np.asarray(y, float) - half * np.sin(yaw), yaw
+
+
+def _pairs(x, y, z, egos, reach, deck_dz):
+    """Directed (ego, target) pairs within `reach` in the plane and on the same deck. A grid of `reach`-sized cells:
+    each sensing car looks in its own cell and the eight around it."""
+    cx, cy = np.floor(x / reach).astype(np.int64), np.floor(y / reach).astype(np.int64)
+    cx -= cx.min()
+    cy -= cy.min()
+    width = int(cy.max()) + 3
+    key = (cx + 1) * width + (cy + 1)
+    order = np.argsort(key, kind='stable')
+    sorted_key = key[order]
+    ego_parts, target_parts = [], []
+    for ox in (-1, 0, 1):
+        for oy in (-1, 0, 1):
+            wanted = (cx[egos] + 1 + ox) * width + (cy[egos] + 1 + oy)
+            start = np.searchsorted(sorted_key, wanted, 'left')
+            count = np.searchsorted(sorted_key, wanted, 'right') - start
+            total = int(count.sum())
+            if not total:
+                continue
+            ego_parts.append(np.repeat(egos, count))
+            target_parts.append(order[np.repeat(start, count) + np.arange(total)
+                                      - np.repeat(np.cumsum(count) - count, count)])
+    if not ego_parts:
+        return np.zeros(0, int), np.zeros(0, int)
+    ego, target = np.concatenate(ego_parts), np.concatenate(target_parts)
+    keep = ((ego != target) & (np.abs(z[ego] - z[target]) <= deck_dz)
+            & ((x[ego] - x[target]) ** 2 + (y[ego] - y[target]) ** 2 <= reach * reach))
+    return ego[keep], target[keep]
+
+
+def scan(x, y, z, yaw, length, width, egos=None, settings=None, height=None):
+    """One sweep for each sensing car.
+
+    x, y, z, yaw, length, width: arrays over all cars (box centres, metres and radians).
+    egos: indices of the sensing cars (default: every car).
+    Returns a dict of arrays over the seen pairs: ego, target, hits, span, range_m (nearest hit), bearing (radians,
+    world frame, of the hit bins' middle), and `rays` (how many (pair, bin) rays were evaluated: the cost).
+    """
+    s = dict(SETTINGS, **(settings or {}))
+    x, y, z, yaw = (np.asarray(a, float) for a in (x, y, z, yaw))
+    length, width = np.asarray(length, float), np.asarray(width, float)
+    n = len(x)
+    height = np.full(n, s['car_height_m']) if height is None else np.asarray(height, float)
+    egos = np.arange(n) if egos is None else np.asarray(egos, int)
+    egos_sorted = np.sort(egos)
+    empty = dict(ego=np.zeros(0, int), target=np.zeros(0, int), hits=np.zeros(0, int), span=np.zeros(0, int),
+                 range_m=np.zeros(0), bearing=np.zeros(0), expected=np.zeros(0), rays=0)
+    if n < 2 or not len(egos):
+        return empty
+    half_diag = np.hypot(length, width) / 2.
+    ego, target = _pairs(x, y, z, egos, s['range_m'] + float(half_diag.max()), s['deck_dz_m'])
+    if not len(ego):
+        return empty
+    step = math.radians(s['bin_deg'])
+    bins = int(round(2 * math.pi / step))
+    # the target's four corners as bearings from the sensor, relative to the bearing of its centre
+    dx, dy = x[target] - x[ego], y[target] - y[ego]
+    centre = np.arctan2(dy, dx)
+    c, sn = np.cos(yaw[target]), np.sin(yaw[target])
+    hl, hw = length[target] / 2., width[target] / 2.
+    lo = np.full(len(ego), np.inf)
+    hi = np.full(len(ego), -np.inf)
+    for a, b in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+        cx, cy = dx + a * hl * c - b * hw * sn, dy + a * hl * sn + b * hw * c
+        relative = np.arctan2(cy, cx) - centre
+        relative = (relative + np.pi) % (2 * np.pi) - np.pi
+        lo, hi = np.minimum(lo, relative), np.maximum(hi, relative)
+    first = np.floor((centre + lo) / step).astype(np.int64)
+    count = np.floor((centre + hi) / step).astype(np.int64) - first + 1
+    count = np.minimum(count, bins)                   # a car right beside the sensor cannot fill more than the ring
+    pair = np.repeat(np.arange(len(ego)), count)
+    offset = np.arange(int(count.sum())) - np.repeat(np.cumsum(count) - count, count)
+    bin_index = first[pair] + offset
+    angle = (bin_index + .5) * step
+    # each ray against its target's rectangle, in the rectangle's frame (slab test)
+    ox, oy = -dx[pair], -dy[pair]
+    ct, st = c[pair], sn[pair]
+    px, py = ox * ct + oy * st, -ox * st + oy * ct
+    rx, ry = np.cos(angle), np.sin(angle)
+    qx, qy = rx * ct + ry * st, -rx * st + ry * ct
+    with np.errstate(divide='ignore', invalid='ignore'):
+        tx1, tx2 = (-hl[pair] - px) / qx, (hl[pair] - px) / qx
+        ty1, ty2 = (-hw[pair] - py) / qy, (hw[pair] - py) / qy
+    near = np.maximum(np.minimum(tx1, tx2), np.minimum(ty1, ty2))
+    far = np.minimum(np.maximum(tx1, tx2), np.maximum(ty1, ty2))
+    hit = (far >= np.maximum(near, 0.)) & (near > 0.) & (near <= s['range_m'])
+    pair, bin_index, near, far = pair[hit], bin_index[hit] % bins, near[hit], far[hit]
+    span = np.bincount(pair, minlength=len(ego))
+    # In each (ego, bin) the cars are taken nearest first. A nearer car hides the part of a further car that lies
+    # below the line from the sensor over the nearer car's top; a roof lidar looks over a car of its own height.
+    slot = np.searchsorted(egos_sorted, ego[pair]) * bins + bin_index
+    index_bits = max(1, int(len(pair) - 1).bit_length())
+    millimetres = np.minimum((near * 1000.).astype(np.int64), (1 << 18) - 1)
+    if int(slot.max(initial=0)).bit_length() + 18 + index_bits > 62:
+        raise ValueError('Too many sensing cars or rays for one sweep; split the sensing cars')
+    packed = np.sort((slot << (18 + index_bits)) | (millimetres << index_bits) | np.arange(len(pair)))
+    order = packed & ((1 << index_bits) - 1)              # the rays, by (ego and bin), nearest first
+    slot = packed >> (18 + index_bits)
+    pair, reach, beyond = pair[order], np.maximum(near[order], .5), np.maximum(far[order], .5)
+    eye = s['sensor_height_m']
+    base = z[target[pair]] - z[ego[pair]]                      # the seen car's road height above the sensing car's
+    top = base + height[target[pair]]
+    # the sight line that clears this car's whole roof: over its far edge if the roof is below the sensor, over its
+    # near edge if it is above
+    slope = np.clip(np.where(top < eye, (top - eye) / beyond, (top - eye) / reach), -4., 4.)
+    group = np.cumsum(np.r_[True, slot[1:] != slot[:-1]])
+    running = np.maximum.accumulate(slope + 10. * group) - 10. * group
+    shadow = np.full(len(slope), -np.inf)
+    same = np.r_[False, group[1:] == group[:-1]]
+    shadow[same] = running[:-1][same[1:]]                      # the steepest line over the cars nearer in this bin
+    low = np.maximum(base + s['body_bottom_m'], eye + shadow * reach)
+    beams = _beams_between(low, top, reach, eye, s)
+    lit = beams > 0
+    hits = np.bincount(pair[lit], minlength=len(ego))
+    returns = np.bincount(pair, weights=beams, minlength=len(ego))
+    nearest = np.full(len(ego), np.inf)
+    np.minimum.at(nearest, pair[lit], reach[lit])
+    seen = hits > 0
+    return dict(ego=ego[seen], target=target[seen], hits=hits[seen], span=span[seen], range_m=nearest[seen],
+                bearing=centre[seen], expected=returns[seen], rays=int(hit.size))
+
+
+def _beams_between(low, high, reach, eye, s):
+    """How many elevation beams land between heights `low` and `high` (relative to the road at the sensing car)
+    at horizontal distance `reach`. The beams are evenly spaced from beams_deg[0] to beams_deg[1]."""
+    first, last, count = s['beams_deg'][0], s['beams_deg'][1], s['beams']
+    spacing = (last - first) / (count - 1)
+    lo = np.degrees(np.arctan2(low - eye, reach))
+    hi = np.degrees(np.arctan2(high - eye, reach))
+    k_lo = np.clip(np.ceil((lo - first) / spacing - 1e-9), 0, count)
+    k_hi = np.clip(np.floor((hi - first) / spacing + 1e-9), -1, count - 1)
+    return np.where(high > low, np.maximum(k_hi - k_lo + 1, 0), 0).astype(float)
+
+
+@dataclass
+class Detection:
+    """From expected returns to a detection. `fit` values come from the RTX lidar calibration; these defaults are
+    placeholders (a car is detected with 5 expected returns or more, no error) and are marked as such."""
+    midpoint_returns: float = 5.     # expected returns at which half the cars are detected
+    slope: float = 8.                # steepness of the detection curve on log expected returns
+    returns_scale: float = 1.        # measured returns per expected return
+    range_sigma_m: float = 0.        # error of the nearest-return range
+    range_bias_m: float = 0.
+    fitted: bool = False
+    source: str = 'placeholder defaults, not fitted'
+
+    def probability(self, expected):
+        e = np.maximum(np.asarray(expected, float) * self.returns_scale, 1e-9)
+        return 1. / (1. + np.exp(-self.slope * (np.log(e) - math.log(self.midpoint_returns))))
+
+    def save(self, path):
+        Path(path).write_text(json.dumps(asdict(self), indent=1), encoding='utf-8')
+
+    @classmethod
+    def load(cls, path):
+        return cls(**json.loads(Path(path).read_text(encoding='utf-8')))
+
+
+def _uniform(seed, step, ego, target):
+    """A number in [0, 1) fixed by the seed, the step and the two cars, so a draw does not depend on the order or
+    on which other cars are present."""
+    v = (np.asarray(ego, np.uint64) * np.uint64(0x9E3779B97F4A7C15) + np.asarray(target, np.uint64)
+         * np.uint64(0xC2B2AE3D27D4EB4F) + np.uint64(step) * np.uint64(0x165667B19E3779F9) + np.uint64(seed))
+    v ^= v >> np.uint64(33)
+    v *= np.uint64(0xFF51AFD7ED558CCD)
+    v ^= v >> np.uint64(33)
+    v *= np.uint64(0xC4CEB9FE1A85EC53)
+    v ^= v >> np.uint64(33)
+    return (v >> np.uint64(11)).astype(float) / float(1 << 53)
+
+
+def detect(sweep, model=None, seed=0, step=0, ids=None):
+    """Which seen cars are detected, with the measured range. Returns the sweep's arrays for the detected pairs,
+    plus `probability` and `measured_range_m`. `ids`: stable integer ids per car index for the random draws
+    (default: the indices)."""
+    model = model or Detection()
+    expected = sweep['expected']
+    p = model.probability(expected)
+    ego = sweep['ego'] if ids is None else np.asarray(ids)[sweep['ego']]
+    target = sweep['target'] if ids is None else np.asarray(ids)[sweep['target']]
+    with np.errstate(over='ignore'):
+        keep = _uniform(seed, step, ego, target) < p
+        u1 = np.maximum(_uniform(seed + 1, step, ego, target), 1e-12)
+        u2 = _uniform(seed + 2, step, ego, target)
+    noise = np.sqrt(-2. * np.log(u1)) * np.cos(2 * np.pi * u2)
+    out = {k: v[keep] for k, v in sweep.items() if isinstance(v, np.ndarray)}
+    out['probability'] = p[keep]
+    out['measured_range_m'] = sweep['range_m'][keep] + model.range_bias_m + model.range_sigma_m * noise[keep]
+    return out
