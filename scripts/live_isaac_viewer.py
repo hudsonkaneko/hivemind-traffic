@@ -120,7 +120,7 @@ class Link:
 
 
 # --- static layers, written once ---------------------------------------------------------------------------------
-def write_layers(out, network, vehicle='full', road_layer=True):
+def write_layers(out, network, vehicle='full', road_layer=True, marker=0.):
     """road.usda (the payload of /World/Road) and vehicles.usda (the prototypes, with the `detail` variant set)."""
     from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade
     sys.path.insert(0, str(ROOT))
@@ -159,7 +159,7 @@ def write_layers(out, network, vehicle='full', road_layer=True):
     if road_layer:
         _road_meshes(road, lanes, bounds, mesh, cube, R)
 
-    return _vehicles(out, vehicle, new, cube, R, lanes, bounds)
+    return _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker)
 
 
 def _road_meshes(road, lanes, bounds, mesh, cube, R):
@@ -176,7 +176,7 @@ def _road_meshes(road, lanes, bounds, mesh, cube, R):
     road.GetRootLayer().Save()
 
 
-def _vehicles(out, vehicle, new, cube, R, lanes, bounds):
+def _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker=0.):
     from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade
     prepared = None
     if vehicle == 'full' and SIMREADY.is_file():
@@ -218,6 +218,19 @@ def _vehicles(out, vehicle, new, cube, R, lanes, bounds):
             UsdShade.MaterialBindingAPI.Apply(beacon.GetPrim()).Bind(material['Beacon'])
             ring = cube(cars, '/Vehicles/Policy/Underglow', (-2.3, 0., .04), (5.4, 2.4, .04), POLICY_COLOR)
             UsdShade.MaterialBindingAPI.Apply(ring.GetPrim()).Bind(material['Beacon'])
+            if marker > 0.:                         # a pin over the car, to pick the policy's cars out from far above
+                top = 2.2 + 3. * marker
+                pole = UsdGeom.Cylinder.Define(cars, '/Vehicles/Policy/Marker/Pole')
+                pole.CreateAxisAttr('Z')
+                pole.CreateHeightAttr(top - 2.2)
+                pole.CreateRadiusAttr(.12 * marker)
+                UsdGeom.XformCommonAPI(pole).SetTranslate(Gf.Vec3d(-2.3, 0., (top + 2.2) / 2.))
+                ball = UsdGeom.Sphere.Define(cars, '/Vehicles/Policy/Marker/Ball')
+                ball.CreateRadiusAttr(marker)
+                UsdGeom.XformCommonAPI(ball).SetTranslate(Gf.Vec3d(-2.3, 0., top + marker))
+                for item in (pole, ball):
+                    item.CreateDisplayColorAttr([Gf.Vec3f(*POLICY_COLOR)])
+                    UsdShade.MaterialBindingAPI.Apply(item.GetPrim()).Bind(material['Beacon'])
     cars.GetRootLayer().Save()
     return lanes, bounds, prepared is not None
 
@@ -588,7 +601,8 @@ class Viewer:
         self.la = args.scene.startswith('la')
         # the model's own cameras; with the policy on the Adams corridor (--scene la) Merge looks at that on-ramp
         self.la_views = {k: v for k, v in LA_VIEWS.items() if not (args.scene == 'la' and k == 'merge')}
-        lanes, self.bounds, full = write_layers(self.out / 'layers', NETWORK, args.vehicle, road_layer=not self.la)
+        lanes, self.bounds, full = write_layers(self.out / 'layers', NETWORK, args.vehicle, road_layer=not self.la,
+                                                 marker=args.markers)
         self.full_car = full
         context = omni.usd.get_context()
         context.new_stage()
@@ -942,6 +956,8 @@ def main():
     parser.add_argument('--denoiser', choices=('on', 'off'), default='off',
                         help="Isaac Sim's real-time denoiser; on, it leaves a trail of earlier frames behind each "
                              'moving car (seen December 3, 2026, as in experiments/hivemind_film.py)')
+    parser.add_argument('--markers', type=float, default=0., metavar='METRES',
+                        help='put a pin over every car the policy drives: a ball of this radius on a pole (0: none)')
     parser.add_argument('--antialias', choices=('default', 'fxaa', 'none'), default='default',
                         help="the renderer's anti-aliasing; the default one blends earlier frames, fxaa and none do not")
     args = parser.parse_args()

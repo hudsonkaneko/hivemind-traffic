@@ -205,3 +205,15 @@ corridor. That section keeps the same number of cars at any share: its share of 
 **What it is not.** This is a demonstration, not the paper's measurement. A paper needs a share sweep run offline on
 fixed traffic patterns, with SUMO-only and non-cooperative baselines and whole-traffic measures. It has not been
 planned or run.
+
+## Addendum, December 3, 2026: pins over the policy's cars
+
+The user: "take a new screenshot of the center part of the sim with markers indicating which cars are driven by the
+policy".
+
+- `scripts/live_isaac_viewer.py --markers METRES` puts a pin over every car the policy drives: a ball of that
+  radius on a pole, in the policy's colour. Off by default (0).
+- Run `outputs/live-loop/la-markers-01` (kinematic SUMO replay, headless Isaac Sim, `--markers 2.5`): 2,000 cars,
+  24 driven by `rule:hivemind-v05` among the 51 on the Adams section, four screenshots of the centre, 0 collisions,
+  0 teleports. The pins render yellow because the colour is emissive.
+- Moving cars still show the short streak noted above.
