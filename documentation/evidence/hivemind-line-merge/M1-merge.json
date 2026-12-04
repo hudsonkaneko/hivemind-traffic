@@ -1,0 +1,306 @@
+{
+ "check": "merge",
+ "clock_seconds": 17.3,
+ "decisions": 2560,
+ "driver": "rule:hivemind-v05-join02",
+ "events": {
+  "collisions": 0,
+  "controlled_emergencies": 0,
+  "cut_ins": 0,
+  "emergencies": 0,
+  "free_road_stops": 0,
+  "override_episodes": 0,
+  "stops": 0
+ },
+ "gate_failures": [
+  "per_car_route_comfort_or_control",
+  "stable_merge",
+  "rolling_merge_quality",
+  "raw_request_jerk"
+ ],
+ "kind": "A staged demonstration in SUMO. Not a benchmark result; no physics.",
+ "limits": {
+  "before_end_m": 100.0,
+  "brake_m_s2": 2.0,
+  "entry_match_m_s": 1.5,
+  "entry_speed_m_s": 16.0,
+  "hole_m": 25.0,
+  "joined_gap_m": 9.0,
+  "margin_m": -0.5,
+  "settle_s": 10.0,
+  "settled_gap_m": [
+   5.0,
+   8.0
+  ],
+  "settled_speed_m_s": 17.0
+ },
+ "line": [
+  "agent_1",
+  "agent_2",
+  "agent_3",
+  "agent_4",
+  "agent_5",
+  "agent_6",
+  "agent_7"
+ ],
+ "lines": [
+  {
+   "line": "no collision, emergency braking or stop",
+   "passed": true,
+   "value": {
+    "collisions": 0,
+    "controlled_emergencies": 0,
+    "cut_ins": 0,
+    "emergencies": 0,
+    "stops": 0
+   }
+  },
+  {
+   "line": "the ramp car changes lane into the line",
+   "passed": true,
+   "value": {
+    "end_t": 15.2,
+    "start_t": 12.2
+   }
+  },
+  {
+   "line": "its place is agreed by radio first: the car behind it acknowledges before the change starts, and the change starts on the place's own test",
+   "passed": true,
+   "value": {
+    "ack_t": 2.4,
+    "ask_t": 2.0,
+    "confirm_t": 2.2,
+    "front": "agent_4",
+    "rear": "agent_5",
+    "started_on_place_test": true
+   }
+  },
+  {
+   "line": "it moves over at 16 m/s or more, within 1.5 m/s of the car ahead of its place",
+   "passed": true,
+   "value": {
+    "difference": 0.08,
+    "front_speed_m_s": 17.96,
+    "speed_m_s": 17.88
+   }
+  },
+  {
+   "line": "the hole it moves into is 25 m or less",
+   "passed": true,
+   "value": 19.83
+  },
+  {
+   "line": "once it is in, its gaps ahead and behind are 9 m or less",
+   "passed": true,
+   "value": {
+    "ahead": 6.83,
+    "behind": 8.58
+   }
+  },
+  {
+   "line": "within 10 s the line of eight is steady to the end of the run: every gap 5 to 8 m, every car at 17 m/s or more (judged only with 10 s of run left)",
+   "passed": true,
+   "value": {
+    "run_after_s": 16.9,
+    "steady_after_s": 3.0
+   }
+  },
+  {
+   "line": "no car of ours brakes harder than 2 m/s^2",
+   "passed": true,
+   "value": -1.59
+  },
+  {
+   "line": "the change ends 100 m or more before the lane ends",
+   "passed": true,
+   "value": 211.9
+  },
+  {
+   "line": "braking room in the line: a car braking as hard as it can and the car behind it 0.1 s later stop 2 m apart or more (margin -0.5 m or more)",
+   "passed": true,
+   "value": {
+    "gap_m": 6.05,
+    "margin_m": 1.14,
+    "pair": [
+     "agent_1",
+     "agent_2"
+    ],
+    "t": 15.8
+   }
+  }
+ ],
+ "measured": {
+  "after": {
+   "final_gaps_m": [
+    6.09,
+    6.09,
+    6.09,
+    6.13,
+    6.24,
+    6.1,
+    6.1
+   ],
+   "final_speeds_m_s": [
+    17.92,
+    17.91,
+    17.91,
+    17.91,
+    17.91,
+    17.94,
+    17.93,
+    17.93
+   ],
+   "gap_m": [
+    5.99,
+    8.6
+   ],
+   "run_after_s": 16.9,
+   "speed_m_s": [
+    16.89,
+    17.99
+   ],
+   "steady_after_s": 3.0
+  },
+  "call": {
+   "ack_t": 2.4,
+   "ask_t": 2.0,
+   "call": "agent_0#1",
+   "calls_asked": 1,
+   "confirm_t": 2.2,
+   "front": "agent_4",
+   "rear": "agent_5"
+  },
+  "change_end_t": 15.2,
+  "change_start_t": 12.2,
+  "cut_ins": null,
+  "entry": {
+   "front": "agent_4",
+   "front_speed_m_s": 17.96,
+   "gap_ahead_m": 6.78,
+   "gap_behind_m": 8.24,
+   "hole_m": 19.83,
+   "lane": "sb2_0",
+   "rear": "agent_5",
+   "rear_speed_m_s": 17.7,
+   "speed_m_s": 17.88,
+   "t": 12.2,
+   "to_lane_end_m": 265.8
+  },
+  "frames": 321,
+  "hardest_m_s2": {
+   "agent_0": -1.47,
+   "agent_1": -1.59,
+   "agent_2": -1.55,
+   "agent_3": -1.51,
+   "agent_4": -1.48,
+   "agent_5": -1.05,
+   "agent_6": -1.03,
+   "agent_7": -1.01
+  },
+  "joined": {
+   "between": [
+    "agent_4",
+    "agent_5"
+   ],
+   "gap_ahead_m": 6.83,
+   "gap_behind_m": 8.58,
+   "lane": "sb2_1",
+   "order": [
+    "agent_1",
+    "agent_2",
+    "agent_3",
+    "agent_4",
+    "agent_0",
+    "agent_5",
+    "agent_6",
+    "agent_7"
+   ],
+   "speed_m_s": 17.98,
+   "t": 15.2,
+   "to_lane_end_m": 211.9
+  },
+  "last_t": 32.1,
+  "lowest_m_s": {
+   "agent_0": 12.76,
+   "agent_1": 16.89,
+   "agent_2": 16.89,
+   "agent_3": 16.89,
+   "agent_4": 16.89,
+   "agent_5": 14.8,
+   "agent_6": 14.81,
+   "agent_7": 14.82
+  },
+  "margin": {
+   "gap_m": 6.05,
+   "margin_m": 1.14,
+   "pair": [
+    "agent_1",
+    "agent_2"
+   ],
+   "t": 15.8
+  },
+  "place_changes": [
+   {
+    "car": "agent_0",
+    "checks": {
+     "front": {
+      "gap_m": 6.756,
+      "later_m": 6.999,
+      "need_m": 6.075,
+      "ok": true
+     },
+     "rear": {
+      "gap_m": 8.264,
+      "later_m": 8.857,
+      "need_m": 6.037,
+      "ok": true
+     }
+    },
+    "front": "agent_4",
+    "rear": "agent_5",
+    "speed_m_s": 17.876,
+    "time_s": 12.1
+   }
+  ],
+  "ramp_lanes": [
+   ":n2_5_0",
+   ":n3_1_1",
+   ":n4_0_0",
+   "mlk_on_0",
+   "sb2_0",
+   "sb2_1",
+   "sb3_1",
+   "sb4_0"
+  ],
+  "smallest": {
+   "gap_m": 5.65,
+   "pair": [
+    "agent_6",
+    "agent_7"
+   ],
+   "t": 6.1
+  }
+ },
+ "merge_log": {
+  "holding": 130,
+  "lining_up": 129,
+  "places": [
+   {
+    "car": "agent_0",
+    "front": "agent_4",
+    "rear": "agent_5",
+    "t": 2.4
+   }
+  ]
+ },
+ "passed": true,
+ "passed_recorded_gates": false,
+ "ramp_car": "agent_0",
+ "record": "M1-merge",
+ "row": 2,
+ "row_set": "hivemind-stage",
+ "schema": "hivemind_line_merge_v01",
+ "simulated_seconds": 32.1,
+ "trace_sha": "069befc71013772ac5b5e9c3f5d581f35bd84f4014f7143c6f8a82be5249450c",
+ "what": "one of our cars comes off the I-110 on-ramp at 13 m/s and merges into a line of seven of ours, 0.2 s apart at 17.5 m/s, before its lane ends"
+}

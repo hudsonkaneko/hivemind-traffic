@@ -163,7 +163,8 @@ they are kept beside SUMO's.
   silent leader, and no car was silent in that run. It was not run again.
 - **A human driver near the line.** The rules for one exist and were not staged: a car cutting in, or a human
   driver close behind the last car.
-- **A car joining or leaving the line.** That is piece 3.
+- **A car joining or leaving the line.** That is piece 3. One car joining it is in
+  [the merge into the line](hivemind-line-merge-v01.md).
 - **A real car.** 0.1 s is what the simulator's cars need. A real car's radio and brakes are slower, and a real
   line 7.9 m apart would need them not to be.
 - **Physics.** These are SUMO positions.
@@ -230,8 +231,8 @@ Git. **It is a kinematic replay: every car is drawn where SUMO recorded it.** Th
 - **CL-2, the three checks that did not fit: done,** first on the merge piece's allowance. With 10% of messages lost
   the line takes 17.7 s to form again after the braking, over its 15 s line; the other two hold.
 - **CL-3, what comes next: answered "Yes, start it"** for a car merging into this line where the lane ends on I-110
-  (piece 3, up to 600 s). Started: its driving logic is written and switched off for every earlier driver name; the
-  staged scene and its checks are not written, and it has not run in SUMO. Message marks on screen (piece 2) wait.
+  (piece 3, up to 600 s). Its first SUMO run, on December 4, passed every line fixed for it: see
+  [the merge into the line](hivemind-line-merge-v01.md). Message marks on screen (piece 2) wait.
 - **Still open from before:** SC-1 to SC-6 of the showcase plan, and H-13 (pushing this branch).
 
 ## Where the numbers come from

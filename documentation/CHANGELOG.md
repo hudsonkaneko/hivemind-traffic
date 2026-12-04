@@ -4,6 +4,34 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-04 - Hive-mind showcase: one of our cars merges into the close line in SUMO; the branch pushed
+
+- **Asked:** "Yes, push", to "Push my branch so its CI runs again?". Earlier: "Yes, start it", to "Start the merge
+  into this line at the I-110 lane end, with up to 600 s of SUMO?".
+- **Pushed:** `8065fc8..fad8b3b`. Its clean-clone run passes: 5,387 passed, 279 skipped, none failed.
+- **The merge into the line, in SUMO** (one staged run, 17.3 s; 102.2 of the piece's 600 s used):
+  - One of our cars comes off the I-110 on-ramp and merges into a line of seven of ours, 0.2 s apart.
+  - It asks for a place by radio. The car behind the place agrees, and it and the two behind it brake at about
+    1 m/s² to open a 19.8 m hole.
+  - The ramp car moves over at 17.9 m/s, 0.08 m/s off the car ahead of its place, 212 m before its lane ends. Once
+    it is in, the gaps are 6.8 m ahead and 8.6 m behind.
+  - The line of eight is steady 3 s later and ends the run 6.1 to 6.2 m apart.
+  - There is no collision, emergency braking, cut-in or stop. The hardest braking is 1.59 m/s²: the first car eases
+    off just after the merge, so that the gap behind the merged car closes.
+  - All ten lines fixed before the run pass. The benchmark's own gate fails the run on four checks, as it fails
+    every staged line.
+- **Built:**
+  - A staged group can start on the on-ramp (`traffic/hivemind_stage.py`).
+  - The staged row `M1-line-merge`.
+  - The driver name `rule:hivemind-v05-join02`.
+  - The runner `experiments/hivemind_join.py`, with 13 new tests.
+  - No earlier scene or driver changed.
+- **Not shown:** more than one run, other traffic, 60 mph, radio faults during a merge, the LA model (the scene is
+  on the old I-110 MLK corridor), physics.
+- **One still picture was sent,** a kinematic replay. There is no film yet: the user chooses between filming it on
+  this road and staging it on the LA model first.
+- **Write-up:** `documentation/hivemind-line-merge-v01.md`. Evidence: `documentation/evidence/hivemind-line-merge/`.
+
 ## 2026-12-03 - Hive-mind branch: the whole test suite passes again; the close line's last checks in SUMO; the merge into the line started
 
 - **Asked:** "check recent github commits that are failing", then "fix the errors then recommit anything that's

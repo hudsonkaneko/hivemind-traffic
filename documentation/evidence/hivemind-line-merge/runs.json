@@ -1,7 +1,7 @@
 {
  "schema": "hivemind_close_line_v01",
  "allowance_s": 600.0,
- "used_s": 84.9,
+ "used_s": 102.2,
  "note": "Clock seconds of each SUMO run of the merge into the close line, and of the three line checks left over from the first allowance, counted against the 600 s the user allowed (\"Yes, start it\", December 3, 2026). Not charged to the study's ledger. Staged rows only.",
  "runs": [
   {
@@ -51,6 +51,18 @@
    "completed": true,
    "trace_sha": "ed2a7d8240675bd32a08a88a8a4e1c965946e1249380839e0844be53085c9cae",
    "decisions": 3600
+  },
+  {
+   "name": "merge",
+   "attempt": 1,
+   "record": "M1-merge",
+   "driver": "rule:hivemind-v05-join02",
+   "row": 2,
+   "clock_seconds": 17.3,
+   "finished": "2026-12-04T13:05:19",
+   "completed": true,
+   "trace_sha": "069befc71013772ac5b5e9c3f5d581f35bd84f4014f7143c6f8a82be5249450c",
+   "decisions": 2560
   }
  ]
 }
