@@ -155,3 +155,61 @@ that before anything else.
 
 **A learned policy on these inputs.** A learned policy could later train on many roads with the same ego-centric
 inputs. That is training and needs the user's yes.
+
+## 7. The sensor work that already exists, and what lidar on every car would cost
+
+The user asked: "didn't we have sensors wired up at some point? look for that work in github it used lidar and
+semantic maps. wait how would that affect performance if we had all cars running lidar".
+
+**Yes. It is in `main`, from September and October 2026.** It was merged through pull requests #73
+(roof-lidar-rig), #75 (perception-preparation), #79 (semantic-lidar-fusion) and #81
+(segmentation-refinement-preview), on top of earlier lidar commits.
+
+| Work | What it did | Where |
+|---|---|---|
+| Live RTX lidar control | One car drives from its own lidar: stops for an obstacle, follows a lead car, passes a stationary obstacle and returns | `documentation/live-lidar-demo.md`, `lidar-avoidance.md`, `realtime-lidar.md` |
+| Two-car lidar cooperation | Each car has its own RTX lidar and its own tracker (returns → boxes → tracks → speeds), plus car-to-car messages with delay and loss. 8 of 9 cases passed; the 2-minute case missed its timing gate | `documentation/cooperative-lidar-summary.md`, `scripts/cooperative_lidar_drive.py` |
+| Sensor car | Car v14 with 7 cameras and 5 lidars (one on the roof, four near-field) | `documentation/roof-lidar-v01.md`, `perception-preparation-v01.md` |
+| Semantic maps | Camera semantic masks projected onto lidar returns, about 99.95% label accuracy with the simulator's own (ground-truth) masks. A SegFormer B0 preview reached 86.06% mIoU, with generic-obstacle recall at zero. The six-class segmentation head is untrained | `documentation/semantic-lidar-fusion-v01.md`, `segmentation-refinement-preview-v02.md` |
+| Input audit and roadmap | Each of the old 27-feature actor's inputs mapped to the sensor that would supply it; a staged roadmap to a sensor-driven car | `documentation/sensor-input-audit.md`, `sensor-driven-training-roadmap.md` |
+
+**What it is not.**
+
+- None of these files names the LA model. The fixtures were straight test roads and the older I-110 scene.
+- It is not connected to expert v12 or `rule:hivemind-v05`. Those were written later and read simulator state.
+- It covered one or two sensor cars, never a fleet.
+
+**Measured cost, from the saved results on this workstation (RTX 5070).**
+
+| Setup | Result |
+|---|---|
+| 1 car, 1 lidar (light profile: 32 beams, 10 rotations/s, 230,400 points/s), headless, 60 s | Held real time. Rendering took 21.8 s of the 60 s, so about a third of the time budget went to one lidar plus the scene |
+| The same with Isaac's window | Rendering 31.2 s of 60 s |
+| 2 cars, 1 lidar each | Held real time (0 late control ticks in 8 of 9 cases) |
+| 1 car, 5 lidars + 7 cameras (64 beams each, saving captures at 2 Hz) | 162 ms per 0.1 s step on average, about 0.62 of real time |
+
+**Lidar on every car: an estimate, not a measurement.** We never ran more than two lidar cars. Extrapolating from the
+runs above, on the assumption that cost grows roughly with the number of sensors and rays:
+
+- **About 5 lidar cars** with one light lidar each might still hold real time.
+- **24 policy cars** with one light lidar each: several times slower than real time.
+- **All 2,000 cars:** not feasible live on one GPU. That is hundreds of times the measured load, before video
+  memory.
+- **Every lidar car also needs perception.** Clustering and tracking run per car on the CPU, and a segmentation
+  network per camera if semantic maps are wanted.
+
+**What this means for the design: three tiers of sensing.**
+
+1. **Object-list sensor from SUMO, for every car.** Cars within range and line of sight, with optional noise and
+   dropouts. The cost is close to nothing, and it scales to 2,000 cars. This is layer 2 in section 6.
+2. **A cheap 2D ray-cast against car outlines, optional.** A few hundred rays per car in NumPy or on the GPU. It
+   gives real occlusion (a truck hiding the car behind it) at a small cost.
+3. **RTX lidar and semantic cameras on a few hero cars** (1 to 5), using the existing v14 sensor car and the fusion
+   code. Two uses:
+   - portfolio films that show what a car senses;
+   - calibrating tiers 1 and 2: measure at what range and behind what occlusion the real lidar pipeline detects a
+     car, and set the cheap model's range, miss rate and noise from that. The paper can then say the fleet's
+     sensor model was fitted to a simulated lidar.
+
+The existing tracker's output (boxes, tracks, speeds) is the same kind of object list tier 1 produces, so a driver
+written for tier 1 can run on a hero car's real lidar pipeline without change.
