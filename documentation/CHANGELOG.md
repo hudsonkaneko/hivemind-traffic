@@ -4,6 +4,26 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-04 - Hive-mind showcase: a film of the LA merge's second run, with its missed line said on screen
+
+- **Asked:** "Yes, film it", to "Film LA run 2 as it is, with its missed line said on screen?" (decision M-2).
+- **The film:** 26 s, sent. Run 2 from 0.1 to 18 s, seen from above beside our car from the ramp and from behind it,
+  drawn by Isaac Sim, run headless, over the LA road model.
+  - It is a kinematic replay of a staged SUMO run, not physics and not a benchmark result, and every frame says so.
+  - The words on each frame are measured from the recording and the radio log: the phases at the judge's times, the
+    gaps by the judge's measure, the gap the place needs by the driver's own rule, and each radio message as sent.
+  - From the end of the lane change it says in bold that the gap behind our car was 9.14 m, over the 9 m limit.
+    The last frame lists the ten lines: nine passed, one missed.
+  - No SUMO was run for it.
+- **Found on watching:** with 12 render passes a pose (as for the still), every car carried a streak and its wheels
+  blurred. A short test found 60 passes draw them sharp, and the film was drawn again; the first one was not sent.
+- **Checked:** both renders put every car where SUMO recorded it. On every frame of the upper view, 2,834 of 2,880
+  points on the cars' hoods and boots are the car's colour; the other 46 lie on outlines, 1 to 3 pixels away.
+- **Built:** `experiments/hivemind_merge_film.py` and 11 tests (`tests/test_hivemind_merge_film.py`), none using
+  Isaac Sim or SUMO. The film's record is `documentation/evidence/hivemind-line-merge/film-la-merge.json`; the film
+  itself is under `outputs/`, not in Git.
+- **Write-up:** [the merge staged on the LA model](hivemind-line-merge-la-v01.md#the-film), with M-2 marked answered.
+
 ## 2026-12-04 - Hive-mind showcase: the merge into the close line staged on the LA model; two runs, both failed, the second by 0.14 m
 
 - **Asked:** "Stage on LA model", to "Film this merge on this road, or stage it on the LA model first?".

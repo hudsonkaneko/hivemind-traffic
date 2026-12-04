@@ -5,7 +5,9 @@ the LA model first?" (decision M-1 of [the merge into the close line](hivemind-l
 
 **These are two staged runs in SUMO, on a corridor cut from the LA model's lane graph. Both failed.** The cars were
 placed by hand, all eight are ours, and there is no other traffic. It is not a benchmark result, and nothing was
-driven with physics. The check's stop rule (two judged runs without a clean merge) has stopped it.
+driven with physics. The check's stop rule (two judged runs without a clean merge) has stopped it. After "Yes, film
+it" (decision M-2), run 2 was filmed as it is, and the film says on screen that it missed one line: see
+[the film](#the-film).
 
 ## The short version
 
@@ -27,7 +29,8 @@ driven with physics. The check's stop rule (two judged runs without a clean merg
 - **The line of eight was steady 3.5 s after the change.** It ended the run 6.3 to 6.5 m apart at 20.0 m/s.
 - **No collision, emergency braking, cut-in or stop happened in either run.**
 - **The two runs took 22.4 s of SUMO.** The merge piece has used 124.6 of its 600 s.
-- **One still picture of run 2 was sent,** drawn over the LA road model. It is a kinematic replay. There is no film.
+- **A still picture and then a film of run 2 were sent,** both drawn over the LA road model. Both are kinematic
+  replays. The film is 26 s long and says on screen that the run missed one of its ten lines.
 
 ## The road
 
@@ -191,7 +194,7 @@ road:
 - **Radio faults during a merge.** Every message arrived on time.
 - **The whole LA network in SUMO.** The corridor is cut from the model's lane graph, with the model's own lane
   shapes, heights and limits. It is not the whole-model network.
-- **Physics.** These are SUMO positions. The still is a kinematic replay.
+- **Physics.** These are SUMO positions. The still and the film are kinematic replays.
 
 ## The still picture
 
@@ -215,6 +218,52 @@ One picture went to the user before any film. It shows run 2 at 9.0 s, halfway t
 - **Where it is:** `outputs/hivemind-mappo/line-merge-01/renders/la-merge-run2-9.0s-kinematic-replay.png`. The
   picture files are not in Git.
 
+## The film
+
+The user: "Yes, film it", in answer to M-2 (December 4). One film of run 2 was made and sent. No SUMO was run for it.
+
+- **What it is:** 26.1 s at 10 frames a second, 1280 by 1080 pixels.
+  - It shows run 2 from 0.1 to 18 s of run time, twice: from above, beside our car (the still's camera), and below
+    that from behind our car. Both cameras follow our car.
+  - Three radio moments are held on screen so that they can be read: the ask (0.1 s), the pick of the place (0.3 s)
+    and the agreement (0.5 s). The clock says "paused" while they are. The last frame is held, with the result.
+  - Every frame says that it is a kinematic replay of a staged SUMO run, not physics and not a benchmark result.
+  - From the end of the lane change, a line in bold says that the run missed one line: the gap behind our car was
+    9.14 m, over the limit of 9 m by 0.14 m. The last frame lists the ten lines, nine passed and that one missed.
+- **Where the words on a frame come from:**
+  - The five phases start at the times the judge measured: the ask, the place, the agreement, the change from 7.8 to
+    10.8 s, and the line steady at 14.3 s.
+  - The gaps and speeds are measured from the recording at each frame's time, with the judge's own measure. The gap
+    the place needs is the driver's own rule at the recorded speeds, about 19 m.
+  - The radio line is the episode's own log of the call.
+  - The labels over cars and the brackets on the road are placed by projecting the recorded positions through the
+    camera pose the renderer saved for that frame.
+  - The result is the evidence's own ten lines, with their values and limits.
+- **How it was drawn:**
+  - Isaac Sim, run headless, with the project's replay renderer unchanged, through `experiments/hivemind_render.py`.
+  - The road is the LA model (`la_10_110_flat.usdc`), with car heights from the model's lane centrelines.
+  - The denoiser is off, as for the still, and each pose is drawn 60 times before its frame is saved.
+- **A first render was not sent.**
+  - It drew each pose 12 times, as for the still and the close line's films. Every car then carried a streak in
+    front of it and behind it, and its wheels blurred. I saw this on watching that film.
+  - A test on 13.5 to 14.3 s drew the cars sharp with 60 passes. With 12 passes and FXAA in place of DLSS they stayed
+    blurred.
+  - Both views were drawn again with 60 passes.
+- **How it was checked:**
+  - Both renders have 180 frames, every car where SUMO recorded it (a pose error of 0.0 m), and videos that decode.
+  - Every frame of the upper view was checked against the recording. The hood and the boot of each car, projected
+    through that frame's own camera pose, must be the car's colour. 2,834 of the 2,880 points are; the other 46 lie
+    on a car's outline, 1 to 3 pixels from its colour.
+  - Before sending, I watched frames at 25 run times and the last frame, and a sheet of each view every 2 s.
+- **One label is left out:** at 0.3 and 0.4 s, car 5's "offers to drop back" has no free place above the car. The
+  radio line carries the message.
+- **Isaac Sim time:** six headless runs, one at a time, about 14 minutes of clock: the first two renders, two
+  9-frame tests and the two renders at 60 passes. Each started only after the Isaac live-test session's physics runs
+  had ended. No SUMO, and nothing charged to the merge allowance.
+- **Where it is:** `outputs/hivemind-mappo/line-merge-01/film-la-merge/la-merge.mp4`, not in Git. Its record is
+  `documentation/evidence/hivemind-line-merge/film-la-merge.json`. `python -m experiments.hivemind_merge_film` gives
+  the render commands, checks the frames and puts the film together again from the saved run.
+
 ## What was built
 
 - **`traffic/hivemind_la_site.py`** (new): it cuts the corridor from the LA model's lane graph.
@@ -232,6 +281,8 @@ One picture went to the user before any film. It shows run 2 at 9.0 s, halfway t
   - `tests/test_hivemind_la_site.py` is new, with 8 tests: the corridor's geometry and links, a rebuild to the pinned
     checksum, the scene's fit on the built road, and every start against the driver's curve rule.
   - The row and driver tests now include the new row.
+- **The film:** `experiments/hivemind_merge_film.py` (new) and `tests/test_hivemind_merge_film.py` (new, 11 tests,
+  none using Isaac Sim or SUMO).
 
 ## The SUMO time
 
@@ -246,12 +297,9 @@ Not charged to the study's ledger.
 
 ## Decisions for you
 
-- **M-2, the LA film.** Either film run 2 as it is, saying on screen that it missed one line, or fix the hole first.
-  - **Film it as it is (my pick):** a kinematic replay over the LA model, drawn as the still was. It needs no SUMO.
-    The missed line is a gap 0.14 m over its 9 m limit, and the other nine lines pass.
-  - **Fix the hole first:** find why the cars behind the place were still slower when the hole was wide enough,
-    change that, and run the LA check again. That needs your word, because the stop rule has stopped the check. A
-    run with nothing changed would repeat run 2 exactly.
+- **M-2, the LA film: answered "Yes, film it"** (December 4). Run 2 was filmed as it is, with its missed line said
+  on screen: see [the film](#the-film). The other way, fixing the hole's overshoot first, was not taken. It would
+  need your word, because the stop rule has stopped the check.
 - **Still open from before:** SC-1 to SC-6 of the showcase plan, and H-13.
 
 ## Where the numbers come from
@@ -265,3 +313,5 @@ Not charged to the study's ledger.
 - **The start after the loop:** `tests/test_hivemind_la_site.py` recomputes the driver's curve rule along every car's
   way on the built network.
 - **The gate:** the runs' saved reports, graded by the benchmark's own function.
+- **The film:** `documentation/evidence/hivemind-line-merge/film-la-merge.json`: how each view was drawn and from
+  which run, the frame check, what each camera keeps in the picture, and what was seen on watching it.

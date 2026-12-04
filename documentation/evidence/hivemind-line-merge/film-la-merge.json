@@ -1,0 +1,806 @@
+{
+ "check": "la-merge",
+ "drawn": [
+  0.1,
+  18.0
+ ],
+ "file": "outputs/hivemind-mappo/line-merge-01/film-la-merge/la-merge.mp4",
+ "fps": 10,
+ "frame_check": {
+  "frames": 180,
+  "frames_with_a_miss": [
+   [
+    17.9,
+    3
+   ],
+   [
+    15.7,
+    2
+   ],
+   [
+    16.5,
+    2
+   ],
+   [
+    17.0,
+    2
+   ],
+   [
+    17.5,
+    2
+   ],
+   [
+    17.7,
+    2
+   ],
+   [
+    2.4,
+    1
+   ],
+   [
+    3.3,
+    1
+   ],
+   [
+    4.0,
+    1
+   ],
+   [
+    6.0,
+    1
+   ]
+  ],
+  "misses_by_pixels_to_the_cars_colour": {
+   "1": 42,
+   "2": 3,
+   "3": 1
+  },
+  "on_the_car": 2834,
+  "points": 2880,
+  "share": 0.984,
+  "view": "film-la-merge-side"
+ },
+ "frames": 261,
+ "framing": {
+  "behind": {
+   "cars": [
+    "agent_0",
+    "agent_3",
+    "agent_4",
+    "agent_5",
+    "agent_6"
+   ],
+   "closest_to_an_edge": {
+    "agent_0": {
+     "px": 124,
+     "t": 11.8
+    },
+    "agent_3": {
+     "px": 50,
+     "t": 4.8
+    },
+    "agent_4": {
+     "px": 79,
+     "t": 6.6
+    },
+    "agent_5": {
+     "px": 140,
+     "t": 1.2
+    },
+    "agent_6": {
+     "px": 38,
+     "t": 11.0
+    }
+   },
+   "inside": true,
+   "rows": [
+    200,
+    600
+   ],
+   "x": [
+    146,
+    740
+   ],
+   "y": [
+    250,
+    562
+   ]
+  },
+  "side": {
+   "cars": [
+    "agent_0",
+    "agent_1",
+    "agent_2",
+    "agent_3",
+    "agent_4",
+    "agent_5",
+    "agent_6",
+    "agent_7"
+   ],
+   "closest_to_an_edge": {
+    "agent_0": {
+     "px": 120,
+     "t": 0.1
+    },
+    "agent_1": {
+     "px": 45,
+     "t": 18.0
+    },
+    "agent_2": {
+     "px": 69,
+     "t": 18.0
+    },
+    "agent_3": {
+     "px": 93,
+     "t": 18.0
+    },
+    "agent_4": {
+     "px": 117,
+     "t": 4.6
+    },
+    "agent_5": {
+     "px": 123,
+     "t": 11.0
+    },
+    "agent_6": {
+     "px": 108,
+     "t": 9.6
+    },
+    "agent_7": {
+     "px": 86,
+     "t": 0.1
+    }
+   },
+   "inside": true,
+   "rows": [
+    95,
+    445
+   ],
+   "x": [
+    174,
+    1165
+   ],
+   "y": [
+    154,
+    400
+   ]
+  }
+ },
+ "held": {
+  "acked": 14,
+  "ask": 12,
+  "confirm": 10,
+  "end": 45
+ },
+ "key": "Amber: our car from the ramp. Cyan: our line of seven, numbered from the front. All eight cars are ours; there is no other traffic.",
+ "kind": "Kinematic replay of a staged SUMO run. Not a physics drive; not a benchmark result.",
+ "label": "Kinematic replay of a staged SUMO run over the LA road model: each car is drawn where SUMO recorded it. Not physics, not a benchmark result.",
+ "missed": [
+  "Missed line: once in, the gap behind our car was 9.14 m, over the limit of 9 m by 0.14 m."
+ ],
+ "moments": {
+  "acked": 0.5,
+  "ask": 0.1,
+  "confirm": 0.3,
+  "end": 10.8,
+  "front": "agent_4",
+  "rear": "agent_5",
+  "start": 7.8,
+  "steady": 14.3
+ },
+ "note": "The film is under outputs/ and is not in Git. `python -m experiments.hivemind_merge_film` gives the render commands and puts it together again from the saved run.",
+ "passes_per_pose": 60,
+ "record": "M2-la-merge-2",
+ "render_settings": [
+  "/rtx-transient/dldenoiser/enabled=false"
+ ],
+ "renders": {
+  "film-la-merge-behind": {
+   "camera_offset": [
+    -55.0,
+    0.0,
+    20.0
+   ],
+   "driver": "rule:hivemind-v05-join02-early",
+   "end_time": 18.0,
+   "focal_agent": "agent_0",
+   "frames": 180,
+   "max_position_error_m": 0.0,
+   "passed": true,
+   "recording_sha256": "5696da6e5b6f4909f5098eca8fbfa927cdcf9f1783ccf65eb1b6cd43efaa2295",
+   "renderer_sha256": "6519b8fda670a007ff8d9455f3c53a45c34c9fed5716bfa84c2a0f30585f04fb",
+   "road_model": "highway_usd/la_10_110/la_10_110_flat.usdc",
+   "road_model_sha256": "6a6b3a96d9f5e087614645bb52b7e4dfebbc0e357f4b9e33056582f58e3d0558",
+   "run": "M2-la-merge-2",
+   "settings_set": {
+    "/rtx-transient/dldenoiser/enabled": false
+   },
+   "start_time": 0.1,
+   "trace_sha": "c52fc835d7f129caec38d616f9173f0a678026af3611c0d5491cc61c598b081d",
+   "updates_per_renderer_update": 20,
+   "vehicle_heights": {
+    "corridor_manifest_sha256": "096286c0e38b5654bb6ece458fe6d84e007e2eeceac695f859ec4f04be791c79",
+    "lanegraph_sha256": "0fa1f197ec656316557d76fbf7623b2cc56a7c7336b228e6b850479e016a9fae",
+    "lanes": [
+     "1035902839_0",
+     "1035902839_1",
+     "1035902840_0",
+     "1035902840_1",
+     "1050929552_0",
+     "148356702_0",
+     "148356759_0",
+     "25448272_0",
+     "25448272_1",
+     "25448272_2",
+     "31290544_0",
+     "31290544_1",
+     "519308884_0",
+     "519308884_1",
+     "519326495_0",
+     "519326495_1",
+     "519326495_2",
+     "885411248_0",
+     "885411248_1"
+    ],
+    "source": "model lane graph"
+   }
+  },
+  "film-la-merge-side": {
+   "camera_offset": [
+    -24.0,
+    -50.0,
+    50.0
+   ],
+   "driver": "rule:hivemind-v05-join02-early",
+   "end_time": 18.0,
+   "focal_agent": "agent_0",
+   "frames": 180,
+   "max_position_error_m": 0.0,
+   "passed": true,
+   "recording_sha256": "5696da6e5b6f4909f5098eca8fbfa927cdcf9f1783ccf65eb1b6cd43efaa2295",
+   "renderer_sha256": "6519b8fda670a007ff8d9455f3c53a45c34c9fed5716bfa84c2a0f30585f04fb",
+   "road_model": "highway_usd/la_10_110/la_10_110_flat.usdc",
+   "road_model_sha256": "6a6b3a96d9f5e087614645bb52b7e4dfebbc0e357f4b9e33056582f58e3d0558",
+   "run": "M2-la-merge-2",
+   "settings_set": {
+    "/rtx-transient/dldenoiser/enabled": false
+   },
+   "start_time": 0.1,
+   "trace_sha": "c52fc835d7f129caec38d616f9173f0a678026af3611c0d5491cc61c598b081d",
+   "updates_per_renderer_update": 20,
+   "vehicle_heights": {
+    "corridor_manifest_sha256": "096286c0e38b5654bb6ece458fe6d84e007e2eeceac695f859ec4f04be791c79",
+    "lanegraph_sha256": "0fa1f197ec656316557d76fbf7623b2cc56a7c7336b228e6b850479e016a9fae",
+    "lanes": [
+     "1035902839_0",
+     "1035902839_1",
+     "1035902840_0",
+     "1035902840_1",
+     "1050929552_0",
+     "148356702_0",
+     "148356759_0",
+     "25448272_0",
+     "25448272_1",
+     "25448272_2",
+     "31290544_0",
+     "31290544_1",
+     "519308884_0",
+     "519308884_1",
+     "519326495_0",
+     "519326495_1",
+     "519326495_2",
+     "885411248_0",
+     "885411248_1"
+    ],
+    "source": "model lane graph"
+   }
+  }
+ },
+ "said": {
+  "0.1": {
+   "brackets": [
+    [
+     "agent_4",
+     "agent_5",
+     6.4
+    ]
+   ],
+   "marks": [
+    [
+     "agent_0",
+     "asks for a place"
+    ]
+   ],
+   "phase": "1. Our car from the ramp asks the line for a place, by radio",
+   "readout": [
+    "The gap for our car, between car 4 and car 5: 6.4 m. The place needs about 19.1 m.",
+    "Our car: 44 mph. Cars 1 to 4: 44 mph. Cars 5 to 7: 44 mph."
+   ]
+  },
+  "0.3": {
+   "brackets": [
+    [
+     "agent_4",
+     "agent_5",
+     6.4
+    ]
+   ],
+   "marks": [
+    [
+     "agent_0",
+     "takes the place ahead of car 5"
+    ],
+    [
+     "agent_5",
+     "offers to drop back"
+    ]
+   ],
+   "phase": "1. It takes the place between car 4 and car 5",
+   "readout": [
+    "The gap for our car, between car 4 and car 5: 6.4 m. The place needs about 19.1 m.",
+    "Our car: 43 mph. Cars 1 to 4: 44 mph. Cars 5 to 7: 44 mph."
+   ]
+  },
+  "0.5": {
+   "brackets": [
+    [
+     "agent_4",
+     "agent_5",
+     6.4
+    ]
+   ],
+   "marks": [
+    [
+     "agent_0",
+     "takes the place ahead of car 5"
+    ],
+    [
+     "agent_5",
+     "agrees"
+    ]
+   ],
+   "phase": "1. Car 5 agrees to open a gap in front of itself",
+   "readout": [
+    "The gap for our car, between car 4 and car 5: 6.4 m. The place needs about 19.0 m.",
+    "Our car: 43 mph. Cars 1 to 4: 44 mph. Cars 5 to 7: 44 mph, slowing at up to 0.3 m/s\u00b2."
+   ]
+  },
+  "1.1": {
+   "brackets": [
+    [
+     "agent_4",
+     "agent_5",
+     6.67
+    ]
+   ],
+   "marks": [
+    [
+     "agent_0",
+     "takes the place ahead of car 5"
+    ],
+    [
+     "agent_5",
+     "agrees"
+    ]
+   ],
+   "phase": "1. Car 5 agrees to open a gap in front of itself",
+   "readout": [
+    "The gap for our car, between car 4 and car 5: 6.7 m. The place needs about 18.8 m.",
+    "Our car: 42 mph. Cars 1 to 4: 44 to 45 mph. Cars 5 to 7: 42 to 43 mph, slowing at up to 1.0 m/s\u00b2."
+   ]
+  },
+  "10.1": {
+   "brackets": [
+    [
+     "agent_4",
+     "agent_0",
+     7.14
+    ],
+    [
+     "agent_0",
+     "agent_5",
+     9.18
+    ]
+   ],
+   "marks": [
+    [
+     "agent_0",
+     "moving over"
+    ]
+   ],
+   "phase": "3. Our car moves over into the gap, at the speed of the line",
+   "readout": [
+    "Moving over: 7.1 m to car 4 ahead, 9.2 m to car 5 behind.",
+    "Our car: 44.7 mph. Car 4: 44.7 mph. Car 5: 44.6 mph."
+   ]
+  },
+  "11.1": {
+   "brackets": [
+    [
+     "agent_4",
+     "agent_0",
+     7.23
+    ],
+    [
+     "agent_0",
+     "agent_5",
+     9.14
+    ]
+   ],
+   "marks": [
+    [
+     "agent_0",
+     "in the line"
+    ],
+    [
+     "agent_1",
+     "easing off"
+    ]
+   ],
+   "phase": "4. The line closes up again",
+   "readout": [
+    "Around our car: 7.2 m ahead, 9.1 m behind. The other gaps: 6.4 m.",
+    "Speeds: 44.3 to 44.7 mph. Car 1 is easing off at 0.9 m/s\u00b2."
+   ]
+  },
+  "12.1": {
+   "brackets": [
+    [
+     "agent_4",
+     "agent_0",
+     7.02
+    ],
+    [
+     "agent_0",
+     "agent_5",
+     8.91
+    ]
+   ],
+   "marks": [
+    [
+     "agent_0",
+     "in the line"
+    ]
+   ],
+   "phase": "4. The line closes up again",
+   "readout": [
+    "Around our car: 7.0 m ahead, 8.9 m behind. The other gaps: 6.4 m.",
+    "Speeds: 42.1 to 44.7 mph. Car 1 is easing off at 0.2 m/s\u00b2."
+   ]
+  },
+  "13.1": {
+   "brackets": [
+    [
+     "agent_4",
+     "agent_0",
+     6.87
+    ],
+    [
+     "agent_0",
+     "agent_5",
+     8.44
+    ]
+   ],
+   "marks": [],
+   "phase": "4. The line closes up again",
+   "readout": [
+    "Around our car: 6.9 m ahead, 8.4 m behind. The other gaps: 6.3 m.",
+    "Speeds: 42.1 to 43.2 mph."
+   ]
+  },
+  "14.1": {
+   "brackets": [
+    [
+     "agent_4",
+     "agent_0",
+     6.77
+    ],
+    [
+     "agent_0",
+     "agent_5",
+     8.06
+    ]
+   ],
+   "marks": [],
+   "phase": "4. The line closes up again",
+   "readout": [
+    "Around our car: 6.8 m ahead, 8.1 m behind. The other gaps: 6.3 m.",
+    "Speeds: 42.4 to 43.2 mph."
+   ]
+  },
+  "15.1": {
+   "brackets": [
+    [
+     "agent_4",
+     "agent_0",
+     6.72
+    ],
+    [
+     "agent_0",
+     "agent_5",
+     7.82
+    ]
+   ],
+   "marks": [],
+   "phase": "5. The line of eight is steady",
+   "readout": [
+    "Every gap 6.3 to 7.8 m (1.4 car lengths on average). Around our car: 6.7 m ahead, 7.8 m behind.",
+    "Every car at 42.8 to 43.5 mph."
+   ]
+  },
+  "16.1": {
+   "brackets": [
+    [
+     "agent_4",
+     "agent_0",
+     6.71
+    ],
+    [
+     "agent_0",
+     "agent_5",
+     7.62
+    ]
+   ],
+   "marks": [],
+   "phase": "5. The line of eight is steady",
+   "readout": [
+    "Every gap 6.3 to 7.6 m (1.4 car lengths on average). Around our car: 6.7 m ahead, 7.6 m behind.",
+    "Every car at 43.1 to 43.7 mph."
+   ]
+  },
+  "17.1": {
+   "brackets": [
+    [
+     "agent_4",
+     "agent_0",
+     6.67
+    ],
+    [
+     "agent_0",
+     "agent_5",
+     7.45
+    ]
+   ],
+   "marks": [],
+   "phase": "5. The line of eight is steady",
+   "readout": [
+    "Every gap 6.4 to 7.4 m (1.4 car lengths on average). Around our car: 6.7 m ahead, 7.4 m behind.",
+    "Every car at 43.4 to 43.8 mph."
+   ]
+  },
+  "2.1": {
+   "brackets": [
+    [
+     "agent_4",
+     "agent_5",
+     8.21
+    ]
+   ],
+   "marks": [
+    [
+     "agent_5",
+     "opening the gap"
+    ]
+   ],
+   "phase": "2. Car 5 and the cars behind it drop back to open the gap",
+   "readout": [
+    "The gap for our car, between car 4 and car 5: 8.2 m. The place needs about 18.5 m.",
+    "Our car: 40 mph. Cars 1 to 4: 45 mph. Cars 5 to 7: 40 to 41 mph, slowing at up to 1.0 m/s\u00b2."
+   ]
+  },
+  "3.1": {
+   "brackets": [
+    [
+     "agent_4",
+     "agent_5",
+     10.78
+    ]
+   ],
+   "marks": [
+    [
+     "agent_5",
+     "opening the gap"
+    ]
+   ],
+   "phase": "2. Car 5 and the cars behind it drop back to open the gap",
+   "readout": [
+    "The gap for our car, between car 4 and car 5: 10.8 m. The place needs about 18.4 m.",
+    "Our car: 41 mph. Cars 1 to 4: 45 mph. Cars 5 to 7: 38 mph, slowing at up to 1.0 m/s\u00b2."
+   ]
+  },
+  "4.1": {
+   "brackets": [
+    [
+     "agent_4",
+     "agent_5",
+     14.03
+    ]
+   ],
+   "marks": [
+    [
+     "agent_5",
+     "opening the gap"
+    ]
+   ],
+   "phase": "2. Car 5 and the cars behind it drop back to open the gap",
+   "readout": [
+    "The gap for our car, between car 4 and car 5: 14.0 m. The place needs about 18.4 m.",
+    "Our car: 43 mph. Cars 1 to 4: 45 mph. Cars 5 to 7: 37 mph, slowing at up to 0.1 m/s\u00b2."
+   ]
+  },
+  "5.1": {
+   "brackets": [
+    [
+     "agent_4",
+     "agent_5",
+     17.11
+    ]
+   ],
+   "marks": [
+    [
+     "agent_5",
+     "opening the gap"
+    ]
+   ],
+   "phase": "2. Car 5 and the cars behind it drop back to open the gap",
+   "readout": [
+    "The gap for our car, between car 4 and car 5: 17.1 m. The place needs about 18.7 m.",
+    "Our car: 44 mph. Cars 1 to 4: 44 mph. Cars 5 to 7: 38 to 39 mph."
+   ]
+  },
+  "6.1": {
+   "brackets": [
+    [
+     "agent_4",
+     "agent_5",
+     19.26
+    ]
+   ],
+   "marks": [
+    [
+     "agent_5",
+     "opening the gap"
+    ]
+   ],
+   "phase": "2. Car 5 and the cars behind it drop back to open the gap",
+   "readout": [
+    "The gap for our car, between car 4 and car 5: 19.3 m. The place needs about 18.9 m.",
+    "Our car: 44 mph. Cars 1 to 4: 44 to 45 mph. Cars 5 to 7: 40 to 41 mph."
+   ]
+  },
+  "7.1": {
+   "brackets": [
+    [
+     "agent_4",
+     "agent_5",
+     20.36
+    ]
+   ],
+   "marks": [
+    [
+     "agent_5",
+     "opening the gap"
+    ]
+   ],
+   "phase": "2. Car 5 and the cars behind it drop back to open the gap",
+   "readout": [
+    "The gap for our car, between car 4 and car 5: 20.4 m. The place needs about 19.1 m.",
+    "Our car: 44 mph. Cars 1 to 4: 45 mph. Cars 5 to 7: 42 to 43 mph."
+   ]
+  },
+  "8.1": {
+   "brackets": [
+    [
+     "agent_4",
+     "agent_0",
+     6.9
+    ],
+    [
+     "agent_0",
+     "agent_5",
+     9.13
+    ]
+   ],
+   "marks": [
+    [
+     "agent_0",
+     "moving over"
+    ]
+   ],
+   "phase": "3. Our car moves over into the gap, at the speed of the line",
+   "readout": [
+    "Moving over: 6.9 m to car 4 ahead, 9.1 m to car 5 behind.",
+    "Our car: 44.5 mph. Car 4: 44.6 mph. Car 5: 43.9 mph."
+   ]
+  },
+  "9.1": {
+   "brackets": [
+    [
+     "agent_4",
+     "agent_0",
+     7.0
+    ],
+    [
+     "agent_0",
+     "agent_5",
+     9.24
+    ]
+   ],
+   "marks": [
+    [
+     "agent_0",
+     "moving over"
+    ]
+   ],
+   "phase": "3. Our car moves over into the gap, at the speed of the line",
+   "readout": [
+    "Moving over: 7.0 m to car 4 ahead, 9.2 m to car 5 behind.",
+    "Our car: 44.7 mph. Car 4: 44.7 mph. Car 5: 44.4 mph."
+   ]
+  }
+ },
+ "schema": "hivemind_line_merge_film_v01",
+ "seconds": 26.1,
+ "sha256": "44fc306d47f3e9b2d4bdafa26dabef1d36e313e67033ba58d0e041106b98724e",
+ "size": [
+  1280,
+  1080
+ ],
+ "title": "Our car merges into a close line of seven, on the LA model",
+ "views": {
+  "behind": {
+   "cars": [
+    "agent_0",
+    "agent_3",
+    "agent_4",
+    "agent_5",
+    "agent_6"
+   ],
+   "offset": [
+    -55.0,
+    0.0,
+    20.0
+   ],
+   "rows": [
+    200,
+    600
+   ],
+   "what": "From behind our car from the ramp"
+  },
+  "side": {
+   "cars": [
+    "agent_0",
+    "agent_1",
+    "agent_2",
+    "agent_3",
+    "agent_4",
+    "agent_5",
+    "agent_6",
+    "agent_7"
+   ],
+   "offset": [
+    -24.0,
+    -50.0,
+    50.0
+   ],
+   "rows": [
+    95,
+    445
+   ],
+   "what": "From above, beside our car from the ramp"
+  }
+ },
+ "watched": {
+  "first_render": "The first render (12 passes a pose, as for the still) drew a streak in front of and behind every car and blurred its wheels; this was seen on watching that film, which was not sent. It is kept as renders/film-la-merge-side-12passes, renders/film-la-merge-behind-12passes and film-la-merge-12passes. A test on 13.5 to 14.3 s drew the cars sharp with 60 passes and not with FXAA in place of DLSS at 12 (renders/test-u20-side, renders/test-fxaa-side). Both views were drawn again with 60.",
+  "how": "Frames pulled from the encoded film at run times 0.1, 0.2, 0.3, 0.5, 1, 2, 3, 4, 5, 6, 7, 7.5, 7.8, 8.5, 9, 9.5, 10.2, 10.8, 10.9, 11.5, 12.5, 13.5, 14.3, 16 and 18 s and its last frame, and a sheet of each rendered view every 2 s, looked at before the film was sent.",
+  "left_out": "At 0.3 and 0.4 s car 5's label 'offers to drop back' has no free place above it and is left out; the radio line carries the message.",
+  "seen": [
+   "0.1 to 0.5 s: our car (amber) on the connector beside the 6.4 m gap between cars 4 and 5. The ask, the pick of the place and car 5's agreement are held on screen, each with its label and the radio line.",
+   "2 to 7.7 s: cars 5 to 7 drop back (40 to 41 mph at 6 s, against 44 to 45 mph for cars 1 to 4). The gap grows to 19.1 m at 6 s and 20.7 m at 7.7 s, with our car beside it.",
+   "7.8 to 10.8 s: our car crosses into the gap, 6.9 to 7.2 m behind car 4 and 9.0 to 9.2 m ahead of car 5.",
+   "10.9 to 14.2 s: our car is in the line. Car 1 eases off (1.5 m/s2 at 11.5 s). The missed line is said in bold from 10.9 s to the end.",
+   "14.3 to 18 s: the line of eight is steady, every gap 6.3 to 8.0 m.",
+   "The last frame: the result, 9 of 10 lines passed, with the missed line in bold."
+  ]
+ }
+}
