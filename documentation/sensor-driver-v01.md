@@ -2,9 +2,9 @@
 
 Branch `2026-12-03-isaac-live-test`, December 3, 2026. The user: "Yes, build driver".
 
-**What this is.** SUMO only, on two development rows of the hive-mind benchmark. No physics, nothing trained, no
-held-out row, nothing charged. These are code checks: they show the driver runs and what it does on two rows. They
-are not a result about how well it drives.
+**What this is.** SUMO only, no physics, nothing trained, no held-out row. First three uncharged code checks on
+two development rows; then, on December 4, one charged comparison with v05 on 140 development rows (step sd-01,
+344.9 s, below).
 
 ## The result in short
 
@@ -18,7 +18,10 @@ are not a result about how well it drives.
 - While driving, a car knew 89% and 86% of the background cars within 120 m. About 2% of its tracks were on no car.
 - A car needs its sensors running before its first decision. Without a warm-up, a ramp car committed to a merge at
   0.1 s ahead of a car it had not yet confirmed, and cut in.
-- Not measured yet: how it scores against v05 over many rows. That is a charged run and needs the user's yes.
+- **Over 140 development rows (step sd-01) it is clearly worse than v05:** 73 rows pass against 114, no
+  collision, but 2 emergency brakings with cut-ins (v05 none), 26 stops (v05 2), 9 of them on a free road, and the
+  guard overrode it in 73 episodes (v05 0). The gap is smallest with 12 of 16 cars ours (27 of 40 against 34) and
+  largest at the I-110 lane end (4 of 20 against 13). Why is not measured yet.
 
 ## How it works (`traffic/sensor_driver.py`)
 
@@ -95,9 +98,66 @@ cause.
   along their headings at their speeds and scanned from there. That is an assumption about the second before the
   episode, not a recording of it.
 
+## The scored comparison: step sd-01
+
+The user, December 4, 2026: "Yes, run it", to "Should I run it with a 650 s cap?". SUMO only, no physics, no
+held-out row. Ledger phase `hivemind-14`, charged **344.9 of 650 s** (282 episodes, 16 workers, below normal).
+`rule:hivemind-v05-sensors` and `rule:hivemind-v05` once each on `hivemind-train` rows 40-179: the Pasadena and
+Adams ramps with 4, 8 and 12 of the 16 cars ours and the I-110 lane end with 8 of 16, 20 seeds each.
+Report: `experiments/sensor_driver_report.py`; evidence in `documentation/evidence/sensor-driver-v01/sd-01/`.
+
+**v05 was run again** because the environment and driver code changed after its saved runs (step d2-02). On the
+84 rows both steps ran, all 84 traces are the same, so the changes did not change v05's driving.
+
+**Result: the sensor driver is clearly worse than v05.**
+
+| Measure (grading option 1) | v05 | Sensor driver |
+|---|---|---|
+| Rows passing, of 140 | 114 | 73 |
+| Patterns passing (road and seed, every share), of 60 | 42 | 15 (better in 5, worse in 32) |
+| Collisions | 0 | 0 |
+| Emergency braking | 0 | 2 (rows 110 and 117, each with a cut-in) |
+| Cut-ins | 3 | 8 |
+| Stops / stops on a free road | 2 / 0 | 26 / 9 |
+| Episodes where the guard overrode the driver | 0 | 73 |
+| Later ramp cars, seconds under 2 m/s | 216.0 | 365.9 |
+| Seconds on the road, all vehicles, against v05 | | +164.5 (ours -79.1, human drivers +243.6) |
+
+| Rows passing | v05 | Sensor driver |
+|---|---|---|
+| 4 of 16 ours | 35 of 40 | 21 |
+| 8 of 16 ours | 45 of 60 | 25 |
+| 12 of 16 ours | 34 of 40 | 27 |
+| Adams | 55 of 60 | 36 |
+| Pasadena | 46 of 60 | 33 |
+| I-110 lane end | 13 of 20 | 4 |
+
+The loss is smallest with 12 of 16 ours, where most neighbours report by message, and largest with 4 of 16.
+
+**Gate failures, rows:** v05 rolling_merge_quality 39. Sensor driver rolling_merge_quality 58,
+per_car_route_comfort_or_control 32, raw_request_jerk 17, native_emergency_or_missing_accounting 2.
+
+**What the cars knew** (each episode's `sensing.json`, summed): 88.9% of background cars within 120 m known;
+22.2% of tracks on memory; 2.4% of tracks on no car; 16,713 track-steps off the road map; the sensed following
+limit above the true one in 566 of 337,267 car-steps and below in 53; 29 lane changes asked (all at I-110), none
+refused by the true check.
+
+**Why: first look at the saved runs** (no new simulation; script not committed, numbers here):
+- **Ramp cars see the stream late.** Of 133 ramp cars that waited for a human car under both drivers, the sensor
+  driver first knew one more than 1 s later than v05 for 50 (within 1 s for 80; mean 1.9 s later). In row 88 v05
+  knew the stream car from 3.9 s, the sensor car from 9.8 s: it crept on toward the line and then stopped hard,
+  though both merged at 17.8 s. This fits the extra stops, merge-quality and comfort failures and the cut-ins.
+  Not shown: why the sighting is late (occlusion or angle at the ramp is the likely reason).
+- **Following a braking car.** The guard overrode the sensor driver in 382 car-steps (v05 0): 275 for following,
+  90 unattributed, 17 comfort, 2 grade. In 256 of the 275 following overrides the car ahead was known as a track
+  and in 253 the car was already braking, at gaps of 14 to 39 m: it braked too little. Likely reason, not checked:
+  the tracker's smoothed speed lags a braking car (speed error up to about 2.8 m/s at the 95th percentile).
+- **Not the main cause:** tracks on no car (2.4%); the stops traced were real stream cars seen late. The true
+  check refused none of the 29 lane changes asked.
+
 ## Limits
 
-- **Two rows.** Nothing here says how often the sensor driver passes where v05 passes.
+- **Development rows only**, one seed set, merge roads only; nothing held out.
 - **The guard and the merge target are truth** (above). With half or more of the 16 cars ours, much of what a car
   needs also arrives by message.
 - **Merge rows only.** A task that names a scripted car by its id (passing, following) is not covered.
@@ -110,7 +170,8 @@ cause.
 
 ## Not done yet
 
-- The scored comparison against v05 over the development rows with fewer of our cars (4, 8 and 12 of 16).
+- Fixes for the two causes above (treat unseen stream as possibly occupied on a ramp; a faster or more cautious
+  estimate of a braking leader), in uncharged code checks first.
 - The environment's merge speed target from sensed gaps.
 - The same driver on the whole LA model (it needs the whole-model environment from
   `policy-everywhere-and-gains-v01.md`).

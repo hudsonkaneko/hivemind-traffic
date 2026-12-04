@@ -1,0 +1,15 @@
+{
+ "content_sha256": "2c2114e270e25f33dc731358de89b7d4b6348de4e6a70389f2ac5ae22d55a3e5",
+ "entries": 280,
+ "gzip_sha256": "a18e1168d797d1cf21091f3cbc95c44e10271d3047c9d35816b1b0659bb8f7d6",
+ "results": "sd-01.rows.json.gz",
+ "schema": "highway_merge_v15_results_summary_v01",
+ "summary": {
+  "drivers": [
+   "rule:hivemind-v05-sensors"
+  ],
+  "steps": [
+   "sd-01"
+  ]
+ }
+}
