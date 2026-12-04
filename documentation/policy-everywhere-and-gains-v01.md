@@ -111,3 +111,47 @@ Making the effect *visible* is fair: it means choosing strained scenes and measu
    needs a new wave-damping rule.
 3. The paper's sweep plan (arms, measures, statistics, cost) is still to be written; it would use the scenes chosen
    here.
+
+## 6. Any road, driving from sensors (the user's follow-up)
+
+The user asked: "if we wanted it to work on any road how complicated would the setup and follow through be. think
+like sensors".
+
+**What the drivers read today.**
+
+- *The rule drivers.* The chain is expert v3 → v5 → v8 → v11 → v12 → `rule:hivemind-v05`, which imports
+  `traffic/hivemind_*`. These drivers read the simulator's ground truth: every car's position, speed, lane and
+  route. They read the corridor's lane graph and its route distances, and they read the two merge shapes the
+  scenario names (a yield line, the I-110 lane end). `hivemind_driver.py` alone reads `env.states` / `env.graph` /
+  `.distances(` about 30 times, and v3 and v12 about 14 more.
+- *Messages.* These are already modelled like a real radio (`traffic/hivemind_channel.py`): 250 m reach, a 0.1 s
+  delay and loss.
+- *The learned policies.* Their 99-field observation is already ego-centric: local features, merge features and six
+  message slots. But the merge features assume the scenario's known merge point.
+
+**A sensor-style stack that works on any road.** New files only; no pinned file is edited.
+
+| Layer | What it does | Size and risk |
+|---|---|---|
+| 1. Map horizon | From any lane graph (`lanegraph.json` or a SUMO network), each car gets the next ~300 m of its own route: its lanes, lane ends, merges and their type (yield, zipper, weave), exits it must take, speed limits | Moderate. The work is classifying any junction into the few event types the rules know, plus the new types they don't (weave, exit, left-side merge) |
+| 2. Sensors | An object list per car: cars within range (e.g. 200 m ahead, 100 m behind, about 100 m to the sides), put in the car's own lanes by the map. Optional noise, dropouts and occlusion. From SUMO (TraCI context subscriptions, which scale well) | Small for ideal sensors; more for realistic noise and occlusion. RTX lidar/radar in Isaac is a separate, costly step |
+| 3. Driver on sensors | v12 and v05 rewritten to read only: their own state, the object list, the map horizon and delivered messages. A helper's distance to a merge point comes by message (each car sends its own horizon), not from ground truth | The largest part: about 1,500 lines across the chain. The rules were built and checked for two merge shapes only, so weaves, exits and lane drops are new behaviour, not just plumbing |
+| 4. Generic environment | Any network, routes over its circulating set (done for the LA model), N slots, any share up to 100%, measures over all cars (delay, throughput, hard braking, time-to-collision, collisions) in place of the corridor's merge gate | Moderate. The measures are what a paper needs anyway |
+| 5. Proof it carries over | (a) On the benchmark's Adams and Pasadena rows, the sensor driver must match v05's results before it is trusted anywhere. (b) Small test scenes, one per road shape. (c) The whole LA model. (d) One road it has never seen, e.g. another OpenStreetMap freeway, to back "any road" | The longest part. Every new road shape can show a new failure |
+
+**Effort, my estimate, not measured.** Several weeks, done in phases. Most of it is layer 3 and step 5. Layers 1, 2
+and 4 are plumbing measured in days.
+
+**What it buys.**
+
+- The policy drives everywhere, at any share.
+- Every scene in section 3 becomes possible.
+- The paper's claim becomes stronger: decisions use only what a car could sense or be told, not the simulator's
+  ground truth. Today's drivers reading ground truth is a weakness a reviewer would raise.
+- Sensor driving is usually faster per car than today's route-distance search over the corridor's lanes.
+
+**Risk.** Generalising the rules may lose some of v05's performance on its own two corridors. Step 5(a) measures
+that before anything else.
+
+**A learned policy on these inputs.** A learned policy could later train on many roads with the same ego-centric
+inputs. That is training and needs the user's yes.
