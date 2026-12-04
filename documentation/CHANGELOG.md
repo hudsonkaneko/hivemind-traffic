@@ -4,6 +4,35 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-04 - Hive-mind showcase: the merge into the close line staged on the LA model; two runs, both failed, the second by 0.14 m
+
+- **Asked:** "Stage on LA model", to "Film this merge on this road, or stage it on the LA model first?".
+- **The place:** the LA model's one on-ramp that joins as a lane of its own and ends beside a through lane. It is the
+  connector from CA-110 and Adams Boulevard onto the I-10 eastbound collector, in the 10/110 stack. Its added lane is
+  about 145 m long.
+- **In SUMO, staged, not a benchmark result** (two runs, 22.4 s; 124.6 of the piece's 600 s used):
+  - **Run 1 failed 5 of its 10 lines, through my staging fault.** I started the ramp car inside the connector's loop
+    at 19.5 m/s, where the driver's curve rule holds a car to about 12 m/s. It braked at 2.8 m/s², the line passed
+    it, and it went in behind the whole line.
+  - **Run 2 started the ramp car after the loop, and failed 1 line by 0.14 m.** The place was agreed by radio at
+    0.5 s, and three cars braked at 1 m/s² to open a hole. The ramp car moved over at 19.9 m/s, 0.03 m/s off the car
+    ahead of its place. Once it was in, the gap behind it was 9.14 m against a 9 m limit, because the hole kept
+    opening past what the place rule asks for. The line of eight was steady 3.5 s later.
+  - No collision, emergency braking, cut-in or stop happened in either run.
+  - The stop rule (two judged runs without a clean merge) has stopped the LA check.
+- **Built:**
+  - The corridor, cut from the model's lane graph and pinned by checksum (`traffic/hivemind_la_site.py`).
+  - The staged row `M2-la-line-merge`.
+  - The driver name `rule:hivemind-v05-join02-early`.
+  - The check `la-merge` in `experiments/hivemind_join.py`.
+  - 8 new tests. One of them checks every start against the driver's curve rule.
+  - No earlier scene, driver or check changed.
+- **Not shown:** a clean merge on the LA model, other traffic, freeway speed (the row runs at 45 mph), radio faults
+  during a merge, the whole-model SUMO network, physics.
+- **One still picture of run 2 was sent,** a kinematic replay over the LA road model. There is no film. The user
+  chooses between filming run 2 as it is and fixing the hole first (M-2).
+- **Write-up:** `documentation/hivemind-line-merge-la-v01.md`. Evidence: `documentation/evidence/hivemind-line-merge/`.
+
 ## 2026-12-04 - Hive-mind showcase: one of our cars merges into the close line in SUMO; the branch pushed
 
 - **Asked:** "Yes, push", to "Push my branch so its CI runs again?". Earlier: "Yes, start it", to "Start the merge

@@ -1,0 +1,306 @@
+{
+ "check": "la-merge",
+ "clock_seconds": 11.6,
+ "decisions": 2640,
+ "driver": "rule:hivemind-v05-join02-early",
+ "events": {
+  "collisions": 0,
+  "controlled_emergencies": 0,
+  "cut_ins": 0,
+  "emergencies": 0,
+  "free_road_stops": 0,
+  "override_episodes": 1,
+  "stops": 0
+ },
+ "gate_failures": [
+  "per_car_route_comfort_or_control",
+  "stable_merge",
+  "rolling_merge_quality",
+  "raw_request_jerk"
+ ],
+ "kind": "A staged demonstration in SUMO. Not a benchmark result; no physics.",
+ "limits": {
+  "before_end_m": 60.0,
+  "brake_m_s2": 2.0,
+  "entry_match_m_s": 1.5,
+  "entry_speed_m_s": 18.0,
+  "hole_m": 25.0,
+  "joined_gap_m": 9.0,
+  "margin_m": -0.5,
+  "settle_s": 10.0,
+  "settled_gap_m": [
+   5.0,
+   8.0
+  ],
+  "settled_speed_m_s": 19.0
+ },
+ "line": [
+  "agent_1",
+  "agent_2",
+  "agent_3",
+  "agent_4",
+  "agent_5",
+  "agent_6",
+  "agent_7"
+ ],
+ "lines": [
+  {
+   "line": "no collision, emergency braking or stop",
+   "passed": true,
+   "value": {
+    "collisions": 0,
+    "controlled_emergencies": 0,
+    "cut_ins": 0,
+    "emergencies": 0,
+    "stops": 0
+   }
+  },
+  {
+   "line": "the ramp car changes lane into the line",
+   "passed": true,
+   "value": {
+    "end_t": 10.8,
+    "start_t": 7.8
+   }
+  },
+  {
+   "line": "its place is agreed by radio first: the car behind it acknowledges before the change starts, and the change starts on the place's own test",
+   "passed": true,
+   "value": {
+    "ack_t": 0.5,
+    "ask_t": 0.1,
+    "confirm_t": 0.3,
+    "front": "agent_4",
+    "rear": "agent_5",
+    "started_on_place_test": true
+   }
+  },
+  {
+   "line": "it moves over at 18 m/s or more, within 1.5 m/s of the car ahead of its place",
+   "passed": true,
+   "value": {
+    "difference": 0.03,
+    "front_speed_m_s": 19.92,
+    "speed_m_s": 19.89
+   }
+  },
+  {
+   "line": "the hole it moves into is 25 m or less",
+   "passed": true,
+   "value": 20.72
+  },
+  {
+   "line": "once it is in, its gaps ahead and behind are 9 m or less",
+   "passed": false,
+   "value": {
+    "ahead": 7.22,
+    "behind": 9.14
+   }
+  },
+  {
+   "line": "within 10 s the line of eight is steady to the end of the run: every gap 5 to 8 m, every car at 19 m/s or more (judged only with 10 s of run left)",
+   "passed": true,
+   "value": {
+    "run_after_s": 22.3,
+    "steady_after_s": 3.5
+   }
+  },
+  {
+   "line": "no car of ours brakes harder than 2 m/s^2",
+   "passed": true,
+   "value": -1.79
+  },
+  {
+   "line": "the change ends 60 m or more before the lane ends",
+   "passed": true,
+   "value": 82.6
+  },
+  {
+   "line": "braking room in the line: a car braking as hard as it can and the car behind it 0.1 s later stop 2 m apart or more (margin -0.5 m or more)",
+   "passed": true,
+   "value": {
+    "gap_m": 6.48,
+    "margin_m": 1.21,
+    "pair": [
+     "agent_1",
+     "agent_2"
+    ],
+    "t": 11.4
+   }
+  }
+ ],
+ "measured": {
+  "after": {
+   "final_gaps_m": [
+    6.49,
+    6.48,
+    6.47,
+    6.45,
+    6.47,
+    6.4,
+    6.35
+   ],
+   "final_speeds_m_s": [
+    19.96,
+    19.96,
+    19.96,
+    19.96,
+    19.96,
+    19.97,
+    19.97,
+    19.97
+   ],
+   "gap_m": [
+    6.29,
+    9.17
+   ],
+   "run_after_s": 22.3,
+   "speed_m_s": [
+    18.8,
+    19.99
+   ],
+   "steady_after_s": 3.5
+  },
+  "call": {
+   "ack_t": 0.5,
+   "ask_t": 0.1,
+   "call": "agent_0#1",
+   "calls_asked": 1,
+   "confirm_t": 0.3,
+   "front": "agent_4",
+   "rear": "agent_5"
+  },
+  "change_end_t": 10.8,
+  "change_start_t": 7.8,
+  "cut_ins": null,
+  "entry": {
+   "front": "agent_4",
+   "front_speed_m_s": 19.92,
+   "gap_ahead_m": 6.87,
+   "gap_behind_m": 9.05,
+   "hole_m": 20.72,
+   "lane": "sb2_0",
+   "rear": "agent_5",
+   "rear_speed_m_s": 19.53,
+   "speed_m_s": 19.89,
+   "t": 7.8,
+   "to_lane_end_m": 142.5
+  },
+  "frames": 331,
+  "hardest_m_s2": {
+   "agent_0": -1.66,
+   "agent_1": -1.79,
+   "agent_2": -1.75,
+   "agent_3": -1.72,
+   "agent_4": -1.68,
+   "agent_5": -1.18,
+   "agent_6": -1.16,
+   "agent_7": -1.14
+  },
+  "joined": {
+   "between": [
+    "agent_4",
+    "agent_5"
+   ],
+   "gap_ahead_m": 7.22,
+   "gap_behind_m": 9.14,
+   "lane": "sb2_1",
+   "order": [
+    "agent_1",
+    "agent_2",
+    "agent_3",
+    "agent_4",
+    "agent_0",
+    "agent_5",
+    "agent_6",
+    "agent_7"
+   ],
+   "speed_m_s": 19.98,
+   "t": 10.8,
+   "to_lane_end_m": 82.6
+  },
+  "last_t": 33.1,
+  "lowest_m_s": {
+   "agent_0": 18.05,
+   "agent_1": 18.8,
+   "agent_2": 18.8,
+   "agent_3": 18.8,
+   "agent_4": 18.8,
+   "agent_5": 16.47,
+   "agent_6": 16.47,
+   "agent_7": 16.48
+  },
+  "margin": {
+   "gap_m": 6.48,
+   "margin_m": 1.21,
+   "pair": [
+    "agent_1",
+    "agent_2"
+   ],
+   "t": 11.4
+  },
+  "place_changes": [
+   {
+    "car": "agent_0",
+    "checks": {
+     "front": {
+      "gap_m": 7.198,
+      "later_m": 7.3,
+      "need_m": 6.477,
+      "ok": true
+     },
+     "rear": {
+      "gap_m": 8.782,
+      "later_m": 10.014,
+      "need_m": 6.398,
+      "ok": true
+     }
+    },
+    "front": "agent_4",
+    "rear": "agent_5",
+    "speed_m_s": 19.885,
+    "time_s": 7.7
+   }
+  ],
+  "ramp_lanes": [
+   ":n1_0_0",
+   ":n2_0_0",
+   "mlk_on_0",
+   "sb2_0",
+   "sb2_1",
+   "sb3_0",
+   "sb4_0",
+   "sb5_0"
+  ],
+  "smallest": {
+   "gap_m": 5.87,
+   "pair": [
+    "agent_6",
+    "agent_7"
+   ],
+   "t": 4.2
+  }
+ },
+ "merge_log": {
+  "holding": 105,
+  "lining_up": 104,
+  "places": [
+   {
+    "car": "agent_0",
+    "front": "agent_4",
+    "rear": "agent_5",
+    "t": 0.5
+   }
+  ]
+ },
+ "passed": false,
+ "passed_recorded_gates": false,
+ "ramp_car": "agent_0",
+ "record": "M2-la-merge-2",
+ "row": 3,
+ "row_set": "hivemind-stage",
+ "schema": "hivemind_line_merge_v01",
+ "simulated_seconds": 33.1,
+ "trace_sha": "c52fc835d7f129caec38d616f9173f0a678026af3611c0d5491cc61c598b081d",
+ "what": "on the LA model, one of our cars comes off the connector from CA-110 and Adams Boulevard at 19.5 m/s and merges into a line of seven of ours, 0.2 s apart at 19.5 m/s, before its added lane on the I-10 eastbound collector ends"
+}

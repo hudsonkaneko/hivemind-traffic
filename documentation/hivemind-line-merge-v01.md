@@ -111,7 +111,8 @@ The staged close-line runs fail the same gate. Staged runs are judged by their o
 - **Radio faults during a merge.** Every message arrived on time.
 - **The LA model.** The two LA ramps of the benchmark have no lane to run beside the line. They were ruled out for
   a merge at the line's speed in [what the driving would have to do](hivemind-showcase-driving-v01.md). A lane end
-  elsewhere on the LA network has not been looked for.
+  elsewhere on the LA model was found later, and the merge was staged there:
+  [the merge staged on the LA model](hivemind-line-merge-la-v01.md).
 - **Physics.** These are SUMO positions.
 
 ## The still picture
@@ -153,11 +154,10 @@ Not charged to the study's ledger.
 
 ## Decisions for you
 
-- **M-1, the film.** Either film this run as it is, on the road drawn from the network as the close line's film
-  was, or stage the merge on the LA model first.
-  - The LA model needs a place found first: a lane end on its network, since its two benchmark ramps were ruled
-    out.
-  - Its runs would come from the 497.8 s left.
+- **M-1, the film: answered "Stage on LA model"** (December 4). It was staged on the LA model's one lane end of
+  this kind, the I-10 eastbound collector's added lane in the 10/110 stack. Both runs failed: the first through my
+  staging fault, and the second on one line, by 0.14 m. See
+  [the merge staged on the LA model](hivemind-line-merge-la-v01.md), and its decision M-2 about filming.
 - **Still open from before:** SC-1 to SC-6 of the showcase plan, and H-13.
 
 ## Where the numbers come from
