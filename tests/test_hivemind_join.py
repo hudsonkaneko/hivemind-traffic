@@ -125,8 +125,84 @@ def test_the_merge_driver_is_the_close_line_with_the_merge_on_and_an_earlier_ask
     assert join['ahead_s'] == 4. and join['refused_s'] == .3 and join['rear_follow'] == 'inside'
     assert join['gaps'] == dict(HP.DRIVERS[HP.CLOSE]['gaps'], merge=True)
     assert not GAPS.SETTINGS['merge']                                             # off for every other id
-    assert all(not (d.get('gaps') or {}).get('merge') for k, d in HP.DRIVERS.items() if k != HP.JOIN)
+    assert all(not (d.get('gaps') or {}).get('merge') for k, d in HP.DRIVERS.items()
+               if k not in (HP.JOIN, HP.JOIN_EARLY))
     assert J.CHECKS['merge']['row'] == 2 and J.CHECKS['merge']['driver'] == HP.JOIN
+
+
+def test_the_la_merge_driver_is_the_merge_driver_asking_at_once_with_a_30_s_call():
+    assert HP.JOIN_EARLY == 'rule:hivemind-v05-join02-early' == J.JOIN_EARLY
+    assert HP.DRIVERS[HP.JOIN_EARLY] == dict(HP.DRIVERS[HP.JOIN], ahead_s=15., call_timeout_s=30.)
+    check = J.CHECKS['la-merge']
+    assert (check['row'], check['driver'], check['prefix'], check['lane_end_edge'], check['through_lanes']) == (
+        3, HP.JOIN_EARLY, 'M2', 'sb2', 1)
+    assert (J.CHECKS['merge']['prefix'], J.CHECKS['merge']['lane_end_edge'], J.CHECKS['merge']['through_lanes']) == (
+        'M1', 'sb3', 4)
+    row = dict(seed=7406004, stage=la_scene(), hivemind={})
+    settings = HP.hive_settings(HP.JOIN_EARLY, row)
+    assert settings['gaps']['members'] == tuple(f'agent_{i}' for i in range(8)) and settings['gaps']['merge']
+    assert settings['ahead_s'] == 15. and settings['call_timeout_s'] == 30.
+
+
+def test_the_la_lines_are_the_first_check_s_with_three_values_changed_for_its_road():
+    assert set(J.LA_LIMITS) == set(J.LIMITS)
+    assert {k for k in J.LIMITS if J.LA_LIMITS[k] != J.LIMITS[k]} == {'entry_speed_m_s', 'settled_speed_m_s',
+                                                                      'before_end_m'}
+    assert (J.LA_LIMITS['entry_speed_m_s'], J.LA_LIMITS['settled_speed_m_s'], J.LA_LIMITS['before_end_m']) == (
+        18., 19., 60.)
+    assert J.CHECKS['merge']['limits'] is J.LIMITS and J.CHECKS['la-merge']['limits'] is J.LA_LIMITS
+
+
+# --------------------------------------------------------------------------- the LA scene
+
+class LARoad:
+    """A stand-in for the LA site (traffic/hivemind_la_site.py): one through lane, the added lane beside it on sb2
+    only, and the connector."""
+    through_lanes = 1
+
+    def __init__(self):
+        self.edges, self.lanes, self.speed_limits = {}, {}, {}
+        for edge, length in dict(sb1=468.76, sb2=145.41, sb3=111.51, sb4=119.31, sb5=276.96).items():
+            self.edges[edge] = [f'{edge}_{i}' for i in range(2 if edge == 'sb2' else 1)]
+            for i, lane in enumerate(self.edges[edge]):
+                self.lanes[lane] = dict(length=length, index=i, edge=edge)
+                self.speed_limits[lane] = 29.1 if edge in ('sb1', 'sb2', 'sb3') else 20.1
+        self.lanes[ST.RAMP_LANE] = dict(length=396.58, index=0, edge='mlk_on')
+        self.speed_limits[ST.RAMP_LANE] = 20.1
+
+    def identity(self, lane):
+        if len(self.edges[self.lanes[lane]['edge']]) == 2 and self.lanes[lane]['index'] == 0:
+            return dict(kind='auxiliary')
+        return dict(kind='through', index_from_right=0)
+
+    def distances(self, lane, position, route):
+        return {other: 0. for other in self.lanes}
+
+
+def la_scene():
+    name, groups, _, _ = SC.LA_MERGE_STAGES[0]
+    return dict(schema=ST.SCHEMA, name=name, speed_m_s=SC.LA_MERGE_SPEED_M_S, groups=[dict(g) for g in groups])
+
+
+def test_on_the_la_road_the_ramp_car_starts_on_the_connector_and_the_line_in_the_one_through_lane():
+    stage = la_scene()
+    assert ST.counts(stage) == (8, 8) and ST.members(stage) == tuple(f'agent_{i}' for i in range(8))
+    rows = ST.layout(LARoad(), stage, ceiling=SC.LA_MERGE_LIMIT_M_S)
+    ramp = [r for r in rows if r['group'] == 'ramp']
+    assert [(r['vehicle_id'], r['route'], r['lane_id'], r['position'], r['speed']) for r in ramp] == [
+        ('agent_0', 'ramp', ST.RAMP_LANE, 255.5, 19.5)]                  # after the connector's loop
+    line = [r for r in rows if r['group'] == 'line']
+    assert [r['vehicle_id'] for r in line] == [f'agent_{i}' for i in range(1, 8)]
+    assert all(r['route'] == 'main' and r['lane_id'] == 'sb1_0' and r['speed'] == 19.5 for r in line)
+    assert line[0]['position'] == 367.7 and line[-1]['position'] == pytest.approx(367.7 - 6 * 11.2)  # 6.4 m gaps
+    with pytest.raises(ValueError, match='limit'):                       # the row's 20.0 m/s binds, not the lanes'
+        ST.layout(LARoad(), dict(stage, speed_m_s=20.05), ceiling=SC.LA_MERGE_LIMIT_M_S)
+
+
+def test_on_the_la_road_the_lane_end_is_the_end_of_sb2_for_both_of_its_lanes():
+    road = LARoad()
+    assert J.to_lane_end(road, dict(lane_id='sb2_0', lane_position_m=20.), 'sb2') == pytest.approx(125.41)
+    assert J.to_lane_end(road, dict(lane_id='sb2_1', lane_position_m=85.41), 'sb2') == pytest.approx(60.)
 
 
 def test_on_the_merge_row_the_ramp_car_and_the_line_follow_closely():
@@ -255,3 +331,17 @@ def test_the_merge_runs_are_counted_on_the_merge_allowance_and_stop_after_two_wi
     keep('M1-merge-3', True)
     assert J.may_try()
     assert all(value is not None for value in J.LIMITS.values())
+
+
+def test_each_check_has_its_own_records_and_its_own_stop_rule(tmp_path, monkeypatch):
+    assert J.record_name('la-merge') == 'M2-la-merge' and J.record_name('la-merge', 2) == 'M2-la-merge-2'
+    monkeypatch.setattr(J, 'EVIDENCE', tmp_path)
+    keep = lambda name, passed: (tmp_path / f'{name}.json').write_text(json.dumps(dict(
+        schema=J.SCHEMA, record=name, passed=passed)), encoding='utf-8')
+    keep('M1-merge', False)
+    keep('M1-merge-2', False)
+    assert not J.may_try('merge') and J.may_try('la-merge')                       # the I-110's runs do not count
+    keep('M2-la-merge', False)
+    assert J.may_try('la-merge') and J.judged('la-merge') == [('M2-la-merge', False)]
+    keep('M2-la-merge-2', False)
+    assert not J.may_try('la-merge')

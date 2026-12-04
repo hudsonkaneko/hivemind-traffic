@@ -13,6 +13,7 @@ from experiments import hivemind_line as L
 from experiments import hivemind_pool as HP
 from traffic import hivemind_driver as D
 from traffic import hivemind_gaps as GAPS
+from traffic import hivemind_la_site as SITE
 from traffic import hivemind_scenarios as SC
 from traffic import hivemind_stage as ST
 from traffic.highway_v05_demand import MAIN_ROUTE, PROFILES
@@ -208,19 +209,28 @@ def test_the_staged_rows_are_the_cruise_case_with_the_scene_and_no_lost_messages
                 seed=6900019, packet_loss=0., horizon_steps=800, speed_limit_m_s=18., communication='local',
                 difficulty=2, traffic_mode='initial')
     rows = SC.build(dict(validation_rows=[dict(case=dict(id='other')), base, i110]), SC.STAGE_SET)
-    assert [r['scenario'] for r in rows] == ['L1-close-line', 'L1-close-line-beside', 'M1-line-merge']
-    assert [(r['controlled_count'], r['total_vehicles']) for r in rows] == [(8, 8), (16, 16), (8, 8)]
+    assert [r['scenario'] for r in rows] == ['L1-close-line', 'L1-close-line-beside', 'M1-line-merge',
+                                             'M2-la-line-merge']
+    assert [(r['controlled_count'], r['total_vehicles']) for r in rows] == [(8, 8), (16, 16), (8, 8), (8, 8)]
     assert all(7400001 <= r['seed'] <= 7499999 and r['packet_loss'] == 0. for r in rows)
-    assert [r['horizon_steps'] for r in rows] == [450, 250, 320]  # 45 s of checks; 25 s for the picture; the merge
+    # 45 s of checks; 25 s for the picture; the merge; the merge on the LA model
+    assert [r['horizon_steps'] for r in rows] == [450, 250, 320, 330]
     line = rows[:2]
     assert all(r['case']['id'].startswith(SC.CRUISE + '-staged-') and r['case']['task'] == 'cruise' for r in line)
     assert base['packet_loss'] == .1 and 'stage' not in base                      # the case's own row is untouched
     assert SC.STAGE_SET in SC.ROW_SETS and SC.STAGE_SET in HP.P.ROW_SETS
-    assert len({r['seed'] for r in rows}) == 3
+    assert len({r['seed'] for r in rows}) == 4
     assert ST.members(rows[0]['stage']) == ST.members(rows[1]['stage'])           # the same line in both
     merge = rows[2]                                                               # piece 3: the I-110 lane end
     assert merge['case']['id'] == SC.I110 + '-staged-M1-line-merge' and merge['case']['task'] == 'merge'
     assert merge['speed_limit_m_s'] == 18. and merge['stage']['speed_m_s'] == 17.5 and 'stage' not in i110
+    la = rows[3]                                                                  # the same on the LA model
+    case = la['case']
+    assert case['id'] == SC.LA_SITE + '-staged-M2-la-line-merge' and case['task'] == 'merge'
+    assert (case['network'], case['network_sha256'], case['through_lanes']) == (SITE.NETWORK, SITE.NETWORK_SHA256, 1)
+    assert case['road_model'] == 'highway_usd/la_10_110' and case['geometry_version'] == SITE.GEOMETRY_VERSION
+    assert case['corridor'] == SITE.SITE_ID == SC.LA_SITE and case['geometry_note'] == SITE.GEOMETRY_NOTE
+    assert la['speed_limit_m_s'] == 20. and la['stage']['speed_m_s'] == 19.5 and la['communication'] == 'local'
 
 
 # --------------------------------------------------------------------------- the driver ids and the pool

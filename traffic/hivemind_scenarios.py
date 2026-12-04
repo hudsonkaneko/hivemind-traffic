@@ -152,17 +152,63 @@ MERGE_STAGES = (
     ('M1-line-merge', (dict(name='ramp', ramp=True, cars=1, front_m=221., gap_s=.2, close=True, speed_m_s=13.),
                        dict(name='line', lane=0, cars=7, front_m=155., gap_s=.2, close=True)), 7406003, 320),
 )
+# The same merge on the LA model (the user, December 4, 2026: "Stage on LA model", to "Film this merge on this road,
+# or stage it on the LA model first?"). The road is the one place in the LA I-10/I-110 model where an on-ramp joins
+# as a lane of its own that then ends (traffic/hivemind_la_site.py): the I-10 eastbound collector in the 10/110 stack,
+# where the connector from CA-110 and Adams Boulevard becomes an added lane beside the through lane. In SUMO that lane
+# is 145 m long (sb2_0) and has no link onward. Every car of the scene starts at 19.5 m/s: the connector and the exit
+# the through lane leads to are both signed 45 mph (20.1 m/s), so the row's ceiling is 20.0 m/s.
+#
+# Most of the connector is a loop: it turns 221 degrees in all, at a radius of about 60 m from 30 m to 210 m along
+# it, and the driver's curve rule (traffic/v15_rule_expert.curve_cap: 2.5 m/s^2 sideways, 150 m ahead) holds a car
+# there to 11.4 to 12.6 m/s. The ramp car therefore starts after the loop, 255.5 m along the connector's 397 m, from
+# where nothing on its way caps it under 21 m/s: 144 m (7.4 s) from the start of the added lane. The first run on this
+# road (record M2-la-merge) started it at 126.8 m, inside the loop, at 19.5 m/s, with the line's first car at 239 m:
+# it braked at 2.8 m/s^2 to the curve's speed, the line passed it and the car behind its place withdrew.
+#
+# The line of seven is in the through lane, its first car 40 m ahead of the ramp car's front end, measured along the
+# lanes to where they meet (both cars moved on by 128.7 m from the first run, so the scene beside the place is the
+# same). The ramp car's front end is then 6.3 m behind the front end of the line's fourth car and 4.9 m ahead of the
+# fifth's, so the place rule (traffic/hivemind_merge.offer_settings) gives it the place behind the fourth with 5.6 m
+# to spare either way. After the loop the connector runs beside the collector: each car of the line is within 42 m of
+# the ramp car in a straight line (status messages reach 150 m). 33 s: the change, ten seconds after it, and the
+# line's first car still on the road (766 m of road ahead of it at the start, 106 m left at the row's ceiling).
+LA_SITE = 'la-10-eb-grand-added-lane'
+LA_MERGE_SPEED_M_S = 19.5
+LA_MERGE_LIMIT_M_S = 20.
+LA_MERGE_STAGES = (
+    ('M2-la-line-merge', (dict(name='ramp', ramp=True, cars=1, front_m=255.5, gap_s=.2, close=True),
+                          dict(name='line', lane=0, cars=7, front_m=367.7, gap_s=.2, close=True)), 7406004, 330),
+)
 ROW_SETS = (ROW_SET,) + tuple(MORE) + (STAGE_SET,)
+
+
+def _la_site_row(seed):
+    """The LA site's row: the benchmark's own LA row (traffic/highway_flow_rl_v12_contract.la_row, a model-road case
+    on the southbound Adams corridor) with only its road and its speed changed: the corridor cut for the merge, one
+    through lane, 8 cars of 8, the site's ceiling. The road model, its height lookup and everything else stay."""
+    from traffic import hivemind_la_site as SITE
+    from traffic.highway_flow_rl_v12_contract import la_row
+    row = la_row((ADAMS, 'merge', 'medium', 8, 8, 2, 'local', 0., False, seed), 'validation', 'model_exact')
+    row['case'] = dict(row['case'], id=LA_SITE, network=SITE.NETWORK, network_sha256=SITE.NETWORK_SHA256,
+                       through_lanes=SITE.THROUGH_LANES, speed_limit_mph=45, corridor=SITE.SITE_ID,
+                       direction=SITE.DIRECTION, geometry_version=SITE.GEOMETRY_VERSION,
+                       geometry_note=SITE.GEOMETRY_NOTE, visibility_assumption=SITE.VISIBILITY)
+    row['speed_limit_m_s'] = LA_MERGE_LIMIT_M_S
+    return row
 
 
 def stage_rows(cfg):
     """The staged rows: a case's own row with the scene in place of its seeded traffic. Rows 0 and 1 are on the
-    cruise case (`STAGES`), row 2 on the I-110 lane end (`MERGE_STAGES`)."""
+    cruise case (`STAGES`), row 2 on the I-110 lane end (`MERGE_STAGES`), row 3 on the LA model's added lane
+    (`LA_MERGE_STAGES`)."""
     from traffic import hivemind_stage
     out = []
-    for case, speed, stages in ((CRUISE, STAGE_SPEED_M_S, STAGES), (I110, MERGE_SPEED_M_S, MERGE_STAGES)):
-        base = next(r for r in cfg['validation_rows'] if r['case']['id'] == case)
+    for case, speed, stages in ((CRUISE, STAGE_SPEED_M_S, STAGES), (I110, MERGE_SPEED_M_S, MERGE_STAGES),
+                                (LA_SITE, LA_MERGE_SPEED_M_S, LA_MERGE_STAGES)):
         for name, groups, seed, decisions in stages:
+            base = _la_site_row(seed) if case == LA_SITE else \
+                next(r for r in cfg['validation_rows'] if r['case']['id'] == case)
             stage = dict(schema=hivemind_stage.SCHEMA, name=name, speed_m_s=speed, groups=[dict(g) for g in groups])
             ours, everyone = hivemind_stage.counts(stage)
             row = deepcopy(base)

@@ -103,6 +103,7 @@ _CLOSE = dict(_GAP, short_gap_s=.2, delay_s=.1, stale_ease_m_s2=1.5, stale_ramp_
               line_ahead=True, k_gap=.5, k_speed=3.)
 _BRAKE_AT = (20., 3.)
 JOIN = V05 + '-join02'
+JOIN_EARLY = JOIN + '-early'
 DRIVERS = {
     DRIVER: {},
     f'{DRIVER}-nearest': dict(group_rule='nearest'),
@@ -177,6 +178,11 @@ DRIVERS = {
     # place 4 s before it reaches the lane it will have to leave, where v05 asks 6 s before (in the offline sketch a
     # line of seven had no place for it when asked at 6 s), and asks again 0.3 s after a refused change, not 1 s.
     JOIN: dict(_V05, ahead_s=4., refused_s=.3, gaps=dict(_CLOSE, merge=True)),
+    # The same merge on the LA model (the user, December 4, 2026: "Stage on LA model"), for the staged row
+    # M2-la-line-merge. Its added lane is 145 m long where the I-110's is 368 m, so the place must be open when the
+    # ramp car reaches it: the car asks 15 s before (it starts 7.4 s away, after the connector's loop, so it asks at
+    # once), and an agreed call may last 30 s, as v05-30s's do, so it is not cancelled at 15 s while the change runs.
+    JOIN_EARLY: dict(_V05, ahead_s=15., refused_s=.3, call_timeout_s=30., gaps=dict(_CLOSE, merge=True)),
 }
 ROW_SET = scenarios.ROW_SET
 POLICY = 'rule:hivemind-pol-'

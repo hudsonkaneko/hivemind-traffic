@@ -16,10 +16,17 @@ episode's own report says when the place was agreed and whether the change start
 
 The SUMO time is counted on the `merge` ledger (documentation/evidence/hivemind-line-merge/runs.json; 600 s, which
 also paid for the close line's three leftover checks), as experiments/hivemind_line.py counts it. No run starts once
-under 45 s would be left. Stop rule: after `ROUNDS` judged runs without a clean merge, no run starts.
+under 45 s would be left. Stop rule: after `ROUNDS` judged runs of a check without a clean merge, no run of it starts.
 
-    python -m experiments.hivemind_join run                  # run the merge, measure it, keep the evidence
-    python -m experiments.hivemind_join measure M1-merge     # measure a kept run again from its recording
+The second check, `la-merge` (the user, December 4, 2026: "Stage on LA model"), is the same merge on the LA model:
+the staged row M2-la-line-merge on the I-10 eastbound collector's added lane (traffic/hivemind_la_site.py), with the
+driver `rule:hivemind-v05-join02-early`. Its lines are the first check's with three values changed for that road
+(`LA_LIMITS`), fixed before its first run; its records, M2-*, have their own stop rule; the allowance is the same.
+
+    python -m experiments.hivemind_join run                          # run the merge, measure it, keep the evidence
+    python -m experiments.hivemind_join run --check la-merge         # the same on the LA model
+    python -m experiments.hivemind_join measure M1-merge             # measure a kept run again from its recording
+    python -m experiments.hivemind_join measure M2-la-merge --check la-merge
 """
 from __future__ import annotations
 
@@ -43,16 +50,12 @@ OUT = ROOT / 'outputs/hivemind-mappo/line-merge-01'
 EVIDENCE = LINE.MERGE_EVIDENCE
 LEDGER = 'merge'
 JOIN = 'rule:hivemind-v05-join02'
+JOIN_EARLY = JOIN + '-early'
 ROUNDS = 2                    # judged runs without a clean merge, and the piece stops
 SAFETY = ('collisions', 'emergencies', 'controlled_emergencies', 'stops')
 MAIN_ROUTE = ('sb1', 'sb2', 'sb3', 'sb4', 'sb5')
-LANE_END_EDGE = 'sb3'         # the auxiliary lane ends with this edge, at n4
+LANE_END_EDGE = 'sb3'         # the I-110's auxiliary lane ends with this edge, at n4
 
-CHECKS = {
-    'merge': dict(row=2, driver=JOIN,
-                  what='one of our cars comes off the I-110 on-ramp at 13 m/s and merges into a line of seven of '
-                       'ours, 0.2 s apart at 17.5 m/s, before its lane ends'),
-}
 # What the cars must do. Written before any run.
 LIMITS = dict(
     entry_speed_m_s=16.,          # the ramp car moves over at this speed or more (36 mph; the line runs at 17.5)
@@ -66,6 +69,24 @@ LIMITS = dict(
     before_end_m=100.,            # the change ends this far or further before the auxiliary lane ends
     margin_m=-.5,                 # braking room in the line, as the close line's checks have it (2 m apart at rest)
 )
+# The LA model's road, written before its first run (December 4, 2026). Every car starts at 19.5 m/s and the row's
+# ceiling is 20.0, so the speeds are 2 to 1.5 m/s higher than the I-110's; the added lane is 145 m long in SUMO
+# (full width for its first 62 m, then narrowing into the through lane), not 368 m. Every other value stays.
+LA_LIMITS = dict(
+    LIMITS,
+    entry_speed_m_s=18.,          # the ramp car moves over at this speed or more (40 mph; the line runs at 19.5 to 20)
+    settled_speed_m_s=19.,        # steady: every car at this speed or more
+    before_end_m=60.,             # the change ends in the added lane's first 85 m of 145
+)
+CHECKS = {
+    'merge': dict(row=2, driver=JOIN, prefix='M1', lane_end_edge=LANE_END_EDGE, through_lanes=4, limits=LIMITS,
+                  what='one of our cars comes off the I-110 on-ramp at 13 m/s and merges into a line of seven of '
+                       'ours, 0.2 s apart at 17.5 m/s, before its lane ends'),
+    'la-merge': dict(row=3, driver=JOIN_EARLY, prefix='M2', lane_end_edge='sb2', through_lanes=1, limits=LA_LIMITS,
+                     what='on the LA model, one of our cars comes off the connector from CA-110 and Adams Boulevard '
+                          'at 19.5 m/s and merges into a line of seven of ours, 0.2 s apart at 19.5 m/s, before its '
+                          'added lane on the I-10 eastbound collector ends'),
+}
 
 
 # --------------------------------------------------------------------------- the scene
@@ -135,18 +156,19 @@ def _round(value, digits):
     return None if value is None else round(value, digits)
 
 
-def to_lane_end(graph, vehicle):
-    """Metres from a car's front end to the end of the auxiliary lane (n4, where the road's sb3 edge ends)."""
+def to_lane_end(graph, vehicle, edge=LANE_END_EDGE):
+    """Metres from a car's front end to the end of the auxiliary lane: where the road's `edge` ends (the I-110's
+    sb3, at n4; the LA site's sb2)."""
     lane, position = vehicle['lane_id'], vehicle['lane_position_m']
-    if graph.lanes[lane]['edge'] == LANE_END_EDGE:
+    if graph.lanes[lane]['edge'] == edge:
         return graph.lanes[lane]['length'] - position
     starts = graph.distances(lane, position, MAIN_ROUTE)
     ends = [start + graph.lanes[other]['length'] for other, start in starts.items()
-            if graph.lanes[other]['edge'] == LANE_END_EDGE]
+            if graph.lanes[other]['edge'] == edge]
     return min(ends) if ends else None
 
 
-def measure(recording, report, ramp, line, settings, graph, limits=LIMITS):
+def measure(recording, report, ramp, line, settings, graph, limits=LIMITS, lane_end_edge=LANE_END_EDGE):
     """What the merge did, from the recording and the episode's report."""
     from traffic import hivemind_gaps as G
     frames = LINE._frames(recording)
@@ -195,7 +217,7 @@ def measure(recording, report, ramp, line, settings, graph, limits=LIMITS):
     if front is None and rear in line and line.index(rear) > 0:
         front = line[line.index(rear) - 1]
     entry = dict(t=start_t, speed_m_s=round(v[ramp]['speed'], 2), rear=rear, front=front,
-                 lane=v[ramp]['lane_id'], to_lane_end_m=_round(to_lane_end(graph, v[ramp]), 1))
+                 lane=v[ramp]['lane_id'], to_lane_end_m=_round(to_lane_end(graph, v[ramp], lane_end_edge), 1))
     head = v[line[0]]
     if front in v:
         entry['front_speed_m_s'] = round(v[front]['speed'], 2)
@@ -211,8 +233,8 @@ def measure(recording, report, ramp, line, settings, graph, limits=LIMITS):
         order = in_order(v, list(line) + [ramp])
         i = order.index(ramp)
         found = gaps(v, order)
-        out['joined'] = dict(t=end_t, order=order, speed_m_s=round(v[ramp]['speed'], 2),
-                             lane=v[ramp]['lane_id'], to_lane_end_m=_round(to_lane_end(graph, v[ramp]), 1),
+        out['joined'] = dict(t=end_t, order=order, speed_m_s=round(v[ramp]['speed'], 2), lane=v[ramp]['lane_id'],
+                             to_lane_end_m=_round(to_lane_end(graph, v[ramp], lane_end_edge), 1),
                              gap_ahead_m=round(found[i - 1], 2) if i > 0 else None,
                              gap_behind_m=round(found[i], 2) if i < len(found) else None,
                              between=[order[i - 1] if i > 0 else None, order[i + 1] if i + 1 < len(order) else None])
@@ -294,22 +316,25 @@ def lines(found, events, limits=LIMITS):
 # --------------------------------------------------------------------------- running it
 
 def record_name(name, attempt=1):
-    return f'M1-{name}' if attempt == 1 else f'M1-{name}-{attempt}'
+    """A check's record: M1-merge, M1-merge-2, ...; M2-la-merge, M2-la-merge-2, ..."""
+    prefix = CHECKS[name]['prefix']
+    return f'{prefix}-{name}' if attempt == 1 else f'{prefix}-{name}-{attempt}'
 
 
-def judged():
-    """The merge runs judged so far, oldest first: [(record, passed)]."""
+def judged(name='merge'):
+    """A check's runs judged so far, oldest first: [(record, passed)]."""
     found = []
-    for path in sorted(EVIDENCE.glob('M1-*.json')):
+    for path in sorted(EVIDENCE.glob(f'{CHECKS[name]["prefix"]}-*.json')):
         data = json.loads(path.read_text(encoding='utf-8'))
         if data.get('schema') == SCHEMA:
             found.append((data['record'], bool(data['passed'])))
     return found
 
 
-def may_try():
-    """Whether another merge run may start under the stop rule: fewer than `ROUNDS` judged runs, or a clean one."""
-    done = judged()
+def may_try(name='merge'):
+    """Whether another run of a check may start under the stop rule: fewer than `ROUNDS` judged runs, or a clean
+    one."""
+    done = judged(name)
     return any(passed for _, passed in done) or len(done) < ROUNDS
 
 
@@ -319,9 +344,10 @@ def judge(name, summary, out=OUT):
     ramp, line = scene(check['row'])
     staged = Path(out) / 'isaac-input' / summary['name']
     report = json.loads((Path(summary['episode']) / 'report.json').read_text(encoding='utf-8'))
-    graph = ContinuousMotionLaneGraph(str(staged / 'network.net.xml'), 4)
-    found, _ = measure(staged, report, ramp, line, gap_settings(check['driver']), graph)
-    result = lines(found, summary['events'])
+    graph = ContinuousMotionLaneGraph(str(staged / 'network.net.xml'), check['through_lanes'])
+    found, _ = measure(staged, report, ramp, line, gap_settings(check['driver']), graph, check['limits'],
+                       check['lane_end_edge'])
+    result = lines(found, summary['events'], check['limits'])
     return dict(schema=SCHEMA, check=name, what=check['what'], row_set=ROW_SET, row=check['row'],
                 driver=check['driver'], record=summary['name'], trace_sha=summary['trace_sha'],
                 clock_seconds=summary.get('clock_seconds'), decisions=summary['decisions'],
@@ -329,18 +355,18 @@ def judge(name, summary, out=OUT):
                 passed_recorded_gates=summary['passed_recorded_gates'], gate_failures=summary['failures'],
                 merge_log=(report.get('hivemind') or {}).get('merge'),
                 kind='A staged demonstration in SUMO. Not a benchmark result; no physics.',
-                ramp_car=ramp, line=line, measured=found, limits=LIMITS, lines=result,
+                ramp_car=ramp, line=line, measured=found, limits=check['limits'], lines=result,
                 passed=all(line['passed'] for line in result))
 
 
 def run(name='merge', out=OUT, attempt=1):
-    """Run the merge once, measure it and keep the evidence. Refuses past the allowance or the stop rule."""
+    """Run a check once, measure it and keep the evidence. Refuses past the allowance or the stop rule."""
     from experiments import hivemind_check as K
     check, out = CHECKS[name], Path(out)
     if not LINE.may_run(LEDGER):
         raise SystemExit(f'{LINE.used(ledger=LEDGER)} of {LINE.LEDGERS[LEDGER]["seconds"]:g} s used: under '
                          f'{LINE.RESERVE_S:g} s left, so no run starts')
-    if not may_try():
+    if not may_try(name):
         raise SystemExit(f'{ROUNDS} runs without a clean merge: the stop rule holds, so no run starts')
     if K.lock_path().exists():
         raise SystemExit('A charged run holds the study lock: no check starts while it runs')
@@ -380,13 +406,14 @@ def main(argv=None):
     parser.add_argument('action', choices=('run', 'measure'))
     parser.add_argument('record', nargs='?', default=None, help='measure: the record to measure again')
     parser.add_argument('--attempt', type=int, default=1)
+    parser.add_argument('--check', choices=tuple(CHECKS), default='merge')
     args = parser.parse_args(argv)
     if args.action == 'run':
-        show(run('merge', attempt=args.attempt))
+        show(run(args.check, attempt=args.attempt))
     else:
         summary = json.loads((OUT / f'{args.record}.json').read_text(encoding='utf-8'))
         summary['name'] = args.record
-        show(judge('merge', summary))
+        show(judge(args.check, summary))
     print(f'   {LINE.used(ledger=LEDGER)} of {LINE.LEDGERS[LEDGER]["seconds"]:g} s used ({LEDGER})')
 
 
