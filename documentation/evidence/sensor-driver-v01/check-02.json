@@ -1,0 +1,1920 @@
+{
+ "charged": false,
+ "checks": [
+  {
+   "baseline": null,
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": 2438,
+   "driver": "rule:hivemind-v05",
+   "events": {
+    "collisions": 0,
+    "controlled_emergencies": 0,
+    "cut_ins": 0,
+    "emergencies": 0,
+    "free_road_stops": 0,
+    "override_episodes": 0,
+    "stops": 0
+   },
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "hivemind": {
+    "calls": [
+     {
+      "asker": "agent_0",
+      "asker_lowest_m_s": 4.33,
+      "asker_speed_m_s": 6.3,
+      "behind": {
+       "car": "main_8",
+       "decisions": 66,
+       "driver": "background",
+       "fell_back_m": 4.06,
+       "hardest_m_s2": -4.5,
+       "lost_s": 0.212,
+       "speed_then_m_s": 19.16
+      },
+      "call": "agent_0#1",
+      "end_t": 7.2,
+      "helper": {
+       "car": "agent_6",
+       "decisions": 66,
+       "driver": "ours",
+       "fell_back_m": 19.79,
+       "hardest_m_s2": -1.397,
+       "lost_s": 0.948,
+       "speed_then_m_s": 20.89
+      },
+      "outcome": "done",
+      "seconds": 6.6,
+      "start_t": 0.6
+     }
+    ],
+    "channel": {
+     "delivered": 143,
+     "delivered:ack": 68,
+     "delivered:ask": 2,
+     "delivered:confirm": 68,
+     "delivered:done": 3,
+     "delivered:offer": 2,
+     "sent": 143,
+     "sent:ack": 68,
+     "sent:ask": 2,
+     "sent:confirm": 68,
+     "sent:done": 3,
+     "sent:offer": 2
+    },
+    "events": [
+     {
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "event": "ask",
+      "group": [
+       "agent_6"
+      ],
+      "t": 0.1,
+      "urgency_s": 6.980394676275789
+     },
+     {
+      "call": "agent_0#1",
+      "can": "rear",
+      "car": "agent_6",
+      "event": "offer",
+      "reason": null,
+      "t": 0.2
+     },
+     {
+      "brake_m_s2": 0.651,
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "cost_s": 0.63,
+      "event": "confirm",
+      "front": null,
+      "rear": "agent_6",
+      "t": 0.3
+     },
+     {
+      "call": "agent_0#1",
+      "can": "rear",
+      "car": "agent_6",
+      "event": "offer",
+      "reason": null,
+      "t": 0.3
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_6",
+      "event": "helping",
+      "role": "rear",
+      "t": 0.4
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "event": "acked",
+      "rear": "agent_6",
+      "t": 0.5
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "event": "done",
+      "reason": "no longer waiting",
+      "t": 7.1
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_6",
+      "event": "released",
+      "reason": "no longer waiting",
+      "t": 7.2
+     }
+    ],
+    "groups": {
+     "asks": 1,
+     "missed_by_nearest": 0,
+     "same": 0
+    },
+    "tally": {
+     "acked": 1,
+     "calls": 1,
+     "cancelled": 0,
+     "confirmed": 1,
+     "declined": 0,
+     "done": 1,
+     "helper_cannot": 0,
+     "not_worth": 0,
+     "open": 0,
+     "silent": 0,
+     "timed_out": 0
+    },
+    "who_pays": {
+     "background_lost_s": 0.212,
+     "behind_background": 1,
+     "behind_lost_s": 0.212,
+     "calls_measured": 1,
+     "hardest_behind_m_s2": -4.5,
+     "hardest_helper_m_s2": -1.397,
+     "helper_lost_s": 0.948,
+     "lost_s": 1.16
+    }
+   },
+   "movement": {
+    "agent_0": {
+     "below_5_s": 1.5,
+     "lane_change_t": null,
+     "last_t": 29.9,
+     "lowest_m_s": 4.33,
+     "merge_completed_t": 11.7
+    },
+    "agent_1": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 37.5,
+     "lowest_m_s": 16.17,
+     "merge_completed_t": null
+    },
+    "agent_2": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 29.9,
+     "lowest_m_s": 17.04,
+     "merge_completed_t": null
+    },
+    "agent_3": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 35.2,
+     "lowest_m_s": 14.97,
+     "merge_completed_t": null
+    },
+    "agent_4": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 34.1,
+     "lowest_m_s": 20.98,
+     "merge_completed_t": null
+    },
+    "agent_5": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 23.6,
+     "lowest_m_s": 17.99,
+     "merge_completed_t": null
+    },
+    "agent_6": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 32.5,
+     "lowest_m_s": 10.23,
+     "merge_completed_t": null
+    },
+    "agent_7": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 21.1,
+     "lowest_m_s": 20.15,
+     "merge_completed_t": null
+    }
+   },
+   "passed_recorded_gates": false,
+   "report_sha": "b1dc349445cf4aa7443b56c530be715c4bffb687fd69766e8bd2826e355ce4d2",
+   "row": 120,
+   "seconds": 7.4,
+   "seed": 7400101,
+   "simulated_seconds": 80.1,
+   "trace_sha": "b371a7bbc71a393b09cbd3ec71535dccc7470d32ea383916af3f778ce54baa96"
+  },
+  {
+   "against_first_driver": {
+    "agent_0": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": 0.0
+    },
+    "agent_1": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": null
+    },
+    "agent_2": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": null
+    },
+    "agent_3": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": null
+    },
+    "agent_4": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": null
+    },
+    "agent_5": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": null
+    },
+    "agent_6": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": null
+    },
+    "agent_7": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": null
+    }
+   },
+   "baseline": null,
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": 2438,
+   "driver": "rule:hivemind-v05-sense-truth",
+   "events": {
+    "collisions": 0,
+    "controlled_emergencies": 0,
+    "cut_ins": 0,
+    "emergencies": 0,
+    "free_road_stops": 0,
+    "override_episodes": 0,
+    "stops": 0
+   },
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "hivemind": {
+    "calls": [
+     {
+      "asker": "agent_0",
+      "asker_lowest_m_s": 4.33,
+      "asker_speed_m_s": 6.3,
+      "behind": {
+       "car": "main_8",
+       "decisions": 66,
+       "driver": "background",
+       "fell_back_m": 4.06,
+       "hardest_m_s2": -4.5,
+       "lost_s": 0.212,
+       "speed_then_m_s": 19.16
+      },
+      "call": "agent_0#1",
+      "end_t": 7.2,
+      "helper": {
+       "car": "agent_6",
+       "decisions": 66,
+       "driver": "ours",
+       "fell_back_m": 19.79,
+       "hardest_m_s2": -1.397,
+       "lost_s": 0.948,
+       "speed_then_m_s": 20.89
+      },
+      "outcome": "done",
+      "seconds": 6.6,
+      "start_t": 0.6
+     }
+    ],
+    "channel": {
+     "delivered": 143,
+     "delivered:ack": 68,
+     "delivered:ask": 2,
+     "delivered:confirm": 68,
+     "delivered:done": 3,
+     "delivered:offer": 2,
+     "sent": 143,
+     "sent:ack": 68,
+     "sent:ask": 2,
+     "sent:confirm": 68,
+     "sent:done": 3,
+     "sent:offer": 2
+    },
+    "events": [
+     {
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "event": "ask",
+      "group": [
+       "agent_6"
+      ],
+      "t": 0.1,
+      "urgency_s": 6.980394676275789
+     },
+     {
+      "call": "agent_0#1",
+      "can": "rear",
+      "car": "agent_6",
+      "event": "offer",
+      "reason": null,
+      "t": 0.2
+     },
+     {
+      "brake_m_s2": 0.651,
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "cost_s": 0.63,
+      "event": "confirm",
+      "front": null,
+      "rear": "agent_6",
+      "t": 0.3
+     },
+     {
+      "call": "agent_0#1",
+      "can": "rear",
+      "car": "agent_6",
+      "event": "offer",
+      "reason": null,
+      "t": 0.3
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_6",
+      "event": "helping",
+      "role": "rear",
+      "t": 0.4
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "event": "acked",
+      "rear": "agent_6",
+      "t": 0.5
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "event": "done",
+      "reason": "no longer waiting",
+      "t": 7.1
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_6",
+      "event": "released",
+      "reason": "no longer waiting",
+      "t": 7.2
+     }
+    ],
+    "groups": {
+     "asks": 1,
+     "missed_by_nearest": 0,
+     "same": 0
+    },
+    "tally": {
+     "acked": 1,
+     "calls": 1,
+     "cancelled": 0,
+     "confirmed": 1,
+     "declined": 0,
+     "done": 1,
+     "helper_cannot": 0,
+     "not_worth": 0,
+     "open": 0,
+     "silent": 0,
+     "timed_out": 0
+    },
+    "who_pays": {
+     "background_lost_s": 0.212,
+     "behind_background": 1,
+     "behind_lost_s": 0.212,
+     "calls_measured": 1,
+     "hardest_behind_m_s2": -4.5,
+     "hardest_helper_m_s2": -1.397,
+     "helper_lost_s": 0.948,
+     "lost_s": 1.16
+    }
+   },
+   "movement": {
+    "agent_0": {
+     "below_5_s": 1.5,
+     "lane_change_t": null,
+     "last_t": 29.9,
+     "lowest_m_s": 4.33,
+     "merge_completed_t": 11.7
+    },
+    "agent_1": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 37.5,
+     "lowest_m_s": 16.17,
+     "merge_completed_t": null
+    },
+    "agent_2": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 29.9,
+     "lowest_m_s": 17.04,
+     "merge_completed_t": null
+    },
+    "agent_3": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 35.2,
+     "lowest_m_s": 14.97,
+     "merge_completed_t": null
+    },
+    "agent_4": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 34.1,
+     "lowest_m_s": 20.98,
+     "merge_completed_t": null
+    },
+    "agent_5": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 23.6,
+     "lowest_m_s": 17.99,
+     "merge_completed_t": null
+    },
+    "agent_6": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 32.5,
+     "lowest_m_s": 10.23,
+     "merge_completed_t": null
+    },
+    "agent_7": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 21.1,
+     "lowest_m_s": 20.15,
+     "merge_completed_t": null
+    }
+   },
+   "passed_recorded_gates": false,
+   "report_sha": "c6fa0eda7665b02b2033d5c25ff0a422df6c28532d3156454659cee6b9ee6265",
+   "row": 120,
+   "seconds": 8.7,
+   "seed": 7400101,
+   "simulated_seconds": 80.1,
+   "trace_sha": "b371a7bbc71a393b09cbd3ec71535dccc7470d32ea383916af3f778ce54baa96"
+  },
+  {
+   "against_first_driver": {
+    "agent_0": {
+     "below_5_s": -1.5,
+     "last_decision_s": -7.3,
+     "merge_completed_s": -5.6
+    },
+    "agent_1": {
+     "below_5_s": 0.0,
+     "last_decision_s": -0.2,
+     "merge_completed_s": null
+    },
+    "agent_2": {
+     "below_5_s": 0.0,
+     "last_decision_s": -0.3,
+     "merge_completed_s": null
+    },
+    "agent_3": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": null
+    },
+    "agent_4": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.1,
+     "merge_completed_s": null
+    },
+    "agent_5": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": null
+    },
+    "agent_6": {
+     "below_5_s": 0.0,
+     "last_decision_s": -3.4,
+     "merge_completed_s": null
+    },
+    "agent_7": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": null
+    }
+   },
+   "baseline": null,
+   "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+   "decisions": 2327,
+   "driver": "rule:hivemind-v05-sensors",
+   "events": {
+    "collisions": 0,
+    "controlled_emergencies": 0,
+    "cut_ins": 1,
+    "emergencies": 0,
+    "free_road_stops": 0,
+    "override_episodes": 0,
+    "stops": 0
+   },
+   "failures": [],
+   "hivemind": {
+    "calls": [
+     {
+      "asker": "agent_0",
+      "asker_lowest_m_s": 13.33,
+      "asker_speed_m_s": 16.21,
+      "behind": {
+       "car": "agent_3",
+       "decisions": 27,
+       "driver": "ours",
+       "fell_back_m": -1.5,
+       "hardest_m_s2": 0.0,
+       "lost_s": -0.079,
+       "speed_then_m_s": 19.01
+      },
+      "call": "agent_0#1",
+      "end_t": 3.8,
+      "helper": {
+       "car": "agent_6",
+       "decisions": 27,
+       "driver": "ours",
+       "fell_back_m": -0.0,
+       "hardest_m_s2": 0.0,
+       "lost_s": -0.0,
+       "speed_then_m_s": 21.27
+      },
+      "outcome": "done",
+      "seconds": 2.7,
+      "start_t": 1.1
+     }
+    ],
+    "channel": {
+     "delivered": 65,
+     "delivered:ack": 29,
+     "delivered:ask": 2,
+     "delivered:confirm": 29,
+     "delivered:done": 3,
+     "delivered:offer": 2,
+     "sent": 65,
+     "sent:ack": 29,
+     "sent:ask": 2,
+     "sent:confirm": 29,
+     "sent:done": 3,
+     "sent:offer": 2
+    },
+    "events": [
+     {
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "event": "ask",
+      "group": [
+       "agent_6"
+      ],
+      "t": 0.6,
+      "urgency_s": 6.480394670705671
+     },
+     {
+      "call": "agent_0#1",
+      "can": "rear",
+      "car": "agent_6",
+      "event": "offer",
+      "reason": null,
+      "t": 0.7
+     },
+     {
+      "brake_m_s2": 0.87,
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "cost_s": 0.768,
+      "event": "confirm",
+      "front": null,
+      "rear": "agent_6",
+      "t": 0.8
+     },
+     {
+      "call": "agent_0#1",
+      "can": "rear",
+      "car": "agent_6",
+      "event": "offer",
+      "reason": null,
+      "t": 0.8
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_6",
+      "event": "helping",
+      "role": "rear",
+      "t": 0.9
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "event": "acked",
+      "rear": "agent_6",
+      "t": 1.0
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "event": "done",
+      "reason": "no longer waiting",
+      "t": 3.7
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_6",
+      "event": "released",
+      "reason": "no longer waiting",
+      "t": 3.8
+     }
+    ],
+    "groups": {
+     "asks": 1,
+     "missed_by_nearest": 0,
+     "same": 0
+    },
+    "tally": {
+     "acked": 1,
+     "calls": 1,
+     "cancelled": 0,
+     "confirmed": 1,
+     "declined": 0,
+     "done": 1,
+     "helper_cannot": 0,
+     "not_worth": 0,
+     "open": 0,
+     "silent": 0,
+     "timed_out": 0
+    },
+    "who_pays": {
+     "background_lost_s": 0,
+     "behind_background": 0,
+     "behind_lost_s": -0.079,
+     "calls_measured": 1,
+     "hardest_behind_m_s2": 0.0,
+     "hardest_helper_m_s2": 0.0,
+     "helper_lost_s": 0.0,
+     "lost_s": -0.079
+    }
+   },
+   "movement": {
+    "agent_0": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 22.6,
+     "lowest_m_s": 13.33,
+     "merge_completed_t": 6.1
+    },
+    "agent_1": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 37.3,
+     "lowest_m_s": 18.65,
+     "merge_completed_t": null
+    },
+    "agent_2": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 29.6,
+     "lowest_m_s": 17.04,
+     "merge_completed_t": null
+    },
+    "agent_3": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 35.2,
+     "lowest_m_s": 18.09,
+     "merge_completed_t": null
+    },
+    "agent_4": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 34.2,
+     "lowest_m_s": 20.51,
+     "merge_completed_t": null
+    },
+    "agent_5": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 23.6,
+     "lowest_m_s": 17.99,
+     "merge_completed_t": null
+    },
+    "agent_6": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 29.1,
+     "lowest_m_s": 20.08,
+     "merge_completed_t": null
+    },
+    "agent_7": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 21.1,
+     "lowest_m_s": 20.15,
+     "merge_completed_t": null
+    }
+   },
+   "passed_recorded_gates": true,
+   "report_sha": "d13bcc69e5611d9d08ddbbd132e3df3cf316e442dd25ba0bd53154d298d31f73",
+   "row": 120,
+   "seconds": 8.5,
+   "seed": 7400101,
+   "simulated_seconds": 80.1,
+   "trace_sha": "2f3b2697aabd751770949b699ff32ae6393dc4c7f4db9128c35a67b14ed849e5"
+  },
+  {
+   "baseline": null,
+   "case": "v05-validation-i110-merge",
+   "decisions": 3079,
+   "driver": "rule:hivemind-v05",
+   "events": {
+    "collisions": 0,
+    "controlled_emergencies": 0,
+    "cut_ins": 0,
+    "emergencies": 0,
+    "free_road_stops": 0,
+    "override_episodes": 0,
+    "stops": 0
+   },
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "hivemind": {
+    "calls": [
+     {
+      "asker": "agent_0",
+      "asker_lowest_m_s": 10.1,
+      "asker_speed_m_s": 14.58,
+      "behind": {
+       "car": "agent_1",
+       "decisions": 149,
+       "driver": "ours",
+       "fell_back_m": -24.57,
+       "hardest_m_s2": -0.705,
+       "lost_s": -2.069,
+       "speed_then_m_s": 11.88
+      },
+      "call": "agent_0#1",
+      "end_t": 15.5,
+      "helper": {
+       "car": "agent_3",
+       "decisions": 149,
+       "driver": "ours",
+       "fell_back_m": 19.84,
+       "hardest_m_s2": -1.0,
+       "lost_s": 1.383,
+       "speed_then_m_s": 14.35
+      },
+      "outcome": "timed_out",
+      "seconds": 14.9,
+      "start_t": 0.6
+     },
+     {
+      "asker": "agent_0",
+      "asker_lowest_m_s": 10.45,
+      "asker_speed_m_s": 10.45,
+      "behind": {
+       "car": "agent_1",
+       "decisions": 76,
+       "driver": "ours",
+       "fell_back_m": 3.17,
+       "hardest_m_s2": -0.93,
+       "lost_s": 0.194,
+       "speed_then_m_s": 16.33
+      },
+      "call": "agent_0#2",
+      "end_t": 26.5,
+      "helper": {
+       "car": "agent_3",
+       "decisions": 76,
+       "driver": "ours",
+       "fell_back_m": 21.43,
+       "hardest_m_s2": -1.0,
+       "lost_s": 1.198,
+       "speed_then_m_s": 17.88
+      },
+      "outcome": "done",
+      "seconds": 7.6,
+      "start_t": 18.9
+     }
+    ],
+    "channel": {
+     "delivered": 480,
+     "delivered:ack": 229,
+     "delivered:ask": 8,
+     "delivered:cancel": 3,
+     "delivered:confirm": 229,
+     "delivered:done": 3,
+     "delivered:offer": 8,
+     "sent": 480,
+     "sent:ack": 229,
+     "sent:ask": 8,
+     "sent:cancel": 3,
+     "sent:confirm": 229,
+     "sent:done": 3,
+     "sent:offer": 8
+    },
+    "events": [
+     {
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "event": "ask",
+      "group": [
+       "agent_3",
+       "agent_1"
+      ],
+      "t": 0.1,
+      "urgency_s": 40.75207591451691
+     },
+     {
+      "call": "agent_0#1",
+      "can": "rear",
+      "car": "agent_1",
+      "event": "offer",
+      "reason": null,
+      "t": 0.2
+     },
+     {
+      "call": "agent_0#1",
+      "can": "rear",
+      "car": "agent_3",
+      "event": "offer",
+      "reason": null,
+      "t": 0.2
+     },
+     {
+      "brake_m_s2": 0.081,
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "cost_s": 0.265,
+      "event": "confirm",
+      "front": null,
+      "rear": "agent_3",
+      "t": 0.3
+     },
+     {
+      "call": "agent_0#1",
+      "can": "rear",
+      "car": "agent_1",
+      "event": "offer",
+      "reason": null,
+      "t": 0.3
+     },
+     {
+      "call": "agent_0#1",
+      "can": "rear",
+      "car": "agent_3",
+      "event": "offer",
+      "reason": null,
+      "t": 0.3
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_3",
+      "event": "helping",
+      "role": "rear",
+      "t": 0.4
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "event": "acked",
+      "rear": "agent_3",
+      "t": 0.5
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "event": "timed_out",
+      "reason": null,
+      "t": 15.4
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_3",
+      "event": "released",
+      "reason": "timed_out",
+      "t": 15.5
+     },
+     {
+      "call": "agent_0#2",
+      "car": "agent_0",
+      "event": "ask",
+      "group": [
+       "agent_3",
+       "agent_1"
+      ],
+      "t": 18.4,
+      "urgency_s": 11.59620779425681
+     },
+     {
+      "call": "agent_0#2",
+      "can": "rear",
+      "car": "agent_1",
+      "event": "offer",
+      "reason": null,
+      "t": 18.5
+     },
+     {
+      "call": "agent_0#2",
+      "can": "rear",
+      "car": "agent_3",
+      "event": "offer",
+      "reason": null,
+      "t": 18.5
+     },
+     {
+      "brake_m_s2": 0.0,
+      "call": "agent_0#2",
+      "car": "agent_0",
+      "cost_s": 0.0,
+      "event": "confirm",
+      "front": null,
+      "rear": "agent_3",
+      "t": 18.6
+     },
+     {
+      "call": "agent_0#2",
+      "can": "rear",
+      "car": "agent_1",
+      "event": "offer",
+      "reason": null,
+      "t": 18.6
+     },
+     {
+      "call": "agent_0#2",
+      "can": "rear",
+      "car": "agent_3",
+      "event": "offer",
+      "reason": null,
+      "t": 18.6
+     },
+     {
+      "call": "agent_0#2",
+      "car": "agent_3",
+      "event": "helping",
+      "role": "rear",
+      "t": 18.7
+     },
+     {
+      "call": "agent_0#2",
+      "car": "agent_0",
+      "event": "acked",
+      "rear": "agent_3",
+      "t": 18.8
+     },
+     {
+      "call": "agent_0#2",
+      "car": "agent_0",
+      "event": "done",
+      "reason": "no longer waiting",
+      "t": 26.4
+     },
+     {
+      "call": "agent_0#2",
+      "car": "agent_3",
+      "event": "released",
+      "reason": "no longer waiting",
+      "t": 26.5
+     }
+    ],
+    "groups": {
+     "asks": 2,
+     "missed_by_nearest": 2,
+     "same": 0
+    },
+    "tally": {
+     "acked": 2,
+     "calls": 2,
+     "cancelled": 0,
+     "confirmed": 2,
+     "declined": 0,
+     "done": 1,
+     "helper_cannot": 0,
+     "not_worth": 0,
+     "open": 0,
+     "silent": 0,
+     "timed_out": 1
+    },
+    "who_pays": {
+     "background_lost_s": 0,
+     "behind_background": 0,
+     "behind_lost_s": -1.875,
+     "calls_measured": 2,
+     "hardest_behind_m_s2": -0.93,
+     "hardest_helper_m_s2": -1.0,
+     "helper_lost_s": 2.581,
+     "lost_s": 0.706
+    }
+   },
+   "movement": {
+    "agent_0": {
+     "below_5_s": 0.0,
+     "lane_change_t": 23.3,
+     "last_t": 40.4,
+     "lowest_m_s": 10.01,
+     "merge_completed_t": 26.3
+    },
+    "agent_1": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 45.8,
+     "lowest_m_s": 11.44,
+     "merge_completed_t": null
+    },
+    "agent_2": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 30.9,
+     "lowest_m_s": 12.87,
+     "merge_completed_t": null
+    },
+    "agent_3": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 43.5,
+     "lowest_m_s": 11.42,
+     "merge_completed_t": null
+    },
+    "agent_4": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 42.0,
+     "lowest_m_s": 14.09,
+     "merge_completed_t": null
+    },
+    "agent_5": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 33.3,
+     "lowest_m_s": 13.84,
+     "merge_completed_t": null
+    },
+    "agent_6": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 42.5,
+     "lowest_m_s": 13.21,
+     "merge_completed_t": null
+    },
+    "agent_7": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 29.5,
+     "lowest_m_s": 13.57,
+     "merge_completed_t": null
+    }
+   },
+   "passed_recorded_gates": false,
+   "report_sha": "bb09935d2012a67cdcbf736368bad50130bd2d8cd44a82d0c00820d7a4c76295",
+   "row": 160,
+   "seconds": 12.4,
+   "seed": 7400101,
+   "simulated_seconds": 80.1,
+   "trace_sha": "e88bcc54b68de23211d8cd95f8b94c3058c33b5ae31f428b6e4ab6ed4f950b6c"
+  },
+  {
+   "against_first_driver": {
+    "agent_0": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": 0.0
+    },
+    "agent_1": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": null
+    },
+    "agent_2": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": null
+    },
+    "agent_3": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": null
+    },
+    "agent_4": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": null
+    },
+    "agent_5": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": null
+    },
+    "agent_6": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": null
+    },
+    "agent_7": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": null
+    }
+   },
+   "baseline": null,
+   "case": "v05-validation-i110-merge",
+   "decisions": 3079,
+   "driver": "rule:hivemind-v05-sense-truth",
+   "events": {
+    "collisions": 0,
+    "controlled_emergencies": 0,
+    "cut_ins": 0,
+    "emergencies": 0,
+    "free_road_stops": 0,
+    "override_episodes": 0,
+    "stops": 0
+   },
+   "failures": [
+    "rolling_merge_quality"
+   ],
+   "hivemind": {
+    "calls": [
+     {
+      "asker": "agent_0",
+      "asker_lowest_m_s": 10.1,
+      "asker_speed_m_s": 14.58,
+      "behind": {
+       "car": "agent_1",
+       "decisions": 149,
+       "driver": "ours",
+       "fell_back_m": -24.57,
+       "hardest_m_s2": -0.705,
+       "lost_s": -2.069,
+       "speed_then_m_s": 11.88
+      },
+      "call": "agent_0#1",
+      "end_t": 15.5,
+      "helper": {
+       "car": "agent_3",
+       "decisions": 149,
+       "driver": "ours",
+       "fell_back_m": 19.84,
+       "hardest_m_s2": -1.0,
+       "lost_s": 1.383,
+       "speed_then_m_s": 14.35
+      },
+      "outcome": "timed_out",
+      "seconds": 14.9,
+      "start_t": 0.6
+     },
+     {
+      "asker": "agent_0",
+      "asker_lowest_m_s": 10.45,
+      "asker_speed_m_s": 10.45,
+      "behind": {
+       "car": "agent_1",
+       "decisions": 76,
+       "driver": "ours",
+       "fell_back_m": 3.17,
+       "hardest_m_s2": -0.93,
+       "lost_s": 0.194,
+       "speed_then_m_s": 16.33
+      },
+      "call": "agent_0#2",
+      "end_t": 26.5,
+      "helper": {
+       "car": "agent_3",
+       "decisions": 76,
+       "driver": "ours",
+       "fell_back_m": 21.43,
+       "hardest_m_s2": -1.0,
+       "lost_s": 1.198,
+       "speed_then_m_s": 17.88
+      },
+      "outcome": "done",
+      "seconds": 7.6,
+      "start_t": 18.9
+     }
+    ],
+    "channel": {
+     "delivered": 480,
+     "delivered:ack": 229,
+     "delivered:ask": 8,
+     "delivered:cancel": 3,
+     "delivered:confirm": 229,
+     "delivered:done": 3,
+     "delivered:offer": 8,
+     "sent": 480,
+     "sent:ack": 229,
+     "sent:ask": 8,
+     "sent:cancel": 3,
+     "sent:confirm": 229,
+     "sent:done": 3,
+     "sent:offer": 8
+    },
+    "events": [
+     {
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "event": "ask",
+      "group": [
+       "agent_3",
+       "agent_1"
+      ],
+      "t": 0.1,
+      "urgency_s": 40.75207591451691
+     },
+     {
+      "call": "agent_0#1",
+      "can": "rear",
+      "car": "agent_1",
+      "event": "offer",
+      "reason": null,
+      "t": 0.2
+     },
+     {
+      "call": "agent_0#1",
+      "can": "rear",
+      "car": "agent_3",
+      "event": "offer",
+      "reason": null,
+      "t": 0.2
+     },
+     {
+      "brake_m_s2": 0.081,
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "cost_s": 0.265,
+      "event": "confirm",
+      "front": null,
+      "rear": "agent_3",
+      "t": 0.3
+     },
+     {
+      "call": "agent_0#1",
+      "can": "rear",
+      "car": "agent_1",
+      "event": "offer",
+      "reason": null,
+      "t": 0.3
+     },
+     {
+      "call": "agent_0#1",
+      "can": "rear",
+      "car": "agent_3",
+      "event": "offer",
+      "reason": null,
+      "t": 0.3
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_3",
+      "event": "helping",
+      "role": "rear",
+      "t": 0.4
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "event": "acked",
+      "rear": "agent_3",
+      "t": 0.5
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "event": "timed_out",
+      "reason": null,
+      "t": 15.4
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_3",
+      "event": "released",
+      "reason": "timed_out",
+      "t": 15.5
+     },
+     {
+      "call": "agent_0#2",
+      "car": "agent_0",
+      "event": "ask",
+      "group": [
+       "agent_3",
+       "agent_1"
+      ],
+      "t": 18.4,
+      "urgency_s": 11.59620779425681
+     },
+     {
+      "call": "agent_0#2",
+      "can": "rear",
+      "car": "agent_1",
+      "event": "offer",
+      "reason": null,
+      "t": 18.5
+     },
+     {
+      "call": "agent_0#2",
+      "can": "rear",
+      "car": "agent_3",
+      "event": "offer",
+      "reason": null,
+      "t": 18.5
+     },
+     {
+      "brake_m_s2": 0.0,
+      "call": "agent_0#2",
+      "car": "agent_0",
+      "cost_s": 0.0,
+      "event": "confirm",
+      "front": null,
+      "rear": "agent_3",
+      "t": 18.6
+     },
+     {
+      "call": "agent_0#2",
+      "can": "rear",
+      "car": "agent_1",
+      "event": "offer",
+      "reason": null,
+      "t": 18.6
+     },
+     {
+      "call": "agent_0#2",
+      "can": "rear",
+      "car": "agent_3",
+      "event": "offer",
+      "reason": null,
+      "t": 18.6
+     },
+     {
+      "call": "agent_0#2",
+      "car": "agent_3",
+      "event": "helping",
+      "role": "rear",
+      "t": 18.7
+     },
+     {
+      "call": "agent_0#2",
+      "car": "agent_0",
+      "event": "acked",
+      "rear": "agent_3",
+      "t": 18.8
+     },
+     {
+      "call": "agent_0#2",
+      "car": "agent_0",
+      "event": "done",
+      "reason": "no longer waiting",
+      "t": 26.4
+     },
+     {
+      "call": "agent_0#2",
+      "car": "agent_3",
+      "event": "released",
+      "reason": "no longer waiting",
+      "t": 26.5
+     }
+    ],
+    "groups": {
+     "asks": 2,
+     "missed_by_nearest": 2,
+     "same": 0
+    },
+    "tally": {
+     "acked": 2,
+     "calls": 2,
+     "cancelled": 0,
+     "confirmed": 2,
+     "declined": 0,
+     "done": 1,
+     "helper_cannot": 0,
+     "not_worth": 0,
+     "open": 0,
+     "silent": 0,
+     "timed_out": 1
+    },
+    "who_pays": {
+     "background_lost_s": 0,
+     "behind_background": 0,
+     "behind_lost_s": -1.875,
+     "calls_measured": 2,
+     "hardest_behind_m_s2": -0.93,
+     "hardest_helper_m_s2": -1.0,
+     "helper_lost_s": 2.581,
+     "lost_s": 0.706
+    }
+   },
+   "movement": {
+    "agent_0": {
+     "below_5_s": 0.0,
+     "lane_change_t": 23.3,
+     "last_t": 40.4,
+     "lowest_m_s": 10.01,
+     "merge_completed_t": 26.3
+    },
+    "agent_1": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 45.8,
+     "lowest_m_s": 11.44,
+     "merge_completed_t": null
+    },
+    "agent_2": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 30.9,
+     "lowest_m_s": 12.87,
+     "merge_completed_t": null
+    },
+    "agent_3": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 43.5,
+     "lowest_m_s": 11.42,
+     "merge_completed_t": null
+    },
+    "agent_4": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 42.0,
+     "lowest_m_s": 14.09,
+     "merge_completed_t": null
+    },
+    "agent_5": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 33.3,
+     "lowest_m_s": 13.84,
+     "merge_completed_t": null
+    },
+    "agent_6": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 42.5,
+     "lowest_m_s": 13.21,
+     "merge_completed_t": null
+    },
+    "agent_7": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 29.5,
+     "lowest_m_s": 13.57,
+     "merge_completed_t": null
+    }
+   },
+   "passed_recorded_gates": false,
+   "report_sha": "62876984561a52839799312f8e2963ffdf3a6ab67cfb6123058fbb3781a28dd8",
+   "row": 160,
+   "seconds": 15.0,
+   "seed": 7400101,
+   "simulated_seconds": 80.1,
+   "trace_sha": "e88bcc54b68de23211d8cd95f8b94c3058c33b5ae31f428b6e4ab6ed4f950b6c"
+  },
+  {
+   "against_first_driver": {
+    "agent_0": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": 0.0
+    },
+    "agent_1": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.1,
+     "merge_completed_s": null
+    },
+    "agent_2": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": null
+    },
+    "agent_3": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": null
+    },
+    "agent_4": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.1,
+     "merge_completed_s": null
+    },
+    "agent_5": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": null
+    },
+    "agent_6": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": null
+    },
+    "agent_7": {
+     "below_5_s": 0.0,
+     "last_decision_s": 0.0,
+     "merge_completed_s": null
+    }
+   },
+   "baseline": null,
+   "case": "v05-validation-i110-merge",
+   "decisions": 3081,
+   "driver": "rule:hivemind-v05-sensors",
+   "events": {
+    "collisions": 0,
+    "controlled_emergencies": 0,
+    "cut_ins": 0,
+    "emergencies": 0,
+    "free_road_stops": 0,
+    "override_episodes": 1,
+    "stops": 0
+   },
+   "failures": [
+    "rolling_merge_quality",
+    "raw_request_jerk"
+   ],
+   "hivemind": {
+    "calls": [
+     {
+      "asker": "agent_0",
+      "asker_lowest_m_s": 10.1,
+      "asker_speed_m_s": 14.58,
+      "behind": {
+       "car": "agent_1",
+       "decisions": 149,
+       "driver": "ours",
+       "fell_back_m": -24.57,
+       "hardest_m_s2": -0.705,
+       "lost_s": -2.069,
+       "speed_then_m_s": 11.88
+      },
+      "call": "agent_0#1",
+      "end_t": 15.5,
+      "helper": {
+       "car": "agent_3",
+       "decisions": 149,
+       "driver": "ours",
+       "fell_back_m": 19.84,
+       "hardest_m_s2": -1.0,
+       "lost_s": 1.383,
+       "speed_then_m_s": 14.35
+      },
+      "outcome": "timed_out",
+      "seconds": 14.9,
+      "start_t": 0.6
+     },
+     {
+      "asker": "agent_0",
+      "asker_lowest_m_s": 10.45,
+      "asker_speed_m_s": 10.45,
+      "behind": {
+       "car": "agent_1",
+       "decisions": 76,
+       "driver": "ours",
+       "fell_back_m": 3.21,
+       "hardest_m_s2": -0.932,
+       "lost_s": 0.196,
+       "speed_then_m_s": 16.34
+      },
+      "call": "agent_0#2",
+      "end_t": 26.5,
+      "helper": {
+       "car": "agent_3",
+       "decisions": 76,
+       "driver": "ours",
+       "fell_back_m": 21.43,
+       "hardest_m_s2": -1.0,
+       "lost_s": 1.198,
+       "speed_then_m_s": 17.89
+      },
+      "outcome": "done",
+      "seconds": 7.6,
+      "start_t": 18.9
+     }
+    ],
+    "channel": {
+     "delivered": 480,
+     "delivered:ack": 229,
+     "delivered:ask": 8,
+     "delivered:cancel": 3,
+     "delivered:confirm": 229,
+     "delivered:done": 3,
+     "delivered:offer": 8,
+     "sent": 480,
+     "sent:ack": 229,
+     "sent:ask": 8,
+     "sent:cancel": 3,
+     "sent:confirm": 229,
+     "sent:done": 3,
+     "sent:offer": 8
+    },
+    "events": [
+     {
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "event": "ask",
+      "group": [
+       "agent_3",
+       "agent_1"
+      ],
+      "t": 0.1,
+      "urgency_s": 40.75207591451691
+     },
+     {
+      "call": "agent_0#1",
+      "can": "rear",
+      "car": "agent_1",
+      "event": "offer",
+      "reason": null,
+      "t": 0.2
+     },
+     {
+      "call": "agent_0#1",
+      "can": "rear",
+      "car": "agent_3",
+      "event": "offer",
+      "reason": null,
+      "t": 0.2
+     },
+     {
+      "brake_m_s2": 0.08,
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "cost_s": 0.261,
+      "event": "confirm",
+      "front": null,
+      "rear": "agent_3",
+      "t": 0.3
+     },
+     {
+      "call": "agent_0#1",
+      "can": "rear",
+      "car": "agent_1",
+      "event": "offer",
+      "reason": null,
+      "t": 0.3
+     },
+     {
+      "call": "agent_0#1",
+      "can": "rear",
+      "car": "agent_3",
+      "event": "offer",
+      "reason": null,
+      "t": 0.3
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_3",
+      "event": "helping",
+      "role": "rear",
+      "t": 0.4
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "event": "acked",
+      "rear": "agent_3",
+      "t": 0.5
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_0",
+      "event": "timed_out",
+      "reason": null,
+      "t": 15.4
+     },
+     {
+      "call": "agent_0#1",
+      "car": "agent_3",
+      "event": "released",
+      "reason": "timed_out",
+      "t": 15.5
+     },
+     {
+      "call": "agent_0#2",
+      "car": "agent_0",
+      "event": "ask",
+      "group": [
+       "agent_3",
+       "agent_1"
+      ],
+      "t": 18.4,
+      "urgency_s": 11.59620779425681
+     },
+     {
+      "call": "agent_0#2",
+      "can": "rear",
+      "car": "agent_1",
+      "event": "offer",
+      "reason": null,
+      "t": 18.5
+     },
+     {
+      "call": "agent_0#2",
+      "can": "rear",
+      "car": "agent_3",
+      "event": "offer",
+      "reason": null,
+      "t": 18.5
+     },
+     {
+      "brake_m_s2": 0.0,
+      "call": "agent_0#2",
+      "car": "agent_0",
+      "cost_s": 0.0,
+      "event": "confirm",
+      "front": null,
+      "rear": "agent_3",
+      "t": 18.6
+     },
+     {
+      "call": "agent_0#2",
+      "can": "rear",
+      "car": "agent_1",
+      "event": "offer",
+      "reason": null,
+      "t": 18.6
+     },
+     {
+      "call": "agent_0#2",
+      "can": "rear",
+      "car": "agent_3",
+      "event": "offer",
+      "reason": null,
+      "t": 18.6
+     },
+     {
+      "call": "agent_0#2",
+      "car": "agent_3",
+      "event": "helping",
+      "role": "rear",
+      "t": 18.7
+     },
+     {
+      "call": "agent_0#2",
+      "car": "agent_0",
+      "event": "acked",
+      "rear": "agent_3",
+      "t": 18.8
+     },
+     {
+      "call": "agent_0#2",
+      "car": "agent_0",
+      "event": "done",
+      "reason": "no longer waiting",
+      "t": 26.4
+     },
+     {
+      "call": "agent_0#2",
+      "car": "agent_3",
+      "event": "released",
+      "reason": "no longer waiting",
+      "t": 26.5
+     }
+    ],
+    "groups": {
+     "asks": 2,
+     "missed_by_nearest": 2,
+     "same": 0
+    },
+    "tally": {
+     "acked": 2,
+     "calls": 2,
+     "cancelled": 0,
+     "confirmed": 2,
+     "declined": 0,
+     "done": 1,
+     "helper_cannot": 0,
+     "not_worth": 0,
+     "open": 0,
+     "silent": 0,
+     "timed_out": 1
+    },
+    "who_pays": {
+     "background_lost_s": 0,
+     "behind_background": 0,
+     "behind_lost_s": -1.873,
+     "calls_measured": 2,
+     "hardest_behind_m_s2": -0.932,
+     "hardest_helper_m_s2": -1.0,
+     "helper_lost_s": 2.581,
+     "lost_s": 0.708
+    }
+   },
+   "movement": {
+    "agent_0": {
+     "below_5_s": 0.0,
+     "lane_change_t": 23.3,
+     "last_t": 40.4,
+     "lowest_m_s": 10.01,
+     "merge_completed_t": 26.3
+    },
+    "agent_1": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 45.9,
+     "lowest_m_s": 11.44,
+     "merge_completed_t": null
+    },
+    "agent_2": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 30.9,
+     "lowest_m_s": 12.87,
+     "merge_completed_t": null
+    },
+    "agent_3": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 43.5,
+     "lowest_m_s": 11.42,
+     "merge_completed_t": null
+    },
+    "agent_4": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 42.1,
+     "lowest_m_s": 14.09,
+     "merge_completed_t": null
+    },
+    "agent_5": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 33.3,
+     "lowest_m_s": 13.84,
+     "merge_completed_t": null
+    },
+    "agent_6": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 42.5,
+     "lowest_m_s": 13.21,
+     "merge_completed_t": null
+    },
+    "agent_7": {
+     "below_5_s": 0.0,
+     "lane_change_t": null,
+     "last_t": 29.5,
+     "lowest_m_s": 13.57,
+     "merge_completed_t": null
+    }
+   },
+   "passed_recorded_gates": false,
+   "report_sha": "a6cde8ddb3cf80c31b94b38994c4d3e02d2a8d57ffe653ca698bf7d9494ce77a",
+   "row": 160,
+   "seconds": 15.4,
+   "seed": 7400101,
+   "simulated_seconds": 80.1,
+   "trace_sha": "c8ff46b6fb3ef9d74b0dd88deaa25909d2cfc2d4d21f777a58f8412406d263e7"
+  }
+ ],
+ "clock_seconds": 39.9,
+ "decisions": 16442,
+ "drivers": [
+  "rule:hivemind-v05",
+  "rule:hivemind-v05-sense-truth",
+  "rule:hivemind-v05-sensors"
+ ],
+ "row_set": "hivemind-train",
+ "rows": [
+  120,
+  160
+ ],
+ "same_trace_as_first_driver": {
+  "120": {
+   "rule:hivemind-v05": true,
+   "rule:hivemind-v05-sense-truth": true,
+   "rule:hivemind-v05-sensors": false
+  },
+  "160": {
+   "rule:hivemind-v05": true,
+   "rule:hivemind-v05-sense-truth": true,
+   "rule:hivemind-v05-sensors": false
+  }
+ },
+ "schema": "hivemind_code_check_v01",
+ "workers": 2
+}

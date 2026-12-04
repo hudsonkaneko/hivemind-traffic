@@ -1,0 +1,120 @@
+{
+ "check-01": [
+  {
+   "background_near": 9687,
+   "tracks": 8711,
+   "tracks_on_memory": 1766,
+   "tracks_off_road": 113,
+   "car_steps": 2325,
+   "limit_above_true": 1183,
+   "limit_below_true": 0,
+   "tracks_on_our_cars": 5887,
+   "background_known": 8566,
+   "tracks_on_no_car": 145,
+   "sensing": "sensors",
+   "time": 37.3
+  },
+  {
+   "limit_checked": 2438,
+   "limit_differs": 1018,
+   "sensing": "truth",
+   "time": 37.5
+  }
+ ],
+ "check-02": [
+  {
+   "background_near": 9696,
+   "tracks": 8715,
+   "tracks_on_memory": 1752,
+   "tracks_off_road": 117,
+   "car_steps": 2327,
+   "limit_checked": 2327,
+   "limit_above_true": 0,
+   "limit_below_true": 0,
+   "tracks_on_our_cars": 5900,
+   "background_known": 8546,
+   "tracks_on_no_car": 169,
+   "sensing": "sensors",
+   "time": 37.3
+  },
+  {
+   "background_near": 18900,
+   "tracks": 16268,
+   "tracks_on_memory": 3530,
+   "tracks_off_road": 141,
+   "car_steps": 3081,
+   "limit_checked": 3081,
+   "limit_above_true": 0,
+   "limit_below_true": 2,
+   "tracks_on_our_cars": 10672,
+   "background_known": 16239,
+   "tracks_on_no_car": 302,
+   "lane_changes_asked": 1,
+   "lane_changes_true_check_refuses": 0,
+   "sensing": "sensors",
+   "time": 45.9
+  },
+  {
+   "limit_checked": 2438,
+   "limit_above_true": 0,
+   "limit_below_true": 0,
+   "sensing": "truth",
+   "time": 37.5
+  },
+  {
+   "limit_checked": 3079,
+   "limit_above_true": 0,
+   "limit_below_true": 0,
+   "sensing": "truth",
+   "time": 45.8
+  }
+ ],
+ "check-03": [
+  {
+   "tracks_on_our_cars": 7070,
+   "background_near": 10042,
+   "background_known": 8920,
+   "tracks_on_no_car": 188,
+   "tracks": 9108,
+   "tracks_on_memory": 1995,
+   "tracks_off_road": 114,
+   "car_steps": 2431,
+   "limit_checked": 2431,
+   "limit_above_true": 6,
+   "limit_below_true": 0,
+   "sensing": "sensors",
+   "time": 37.2
+  },
+  {
+   "tracks_on_our_cars": 10719,
+   "background_near": 18900,
+   "background_known": 16328,
+   "tracks_on_no_car": 302,
+   "tracks": 16357,
+   "tracks_on_memory": 3574,
+   "tracks_off_road": 141,
+   "car_steps": 3081,
+   "limit_checked": 3081,
+   "limit_above_true": 0,
+   "limit_below_true": 2,
+   "lane_changes_asked": 1,
+   "lane_changes_true_check_refuses": 0,
+   "sensing": "sensors",
+   "time": 45.9
+  },
+  {
+   "limit_checked": 2438,
+   "limit_above_true": 0,
+   "limit_below_true": 0,
+   "sensing": "truth",
+   "time": 37.5
+  },
+  {
+   "limit_checked": 3079,
+   "limit_above_true": 0,
+   "limit_below_true": 0,
+   "sensing": "truth",
+   "time": 45.8
+  }
+ ]
+}
