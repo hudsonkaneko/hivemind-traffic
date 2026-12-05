@@ -193,7 +193,8 @@ def test_policy_driver_ids_carry_the_digest_and_the_pool_takes_them_as_rule_driv
 def test_the_new_row_sets_share_no_seed_and_stay_inside_the_reserved_range():
     from traffic import highway_flow_rl_v14_contract as contract
     cfg = contract.build_config(24)
-    sets = {name: S.build(cfg, name) for name in S.ROW_SETS}
+    # the spread background's twins are their development sets' own rows (tests/test_hivemind_spread.py)
+    sets = {name: S.build(cfg, name) for name in S.ROW_SETS if name not in S.SPREAD_SETS}
     assert {name: len(rows) for name, rows in sets.items()} == {
         'hivemind-p1': 90, 'hivemind-train': 240, 'hivemind-val': 60, 'hivemind-held-out': 100,
         'hivemind-val2': 100,                            # plan v02's fresh validation set (Phase 3)

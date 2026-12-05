@@ -35,6 +35,14 @@ driver's gap table has `merge` on:
    that gap test is replaced by the place's own: each gap at least what the close-following bound allows, now and
    3.1 s on. If that test fails, V14's stands. Every other rule of a lane change is V14's, unchanged: none on a
    junction, 5 s between changes, the run-out of the lane, and the merge-speed rule of an ending lane.
+
+One more for the paper's share sweep (the user, December 4, 2026: "Yes, build it"), off unless a row asks for it:
+
+6. **A background variant** (traffic/hivemind_spread.py). With `hive_background` set, every background car gets its
+   own speed, acceleration, braking and reaction time around its driver type's, written into the routes file after
+   it is written. Once the episode has started, each car's values are read back from SUMO and checked against the
+   file. The report then carries `hive_background`: the values, a summary and the read-back. experiments/
+   hivemind_pool sets it from a row that carries a `background`. Without it the file and the report are as before.
 """
 from __future__ import annotations
 
@@ -89,6 +97,8 @@ class HivemindEnv(HighwayFlowRLV14Env):
     hive_driver = None           # the cooperative driver of this episode, once it has attached
     hive_gaps = None             # gap-table settings; None or enabled False: V14's own bound
     hive_stage = None            # a staged scene (traffic/hivemind_stage.py); None: the benchmark's seeded traffic
+    hive_background = None       # a background variant (traffic/hivemind_spread.py); None: the writer's own types
+    hive_spread = None           # ...and what it gave each background car this episode, with SUMO's read-back
     _hive_patched = False
 
     _hive_row_loss = None        # the row's own packet loss, while a driver's `status_loss` stands in for it
@@ -102,21 +112,37 @@ class HivemindEnv(HighwayFlowRLV14Env):
         self._hive_faults, self._hive_fault_log, self._hive_pending, self._hive_advances = None, None, [], 0
         if self._hive_row_loss is not None:
             self.packet_loss, self._hive_row_loss = self._hive_row_loss[0], None
-        return super().reset(seed=seed, options=options)
+        self.hive_spread = None
+        result = super().reset(seed=seed, options=options)
+        if self.hive_spread is not None:
+            self._hive_check_spread()
+        return result
+
+    def _hive_check_spread(self):
+        """Each background car's values as SUMO has them, against the routes file's (traffic/hivemind_spread.py)."""
+        from traffic import hivemind_spread
+        self.hive_spread['in_sumo'] = hivemind_spread.verify(self.conn, self.hive_spread['cars'])
 
     def _write_demand(self, path, seed):
-        """The benchmark's seeded traffic, or with `hive_stage` set, the staged scene's."""
+        """The benchmark's seeded traffic, or with `hive_stage` set, the staged scene's; with `hive_background` set,
+        each background car then gets its own values (traffic/hivemind_spread.py)."""
         if self.hive_stage is None:
-            return super()._write_demand(path, seed)
-        from traffic import hivemind_stage
-        self.population_manifest = hivemind_stage.write(
-            path, self.graph, self.hive_stage, controlled_count=self.controlled_count,
-            total_vehicles=self.total_vehicles, speed_limit_m_s=self.speed_limit_m_s,
-            horizon_seconds=self.horizon * .1, seed=seed,
-            controlled_car_follow_model=getattr(self, 'controlled_car_follow_model', 'ACC'))
-        # a staged scene's cars of ours that start on the ramp are its merging cars, as the benchmark's are
-        self.merge_agents = tuple(row['vehicle_id'] for row in self.population_manifest
-                                  if row['controlled'] and row['route'] == 'ramp')
+            result = super()._write_demand(path, seed)
+        else:
+            from traffic import hivemind_stage
+            result = None
+            self.population_manifest = hivemind_stage.write(
+                path, self.graph, self.hive_stage, controlled_count=self.controlled_count,
+                total_vehicles=self.total_vehicles, speed_limit_m_s=self.speed_limit_m_s,
+                horizon_seconds=self.horizon * .1, seed=seed,
+                controlled_car_follow_model=getattr(self, 'controlled_car_follow_model', 'ACC'))
+            # a staged scene's cars of ours that start on the ramp are its merging cars, as the benchmark's are
+            self.merge_agents = tuple(row['vehicle_id'] for row in self.population_manifest
+                                      if row['controlled'] and row['route'] == 'ramp')
+        if self.hive_background is not None:
+            from traffic import hivemind_spread
+            self.hive_spread = hivemind_spread.apply(path, seed, self.hive_background)
+        return result
 
     def hivemind_attach(self, driver):
         """A cooperative driver announces itself for this episode; `report()` then carries its measurements. A
@@ -271,6 +297,8 @@ class HivemindEnv(HighwayFlowRLV14Env):
                 result['hivemind']['status_faults'] = dict(self._hive_fault_log)
             if (self.hive_gaps or {}).get('merge'):          # lane changes that started on a place's own test
                 result['hivemind']['place_changes'] = [dict(change) for change in self._hive_changes or ()]
+        if self.hive_spread is not None:                     # only with a background variant: V14's keys otherwise
+            result['hive_background'] = json.loads(json.dumps(self.hive_spread))
         return result
 
     def _message_age(self, follower, leader):

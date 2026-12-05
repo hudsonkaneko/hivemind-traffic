@@ -34,6 +34,12 @@ in the id is checked against the file when a worker loads it.
 It also adds this track's later row sets (`hivemind-train`, `hivemind-val`, `hivemind-held-out`), and the
 showcase's staged rows (`hivemind-stage`): a row that carries a `stage` gets that scene's cars in place of the
 benchmark's seeded traffic, and a close-following driver on it follows closely only in the scene's line.
+
+The development sets' twins under the per-car spread background (`hivemind-p1+idm-spread-v1`,
+`hivemind-train+idm-spread-v1`) are the same rows, each carrying a `background`. A row that carries one has every
+background car drawn its own speed, acceleration, braking and reaction time (traffic/hivemind_spread.py), keyed to
+the road (the case's pinned network checksum) as well as the row's seed. The task's own `background` stays 'idm':
+the pool's backgrounds are its own, and this one is the row's.
 """
 from __future__ import annotations
 
@@ -293,6 +299,11 @@ def _env_for(cfg, row, directory, env_class=None, **extra):
     env = _ORIGINAL['env_for'](cfg, row, directory, env_class=env_class or HivemindEnv, **extra)
     if row.get('stage') is not None:                       # a staged row's cars are the scene's, placed by hand
         env.hive_stage = row['stage']
+    if row.get('background') is not None:                  # a background variant (traffic/hivemind_spread.py)
+        road = (row.get('case') or {}).get('network_sha256')
+        if not road:                                       # its draws are keyed to the road as well as the seed
+            raise ValueError(f'Row {(row.get("case") or {}).get("id")!r} has a background but no pinned network')
+        env.hive_background = dict(row['background'], road=road)
     return env
 
 

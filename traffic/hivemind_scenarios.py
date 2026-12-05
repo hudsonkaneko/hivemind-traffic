@@ -180,7 +180,16 @@ LA_MERGE_STAGES = (
     ('M2-la-line-merge', (dict(name='ramp', ramp=True, cars=1, front_m=255.5, gap_s=.2, close=True),
                           dict(name='line', lane=0, cars=7, front_m=367.7, gap_s=.2, close=True)), 7406004, 330),
 )
-ROW_SETS = (ROW_SET,) + tuple(MORE) + (STAGE_SET,)
+# --------------------------------------------------------------------------- the per-car spread background
+# The user, December 4, 2026: "Yes, build it", to "Build the per-car spread background here?"
+# (traffic/hivemind_spread.py, documentation/hivemind-spread-background-v01.md). Each development row set has a twin
+# under the spread background: the same rows in the same order, each carrying `background`, so their results are
+# kept apart from the plain rows'. Only the development sets have twins: `hivemind-p1` and `hivemind-train`. The
+# held-out, fresh and confirmation sets run once and their rows are never driven again, and `hivemind-val` is seen
+# once per learned policy. The share sweep's own rows will be set down in its plan.
+SPREAD_BACKGROUND = dict(name='idm-spread-v1', draw=0)
+SPREAD_SETS = {f'{base}+{SPREAD_BACKGROUND["name"]}': base for base in (ROW_SET, TRAIN_SET)}
+ROW_SETS = (ROW_SET,) + tuple(MORE) + (STAGE_SET,) + tuple(SPREAD_SETS)
 
 
 def _la_site_row(seed):
@@ -221,6 +230,11 @@ def stage_rows(cfg):
 
 def build(cfg, name):
     """The rows of one of this track's row sets: scenario by scenario, seed by seed."""
+    if name in SPREAD_SETS:                    # the development set's rows, each under the spread background
+        out = build(cfg, SPREAD_SETS[name])
+        for row in out:
+            row['background'] = dict(SPREAD_BACKGROUND)
+        return out
     if name == ROW_SET:
         return rows(cfg)
     if name == STAGE_SET:

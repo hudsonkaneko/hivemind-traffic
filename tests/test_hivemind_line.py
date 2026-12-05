@@ -458,7 +458,7 @@ def test_the_environment_writes_the_scene_and_keeps_the_table_to_its_members(tmp
     class Env:
         graph, hive_stage, controlled_count, total_vehicles = Graph(), scene(0), 8, 8
         speed_limit_m_s, horizon, controlled_car_follow_model, agents = 26.8224, 450, 'Krauss', []
-        hive_gaps = None
+        hive_gaps = hive_background = None
     env = Env()
     HivemindEnv._write_demand(env, tmp_path / 'routes.rou.xml', 7406001)
     assert len(env.population_manifest) == 8 and env.merge_agents == ()
