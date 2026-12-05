@@ -23,13 +23,14 @@
      "min": 4.5018
     },
     "speedFactor": {
-     "factor_mean": 1.005,
-     "factor_sd": 0.0709,
+     "factor_mean": 1.0064,
+     "factor_sd": 0.0686,
      "max": 1.1566,
-     "mean": 1.005,
+     "mean": 1.0064,
      "min": 0.8445
     },
     "speed_factor_over_1": 128,
+    "speed_raised_for_start": 11,
     "tau": {
      "factor_mean": 0.9984,
      "factor_sd": 0.0902,
@@ -56,13 +57,14 @@
      "min": 4.5009
     },
     "speedFactor": {
-     "factor_mean": 1.0014,
-     "factor_sd": 0.0675,
+     "factor_mean": 1.0036,
+     "factor_sd": 0.0645,
      "max": 1.1207,
-     "mean": 0.9713,
-     "min": 0.8202
+     "mean": 0.9735,
+     "min": 0.8267
     },
     "speed_factor_over_1": 88,
+    "speed_raised_for_start": 18,
     "tau": {
      "factor_mean": 1.0019,
      "factor_sd": 0.087,
@@ -89,13 +91,14 @@
      "min": 4.5036
     },
     "speedFactor": {
-     "factor_mean": 0.9954,
-     "factor_sd": 0.0698,
+     "factor_mean": 1.0011,
+     "factor_sd": 0.0638,
      "max": 1.0889,
-     "mean": 0.9356,
-     "min": 0.796
+     "mean": 0.941,
+     "min": 0.7963
     },
     "speed_factor_over_1": 45,
+    "speed_raised_for_start": 34,
     "tau": {
      "factor_mean": 0.9628,
      "factor_sd": 0.0487,
@@ -109,8 +112,8 @@
   "distinct": 800
  },
  "code": {
-  "commit": "f0e52bdb4ad245af86d892ddc9da73e4e7dfdd64",
-  "spread_module_sha256": "790e3fdf869bed90c40405e311badd9b2f688fcfa429d6fefccf25cc145ba42b",
+  "commit": "6862b49265d841ae5a54e1b573efbc688548fad7",
+  "spread_module_sha256": "ec99305b0cf0a788aa86cd9391f52a89b3854f5ff03cbd8830aa96a1abefb985",
   "uncommitted_changes_in_code": false
  },
  "note": "Offline only: the demand writer and the rewrite are plain Python and no SUMO ran. Whether SUMO reads every value as written is checked in each episode by the environment (hivemind_spread.verify), the first time episodes run under this background.",
@@ -153,7 +156,7 @@
   "tau_max_s": 2.0
  },
  "schema": "hivemind_spread_offline_check_v01",
- "seconds": 25.9,
+ "seconds": 30.3,
  "shares": {
   "cars_seen_in_more_than_one_share": 600,
   "cars_with_different_values": 0,
@@ -236,14 +239,14 @@
    "cars": 65,
    "faster": 32,
    "lane_limit_m_s": 18.0,
-   "mean_change_m_s": 0.0575,
+   "mean_change_m_s": 0.0819,
    "road": "v05-validation-i110",
    "slower": 33,
    "type": "native_attentive",
    "with_own_factor_m_s": {
     "max": 20.5128,
-    "mean": 18.0575,
-    "min": 15.2712
+    "mean": 18.0819,
+    "min": 15.4836
    },
    "with_type_factor_m_s": [
     18.0
@@ -255,14 +258,14 @@
    "cars": 56,
    "faster": 25,
    "lane_limit_m_s": 18.0,
-   "mean_change_m_s": -0.2925,
+   "mean_change_m_s": -0.2291,
    "road": "v05-validation-i110",
    "slower": 31,
    "type": "native_balanced",
    "with_own_factor_m_s": {
     "max": 19.9854,
-    "mean": 17.1675,
-    "min": 14.7636
+    "mean": 17.2309,
+    "min": 15.048
    },
    "with_type_factor_m_s": [
     17.46
@@ -274,14 +277,14 @@
    "cars": 79,
    "faster": 37,
    "lane_limit_m_s": 18.0,
-   "mean_change_m_s": -0.0778,
+   "mean_change_m_s": 0.0279,
    "road": "v05-validation-i110",
    "slower": 42,
    "type": "native_cautious",
    "with_own_factor_m_s": {
     "max": 19.5264,
-    "mean": 16.8422,
-    "min": 14.508
+    "mean": 16.9479,
+    "min": 14.6808
    },
    "with_type_factor_m_s": [
     16.92
@@ -350,13 +353,13 @@
    "cars": 90,
    "faster": 0,
    "lane_limit_m_s": 26.8224,
-   "mean_change_m_s": -0.7122,
+   "mean_change_m_s": -0.6536,
    "road": "v12-val-la-nb-pasadena-model",
    "slower": 41,
    "type": "native_attentive",
    "with_own_factor_m_s": {
     "max": 26.8224,
-    "mean": 26.1102,
+    "mean": 26.1688,
     "min": 22.6515
    },
    "with_type_factor_m_s": [
@@ -369,13 +372,13 @@
    "cars": 108,
    "faster": 60,
    "lane_limit_m_s": 26.8224,
-   "mean_change_m_s": -0.3143,
+   "mean_change_m_s": -0.2613,
    "road": "v12-val-la-nb-pasadena-model",
    "slower": 48,
    "type": "native_balanced",
    "with_own_factor_m_s": {
     "max": 26.8224,
-    "mean": 25.7034,
+    "mean": 25.7564,
     "min": 22.1741
    },
    "with_type_factor_m_s": [
@@ -388,14 +391,14 @@
    "cars": 102,
    "faster": 47,
    "lane_limit_m_s": 26.8224,
-   "mean_change_m_s": -0.2776,
+   "mean_change_m_s": -0.1548,
    "road": "v12-val-la-nb-pasadena-model",
    "slower": 55,
    "type": "native_cautious",
    "with_own_factor_m_s": {
     "max": 26.8224,
-    "mean": 24.9355,
-    "min": 21.5008
+    "mean": 25.0582,
+    "min": 22.0722
    },
    "with_type_factor_m_s": [
     25.2131
@@ -464,13 +467,13 @@
    "cars": 90,
    "faster": 0,
    "lane_limit_m_s": 26.8224,
-   "mean_change_m_s": -0.6914,
+   "mean_change_m_s": -0.6723,
    "road": "v12-val-la-sb-adams-model",
    "slower": 43,
    "type": "native_attentive",
    "with_own_factor_m_s": {
     "max": 26.8224,
-    "mean": 26.131,
+    "mean": 26.1501,
     "min": 23.0592
    },
    "with_type_factor_m_s": [
@@ -483,14 +486,14 @@
    "cars": 108,
    "faster": 56,
    "lane_limit_m_s": 26.8224,
-   "mean_change_m_s": -0.2125,
+   "mean_change_m_s": -0.1684,
    "road": "v12-val-la-sb-adams-model",
    "slower": 52,
    "type": "native_balanced",
    "with_own_factor_m_s": {
     "max": 26.8224,
-    "mean": 25.8053,
-    "min": 22.1419
+    "mean": 25.8493,
+    "min": 22.681
    },
    "with_type_factor_m_s": [
     26.0177
@@ -502,14 +505,14 @@
    "cars": 102,
    "faster": 50,
    "lane_limit_m_s": 26.8224,
-   "mean_change_m_s": -0.2297,
+   "mean_change_m_s": -0.0739,
    "road": "v12-val-la-sb-adams-model",
    "slower": 52,
    "type": "native_cautious",
    "with_own_factor_m_s": {
     "max": 26.8224,
-    "mean": 24.9834,
-    "min": 21.3506
+    "mean": 25.1392,
+    "min": 21.3587
    },
    "with_type_factor_m_s": [
     25.2131

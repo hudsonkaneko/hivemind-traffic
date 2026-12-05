@@ -4,6 +4,25 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-04 - Hive-mind: the per-car spread background's SUMO code check, and a start-speed fix
+
+- **Asked:** "Yes, run it", to "Run a short SUMO check of the spread background (about 10–20 s)?".
+- **What ran:** the track's uncharged code-check runner with v05, on rows 10 (Pasadena), 30 (Adams) and 40 (I-110) of
+  `hivemind-p1+idm-spread-v1`, and the same rows of plain `hivemind-p1` for comparison. Seven finished episodes, 64.3 s
+  on the clock, one or two at a time. My 10–20 s estimate was too low.
+- **Found:** on the built code, SUMO refused background car `main_10` at the first step of row 10: its start speed was
+  over its start lane's limit times its drawn speed factor (SUMO 1.27.1, `MSEdge::validateDepartSpeed`).
+- **Fixed** (`6862b49`): where a car's drawn speed factor cannot cover its own start speed, it is raised just enough,
+  with the episode's lane limit. Starts are unchanged and the raise is the same at every share. 63 of 800 cars are
+  raised. The offline check now checks this too, and passes (30.3 s).
+- **After the fix:** all three rows ran to the end. Every background car's values read back from SUMO exactly (28
+  cars). No collision, emergency braking or stop. Rows 10 and 30 pass the gates with and without the spread; row 40
+  fails merge quality under the spread and passes without it. Everything logged for its merging car is the same in
+  both runs, so a neighbour braking harder than 3 m/s² is the cause by elimination; inferred, not observed.
+- **With the fix, the LA top-speed changes** are −0.07 to −0.67 m/s by type (was −0.2 to −0.7).
+- **Write-up:** [the per-car spread background](hivemind-spread-background-v01.md), updated. Evidence:
+  `documentation/evidence/hivemind-spread/sumo-code-check-v01.json` and the re-run `offline-check-v01.json`.
+
 ## 2026-12-04 - Hive-mind: a per-car spread background for the paper's share sweep, built and checked offline
 
 - **Asked:** "Yes, build it", to "Build the per-car spread background here?". Before that, the user asked to put

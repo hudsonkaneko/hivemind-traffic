@@ -1,0 +1,317 @@
+{
+ "asked": "Yes, run it",
+ "backend": "libsumo",
+ "charged": false,
+ "clock_seconds_completed_runs": 64.3,
+ "driver": "rule:hivemind-v05",
+ "note": "Uncharged code check, not a benchmark result. Run 1 (code f0e52bd) stopped at the first SUMO step of row 10: Departure speed for vehicle 'main_10' is too high for the departure edge 'sb1', time=0.00. Fixed in 6862b49 (a background car's speed factor raised to cover its own start speed); runs a2 and b2 used the fix, written before its commit and committed unchanged after. Row 40 fails rolling_merge_quality under the spread and passes without it; every test of that rule logged for the merging car (stops, speed match, jerk, overrides) is the same in both runs, so by elimination the failing test is the neighbour-braking one (a neighbour under -3 m/s^2 in the 8 s before the merge completed); neighbour accelerations are not logged, so this is inferred, not observed.",
+ "outputs": "outputs/hivemind-mappo/spread-01/code-check-* (not in Git)",
+ "runner": "experiments/hivemind_check.py (at most two rows, at most two workers, below-normal priority)",
+ "runs": [
+  {
+   "code": "f0e52bd",
+   "completed": false,
+   "error": "Departure speed for vehicle 'main_10' is too high for the departure edge 'sb1', time=0.00.",
+   "name": "code-check-spread-a",
+   "row_set": "hivemind-p1+idm-spread-v1",
+   "rows": [
+    10,
+    30
+   ]
+  },
+  {
+   "background_read_back": [
+    {
+     "cars": 8,
+     "in_sumo": {
+      "absent": [],
+      "checked": 8,
+      "largest_difference": 0.0
+     },
+     "raised_for_start": null,
+     "road": "f8c72a4bdd9698493085b83d6c8ad42955960e8da2da2a1e987d4907035ffadb",
+     "seed": 7400001
+    }
+   ],
+   "clock_seconds": 13.2,
+   "code": "f0e52bd",
+   "completed": true,
+   "episodes": [
+    {
+     "case": "v05-validation-i110-merge",
+     "events": {
+      "collisions": 0,
+      "controlled_emergencies": 0,
+      "cut_ins": 0,
+      "emergencies": 0,
+      "free_road_stops": 0,
+      "override_episodes": 0,
+      "stops": 0
+     },
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "merging_car": {
+      "below_5_s": 0.0,
+      "lane_change_t": 20.0,
+      "last_t": 37.3,
+      "lowest_m_s": 7.99,
+      "merge_completed_t": 23.0
+     },
+     "passed_recorded_gates": false,
+     "row": 40,
+     "seconds": 12.2,
+     "seed": 7400001,
+     "trace_sha": "86cd2f3844cace12162cd1ef212ce5792fa669a7892e1771e2d413d474e18ecf"
+    }
+   ],
+   "name": "code-check-spread-b",
+   "row_set": "hivemind-p1+idm-spread-v1",
+   "rows": [
+    40
+   ]
+  },
+  {
+   "background_read_back": [],
+   "clock_seconds": 9.0,
+   "code": "f0e52bd",
+   "completed": true,
+   "episodes": [
+    {
+     "case": "v12-val-la-nb-pasadena-model-merge-4of16-medium",
+     "events": {
+      "collisions": 0,
+      "controlled_emergencies": 0,
+      "cut_ins": 0,
+      "emergencies": 0,
+      "free_road_stops": 0,
+      "override_episodes": 0,
+      "stops": 0
+     },
+     "failures": [],
+     "merging_car": {
+      "below_5_s": 17.3,
+      "lane_change_t": null,
+      "last_t": 40.1,
+      "lowest_m_s": 0.9,
+      "merge_completed_t": 22.1
+     },
+     "passed_recorded_gates": true,
+     "row": 10,
+     "seconds": 4.5,
+     "seed": 7400001,
+     "trace_sha": "2deb08628ee4762a4cb2551ce71ea9d137f602ec035cf6378741a99cfe8603da"
+    },
+    {
+     "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+     "events": {
+      "collisions": 0,
+      "controlled_emergencies": 0,
+      "cut_ins": 0,
+      "emergencies": 0,
+      "free_road_stops": 0,
+      "override_episodes": 0,
+      "stops": 0
+     },
+     "failures": [],
+     "merging_car": {
+      "below_5_s": 16.2,
+      "lane_change_t": null,
+      "last_t": 42.4,
+      "lowest_m_s": 1.08,
+      "merge_completed_t": 23.3
+     },
+     "passed_recorded_gates": true,
+     "row": 30,
+     "seconds": 8.1,
+     "seed": 7400001,
+     "trace_sha": "b838ea847864419fd3657ab0a9909beacc4d02b3d4a478bdf379acd509b8beda"
+    }
+   ],
+   "name": "code-check-plain-a",
+   "row_set": "hivemind-p1",
+   "rows": [
+    10,
+    30
+   ]
+  },
+  {
+   "background_read_back": [],
+   "clock_seconds": 14.6,
+   "code": "f0e52bd",
+   "completed": true,
+   "episodes": [
+    {
+     "case": "v05-validation-i110-merge",
+     "events": {
+      "collisions": 0,
+      "controlled_emergencies": 0,
+      "cut_ins": 0,
+      "emergencies": 0,
+      "free_road_stops": 0,
+      "override_episodes": 0,
+      "stops": 0
+     },
+     "failures": [],
+     "merging_car": {
+      "below_5_s": 0.0,
+      "lane_change_t": 20.0,
+      "last_t": 37.3,
+      "lowest_m_s": 7.99,
+      "merge_completed_t": 23.0
+     },
+     "passed_recorded_gates": true,
+     "row": 40,
+     "seconds": 13.4,
+     "seed": 7400001,
+     "trace_sha": "0164c2a916c43767a6747d150199e9cd2cd8d6f9c009d1f587f1b6500be0930c"
+    }
+   ],
+   "name": "code-check-plain-b",
+   "row_set": "hivemind-p1",
+   "rows": [
+    40
+   ]
+  },
+  {
+   "background_read_back": [
+    {
+     "cars": 12,
+     "in_sumo": {
+      "absent": [],
+      "checked": 12,
+      "largest_difference": 0.0
+     },
+     "raised_for_start": 2,
+     "road": "e60ef9fd95c9ff55591247847180800d558dc067ec87a97bea854146c18bd845",
+     "seed": 7400001
+    },
+    {
+     "cars": 8,
+     "in_sumo": {
+      "absent": [],
+      "checked": 8,
+      "largest_difference": 0.0
+     },
+     "raised_for_start": 0,
+     "road": "3b627eb47524e85a63f7ad43f548f72fbb39853cf15a446f9b7371ffee09cc76",
+     "seed": 7400001
+    }
+   ],
+   "clock_seconds": 12.1,
+   "code": "6862b49 (uncommitted at run time, committed after)",
+   "completed": true,
+   "episodes": [
+    {
+     "case": "v12-val-la-nb-pasadena-model-merge-4of16-medium",
+     "events": {
+      "collisions": 0,
+      "controlled_emergencies": 0,
+      "cut_ins": 0,
+      "emergencies": 0,
+      "free_road_stops": 0,
+      "override_episodes": 0,
+      "stops": 0
+     },
+     "failures": [],
+     "merging_car": {
+      "below_5_s": 17.6,
+      "lane_change_t": null,
+      "last_t": 40.3,
+      "lowest_m_s": 0.92,
+      "merge_completed_t": 22.3
+     },
+     "passed_recorded_gates": true,
+     "row": 10,
+     "seconds": 6.9,
+     "seed": 7400001,
+     "trace_sha": "324d0a166d3721270ababf78cb2310b868934017a0941fc8f424088258d63a29"
+    },
+    {
+     "case": "v12-val-la-sb-adams-model-merge-8of16-medium",
+     "events": {
+      "collisions": 0,
+      "controlled_emergencies": 0,
+      "cut_ins": 0,
+      "emergencies": 0,
+      "free_road_stops": 0,
+      "override_episodes": 0,
+      "stops": 0
+     },
+     "failures": [],
+     "merging_car": {
+      "below_5_s": 15.9,
+      "lane_change_t": null,
+      "last_t": 42.1,
+      "lowest_m_s": 1.12,
+      "merge_completed_t": 23.0
+     },
+     "passed_recorded_gates": true,
+     "row": 30,
+     "seconds": 11.0,
+     "seed": 7400001,
+     "trace_sha": "1ad21fab02d90ae4b2d8ce5e5476484386fab19861150668b109b0d88ca9e8ec"
+    }
+   ],
+   "name": "code-check-spread-a2",
+   "row_set": "hivemind-p1+idm-spread-v1",
+   "rows": [
+    10,
+    30
+   ]
+  },
+  {
+   "background_read_back": [
+    {
+     "cars": 8,
+     "in_sumo": {
+      "absent": [],
+      "checked": 8,
+      "largest_difference": 0.0
+     },
+     "raised_for_start": 0,
+     "road": "f8c72a4bdd9698493085b83d6c8ad42955960e8da2da2a1e987d4907035ffadb",
+     "seed": 7400001
+    }
+   ],
+   "clock_seconds": 15.4,
+   "code": "6862b49 (uncommitted at run time, committed after)",
+   "completed": true,
+   "episodes": [
+    {
+     "case": "v05-validation-i110-merge",
+     "events": {
+      "collisions": 0,
+      "controlled_emergencies": 0,
+      "cut_ins": 0,
+      "emergencies": 0,
+      "free_road_stops": 0,
+      "override_episodes": 0,
+      "stops": 0
+     },
+     "failures": [
+      "rolling_merge_quality"
+     ],
+     "merging_car": {
+      "below_5_s": 0.0,
+      "lane_change_t": 20.0,
+      "last_t": 37.3,
+      "lowest_m_s": 7.99,
+      "merge_completed_t": 23.0
+     },
+     "passed_recorded_gates": false,
+     "row": 40,
+     "seconds": 14.2,
+     "seed": 7400001,
+     "trace_sha": "86cd2f3844cace12162cd1ef212ce5792fa669a7892e1771e2d413d474e18ecf"
+    }
+   ],
+   "name": "code-check-spread-b2",
+   "row_set": "hivemind-p1+idm-spread-v1",
+   "rows": [
+    40
+   ]
+  }
+ ],
+ "schema": "hivemind_spread_sumo_code_check_v01"
+}
