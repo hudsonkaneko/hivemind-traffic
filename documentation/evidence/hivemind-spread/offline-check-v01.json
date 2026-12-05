@@ -1,0 +1,519 @@
+{
+ "background": {
+  "draw": 0,
+  "name": "idm-spread-v1"
+ },
+ "cars": {
+  "appearances": 2040,
+  "by_type": {
+   "native_attentive": {
+    "accel": {
+     "factor_mean": 1.0022,
+     "factor_sd": 0.083,
+     "max": 2.5167,
+     "mean": 2.2048,
+     "min": 1.8735
+    },
+    "cars": 245,
+    "decel": {
+     "factor_mean": 1.0755,
+     "factor_sd": 0.0413,
+     "max": 5.1722,
+     "mean": 4.8399,
+     "min": 4.5018
+    },
+    "speedFactor": {
+     "factor_mean": 1.005,
+     "factor_sd": 0.0709,
+     "max": 1.1566,
+     "mean": 1.005,
+     "min": 0.8445
+    },
+    "speed_factor_over_1": 128,
+    "tau": {
+     "factor_mean": 0.9984,
+     "factor_sd": 0.0902,
+     "max": 1.7246,
+     "mean": 1.4975,
+     "min": 1.2758
+    },
+    "tau_at_cap": 0
+   },
+   "native_balanced": {
+    "accel": {
+     "factor_mean": 0.9987,
+     "factor_sd": 0.0881,
+     "max": 2.2998,
+     "mean": 1.9974,
+     "min": 1.7012
+    },
+    "cars": 272,
+    "decel": {
+     "factor_mean": 1.0731,
+     "factor_sd": 0.0459,
+     "max": 5.174,
+     "mean": 4.8289,
+     "min": 4.5009
+    },
+    "speedFactor": {
+     "factor_mean": 1.0014,
+     "factor_sd": 0.0675,
+     "max": 1.1207,
+     "mean": 0.9713,
+     "min": 0.8202
+    },
+    "speed_factor_over_1": 88,
+    "tau": {
+     "factor_mean": 1.0019,
+     "factor_sd": 0.087,
+     "max": 2.0,
+     "mean": 1.7533,
+     "min": 1.494
+    },
+    "tau_at_cap": 2
+   },
+   "native_cautious": {
+    "accel": {
+     "factor_mean": 0.9954,
+     "factor_sd": 0.0882,
+     "max": 1.8383,
+     "mean": 1.5926,
+     "min": 1.3636
+    },
+    "cars": 283,
+    "decel": {
+     "factor_mean": 1.0779,
+     "factor_sd": 0.0446,
+     "max": 5.1736,
+     "mean": 4.8506,
+     "min": 4.5036
+    },
+    "speedFactor": {
+     "factor_mean": 0.9954,
+     "factor_sd": 0.0698,
+     "max": 1.0889,
+     "mean": 0.9356,
+     "min": 0.796
+    },
+    "speed_factor_over_1": 45,
+    "tau": {
+     "factor_mean": 0.9628,
+     "factor_sd": 0.0487,
+     "max": 2.0,
+     "mean": 1.9255,
+     "min": 1.7002
+    },
+    "tau_at_cap": 144
+   }
+  },
+  "distinct": 800
+ },
+ "code": {
+  "commit": "f0e52bdb4ad245af86d892ddc9da73e4e7dfdd64",
+  "spread_module_sha256": "790e3fdf869bed90c40405e311badd9b2f688fcfa429d6fefccf25cc145ba42b",
+  "uncommitted_changes_in_code": false
+ },
+ "note": "Offline only: the demand writer and the rewrite are plain Python and no SUMO ran. Whether SUMO reads every value as written is checked in each episode by the environment (hivemind_spread.verify), the first time episodes run under this background.",
+ "passed": true,
+ "problems": [],
+ "roads": {
+  "of_them_with_one_speed_draw_on_two_roads": 0,
+  "seed_and_slot_on_more_than_one_road": 300
+ },
+ "rows": {
+  "all_ours_left_byte_for_byte": 75,
+  "by_set": {
+   "hivemind-p1+idm-spread-v1": 90,
+   "hivemind-train+idm-spread-v1": 240
+  },
+  "checked": 330,
+  "written_twice_same": 330
+ },
+ "rule": {
+  "accel": [
+   0.85,
+   1.15
+  ],
+  "decel": [
+   1.0,
+   1.15
+  ],
+  "decel_min": 4.5,
+  "digits": 4,
+  "salt": 20261204,
+  "speed_cut": [
+   0.84,
+   1.16
+  ],
+  "speed_deviation": 0.08,
+  "tau": [
+   0.85,
+   1.15
+  ],
+  "tau_max_s": 2.0
+ },
+ "schema": "hivemind_spread_offline_check_v01",
+ "seconds": 25.9,
+ "shares": {
+  "cars_seen_in_more_than_one_share": 600,
+  "cars_with_different_values": 0,
+  "roads_and_seeds": 75
+ },
+ "speed_draws": {
+  "distinct": 800,
+  "max": 1.1584,
+  "mean": 1.0004,
+  "min": 0.8445,
+  "sd": 0.0695,
+  "sd_expected": 0.0704
+ },
+ "sumo_runs": 0,
+ "sumo_schema": {
+  "checked": true,
+  "file": "sumo_data\\data\\xsd\\types\\route.xsd"
+ },
+ "top_speeds": [
+  {
+   "at_max_speed_with_own_factor": 0,
+   "at_max_speed_with_type_factor": 0,
+   "cars": 8,
+   "faster": 7,
+   "lane_limit_m_s": 13.41,
+   "mean_change_m_s": 0.8395,
+   "road": "v05-validation-i110",
+   "slower": 1,
+   "type": "native_attentive",
+   "with_own_factor_m_s": {
+    "max": 15.282,
+    "mean": 14.2495,
+    "min": 12.3828
+   },
+   "with_type_factor_m_s": [
+    13.41
+   ]
+  },
+  {
+   "at_max_speed_with_own_factor": 0,
+   "at_max_speed_with_type_factor": 0,
+   "cars": 8,
+   "faster": 3,
+   "lane_limit_m_s": 13.41,
+   "mean_change_m_s": -0.0898,
+   "road": "v05-validation-i110",
+   "slower": 5,
+   "type": "native_balanced",
+   "with_own_factor_m_s": {
+    "max": 14.8891,
+    "mean": 12.9179,
+    "min": 11.609
+   },
+   "with_type_factor_m_s": [
+    13.0077
+   ]
+  },
+  {
+   "at_max_speed_with_own_factor": 0,
+   "at_max_speed_with_type_factor": 0,
+   "cars": 8,
+   "faster": 4,
+   "lane_limit_m_s": 13.41,
+   "mean_change_m_s": -0.3658,
+   "road": "v05-validation-i110",
+   "slower": 4,
+   "type": "native_cautious",
+   "with_own_factor_m_s": {
+    "max": 13.0801,
+    "mean": 12.2396,
+    "min": 10.9372
+   },
+   "with_type_factor_m_s": [
+    12.6054
+   ]
+  },
+  {
+   "at_max_speed_with_own_factor": 0,
+   "at_max_speed_with_type_factor": 0,
+   "cars": 65,
+   "faster": 32,
+   "lane_limit_m_s": 18.0,
+   "mean_change_m_s": 0.0575,
+   "road": "v05-validation-i110",
+   "slower": 33,
+   "type": "native_attentive",
+   "with_own_factor_m_s": {
+    "max": 20.5128,
+    "mean": 18.0575,
+    "min": 15.2712
+   },
+   "with_type_factor_m_s": [
+    18.0
+   ]
+  },
+  {
+   "at_max_speed_with_own_factor": 0,
+   "at_max_speed_with_type_factor": 0,
+   "cars": 56,
+   "faster": 25,
+   "lane_limit_m_s": 18.0,
+   "mean_change_m_s": -0.2925,
+   "road": "v05-validation-i110",
+   "slower": 31,
+   "type": "native_balanced",
+   "with_own_factor_m_s": {
+    "max": 19.9854,
+    "mean": 17.1675,
+    "min": 14.7636
+   },
+   "with_type_factor_m_s": [
+    17.46
+   ]
+  },
+  {
+   "at_max_speed_with_own_factor": 0,
+   "at_max_speed_with_type_factor": 0,
+   "cars": 79,
+   "faster": 37,
+   "lane_limit_m_s": 18.0,
+   "mean_change_m_s": -0.0778,
+   "road": "v05-validation-i110",
+   "slower": 42,
+   "type": "native_cautious",
+   "with_own_factor_m_s": {
+    "max": 19.5264,
+    "mean": 16.8422,
+    "min": 14.508
+   },
+   "with_type_factor_m_s": [
+    16.92
+   ]
+  },
+  {
+   "at_max_speed_with_own_factor": 0,
+   "at_max_speed_with_type_factor": 0,
+   "cars": 10,
+   "faster": 3,
+   "lane_limit_m_s": 20.1,
+   "mean_change_m_s": -0.6733,
+   "road": "v12-val-la-nb-pasadena-model",
+   "slower": 7,
+   "type": "native_attentive",
+   "with_own_factor_m_s": {
+    "max": 21.4608,
+    "mean": 19.4267,
+    "min": 16.9745
+   },
+   "with_type_factor_m_s": [
+    20.1
+   ]
+  },
+  {
+   "at_max_speed_with_own_factor": 0,
+   "at_max_speed_with_type_factor": 0,
+   "cars": 10,
+   "faster": 4,
+   "lane_limit_m_s": 20.1,
+   "mean_change_m_s": -0.1178,
+   "road": "v12-val-la-nb-pasadena-model",
+   "slower": 6,
+   "type": "native_balanced",
+   "with_own_factor_m_s": {
+    "max": 21.9311,
+    "mean": 19.3792,
+    "min": 17.9011
+   },
+   "with_type_factor_m_s": [
+    19.497
+   ]
+  },
+  {
+   "at_max_speed_with_own_factor": 0,
+   "at_max_speed_with_type_factor": 0,
+   "cars": 9,
+   "faster": 4,
+   "lane_limit_m_s": 20.1,
+   "mean_change_m_s": 0.1148,
+   "road": "v12-val-la-nb-pasadena-model",
+   "slower": 5,
+   "type": "native_cautious",
+   "with_own_factor_m_s": {
+    "max": 20.7914,
+    "mean": 19.0088,
+    "min": 17.2197
+   },
+   "with_type_factor_m_s": [
+    18.894
+   ]
+  },
+  {
+   "at_max_speed_with_own_factor": 49,
+   "at_max_speed_with_type_factor": 90,
+   "cars": 90,
+   "faster": 0,
+   "lane_limit_m_s": 26.8224,
+   "mean_change_m_s": -0.7122,
+   "road": "v12-val-la-nb-pasadena-model",
+   "slower": 41,
+   "type": "native_attentive",
+   "with_own_factor_m_s": {
+    "max": 26.8224,
+    "mean": 26.1102,
+    "min": 22.6515
+   },
+   "with_type_factor_m_s": [
+    26.8224
+   ]
+  },
+  {
+   "at_max_speed_with_own_factor": 33,
+   "at_max_speed_with_type_factor": 0,
+   "cars": 108,
+   "faster": 60,
+   "lane_limit_m_s": 26.8224,
+   "mean_change_m_s": -0.3143,
+   "road": "v12-val-la-nb-pasadena-model",
+   "slower": 48,
+   "type": "native_balanced",
+   "with_own_factor_m_s": {
+    "max": 26.8224,
+    "mean": 25.7034,
+    "min": 22.1741
+   },
+   "with_type_factor_m_s": [
+    26.0177
+   ]
+  },
+  {
+   "at_max_speed_with_own_factor": 14,
+   "at_max_speed_with_type_factor": 0,
+   "cars": 102,
+   "faster": 47,
+   "lane_limit_m_s": 26.8224,
+   "mean_change_m_s": -0.2776,
+   "road": "v12-val-la-nb-pasadena-model",
+   "slower": 55,
+   "type": "native_cautious",
+   "with_own_factor_m_s": {
+    "max": 26.8224,
+    "mean": 24.9355,
+    "min": 21.5008
+   },
+   "with_type_factor_m_s": [
+    25.2131
+   ]
+  },
+  {
+   "at_max_speed_with_own_factor": 0,
+   "at_max_speed_with_type_factor": 0,
+   "cars": 10,
+   "faster": 5,
+   "lane_limit_m_s": 20.1,
+   "mean_change_m_s": 0.1296,
+   "road": "v12-val-la-sb-adams-model",
+   "slower": 5,
+   "type": "native_attentive",
+   "with_own_factor_m_s": {
+    "max": 22.2487,
+    "mean": 20.2296,
+    "min": 17.9151
+   },
+   "with_type_factor_m_s": [
+    20.1
+   ]
+  },
+  {
+   "at_max_speed_with_own_factor": 0,
+   "at_max_speed_with_type_factor": 0,
+   "cars": 10,
+   "faster": 5,
+   "lane_limit_m_s": 20.1,
+   "mean_change_m_s": -0.0366,
+   "road": "v12-val-la-sb-adams-model",
+   "slower": 5,
+   "type": "native_balanced",
+   "with_own_factor_m_s": {
+    "max": 21.1854,
+    "mean": 19.4604,
+    "min": 17.0388
+   },
+   "with_type_factor_m_s": [
+    19.497
+   ]
+  },
+  {
+   "at_max_speed_with_own_factor": 0,
+   "at_max_speed_with_type_factor": 0,
+   "cars": 9,
+   "faster": 5,
+   "lane_limit_m_s": 20.1,
+   "mean_change_m_s": 0.0643,
+   "road": "v12-val-la-sb-adams-model",
+   "slower": 4,
+   "type": "native_cautious",
+   "with_own_factor_m_s": {
+    "max": 20.6688,
+    "mean": 18.9583,
+    "min": 16.478
+   },
+   "with_type_factor_m_s": [
+    18.894
+   ]
+  },
+  {
+   "at_max_speed_with_own_factor": 47,
+   "at_max_speed_with_type_factor": 90,
+   "cars": 90,
+   "faster": 0,
+   "lane_limit_m_s": 26.8224,
+   "mean_change_m_s": -0.6914,
+   "road": "v12-val-la-sb-adams-model",
+   "slower": 43,
+   "type": "native_attentive",
+   "with_own_factor_m_s": {
+    "max": 26.8224,
+    "mean": 26.131,
+    "min": 23.0592
+   },
+   "with_type_factor_m_s": [
+    26.8224
+   ]
+  },
+  {
+   "at_max_speed_with_own_factor": 41,
+   "at_max_speed_with_type_factor": 0,
+   "cars": 108,
+   "faster": 56,
+   "lane_limit_m_s": 26.8224,
+   "mean_change_m_s": -0.2125,
+   "road": "v12-val-la-sb-adams-model",
+   "slower": 52,
+   "type": "native_balanced",
+   "with_own_factor_m_s": {
+    "max": 26.8224,
+    "mean": 25.8053,
+    "min": 22.1419
+   },
+   "with_type_factor_m_s": [
+    26.0177
+   ]
+  },
+  {
+   "at_max_speed_with_own_factor": 16,
+   "at_max_speed_with_type_factor": 0,
+   "cars": 102,
+   "faster": 50,
+   "lane_limit_m_s": 26.8224,
+   "mean_change_m_s": -0.2297,
+   "road": "v12-val-la-sb-adams-model",
+   "slower": 52,
+   "type": "native_cautious",
+   "with_own_factor_m_s": {
+    "max": 26.8224,
+    "mean": 24.9834,
+    "min": 21.3506
+   },
+   "with_type_factor_m_s": [
+    25.2131
+   ]
+  }
+ ]
+}

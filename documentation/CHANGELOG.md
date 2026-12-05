@@ -4,6 +4,31 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-04 - Hive-mind: a per-car spread background for the paper's share sweep, built and checked offline
+
+- **Asked:** "Yes, build it", to "Build the per-car spread background here?". Before that, the user asked to put
+  more human-like SUMO cars to the main session, with pros and cons, and to weigh the time against other options.
+- **What it is:** a background named `idm-spread-v1`. Each background car keeps its driver type and gets its own
+  desired speed, acceleration, braking and reaction time, drawn around its type's.
+  - Reaction time is never over 2.0 s and braking never under 4.5 m/s²: the demand writer's start check holds.
+  - The draws come from the road, the row's seed and the car's place in the traffic, so a background car drives the
+    same way at every share of cars that are ours.
+  - SUMO draws nothing. The values are written into the routes file, and each episode reads them back from SUMO.
+  - It is off unless a row carries it: the twin row sets `hivemind-p1+idm-spread-v1` and
+    `hivemind-train+idm-spread-v1` are the development rows under it. The benchmark's background is unchanged.
+- **Checked offline,** with no SUMO (25.9 s): 330 rows and 800 distinct background cars, no problems. Of 600 cars seen
+  at more than one share, none has different values.
+- **Found while checking:**
+  - The development sets use the same 25 seeds on all three roads, and my first version gave a car's place the same
+    values on every road. The road is now part of the draw.
+  - On the LA main lanes the limit and every car's top speed are both 60 mph, so there the speed spread only makes
+    cars slower: their mean top speed falls by 0.2 to 0.7 m/s, by type. On I-110 and the ramps it goes both ways.
+- **Built:** `traffic/hivemind_spread.py`, its hooks in the environment and the pool, the twin row sets,
+  `experiments/hivemind_spread_check.py` and 13 tests. No main-session file changed; 378 track tests pass.
+- **Not done:** no SUMO run, lane changes not varied, no moment-to-moment imperfection.
+- **Write-up:** [the per-car spread background](hivemind-spread-background-v01.md). Evidence:
+  `documentation/evidence/hivemind-spread/offline-check-v01.json`.
+
 ## 2026-12-04 - Hive-mind showcase: a film of the LA merge's second run, with its missed line said on screen
 
 - **Asked:** "Yes, film it", to "Film LA run 2 as it is, with its missed line said on screen?" (decision M-2).
