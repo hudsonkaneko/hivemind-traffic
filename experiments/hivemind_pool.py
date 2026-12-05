@@ -81,6 +81,9 @@ STEER = 'rule:hivemind-v08-steer'    # options 4 and 5: the planner steers a lan
 # memory, our other cars by message. SENSE_TRUTH hands the same machinery the true state: it must equal v05.
 SENSORS = 'rule:hivemind-v05-sensors'
 SENSE_TRUTH = 'rule:hivemind-v05-sense-truth'
+# v05 with a ramp merge that picks its gap early and never waits at the line (traffic/ramp_driver.py; the user: "yes
+# build the ramp driver", December 4, 2026). Built for the live scene; not scored.
+RAMP = 'rule:hivemind-v09-ramp'
 # Driver v06, first part (plan v02, Phase 1; the user: "ok lets continuie while continually looking at the tests and
 # metrics"): v05, and a ramp car behind another car of ours in its line plans its own place in the merge order and
 # asks for it at once (traffic/hivemind_order.py, traffic/hivemind_driver._turn). The plan's name for this part is
@@ -137,6 +140,7 @@ DRIVERS = {
     STEER: dict(_V05),
     SENSORS: dict(_V05),
     SENSE_TRUTH: dict(_V05),
+    RAMP: dict(_V05),
     V05_30S: dict(_V05, call_timeout_s=30.),
     V06_ORDER: dict(_V06_ORDER),
     V06: dict(_V06),
@@ -304,6 +308,8 @@ def _driver(driver, task=None, key=None):
             from traffic.sensor_driver import Sensed as make
         elif driver == SENSE_TRUTH:
             from traffic.sensor_driver import SensedTruth as make
+        elif driver == RAMP:
+            from traffic.ramp_driver import RampMerge as make
         return make(lambda: P._W.get('env'), hive=hive_settings(driver, row), name=driver)
     return _ORIGINAL['driver'](driver, task, key)
 

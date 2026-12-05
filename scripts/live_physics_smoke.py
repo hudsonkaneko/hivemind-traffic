@@ -98,26 +98,39 @@ def main(argv=None):
     parser.add_argument('--seed', type=int, default=1)
     parser.add_argument('--seconds', type=float, default=60.)
     parser.add_argument('--controller', default='c3')
+    parser.add_argument('--bias-start', default='zero', choices=('zero', 'carry'),
+                        help="the physics server's controller force bias for a placed car (scripts/live_physics_server.py)")
+    parser.add_argument('--road', default='model',
+                        help="'model' (the LA model as built), 'smooth' (highway_usd/la_10_110_smooth, the corridor's "
+                             "slope breaks rounded: scripts/build_la_smooth_road.py) or a directory of such a build")
     parser.add_argument('--corridor-only', action='store_true')
     parser.add_argument('--corridor-total', type=int, default=80)
     parser.add_argument('--still', action='append', default=[],
                         help='SECONDS:NAME[:behind:height:ahead:side] a chase still of the first physics car on the road')
+    parser.add_argument('--still-seq', action='append', default=[],
+                        help='START:END:EVERY:PREFIX:AGENT[:behind:height:ahead:side] chase stills of one car every '
+                             'EVERY seconds (frame sequences for visual checks); skipped while the car is not driven')
+    parser.add_argument('--still-fixed', action='append', default=[],
+                        help='START:END:EVERY:PREFIX:ex:ey:ez:tx:ty:tz stills from a fixed camera (eye, target in m)')
     args = parser.parse_args(argv)
     out = args.out.resolve()
     if not out.is_relative_to(ROOT / 'outputs') or out.exists():
         parser.error('Use a fresh output directory under outputs/')
     out.mkdir(parents=True)
     ours = args.ours if args.ours is not None else args.physics
+    import traffic.live_physics as live_physics
     from traffic.live_physics import LivePhysicsLoop, la_physics_loop_class
+    live_physics.BIAS_START = args.bias_start
     started = time.perf_counter()
     if args.corridor_only:
         from traffic.live_loop import LA_ROW
         scene = LivePhysicsLoop(out / 'corridor', total=args.corridor_total, ours=ours, seed=args.seed,
-                                backend='traci', row=LA_ROW, physics=args.physics, controller=args.controller)
+                                backend='traci', row=LA_ROW, physics=args.physics, controller=args.controller,
+                                road=args.road)
         loop = scene
     else:
         scene = la_physics_loop_class()(out, total=args.total, ours=ours, seed=args.seed, physics=args.physics,
-                                        controller=args.controller)
+                                        controller=args.controller, road=args.road)
         loop = scene.policy
     setup_s = time.perf_counter() - started
     stills = {}
@@ -127,6 +140,19 @@ def main(argv=None):
         for key, value in zip(('behind', 'height', 'ahead', 'side'), parts[2:]):
             view[key] = float(value)
         stills[int(round(float(parts[0]) * 10))] = view
+    for spec in args.still_seq + args.still_fixed:
+        parts = spec.split(':')
+        start, end, every = (int(round(float(x) * 10)) for x in parts[:3])
+        for k in range(start, end + 1, max(1, every)):
+            view = dict(name=f'{parts[3]}-{k / 10:06.1f}')
+            if spec in args.still_fixed:
+                values = [float(x) for x in parts[4:10]]
+                view.update(eye=values[:3], target=values[3:], camera='fixed')
+            else:
+                view['agent'] = parts[4]
+                for key, value in zip(('behind', 'height', 'ahead', 'side'), parts[5:]):
+                    view[key] = float(value)
+            stills[k] = view
     steps = int(round(args.seconds * 10))
     shots, failure = [], None
     t_run = time.perf_counter()
@@ -134,14 +160,23 @@ def main(argv=None):
         for k in range(steps):
             if k in stills and loop.fleet is not None and loop.fleet.active():
                 frame = scene.frame()
-                agent = sorted(loop.fleet.active(), key=lambda a: int(a.split('_')[1]))[0]
+                agent = stills[k].get('agent') or sorted(loop.fleet.active(), key=lambda a: int(a.split('_')[1]))[0]
+                if agent not in loop.fleet.active():
+                    shots.append(dict(step=k, agent=agent, skipped='not driven'))
+                    scene.step()
+                    continue
                 target = next((c for c in frame['cars'] if c[0] == agent), None)
                 background = []
                 if target is not None:
                     for c in frame['cars']:
                         if c[0] in loop.fleet.active() or math.hypot(c[1] - target[1], c[2] - target[2]) > 250.:
                             continue
-                        background.append(dict(id=c[0], x=c[1], y=c[2], angle=c[4], length=5., width=1.8))
+                        background.append(dict(id=c[0], x=c[1], y=c[2], z=c[3], angle=c[4], length=5., width=1.8))
+                if stills[k].get('camera') == 'fixed':
+                    target = None
+                    background = [dict(id=c[0], x=c[1], y=c[2], z=c[3], angle=c[4], length=5., width=1.8)
+                                  for c in frame['cars'] if c[0] not in loop.fleet.active()
+                                  and math.hypot(c[1] - stills[k]['target'][0], c[2] - stills[k]['target'][1]) < 250.]
                 loop.fleet.request_still(dict(stills[k], agent=agent), background)
                 shots.append(dict(step=k, agent=agent, background=len(background)))
             scene.step()

@@ -15,7 +15,8 @@ One gzip'd JSON line per car per decision in `<scene>/policy-cars.jsonl.gz`, and
 - leader, gap_m (bumper to bumper), leader_speed_m_s, headway_s (gap / own speed), ttc_s (gap / closing speed,
   only when closing);
 - stopped (speed < 0.5 m/s), stopped_free (stopped with no car within `FREE_M` ahead in its lane);
-- motion: 'sumo' today (a kinematic SUMO replay), 'physx' when a physics car drives it.
+- motion: 'sumo' (moved by SUMO) or 'physx' (a PhysX car of traffic/live_physics.py drove it that step); the
+  log's `motion` may be a function of the car.
 
 The summary counts car-steps, overrides (share), stops, free-road stops, hard braking (<= -4.5 m/s^2), jerk
 beyond 10 m/s^3, and the 1st/50th/99th percentile of speed, |acceleration| and |jerk|.
@@ -46,6 +47,7 @@ class CarLog:
         self.causes = {}
         self.samples = dict(speed=[], accel=[], jerk=[])
         self.free_events = []
+        self.motions = {}          # car-steps per motion ('sumo' or 'physx')
 
     def record(self, t, conn, infos, agents):
         """After one environment step: `infos` is env.step's info per car, `agents` the cars that decided."""
@@ -85,8 +87,10 @@ class CarLog:
                        lane_request=info.get('lane_request'), lane_rejected=bool(info.get('lane_rejected')),
                        lane_change=bool(info.get('lane_change_observed')),
                        leader=lead[0] if lead else None, gap_m=_r(gap), leader_speed_m_s=_r(lead_speed),
-                       headway_s=_r(headway), ttc_s=_r(ttc), stopped=stopped, stopped_free=free, motion=self.motion)
+                       headway_s=_r(headway), ttc_s=_r(ttc), stopped=stopped, stopped_free=free,
+                       motion=self.motion(car) if callable(self.motion) else self.motion)
             self.file.write(json.dumps(row) + '\n')
+            self.motions[row['motion']] = self.motions.get(row['motion'], 0) + 1
             c = self.count
             c['car_steps'] += 1
             c['overrides'] += row['override']
@@ -111,7 +115,7 @@ class CarLog:
     def summary(self):
         c = dict(self.count)
         n = max(c['car_steps'], 1)
-        out = dict(motion=self.motion, **c, override_share=round(c['overrides'] / n, 5),
+        out = dict(motion=self.motion if isinstance(self.motion, str) else 'per car', motions=dict(self.motions), **c, override_share=round(c['overrides'] / n, 5),
                    safety_override_share=round(c['safety_overrides'] / n, 5),
                    stopped_share=round(c['stopped'] / n, 5), stopped_free_share=round(c['stopped_free'] / n, 5),
                    override_causes=dict(sorted(self.causes.items(), key=lambda kv: -kv[1])),

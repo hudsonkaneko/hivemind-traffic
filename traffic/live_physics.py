@@ -41,9 +41,32 @@ from traffic.physical_drive import reference_path
 
 ROOT = Path(__file__).resolve().parents[1]
 SERVER = 'scripts/live_physics_server.py'
+# the server's --bias-start for the next FleetDriver: 'zero' (the server's default) or 'carry' (scripts/live_physics_smoke.py
+# --bias-start sets it)
+BIAS_START = 'zero'
+ODOMETER_CLAMP_M = .05     # largest SUMO odometer drop of a physics car held (LivePhysicsEnv._advance)
 STALL_SPEED_M_S = .5
 STALL_CLEAR_M = 25.
 SHADOW_TOLERANCE_M = 1e-3
+
+
+def road_files(road, network, manifest):
+    """(road model, surface manifest) for the physics server. road None or 'model': the LA model as built
+    (physics_link.ROAD_MODEL) and the corridor's own manifest. road 'smooth' or a directory: the model with the
+    corridor's slope breaks rounded (scripts/build_la_smooth_road.py; default highway_usd/la_10_110_smooth), whose
+    lane graph the physics Surface and grade feed-forward then read. SUMO is unchanged either way: the corridor
+    network and the environment's own grade-aware drive limit keep the original lane graph."""
+    if road in (None, 'model'):
+        return ROOT / physics_link.ROAD_MODEL, Path(manifest)
+    from traffic import smooth_road
+    folder = smooth_road.SMOOTH_DIR if road == 'smooth' else Path(road)
+    folder = folder if folder.is_absolute() else ROOT / folder
+    model = folder / smooth_road.SMOOTH_MODEL.name
+    smooth_manifest = folder / 'corridors' / Path(network).parent.name / 'corridor-manifest.json'
+    for path in (model, smooth_manifest):
+        if not path.is_file():
+            raise FileNotFoundError(f'{path} is missing: run scripts/build_la_smooth_road.py (Isaac Sim python)')
+    return model, smooth_manifest
 
 
 class PhysicalEgoLaneGraph(ContinuousMotionLaneGraph):
@@ -70,13 +93,14 @@ class FleetDriver(physics_link.RemoteDriver):
     Started on the first reset (Isaac Sim takes a minute or two); shared across scene restarts (a reset parks every
     car on the server)."""
 
-    def __init__(self, output, *, network, manifest, slots, controller='c3', startup_timeout_s=900.):
+    def __init__(self, output, *, network, manifest, slots, controller='c3', startup_timeout_s=900., road=None):
         self.output = Path(output)
         package = physics_link.canonical_checkout() / physics_link.VEHICLE_PACKAGE
+        road_model, manifest = road_files(road, network, manifest)
         command = ['cmd', '/c', physics_link.ISAAC_PYTHON, str(ROOT / SERVER), '--output', str(self.output / 'isaac'),
-                   '--vehicle-package', str(package), '--road-model', str(ROOT / physics_link.ROAD_MODEL),
+                   '--vehicle-package', str(package), '--road-model', str(road_model),
                    '--surface-manifest', str(manifest), '--network', str(network), '--slots', str(int(slots)),
-                   '--controller', controller]
+                   '--controller', controller, '--bias-start', BIAS_START]
         super().__init__(command, log_path=self.output / 'isaac-server.log', startup_timeout_s=startup_timeout_s,
                          cwd=ROOT)
         self.slots = int(slots)
@@ -207,6 +231,7 @@ class LivePhysicsEnv(HighwayFlowRLV14PhysicalEnv, LiveLoopEnv):
         self.physical_lateral_speed, self.physical_lateral_previous = {}, {}
         self.physical_placed, self.physical_log = {}, []
         self.shadow_errors, self.last_infos, self.shadow_holds = [], {}, []
+        self.physical_odometer, self.odometer_clamps = {}, []
         self.physics_log = []
         result = LiveLoopEnv.reset(self, seed=seed, options=options)
         self.driver.reset(self.lanes)
@@ -220,6 +245,27 @@ class LivePhysicsEnv(HighwayFlowRLV14PhysicalEnv, LiveLoopEnv):
         result = super().step(actions)
         self.last_infos = result[4]
         return result
+
+    def _advance(self):
+        # A physics car's SUMO odometer (vehicle.getDistance) can step back by millimetres when moveToXY maps a
+        # tiny forward move on a junction's internal lane to a slightly earlier route position (goal-ramp-11,
+        # 115.3 s, on the ~6% upgrade at the Adams merge, after every true roll-back had been held). The merge
+        # tracker (traffic/highway_v05_metrics.py) requires monotonic odometry, so for physics cars only a drop of
+        # at most ODOMETER_CLAMP_M is held at the last value and counted; a larger drop (a rejoined car) passes.
+        super()._advance()
+        odometer = self.__dict__.setdefault('physical_odometer', {})
+        for agent in list(odometer):
+            if agent not in self.states:
+                odometer.pop(agent)
+        for agent in self.physical_agents:
+            state = self.states.get(agent)
+            if state is None:
+                continue
+            last = odometer.get(agent)
+            if last is not None and last - ODOMETER_CLAMP_M <= state['distance'] < last:
+                self.__dict__.setdefault('odometer_clamps', []).append((self.time, agent, last - state['distance']))
+                state['distance'] = last
+            odometer[agent] = state['distance']
 
     def loop_tick(self):
         rejoined = super().loop_tick()
@@ -311,9 +357,9 @@ class LivePhysicsLoop(LiveLoop):
     owned here. `log`: write one row per physics car per decision to <out>/physics-cars.jsonl."""
 
     def __init__(self, out, total=60, ours=8, seed=1, backend='libsumo', row=None, *, physics=1, fleet=None,
-                 controller='c3', log=True):
+                 controller='c3', log=True, road=None):
         from traffic.live_loop import ROW
-        self.physics_count, self.controller = int(physics), controller
+        self.physics_count, self.controller, self.road = int(physics), controller, road
         if not 0 < self.physics_count <= int(ours):
             raise ValueError('physics: 1 to the number of cars of ours')
         self.fleet, self.own_fleet = fleet, fleet is None
@@ -329,7 +375,7 @@ class LivePhysicsLoop(LiveLoop):
             return IdealFleet(self.physics_count)
         network = Path(env.network)
         return FleetDriver(self.out_path / 'physics', network=network, manifest=network.parent / 'corridor-manifest.json',
-                           slots=self.physics_count, controller=self.controller)
+                           slots=self.physics_count, controller=self.controller, road=self.road)
 
     def restart(self, total, ours, seed=None):
         base = self.base
@@ -367,6 +413,10 @@ class LivePhysicsLoop(LiveLoop):
             self.counts['shadow_holds'] = self.counts.get('shadow_holds', 0) + 1
             self.counts['shadow_hold_max_m'] = max(self.counts.get('shadow_hold_max_m', 0.), round(back, 4))
         env.shadow_holds = []
+        for _, agent, drop in getattr(env, 'odometer_clamps', []):
+            self.counts['odometer_clamps'] = self.counts.get('odometer_clamps', 0) + 1
+            self.counts['odometer_clamp_max_m'] = max(self.counts.get('odometer_clamp_max_m', 0.), round(drop, 4))
+        env.odometer_clamps = []
         if self.log_enabled and self.log_file is None:
             self.log_file = open(self.out_path / 'physics-cars.jsonl', 'a', encoding='utf-8')
         for agent, tel in sorted(telemetry.items()):
@@ -396,7 +446,7 @@ class LivePhysicsLoop(LiveLoop):
                        on_ground=tel['on_ground'], jounce=tel['jounce'], pitch=round(tel['pitch_rad'], 5),
                        roll=round(tel['roll_rad'], 5), vz=round(tel['vertical_speed'], 4),
                        chassis=[round(c, 3) for c in tel['chassis']], quat_wxyz=[round(c, 6) for c in tel['quat_wxyz']],
-                       ground=tel['ground'])
+                       ground=tel['ground'], bias_n=None if tel.get('bias_n') is None else round(tel['bias_n'], 1))
             self.counts['decisions'] += 1
             self.counts['flags'] += row['flag']
             self.counts['overrides'] += row['override']
@@ -463,8 +513,8 @@ def la_physics_loop_class():
     from traffic.la_live import LaPolicyLoop
 
     class LaPhysicsPolicyLoop(LaPolicyLoop):
-        def __init__(self, out, total=1500, ours=12, seed=1, *, physics=1, controller='c3'):
-            self.physics_count, self.physics_controller = int(physics), controller
+        def __init__(self, out, total=1500, ours=12, seed=1, *, physics=1, controller='c3', road=None):
+            self.physics_count, self.physics_controller, self.physics_road = int(physics), controller, road
             self.shared_fleet = None
             super().__init__(out, total=total, ours=ours, seed=seed)
 
@@ -491,7 +541,8 @@ def la_physics_loop_class():
     class _SharedFleetLoop(LivePhysicsLoop):
         def __init__(self, out, *, owner, **kwargs):
             super().__init__(out, physics=min(owner.physics_count, int(kwargs.get('ours', 1))),
-                             fleet=owner.shared_fleet, controller=owner.physics_controller, **kwargs)
+                             fleet=owner.shared_fleet, controller=owner.physics_controller, road=owner.physics_road,
+                             **kwargs)
             self.own_fleet = False
 
     return LaPhysicsPolicyLoop

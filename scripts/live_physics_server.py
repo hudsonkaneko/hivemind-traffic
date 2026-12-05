@@ -47,6 +47,8 @@ LIVE_CONTROLLERS = dict(CONTROLLERS)
 if 'c3' not in LIVE_CONTROLLERS:      # physics plan v01 decision P-3/P-4 (main session): C2 with speed gain 20
     LIVE_CONTROLLERS['c3'] = replace(CONTROLLERS['c2'], speed_kp=20.)
 DEFAULT_CONTROLLER = 'c3'
+HOLD_COMMAND_M_S2 = 1e-3       # a command this close to 0 is 0 (the hold brake needs a command of 0 or less)
+BACKGROUND_LEVEL_M = 1.       # a background box more than this off the corridor deck under it is on another level
 
 PHYSICS_HZ = 120
 DECISION_S = .1
@@ -136,6 +138,7 @@ class Server:
         self.slots = []                 # FleetVehicle per slot
         self.agent_slot, self.free = {}, []
         self.controllers = {}
+        self.saved_bias = {}          # --bias-start carry: each car's learned force bias when it was last parked
         self.decisions = 0
         self.timing = []
         self.events = []
@@ -405,7 +408,15 @@ class Server:
         self.teleport(vehicle, (cx, cy, z, q[1], q[2], q[3], q[0]), velocity, along / spec.wheel_radius_m)
         self.brake(vehicle)
         self.agent_slot[agent] = slot
-        self.controllers[agent] = LowLevelController(self.spec, self.gains)
+        controller = self.controllers[agent] = LowLevelController(self.spec, self.gains)
+        if self.args.bias_start == 'carry':
+            # The controller's force bias (rolling and air resistance it has learned) starts from this car's own
+            # value when it was last parked (the live loop's lap: a car leaving the corridor end comes back at its
+            # start), else from the median of the cars being driven. From zero, the first decisions after every
+            # placement missed the command (live physics run goal-ramp-05: 110 of 153 first decisions flagged).
+            others = sorted(c.bias_n for a, c in self.controllers.items() if a != agent)
+            start = self.saved_bias.get(agent, others[len(others) // 2] if others else 0.)
+            controller.bias_n = start
         self.spawns += 1
         self.events.append(dict(kind='spawn', agent=agent, slot=slot, time=pose.get('time'), chassis=[cx, cy, z],
                                 pitch_rad=pitch, speed=pose['speed']))
@@ -414,7 +425,9 @@ class Server:
         slot = self.agent_slot.pop(agent, None)
         if slot is None:
             return
-        self.controllers.pop(agent, None)
+        controller = self.controllers.pop(agent, None)
+        if controller is not None:
+            self.saved_bias[agent] = controller.bias_n
         vehicle = self.slots[slot]
         self.teleport(vehicle, self.parking(slot), (0., 0., 0.), 0.)
         self.brake(vehicle)
@@ -435,6 +448,10 @@ class Server:
                                                 [b['y'] - length * math.sin(heading)])[0])
             except ValueError:            # off the corridor's model surface: not drawn
                 continue
+            # a car on another level within reach of a corridor lane (the street beside or under a deck) keeps its own
+            # model-road height (`z`, traffic/road_surface.py), else it is drawn on the corridor's deck
+            if b.get('z') is not None and abs(zf - float(b['z'])) > BACKGROUND_LEVEL_M:
+                zf = zr = float(b['z'])
             present[b['id']] = (b, heading, length, zf, zr)
         for vid in [v for v in self.bg_slots if v not in present]:
             slot = self.bg_slots.pop(vid)
@@ -509,8 +526,14 @@ class Server:
             self.place_background(message.get('background', []))
             still_file = self.capture(message['still'], start, now)
         for a in agents:
-            self.controllers[a].begin_decision(time=now, acceleration=float(commands[a]['acceleration']),
-                                               path=commands[a]['path'], speed=start[a]['speed'])
+            # A car rolling back must not be told to keep rolling back: the decision's reference speed starts at no
+            # less than 0, and a command within HOLD_COMMAND_M_S2 of 0 is 0, so the controller's hold brake takes a
+            # car stopped on a grade (goal-ramp-12: a queued car drifted back at 8 cm/s under a command of ~0).
+            acceleration = float(commands[a]['acceleration'])
+            if abs(acceleration) < HOLD_COMMAND_M_S2:
+                acceleration = 0.
+            self.controllers[a].begin_decision(time=now, acceleration=acceleration,
+                                               path=commands[a]['path'], speed=max(0., start[a]['speed']))
         dt = 1. / PHYSICS_HZ
         ticks = {a: [] for a in agents}
         step_s = control_s = 0.
@@ -622,6 +645,8 @@ def main():
     parser.add_argument('--max-brake-nm', type=float, default=1500.)
     parser.add_argument('--link-port', type=int, required=True)
     parser.add_argument('--controller', default=DEFAULT_CONTROLLER, choices=sorted(LIVE_CONTROLLERS))
+    parser.add_argument('--bias-start', default='zero', choices=('zero', 'carry'),
+                        help="a placed car's controller force bias: zero (as before) or carried (see spawn)")
     args = parser.parse_args()
     if not 1 <= args.slots <= 24:
         parser.error('--slots: 1 to 24 (the live loop drives at most 24 cars of ours)')

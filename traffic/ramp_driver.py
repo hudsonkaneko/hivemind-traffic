@@ -1,0 +1,532 @@
+"""Driver v09-ramp: v05, with a ramp merge that picks its gap early and never waits at the line.
+
+The user, December 4, 2026: "when i merge on a highway i usually go up the ramp pretty fast then when i see a car i
+can calculate if i need to speed up or slow down to get through the merge and i never have to stop", then "yes build
+the ramp driver".
+
+v05 (expert v12's gap test, v3's `select_gap`) judges the gap at the stop line, at the speed the car would cross it.
+At the live scene's Adams merge the junction lane from the line to the right lane is 43 m long, so a car that has
+slowed near the line needs a gap long enough for its whole run-up, the right lane's 2-3 s gaps never are, and it
+holds at the line (documentation/live-scene-smoothness-v01.md).
+
+Here a car on a ramp, from as far as it sees the stream (`range_m`), plans when its front reaches the merge point P
+(the start of the lane it merges into, past the junction lane):
+
+1. every car that will pass P (on the main road, on the junction's other lane, just past P, or ahead of it on its own
+   ramp) gets a predicted time at P: constant speed, or the plan of a car of ours ahead on the ramp;
+2. each window between two such cars is a slot: arrive at least `front_s` after the front car's rear has passed P and
+   leave `rear_s` (more when the rear car is faster) before the rear car arrives;
+3. for each arrival time T inside a slot, the smooth (constant-jerk) speed profile that reaches P at T at the slot's
+   speed has a start acceleration a0 = 2 (3D - 2 v0 T - vf T) / T^2 and an end acceleration; a T is possible when
+   both are within [-`brake_m_s2`, `accel_m_s2`] and the speed stays between `min_speed_m_s` and the car's
+   speed target;
+4. the car takes the possible T with the smallest acceleration (a little weight on arriving earlier), keeps its slot
+   unless another is clearly gentler, and asks for a0 at this decision. Re-planned every 0.1 s.
+
+The plan's acceleration is one more term in v12's composition, so following the car ahead, the environment's bound,
+the curve cap and the rate band still apply. Cars behind the chosen slot are no longer projected leaders (v3 would
+brake for a car this car has planned to merge ahead of). The car is marked committed, so the cars of ours on the main
+road treat it as a projected leader and make room. Only when no slot is possible and the car is at its stop line's
+approach does v05's own junction rule (hold, crawl, calls) take over.
+"""
+import math
+
+from traffic import hivemind_driver as H
+from traffic import v15_rule_expert as v3
+
+NAME = 'rule:hivemind-v09-ramp'
+OURS = frozenset(v3.AGENTS)
+
+RAMP = dict(
+    range_m=250.,            # plan from this far before P
+    stream_back_m=300.,      # stream cars up to this far before P are predicted
+    stream_past_m=80.,       # and cars up to this far past it (the front of the first slot)
+    front_s=1.0,             # time gap behind the front car of the slot at P
+    rear_s=1.0,              # time gap ahead of the rear car at P
+    closing_m_s2=1.5,        # a faster rear car needs (dv^2 / (2 x this)) more room
+    accel_m_s2=2.0,          # plan limits
+    brake_m_s2=2.5,
+    min_speed_m_s=1.5,       # never planned below this before P (slow, never stopped)
+    speed_steps=6,           # arrival speeds tried, from the slot's speed down to min_speed_m_s
+    slow_weight=0.15,        # cost per m/s of arrival under the slot's speed (the user: "go up the ramp pretty fast")
+    # a car of ours behind a slot can give way: its arrival may be put back by up to this share of its time to the
+    # point, at most give_max_s (it eases off through `_yield_term`)
+    give_share=0.4, give_max_s=3.0,
+    give_weight=0.5,         # cost per second a car of ours is asked to give (it slows for the ramp car)
+    # a ramp car plans a slot ahead of a car of ours only arriving at this speed or more, and a car of ours eases off
+    # only for such a plan: a ramp car planned to arrive at 1.5 m/s ahead of a car of ours, which crawled behind it and
+    # stopped when they came level (live physics run goal-ramp-08, 172.2 s and 246.0 s); a car of ours waited behind
+    # a ramp car planned to stop at the point and a queue formed (SUMO check la-ramp9w-24-s2, from 124 s)
+    give_min_speed_m_s=4.0,
+    # unless that car is no more than this faster than the arrival (a crawling queue: one car in turn from each way;
+    # without it a ramp car waited for a whole slow line of ours and a queue grew, SUMO check la-ramp9x-24-s2, 124 s)
+    crawl_match_m_s=2.0,
+    hold_m_s2=1.5, hold_m=10.,   # with no slot, hold short of the point once it is within this stopping reach
+    # a stopped car does not creep: a request under this from under stop_m_s is 0, so the physics controller keeps the
+    # brake on (a PhysX car asking 0.002-0.04 m/s^2 on the junction's 6.4% upgrade rolled back: goal-ramp-10, 151 s)
+    creep_m_s2=0.25, stop_m_s=0.3,
+    horizon_s=30.,
+    step_s=0.1,
+    early_weight=0.03,       # cost per second of later arrival, against |acceleration|
+    keep_margin=0.25,        # a new slot must be this much gentler (m/s^2) to replace the kept one
+    min_distance_m=1.0,      # at the conflict point the plan ends
+    # where the two ways start to share road: at the live scene's Adams junction the ramp's junction lane and the
+    # main road's are 4.1 m apart at the line and closer than a car's width (1.9 m) 25 m before P (measured on the
+    # corridor network's lane shapes). Times are planned at this point, P less `conflict_m`, at the stream's speed.
+    # 34 m: the lanes are 2.9 m apart there, about 1 m between two 1.9 m-wide cars. At 25 m (zero room) SUMO cars
+    # passed ramp cars holding there with 0.01-0.41 m side clearance; at 34 m the least was 0.94 m in 7 SUMO runs
+    # (December 4; documentation/ramp-driver-v01.md).
+    conflict_m=34.,
+    yield_floor_m_s2=3.0,    # a car of ours behind a planned slot brakes at most this hard to make room
+    # when no slot passes the limits above, a second search with firmer ones before v05's own rule
+    firm=dict(accel_m_s2=2.5, brake_m_s2=4.0, min_speed_m_s=0.5),
+    # and a last one at the environment's own limits, slowing to a stop if it must, before v05's rule (whose dilemma
+    # rule sent a car at 19 m/s into the junction behind a car of ours at 3 m/s: a live run, 114.4 s)
+    hard=dict(accel_m_s2=2.5, brake_m_s2=4.5, min_speed_m_s=0.),
+    # two cars already alongside in the conflict zone: the one further from P follows the other (v3 leaves out a
+    # projected leader whose gap at the shared lane would be under zero, so neither yielded: a live run, 139.2 s)
+    side_zone_m=10.,         # applies while both cars are within conflict_m + this of the shared lane
+    side_gap_floor_m=0.5,
+    side_zone_s=2.0,         # and at least this many seconds at this car's speed
+    side_keep_s=1.0,         # a pair's order is kept while either car checked it within this time
+    target_hold_s=1.0,       # the environment's speed target is kept this long when it drops out (see `_target`)
+    landing_jerk_m_s3=2.0,   # acceleration eases off at this rate before the speed target (see `_landing`)
+    free_rate_m_s2=0.05,     # change per decision while only the free-road term binds (see `_smooth`)
+    # v3's coasting (a gap correction IDM asks at most 0.6 m/s^2 for coasts at -0.19) is a step: with IDM near
+    # -0.6 the command jumped by the rate band every few decisions (live physics run goal-ramp-05: 414 of 1,104
+    # flags). Here it blends: -0.19 down to IDM -coast_blend_m_s2, then linearly to IDM itself at -0.6 (see `_coast`)
+    coast_blend_m_s2=0.4,
+    # the request's upper limit. The PhysX car (1,800 kg, 700 N*m on each of 2 driven wheels) delivers about 1.7 m/s^2
+    # at 10 m/s on a 2% grade; v12's following term asks up to 1.8 after a merge and missed it at the drive limit
+    # (live physics run goal-ramp-05: 196 flags, IDM binding, 8-12 m/s). None: no limit
+    accel_cap_m_s2=1.5,
+)
+
+
+def profile(distance, v0, vf, T):
+    """The constant-jerk profile reaching `distance` at time T with speed vf: (a0, a_end, v_min, v_max)."""
+    a0 = 2. * (3. * distance - 2. * v0 * T - vf * T) / (T * T)
+    jerk = 2. * (vf - v0 - a0 * T) / (T * T)
+    a_end = a0 + jerk * T
+    speeds = [v0, vf]
+    if abs(jerk) > 1e-9:
+        t = -a0 / jerk
+        if 0. < t < T:
+            speeds.append(v0 + a0 * t + .5 * jerk * t * t)
+    return a0, a_end, min(speeds), max(speeds)
+
+
+def slots(stream, length, s=RAMP):
+    """(front id, rear id, earliest T, latest T, slot speed) for each window of `stream`, a list of
+    (time at P, speed, length, id[, time the car can give]) sorted by time, and the latest T without that give.
+    The last window is open."""
+    out, previous = [], None
+    for item in list(stream) + [None]:
+        lo = -math.inf if previous is None else \
+            previous[0] + previous[2] / max(previous[1], 1.) + s['front_s']
+        give = 0.
+        if item is None:
+            hi, speed, rear = math.inf, None if previous is None else previous[1], None
+        else:
+            t, v, vid = item[0], item[1], item[3]
+            give = item[4] if len(item) > 4 else 0.
+            speed, rear = v, vid
+            hi = t + give - s['rear_s'] - length / max(v, 1.)      # my rear leaves P before the rear car's gap ends
+        out.append((None if previous is None else previous[3], rear, lo, hi, speed, hi - give if item else hi))
+        previous = item
+    return out
+
+
+def choose(distance, v0, vcap, stream, length, kept=None, s=RAMP):
+    """The best (cost, T, a0, slot, vf) over every slot and arrival speed, or None. `kept` (front, rear) is the slot
+    held last decision. The arrival speed is the slot's speed or, where that cannot be reached smoothly, slower, with
+    room behind for the faster rear car to close (`closing_m_s2`) and a cost per m/s under the slot's speed."""
+    best, held = None, None
+    for front, rear, lo0, hi0, slot_speed, unasked in slots(stream, length, s):
+        top = max(min(vcap, slot_speed if slot_speed is not None else vcap), s['min_speed_m_s'])
+        for k in range(s['speed_steps']):
+            vf = top - k * (top - s['min_speed_m_s']) / max(1, s['speed_steps'] - 1)
+            lo, hi = lo0, hi0
+            if rear is not None and slot_speed is not None:
+                dv = max(0., slot_speed - vf)           # the rear car closes on a slower merging car
+                hi -= dv * dv / (2. * s['closing_m_s2']) / max(slot_speed, 1.)
+            lo, hi = max(lo, s['step_s']), min(hi, s['horizon_s'])
+            if hi < lo:
+                continue
+            T = math.ceil(lo / s['step_s']) * s['step_s']
+            while T <= hi + 1e-9:
+                a0, a_end, v_min, v_max = profile(distance, v0, vf, T)
+                if -s['brake_m_s2'] <= min(a0, a_end) and max(a0, a_end) <= s['accel_m_s2'] \
+                        and v_min >= min(s['min_speed_m_s'], v0) - .05 and v_max <= max(vcap, v0) + .5:
+                    asked = max(0., T - (unasked - (hi0 - hi)))      # how much the rear car of ours must give
+                    if (rear in OURS and vf < s['give_min_speed_m_s'] and slot_speed is not None
+                            and slot_speed > vf + s['crawl_match_m_s']):
+                        T += s['step_s']
+                        continue                       # never planned to crawl in ahead of a faster car of ours
+                    cost = max(abs(a0), abs(a_end)) + s['early_weight'] * T + s['slow_weight'] * (top - vf) \
+                            + s['give_weight'] * asked
+                    candidate = (cost, T, a0, (front, rear), vf)
+                    if best is None or cost < best[0]:
+                        best = candidate
+                    if kept is not None and (front, rear) == kept and (held is None or cost < held[0]):
+                        held = candidate
+                T += s['step_s']
+    if held is not None and best is not None and held[0] <= best[0] + s['keep_margin']:
+        return held
+    return best
+
+
+class RampMerge(H.RuleExpert):
+    """v05, with the ramp merge above (`NAME`)."""
+
+    def __init__(self, env_source, *, record=True, hive=None, name=NAME, chooser=None, ramp=None):
+        super().__init__(env_source, record=record, hive=hive, name=name, chooser=chooser)
+        self.ramp = dict(RAMP, **(ramp or {}))
+        self._ramp_lane, self._ramp_plan, self._why, self._held_target = {}, {}, {}, {}
+        self._last_request, self._side_order = {}, {}
+
+    def _new_episode(self, env):
+        if str(getattr(env, 'directory', id(env))) != self._episode:     # called at every act; a new episode only
+            self._ramp_lane, self._ramp_plan, self._why, self._held_target = {}, {}, {}, {}
+            self._last_request, self._side_order = {}, {}
+        super()._new_episode(env)
+
+    # ------------------------------------------------------------------ the stream at P
+
+    def _stream(self, env, agent, lane):
+        """(time at P, speed, length, id) of every other car that will pass the start of `lane`, sorted."""
+        s, me = self.ramp, env.states[agent]
+        out = []
+        for vehicle, other in env.states.items():
+            if vehicle == agent:
+                continue
+            theirs = self._distances(env, vehicle)
+            if me['lane_id'] in theirs and theirs[me['lane_id']] >= 0.:
+                continue                                  # behind this car on its own way
+            d = theirs.get(lane)
+            if d is None:
+                continue
+            d -= s['conflict_m']
+            if d > s['stream_back_m'] or d < -s['stream_past_m']:
+                continue
+            speed = max(other['speed'], .5)
+            plan = self._ramp_plan.get(vehicle)
+            if plan is not None and abs(plan['t'] - env.time) < .15 and d > 0.:
+                t = plan['T'] - (env.time - plan['t'])     # a car of ours ahead on the ramp: its own plan
+            else:
+                t = d / speed
+            give = 0.
+            if vehicle in OURS and vehicle not in self._ramp_plan and d > 0.:
+                give = min(s['give_max_s'], s['give_share'] * t)
+            out.append((t, speed, other.get('length', 5.), vehicle, give))
+        out.sort()
+        return out
+
+    def _plan(self, env, agent, state, lane, distance):
+        s = self.ramp
+        stream = self._stream(env, agent, lane)
+        vcap = self._cap(env, state, lane)
+        previous = self._ramp_plan.get(agent)
+        kept = previous['slot'] if previous else None
+        found = choose(distance, state['speed'], vcap, stream, state.get('length', 5.), kept, s)
+        firm = False
+        for tier in ('firm', 'hard'):
+            if found is None:
+                found = choose(distance, state['speed'], vcap, stream, state.get('length', 5.), kept,
+                               dict(s, **s[tier]))
+                firm = tier
+        if found is None:
+            return None, stream
+        cost, T, a0, slot, vf = found
+        behind, seen = set(), False
+        for item in stream:                              # the slot's rear car and every car after it
+            if item[3] == slot[1]:
+                seen = True
+            if seen:
+                behind.add(item[3])
+        return dict(t=round(env.time, 3), T=T, a0=a0, slot=slot, cost=cost, behind=behind,
+                    distance=distance, lane=lane, length=state.get('length', 5.), speed=state['speed'], firm=firm,
+                    vf=vf), stream
+
+    def _cap(self, env, state, lane):
+        """The speed a planning car may reach: its free-road speed on the lane it merges into (the user: "go up the
+        ramp pretty fast")."""
+        try:
+            allowed = env.conn.lane.getMaxSpeed(lane)
+        except Exception:
+            allowed = state.get('allowed_speed', v3.SETTINGS['free_road_m_s'])
+        return max(0., min(v3.SETTINGS['free_road_m_s'], allowed) - v3.SETTINGS['speed_margin_m_s'])
+
+    def _current(self, env, agent):
+        plan = self._ramp_plan.get(agent)
+        return plan if plan is not None and env.time - plan['t'] < .15 else None
+
+    def _yield_term(self, env, agent, state):
+        """A car of ours that a ramp car's plan merges ahead of: the steady acceleration that brings it to the merge
+        point no sooner than `rear_s` after that car's rear has passed. None when no plan names it."""
+        s, term = self.ramp, None
+        for other, plan in self._ramp_plan.items():
+            if other == agent or agent not in plan['behind'] or self._current(env, other) is None:
+                continue
+            if not plan.get('through') and plan.get('vf', math.inf) < s['give_min_speed_m_s']:
+                continue                                 # a slow arrival goes behind this car, not ahead
+            distance = self._distances(env, agent).get(plan['lane'])
+            distance = None if distance is None else distance - s['conflict_m']
+            if distance is None or distance <= 0.:
+                continue
+            arrive = plan['T'] - (env.time - plan['t']) + plan['length'] / max(plan['speed'], 1.) + s['rear_s']
+            if arrive <= s['step_s']:
+                continue
+            a = 2. * (distance - state['speed'] * arrive) / (arrive * arrive)
+            a = max(-s['yield_floor_m_s2'], a)
+            term = a if term is None else min(term, a)
+        return term
+
+    # ------------------------------------------------------------------ hooks into v05
+
+    def _landing(self, env, agent, state):
+        """An upper bound that eases acceleration off before the car reaches its speed target or the car's top speed:
+        at most sqrt(2 j dv) with dv the speed still to gain. Without it a car accelerating at 1.3 m/s^2 reached
+        26.8 m/s and the environment's ceiling cut the command to -0.1 in one decision, which a PhysX car cannot
+        follow (live physics run goal-ramp-03: most flags above 24 m/s)."""
+        target, _ = self._target(env, agent, state)
+        top = min(target, v3.SETTINGS['free_road_m_s'])
+        return math.sqrt(2. * self.ramp['landing_jerk_m_s3'] * max(0., top - state['speed']))
+
+    def _junction(self, env, agent, state, entry, rears, in_maneuver):
+        s = self.ramp
+        if H._NOW.get('agent') in (None, agent):
+            self._add(landing=self._landing(env, agent, state))
+        lane = entry.get('target_lane') if entry.get('known') and entry.get('entry_active') else None
+        lane = lane or self._ramp_lane.get(agent)
+        distance = self._distances(env, agent).get(lane) if lane else None
+        distance = None if distance is None else distance - s['conflict_m']
+        if lane is None or in_maneuver or distance is None or state['lane_id'] == lane:
+            self._why[agent] = dict(lane=lane, maneuver=bool(in_maneuver), distance=distance,
+                                    on=state['lane_id'], kept=self._ramp_lane.get(agent))
+            self._ramp_lane.pop(agent, None)
+            self._ramp_plan.pop(agent, None)
+            term = self._yield_term(env, agent, state)
+            if term is not None:
+                self._add(yield_ramp=term)
+            return super()._junction(env, agent, state, entry, rears, in_maneuver)
+        self._why.pop(agent, None)
+        if distance > s['range_m']:
+            return self._fallback(env, agent, state, entry, rears, in_maneuver, 'far')
+        self._ramp_lane[agent] = lane
+        previous = self._ramp_plan.get(agent)
+        if distance <= s['min_distance_m']:
+            # past the conflict point: the slot is taken, the car drives through on its leaders (never v05's stop)
+            if previous is None:                         # it came in without a plan: through, on its leaders and
+                previous = dict(t=env.time, T=0., a0=0., slot=(None, None), cost=0., behind=set(),   # `_alongside`
+                                distance=distance, lane=lane, length=state.get('length', 5.), speed=state['speed'])
+            plan = dict(previous, t=round(env.time, 3), T=max(0., previous['T'] - (env.time - previous['t'])),
+                        speed=state['speed'], through=True)
+            self._ramp_plan[agent] = plan
+            return self._decision(env, agent, state, entry, plan, distance, None)
+        plan, stream = self._plan(env, agent, state, lane, distance)
+        if plan is None:
+            self._ramp_plan.pop(agent, None)
+            decision = self._fallback(env, agent, state, entry, rears, in_maneuver, 'no slot', stream,
+                                      inputs=dict(d=round(distance, 2), v=round(state['speed'], 2),
+                                                  cap=round(self._cap(env, state, lane), 2),
+                                                  cars=[(round(a, 2), round(b, 2), round(c, 1), d, round(g, 2))
+                                                        for a, b, c, d, g in stream]))
+            # With no slot and the conflict point within comfortable stopping reach (`hold_m_s2`, plus `hold_m`), the
+            # car slows to hold short of it: past its stop line v05 has no rule and a car drove on into the point
+            # ahead of a car of ours at 16 m/s (SUMO check la-ramp9v-36-s2, 87.7 s), and v05's rule before the line
+            # let a car at 13 m/s run on towards a crawling queue until it was too late to stop (la-ramp9w-36-s2,
+            # 265.3 s). Both junction collisions. Holding from any distance stopped PhysX cars on the junction's 6.4%
+            # upgrade (live physics run goal-ramp-10: 322 stalled decisions, one car rolling back).
+            reach = state['speed'] ** 2 / (2. * s['hold_m_s2']) + s['hold_m']
+            if decision is None or distance <= reach:
+                self._add(ramp_hold=v3.idm_interaction(state['speed'], 0., max(distance, s['side_gap_floor_m'])))
+                self._why[agent] = dict(hold=True, to_conflict_m=round(distance, 2), on=state['lane_id'])
+            return decision
+        self._ramp_plan[agent] = plan
+        self._add(ramp=plan['a0'])
+        return self._decision(env, agent, state, entry, plan, distance, stream)
+
+    def _decision(self, env, agent, state, entry, plan, distance, stream):
+        decision = dict(committed=True, dilemma=False, arrive_s=round(plan['T'], 2), go_s=0.,
+                        entry_m_s=round(state['speed'], 2), hold_m_s=None, stop_need=None, rear=None,
+                        gap_at_entry=None, response=None, waited_for=None, kept=False,
+                        stop_line=entry.get('distance_to_start_m') or 0.,
+                        ramp=dict(to_conflict_m=round(distance, 2), T=round(plan['T'], 2), a0=round(plan['a0'], 3),
+                                  front=plan['slot'][0], rear=plan['slot'][1], cost=round(plan['cost'], 3),
+                                  stream=None if stream is None else len(stream), through=plan.get('through', False),
+                                  firm=plan.get('firm', False), vf=round(plan.get('vf', 0.), 2)))
+        self._commit[agent] = decision
+        return decision
+
+    def _fallback(self, env, agent, state, entry, rears, in_maneuver, why, stream=None, inputs=None):
+        """v05's own junction rule, with the reason in its record."""
+        decision = super()._junction(env, agent, state, entry, rears, in_maneuver)
+        if decision is not None:
+            decision = dict(decision, ramp=dict(none=why, stream=None if stream is None else len(stream),
+                                                **(inputs or {})))
+            if self._commit.get(agent) is not None:
+                self._commit[agent] = decision
+        return decision
+
+    def _add(self, **terms):
+        H._NOW['extra'] = dict(H._NOW.get('extra') or {}, **terms)
+        self._ramp_extra = True
+
+    def _target(self, env, agent, state):
+        """A car with a ramp plan aims at its free-road speed: the plan sets how fast it reaches the merge point. The
+        environment's merge speed target asks a car near its line for almost nothing (a live run: 0.01 m/s, the car
+        stood with a plan to go)."""
+        plan = self._current(env, agent)
+        if plan is not None:
+            return self._cap(env, state, plan['lane']), 'ramp'
+        target, source = super()._target(env, agent, state)
+        # The environment's speed target drops out for single decisions (its cache not eligible), and v3's
+        # free-road speed is 0.3 m/s lower, so the command jumped by 0.6 m/s^2 and back at cruise: about 7% of
+        # PhysX decisions above 24 m/s missed the command by more than 0.05 m/s^2 (live physics run goal-ramp-01).
+        # The last target from the environment is kept for `target_hold_s` when it drops out.
+        if source == 'v14':
+            self._held_target[agent] = (env.time, target)
+        else:
+            held = self._held_target.get(agent)
+            if held is not None and env.time - held[0] <= self.ramp['target_hold_s'] + 1e-9:
+                return held[1], 'v14-held'
+        return target, source
+
+    def _alongside(self, env, agent):
+        """The following term behind every car that is nearer than this car to a lane both will drive onto, while this
+        car is within conflict_m + side_zone_m of it, at any speed (v3's projections leave out cars under 3 m/s and
+        any whose gap at the shared lane would be under zero: two cars of ours met alongside in the junction)."""
+        s, me = self.ramp, env.states[agent]
+        reach = s['conflict_m'] + max(s['side_zone_m'], s['side_zone_s'] * me['speed'])
+        mine = self._distances(env, agent)
+        ahead = sorted((d, lane) for lane, d in mine.items() if 0. <= d <= reach and lane != me['lane_id'])
+        if not ahead:
+            return None
+        side = None
+        for vehicle, other in env.states.items():
+            if (vehicle == agent or other['lane_id'] == me['lane_id']
+                    or math.hypot(other['x'] - me['x'], other['y'] - me['y']) > 2. * reach):
+                continue
+            theirs = self._distances(env, vehicle)
+            if me['lane_id'] in theirs:
+                continue                                  # behind this car on its own way
+            shared = next((lane for _, lane in ahead if lane in theirs), None)
+            if shared is None or theirs[shared] > reach:
+                continue
+            # The order of a pair is settled once and kept while both are in the zone: two cars crawling side by side
+            # swapped order as one crept ahead, and the one now behind stopped (live physics run goal-ramp-06, 111.5 s
+            # and 246.5 s: each yielded in turn).
+            # Only between two cars of ours, which both read the same order; a SUMO car is followed whenever it is
+            # nearer, since it yields to nothing.
+            nearer = theirs[shared] < mine[shared] or (theirs[shared] == mine[shared] and vehicle < agent)
+            leader = vehicle if nearer else agent
+            # A ramp plan of either car settles it first (the car of ours on the main road is easing off for it in
+            # `_yield_term`; the kept order alone made the ramp car wait for a car that was waiting for it: SUMO
+            # check la-ramp9s-24, 46.9 s).
+            # Both only while both cars are short of the conflict point: past it the lanes overlap, and a car there
+            # that yielded stopped across the other's lane (SUMO check la-ramp9u-36, 183.5 s: a junction collision).
+            # Past it, the car nearer the shared lane goes first.
+            if vehicle in OURS:
+                pair = frozenset((agent, vehicle))
+                kept = self._side_order.get(pair)
+                before = min(mine[shared], theirs[shared]) > s['conflict_m']
+                planned = self._planned_order(env, agent, vehicle) if before else None
+                if planned is not None:
+                    leader = planned
+                elif before and kept is not None and env.time - kept[1] <= s['side_keep_s'] + 1e-9:
+                    leader = kept[0]
+                self._side_order[pair] = (leader, env.time)
+            if leader != vehicle:
+                continue                                  # this car goes first
+            gap = mine[shared] - theirs[shared] - other.get('length', 5.)
+            # the road left before the two ways meet is room too: the order has to be sorted out by then
+            gap += max(0., mine[shared] - s['conflict_m'])
+            term = v3.idm_interaction(me['speed'], other['speed'], max(gap, s['side_gap_floor_m']))
+            side = term if side is None else min(side, term)
+        return side
+
+    def _planned_order(self, env, a, b):
+        """Which of two cars goes first by a current ramp plan of either (None when neither plans the other)."""
+        for x, y in ((a, b), (b, a)):
+            plan = self._ramp_plan.get(x)
+            if plan is None or env.time - plan['t'] > 0.3:
+                continue
+            if y in plan['behind']:
+                return x
+            if plan['slot'][0] == y:
+                return y
+        return None
+
+    def projections(self, env, agent):
+        leaders, rears = super().projections(env, agent)
+        side = self._alongside(env, agent)
+        if side is not None and H._NOW.get('agent') in (None, agent):    # only for the car being decided
+            self._add(side=side)
+        plan = self._ramp_plan.get(agent)
+        if plan is not None and leaders:
+            leaders = [leader for leader in leaders if leader[3] not in plan['behind']]
+        return leaders, rears
+
+    def _smooth(self, env, agent, request, record):
+        """When only the free-road term binds (no car to follow, no merge plan, nothing braking), the command rises
+        by at most `free_rate_m_s2` per decision: a PhysX car missed small steps of the free-road command at cruise
+        (live physics run goal-ramp-02: 4% of its decisions above 24 m/s). A falling command is never held up (the
+        first version slowed falls too and kept a car at +1.2 m/s^2 into its top speed: run goal-ramp-04). Any
+        other binding term keeps v12's band."""
+        terms = record.get('terms') or {}
+        previous = self._last_request.get(agent)
+        self._last_request[agent] = (env.time, request)
+        if not terms or previous is None or env.time - previous[0] > .15:
+            return request, record
+        binding = min(terms, key=terms.get)
+        if binding != 'free' or request <= previous[1] + self.ramp['free_rate_m_s2']:
+            return request, record                       # only a rise is slowed; v12's band brings a command down
+        smoothed = previous[1] + self.ramp['free_rate_m_s2']
+        self._last_request[agent] = (env.time, smoothed)
+        return smoothed, dict(record, request=round(smoothed, 4), smoothed_from=round(request, 4))
+
+    def _coast(self, request, record):
+        """v3's coasting without its step (`coast_blend_m_s2`). Applies only where v12's compose coasted and nothing
+        after it changed the request; the result is never above v3's (it brakes the same or a little more)."""
+        s = H.v11.SETTINGS
+        terms = record.get('terms') or {}
+        idm, measured, ceiling = terms.get('idm'), record.get('a'), record.get('ceiling')
+        knee = -self.ramp['coast_blend_m_s2']
+        if (idm is None or measured is None or ceiling is None or record.get('pull_away')
+                or not -s['gentle_brake_m_s2'] <= idm < knee
+                or any(v < -s['coast_m_s2'] for k, v in terms.items() if k != 'idm')):
+            return request, record
+
+        def finish(wanted):                       # v5's compose after `wanted`: the rate band, the ceiling, limits
+            banded = max(measured - s['rate_m_s2'], min(measured + s['rate_m_s2'], wanted))
+            return max(-4.5, min(2., min(banded, ceiling - s['ceiling_margin_m_s2'])))
+
+        if abs(finish(-s['coast_m_s2']) - request) > 1e-3:
+            return request, record                 # something after compose set the request: left as it is
+        share = (knee - idm) / (knee + s['gentle_brake_m_s2'])
+        blended = finish(-s['coast_m_s2'] + share * (idm + s['coast_m_s2']))
+        return blended, dict(record, request=round(blended, 4), coast_from=round(request, 4))
+
+    def decide(self, env, agent, ceiling):
+        self._ramp_extra = False
+        try:
+            request, lane, record = super().decide(env, agent, ceiling)
+            request, record = self._coast(request, record)
+            request, record = self._smooth(env, agent, request, record)
+            if (env.states[agent]['speed'] < self.ramp['stop_m_s']
+                    and 0. < request < self.ramp['creep_m_s2']):
+                request, record = 0., dict(record, request=0., creep_from=round(request, 4))
+            cap = self.ramp['accel_cap_m_s2']
+            if cap is not None and request > cap:
+                request, record = cap, dict(record, request=cap, capped_from=round(request, 4))
+            why = self._why.get(agent)
+            if why is not None and env.states[agent]['lane_id'].startswith(':'):
+                record = dict(record, ramp_why=why)
+            return request, lane, record
+        finally:
+            if self._ramp_extra:
+                H._NOW.pop('extra', None)
+                self._ramp_extra = False
+
+

@@ -14,11 +14,12 @@ user's window ran (`experiments/live_traffic_server.py --scene la`). Nothing her
 | Part of the goal | Status |
 |---|---|
 | No car stopping on an empty road: background traffic | **Met for long stops**: stopped car-seconds in the first 300 s 2,259 → 270, stops of 30 s or more 10 → 0. Short waits in merge queues remain. |
-| No car stopping: the policy's ramp (Adams) | **Not met.** v05 stops at the ramp's end when the right lane is busy (below). |
-| No errors | SUMO's six start-up errors are gone; floating cars 0. The ramp merge has SUMO junction collisions in some settings (below). |
-| Under 1% safety overrides | SUMO: 2 overrides in 148,048 car-steps (0.001%). Physics (24 PhysX cars, 60 s): 4.7%, every one a "realization" flag at the southbound slope break, not a guard intervention. |
-| Log every policy car | Done: `policy-cars.jsonl.gz` and `policy-cars-summary.json` in each corridor scene folder. |
-| Physics | 24 PhysX cars run in the live scene (`--physics 24`), at 0.30× real time. |
+| No car stopping: the policy's ramp (Adams) | **Mostly met** with driver v09-ramp (`documentation/ramp-driver-v01.md`): physics run goal-ramp-13 (300 s, 24 PhysX cars) has 0 stall decisions and 0.4 s in all of a car of ours stopped with a free road ahead (giving way on the junction). Cars still slow, and sometimes stop briefly, in queues on the ramp behind another car. |
+| No errors | SUMO's six start-up errors are gone; floating cars 0; goal-ramp-13 ran 300 s with no error and no collision. Left: SUMO's own main-road cars brake at 9 m/s² behind a late merge of ours, 3 times in goal-ramp-13 (0-4 per SUMO-only run); "moved by TraCI" warnings where the corridor network has a 1.70 m height step at the end of `sb1` (benign, the pinned network). |
+| Under 1% safety overrides | **Met.** Physics, goal-ramp-13: 231 of 71,744 decisions (0.32%), every one a realization flag (no guard intervention); goal-ramp-15, with the conflict point moved to 34 m after the visual check: 458 of 71,759 (0.64%). SUMO: 2 overrides in 148,048 car-steps (0.001%). |
+| Visual check | Frames of run 13 (rerun, identical counts): SUMO cars passed ramp cars of ours holding near the conflict point with 0.01-0.41 m side clearance (looks like driving through them); fixed by moving the conflict point to 34 m (least 0.94 m in 7 SUMO runs). Background boxes were drawn on the median barrier in stills (wrong level; fixed in the stills). Model streaks and gore barrier pieces are in the original model. `documentation/ramp-driver-v01.md`. |
+| Log every policy car | Done: `policy-cars.jsonl.gz` and `policy-cars-summary.json` in each corridor scene folder (each row says `physx` or `sumo`); the physics runs also write `physics-cars.jsonl` (commanded and realized acceleration, jerk, pitch, roll, wheel contact, controller saturation, hold brake, force bias). |
+| Physics | 24 PhysX cars run in the live scene (`--physics 24`), on the rounded road (`--road smooth`) at 0.31× real time. Only the Adams corridor is driven in physics. |
 
 ## What was wrong and what changed
 
@@ -72,6 +73,14 @@ never have to stop"): approach at speed, pick a gap early, adjust, never stop at
 it needs a new driver id and an uncharged code check before it goes in the live scene.
 
 ## Physics
+
+**Update, December 4 (evening).** With the rounded road (`documentation/live-physics-smooth-road-v01.md`), the ramp
+driver and the fixes in `documentation/ramp-driver-v01.md` ("Rules added for physics"), a 300 s run with 24 PhysX cars
+(goal-ramp-13) has 0.32% of decisions flagged, 0 collisions and 0 stalls. The paragraph below is the first 60 s test.
+
+The model has a gore at the Adams merge where thin slivers and the ramp's barrier end cross the road surface when
+seen from the west; it is the same in the original model. Both decks overlap there, and the overlap had a 1.3 cm step
+(fixed in the rounded copy only).
 
 `traffic/live_physics.py`, `scripts/live_physics_server.py`, `scripts/live_physics_smoke.py` (new): each car of
 ours can be a PhysX Americano on the LA decks, controller C3 at 120 Hz, its SUMO copy placed at the physics pose every

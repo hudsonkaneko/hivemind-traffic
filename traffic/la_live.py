@@ -356,7 +356,7 @@ class LaPolicyLoop:
         self.background.start(background_total, 0, seed)
         self._background_place_skip()
         self.health = dict(self.policy.health)
-        self.health.update(scene=self.scene, total=int(total), ours=int(ours), policy='rule:hivemind-v05 (corridor)',
+        self.health.update(scene=self.scene, total=int(total), ours=int(ours), policy=f'{_live_loop_driver()} (corridor)',
                            corridor_cars=int(corridor_total))
         return self
 
@@ -446,3 +446,9 @@ class LaPolicyLoop:
         for part in (self.policy, self.background):
             if part is not None:
                 part.close()
+
+
+def _live_loop_driver():
+    """The driver id the corridor's live loop uses (read at run time, so a script that sets it is reported right)."""
+    from traffic import live_loop
+    return live_loop.DRIVER

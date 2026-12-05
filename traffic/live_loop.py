@@ -57,7 +57,10 @@ SETTINGS = dict(ramp_share=.12, ramp_cap=8, recycle_m=12., initial_speed_m_s=12.
 # borrows (A1-adams-16of16) has only cars of ours, which the policy merges; so does the live ramp now.
 ROW_SET, ROW = 'hivemind-train', 181         # the I-110 case the scene borrows: network, limits, radio settings
 LA_ROW = 20                                   # hivemind-train row 20, A1-adams-16of16: the LA model's Adams on-ramp
-DRIVER = 'rule:hivemind-v05'
+# The live scene's driver: v05 with the ramp merge that picks its gap early and never waits at the line
+# (traffic/ramp_driver.py; the user, December 4, 2026: "yes build the ramp driver"). v05 stopped at the Adams ramp
+# end and met cars in its 43 m junction (documentation/live-scene-smoothness-v01.md). Not a benchmark driver.
+DRIVER = 'rule:hivemind-v09-ramp'
 CONTROL = dict(speed_mode=96, lane_change_mode=0)  # traffic/highway_flow_rl_v14_rewards.CONTROL, read at runtime
 
 
@@ -558,6 +561,14 @@ class LiveLoop:
                            hard_brakes_ours=0, teleports=0)
         from traffic.live_carlog import CarLog
         self.carlog = CarLog(directory)
+        if getattr(env, 'physical_agents', None):
+            def motion(car, env=env):
+                try:
+                    driven = car in env.physical_agents and not env.physical_released and car in env.driver.active()
+                except AttributeError:
+                    driven = False
+                return 'physx' if driven else 'sumo'
+            self.carlog.motion = motion
         return self
 
     def step(self):

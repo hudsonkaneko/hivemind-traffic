@@ -1,0 +1,108 @@
+{
+ "attribution": "Road geometry (c) OpenStreetMap contributors, ODbL, via the LA I-10/I-110 OpenUSD model",
+ "command": [
+  "netconvert",
+  "--node-files",
+  "nodes.nod.xml",
+  "--edge-files",
+  "edges.edg.xml",
+  "--connection-files",
+  "connections.con.xml",
+  "--output-file",
+  "network.raw.net.xml",
+  "--no-turnarounds",
+  "true",
+  "--offset.disable-normalization",
+  "true",
+  "--check-lane-foes.all",
+  "true"
+ ],
+ "compiled_checks": {
+  "connections": true,
+  "lane_counts": true,
+  "max_ramp_deviation_m": 0.005602881393743551,
+  "max_through_lane_deviation_m": 0.013449986454417598,
+  "model_speeds": true,
+  "passed": true,
+  "ramp_visibility_m": 100.0,
+  "ramp_yields": true,
+  "right_lane_priority": true
+ },
+ "direction": "CA-110 southbound",
+ "from_model": [
+  "through-lane centerlines, count and 3.66 m width",
+  "deck elevation along those lanes",
+  "the ramp lane centerline, unchanged, and where it joins the right lane",
+  "lane speed limits (lanegraph speed, m/s)"
+ ],
+ "geometry_version": "la_10_110_corridor_v2_model_exact",
+ "id": "la-110-sb-adams-onramp",
+ "input_sha256": {
+  "connections.con.xml": "f3c35711fcf201af123e1549037f1e1724d3b80b6acb3d2fb0ec11b748983ff2",
+  "edges.edg.xml": "5655e8778450cc2f8e2397166c5649f54ebb10be53872a7ebe57746a9998a62e",
+  "nodes.nod.xml": "4af45149e17b4e158805985dd15ce66b2a8a6bb9dc7d4059cc8d5cac5352803f"
+ },
+ "lane_graph_ways": {
+  "downstream": [
+   113403573,
+   113403566
+  ],
+  "merge_way": 113403573,
+  "ramp_lanes": [
+   "526743920_0",
+   "123561870_0"
+  ],
+  "upstream": [
+   148252682,
+   148252661,
+   148252691,
+   113403574,
+   229633966,
+   113403570
+  ]
+ },
+ "lanegraph": "highway_usd/la_10_110_smooth/lanegraph.json",
+ "lanegraph_sha256": "1014c24fc3a8b9bbca92c26682c29f23430ae57891d29aeba0d2e3f67acd3edd",
+ "layout": {
+  "auxiliary_length_m": 0.0,
+  "corridor_length_m": 877.4494202119743,
+  "declared_visibility_m": 100.0,
+  "downstream_m": 427.44942021197426,
+  "mainline_speed_m_s": 29.1,
+  "ramp_length_m": 231.6232355901037,
+  "ramp_speed_m_s": 20.1,
+  "stations_m": [
+   0.0,
+   450.0,
+   556.8623550529935,
+   663.724710105987,
+   770.5870651589807,
+   877.4494202119743
+  ],
+  "upstream_m": 450.0
+ },
+ "model": "highway_usd/la_10_110",
+ "model_frame": "ENU metres, Z up",
+ "model_origin": {
+  "lat": 34.038114,
+  "lon": -118.274017
+ },
+ "netconvert_version": "Eclipse SUMO netconvert 1.27.1\n Build features: Windows-10.0.17763 AMD64 MSVC 19.29.30133.0 Release FMI Proj GUI FMT SWIG Parquet Eigen\n Copyright (C) 2001-2026 German Aerospace Center (DLR) and others; https://sumo.dlr.de\n\nEclipse SUMO netconvert 1.27.1 is part of SUMO.\nThis program and the accompanying materials\nare made available under the terms of the Eclipse Public License v2.0\nwhich accompanies this distribution, and is available at\nhttp://www.eclipse.org/legal/epl-v20.html\nThis program may also be made available under the following Secondary\nLicenses when the conditions for such availability set forth in the Eclipse\nPublic License 2.0 are satisfied: GNU General Public License, version 2\nor later which is available at\nhttps://www.gnu.org/licenses/old-licenses/gpl-2.0-standalone.html\nSPDX-License-Identifier: EPL-2.0 OR GPL-2.0-or-later",
+ "network": "outputs/highway-flow-rl/v12/la-corridors-exact-01/la-110-sb-adams-onramp/network.net.xml",
+ "network_sha256": "3b627eb47524e85a63f7ad43f548f72fbb39853cf15a446f9b7371ffee09cc76",
+ "not_in_model": [
+  "merge is a SUMO yield junction at the model merge point, declared visibility 100 m (as the existing I-110 corridor)",
+  "downstream road split into four equal edges for the environment edge names",
+  "vehicles are capped at 26.8224 m/s (60 mph) by the environments, below the 65 mph mainline"
+ ],
+ "note": "ends at the model edge, before the synthetic SE simulation loop",
+ "source_sha256": {
+  "scripts/build_la_10_110_corridors.py": "4445403de2fc4059f28eb895b4be7f7cdf65c6e96c65f174a2c0814ce2369efe",
+  "scripts/build_la_10_110_corridors_exact.py": "728c87ef0427a4dad63a7229bec02563bb9036c9b932ee5a642f0534708d1799"
+ },
+ "through_lanes": 3,
+ "smoothed_from": {
+  "lanegraph": "highway_usd/la_10_110/lanegraph.json",
+  "lanegraph_sha256": "0fa1f197ec656316557d76fbf7623b2cc56a7c7336b228e6b850479e016a9fae"
+ }
+}
