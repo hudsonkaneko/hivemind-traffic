@@ -55,6 +55,7 @@ SETTINGS = dict(ramp_share=.12, ramp_cap=8, recycle_m=12., initial_speed_m_s=12.
 # for a gap to cross all of it from standstill; the road's 2-3 s gaps never were one, so the first SUMO ramp car
 # stood there for the whole 620 s run and the ramp's cars of ours queued behind it. The benchmark row the scene
 # borrows (A1-adams-16of16) has only cars of ours, which the policy merges; so does the live ramp now.
+RAMP_ENTRY_BRAKE_M_S2 = 2.5                  # see LiveLoopEnv._rejoin_speed (the ramp driver's plan braking limit)
 ROW_SET, ROW = 'hivemind-train', 181         # the I-110 case the scene borrows: network, limits, radio settings
 LA_ROW = 20                                   # hivemind-train row 20, A1-adams-16of16: the LA model's Adams on-ramp
 # The live scene's driver: v05 with the ramp merge that picks its gap early and never waits at the line
@@ -294,6 +295,18 @@ class LiveLoopEnv(HivemindEnv):
                               depart='now', departLane=lane, departPos=pos, departSpeed=speed)
         return vid
 
+    def _rejoin_speed(self, route):
+        """A car of ours goes back on the main road at SUMO's 'max'; on the ramp no faster than it could stop by the
+        ramp's end at RAMP_ENTRY_BRAKE_M_S2 (a car joining a short street on-ramp comes in slowly: on the 55 m NW-loop
+        ramp, cars put back at 17-19 m/s met cars of ours in the junction twice in four SUMO runs, December 5). On
+        the Adams and Pasadena ramps this is above the ramp's limit, so 'max' is unchanged there."""
+        if route != 'ramp':
+            return 'max'
+        lane = f'{RAMP_ROUTE[0]}_0'
+        limit = self.conn.lane.getMaxSpeed(lane)
+        stop = math.sqrt(2. * RAMP_ENTRY_BRAKE_M_S2 * self.conn.lane.getLength(lane))
+        return 'max' if stop >= limit else f'{stop:.2f}'
+
     def loop_tick(self):
         """After a step: recycle cars at the end of the road, put waiting cars of ours back, hand returned cars of
         ours back to the policy. Returns {car of ours that rejoined this tick: its policy observation}."""
@@ -301,7 +314,7 @@ class LiveLoopEnv(HivemindEnv):
         # 1. cars of ours removed last tick go back in now (their id is free again)
         for agent, route in list(loop['waiting'].items()):
             v.add(agent, route, typeID='controlled', depart='now', departLane='best', departPos='base',
-                  departSpeed='max')
+                  departSpeed=self._rejoin_speed(route))
             loop['rejoin'][agent] = route
             del loop['waiting'][agent]
         # 2. cars of ours SUMO has placed again: back to the policy, in the environment's control modes

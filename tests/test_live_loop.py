@@ -98,3 +98,16 @@ def test_scene_loops_and_total_changes(loop):
     loop.step()                               # the environment's car states are read again at the step
     assert env.present() == 40
     assert loop.health['collisions'] == 0
+
+
+def test_ramp_rejoin_speed_lets_a_car_stop_by_the_ramp_end():
+    import math
+    from types import SimpleNamespace
+    from traffic import live_loop as L
+    def env(length, limit):
+        lane = SimpleNamespace(getMaxSpeed=lambda _: limit, getLength=lambda _: length)
+        return SimpleNamespace(conn=SimpleNamespace(lane=lane))
+    short = L.LiveLoopEnv._rejoin_speed(env(37., 20.1), 'ramp')
+    assert math.isclose(float(short), math.sqrt(2 * L.RAMP_ENTRY_BRAKE_M_S2 * 37.), abs_tol=.01)
+    assert L.LiveLoopEnv._rejoin_speed(env(193., 20.1), 'ramp') == 'max'      # Adams: above the ramp's limit
+    assert L.LiveLoopEnv._rejoin_speed(env(37., 20.1), 'main_0') == 'max'

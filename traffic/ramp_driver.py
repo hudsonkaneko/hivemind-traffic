@@ -76,7 +76,9 @@ RAMP = dict(
     # 34 m: the lanes are 2.9 m apart there, about 1 m between two 1.9 m-wide cars. At 25 m (zero room) SUMO cars
     # passed ramp cars holding there with 0.01-0.41 m side clearance; at 34 m the least was 0.94 m in 7 SUMO runs
     # (December 4; documentation/ramp-driver-v01.md).
-    conflict_m=34.,
+    # None: each corridor's own, from its lane shapes (`conflict_from_geometry`, the same 2.9 m rule: Adams 34,
+    # Pasadena 16, centre 35, NW loop 17; on Pasadena 16 m did better than 34 m in 8 SUMO runs, December 5).
+    conflict_m=None,
     yield_floor_m_s2=3.0,    # a car of ours behind a planned slot brakes at most this hard to make room
     # when no slot passes the limits above, a second search with firmer ones before v05's own rule
     firm=dict(accel_m_s2=2.5, brake_m_s2=4.0, min_speed_m_s=0.5),
@@ -101,6 +103,72 @@ RAMP = dict(
     # (live physics run goal-ramp-05: 196 flags, IDM binding, 8-12 m/s). None: no limit
     accel_cap_m_s2=1.5,
 )
+
+
+CONFLICT_SPACING_M = 2.9   # the merge's conflict point: where the ramp and the right lane are this far apart
+
+
+def conflict_from_geometry(network, spacing_m=CONFLICT_SPACING_M):
+    """The conflict point of a corridor network's merge, in metres before P (rounded up to a whole metre): the first
+    point, walking back along the ramp's path from P, where the ramp's centreline is `spacing_m` or more from the right
+    lane's (about 1 m between two 1.9 m-wide cars). Paths: mlk_on_0 then its junction lane into sb2_0; sb1_0 then its
+    junction lane into sb2_0. On the four LA corridors (December 5): Adams 34 (the tested value), Pasadena 16, centre
+    35, NW loop 17 (scripts/build_la_live_corridors.py)."""
+    import xml.etree.ElementTree as ET
+    root = ET.parse(network).getroot()
+    shapes = {lane.get('id'): [tuple(map(float, p.split(',')[:2])) for p in lane.get('shape').split()]
+              for lane in root.iter('lane')}
+    via = {(c.get('from'), c.get('fromLane'), c.get('to'), c.get('toLane')): c.get('via') for c in root.iter('connection')}
+
+    def path(edge):
+        junction = via.get((edge, '0', 'sb2', '0'))
+        if junction is None:
+            raise ValueError(f'{network}: no link from {edge}_0 to sb2_0')
+        return shapes[f'{edge}_0'] + shapes[junction]
+
+    ramp, main = path('mlk_on'), path('sb1')
+    cum = [0.]
+    for a, b in zip(ramp, ramp[1:]):
+        cum.append(cum[-1] + math.dist(a, b))
+
+    def point(d):                      # d metres before the end of the ramp's path
+        s = cum[-1] - d
+        for i in range(len(ramp) - 1):
+            if cum[i] <= s <= cum[i + 1]:
+                f = (s - cum[i]) / max(cum[i + 1] - cum[i], 1e-9)
+                return ramp[i][0] + f * (ramp[i + 1][0] - ramp[i][0]), ramp[i][1] + f * (ramp[i + 1][1] - ramp[i][1])
+        return None
+
+    def spacing(q):
+        best = math.inf
+        for a, b in zip(main, main[1:]):
+            ax, ay = b[0] - a[0], b[1] - a[1]
+            t = max(0., min(1., ((q[0] - a[0]) * ax + (q[1] - a[1]) * ay) / max(ax * ax + ay * ay, 1e-12)))
+            best = min(best, math.dist(q, (a[0] + t * ax, a[1] + t * ay)))
+        return best
+
+    d = 0.
+    while d < cum[-1]:
+        if spacing(point(d)) >= spacing_m:
+            return float(math.ceil(d - 1e-9))
+        d += .1
+    return float(math.floor(cum[-1]))
+
+
+CONFLICT_FALLBACK_M = 34.   # when a network has no ramp path to measure (the Adams value)
+_CONFLICT_CACHE = {}
+
+
+def _conflict_for(network):
+    if network is None:
+        return CONFLICT_FALLBACK_M
+    key = str(network)
+    if key not in _CONFLICT_CACHE:
+        try:
+            _CONFLICT_CACHE[key] = conflict_from_geometry(key)
+        except (OSError, KeyError, ValueError):
+            _CONFLICT_CACHE[key] = CONFLICT_FALLBACK_M
+    return _CONFLICT_CACHE[key]
 
 
 def profile(distance, v0, vf, T):
@@ -182,6 +250,9 @@ class RampMerge(H.RuleExpert):
     def __init__(self, env_source, *, record=True, hive=None, name=NAME, chooser=None, ramp=None):
         super().__init__(env_source, record=record, hive=hive, name=name, chooser=chooser)
         self.ramp = dict(RAMP, **(ramp or {}))
+        self._conflict_setting = self.ramp['conflict_m']
+        if self._conflict_setting is None:
+            self.ramp['conflict_m'] = CONFLICT_FALLBACK_M
         self._ramp_lane, self._ramp_plan, self._why, self._held_target = {}, {}, {}, {}
         self._last_request, self._side_order = {}, {}
 
@@ -189,6 +260,8 @@ class RampMerge(H.RuleExpert):
         if str(getattr(env, 'directory', id(env))) != self._episode:     # called at every act; a new episode only
             self._ramp_lane, self._ramp_plan, self._why, self._held_target = {}, {}, {}, {}
             self._last_request, self._side_order = {}, {}
+            if self._conflict_setting is None:
+                self.ramp['conflict_m'] = _conflict_for(getattr(env, 'network', None))
         super()._new_episode(env)
 
     # ------------------------------------------------------------------ the stream at P

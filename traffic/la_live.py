@@ -286,13 +286,42 @@ class LaLoop(LaLive):
 # inside the whole model's SUMO traffic.
 
 CORRIDOR = 'la-110-sb-adams-onramp'
-CORRIDOR_MANIFEST = f'outputs/highway-flow-rl/v12/la-corridors-exact-01/{CORRIDOR}/corridor-manifest.json'
+BENCHMARK_CORRIDORS = 'outputs/highway-flow-rl/v12/la-corridors-exact-01'
+LIVE_CORRIDORS = 'outputs/live-loop/la-corridors-live-01'          # scripts/build_la_live_corridors.py
+# The corridors cut from the LA model, by short name: (corridor id, hivemind-train row, folder of its network). All use
+# the same edge ids (sb1-sb5, mlk_on), so the live loop drives any of them unchanged. The live-only corridors borrow
+# the Adams row (A1-adams-16of16: only cars of ours on the ramp) with their own network.
+CORRIDORS = dict(adams=(CORRIDOR, 20, BENCHMARK_CORRIDORS),                       # CA-110 southbound
+                 pasadena=('la-110-nb-pasadena-onramp', 0, BENCHMARK_CORRIDORS),  # A1-pasadena-16of16, CA-110 NB
+                 centre=('la-10-wb-centre-onramp', 20, LIVE_CORRIDORS),           # I-10 westbound, centre
+                 nwloop=('la-10-eb-nw-loop-onramp', 20, LIVE_CORRIDORS))          # I-10 eastbound, NW loop exit
 
 
-def corridor_ways(root):
+def _folder(corridor):
+    return next((d for c, _, d in CORRIDORS.values() if c == corridor), BENCHMARK_CORRIDORS)
+
+
+def corridor_manifest(corridor=CORRIDOR):
+    return f'{_folder(corridor)}/{corridor}/corridor-manifest.json'
+
+
+def corridor_network(root, corridor):
+    """(network path from the project root, sha256) of a live-only corridor, or None for a benchmark one (the row's
+    own network)."""
+    if _folder(corridor) == BENCHMARK_CORRIDORS:
+        return None
+    import json
+    m = json.loads((Path(root) / corridor_manifest(corridor)).read_text(encoding='utf-8'))
+    return m['network'], m['network_sha256']
+
+
+CORRIDOR_MANIFEST = corridor_manifest()
+
+
+def corridor_ways(root, corridor=CORRIDOR):
     """Lane-graph ways the corridor network was cut from (its through road and its on-ramp)."""
     import json
-    m = json.loads((Path(root) / CORRIDOR_MANIFEST).read_text(encoding='utf-8'))['lane_graph_ways']
+    m = json.loads((Path(root) / corridor_manifest(corridor)).read_text(encoding='utf-8'))['lane_graph_ways']
     ramp = {int(lane.rsplit('_', 1)[0]) for lane in m['ramp_lanes']}
     return {*m['upstream'], *m['downstream'], *ramp}
 
@@ -310,14 +339,16 @@ class LaPolicyLoop:
     The two runs do not exchange cars: a background car reaching the corridor disappears there and reappears after
     it; the corridor's traffic is its own. Everything drawn is a kinematic SUMO replay, not physics."""
 
-    def __init__(self, out, total=1500, ours=12, seed=1):
-        from traffic.live_loop import LA_ROW, LiveLoop
+    def __init__(self, out, total=1500, ours=12, seed=1, corridor='adams'):
+        from traffic.live_loop import LiveLoop
         from traffic.live_runtime import ROOT
         self.out = Path(out)
-        self.hidden = {f'w{w}' for w in corridor_ways(ROOT)}
+        self.corridor, row, _ = CORRIDORS[corridor]
+        self.network = corridor_network(ROOT, self.corridor)
+        self.hidden = {f'w{w}' for w in corridor_ways(ROOT, self.corridor)}
         self.scene = 0
         self.policy = self.background = None
-        self._LiveLoop, self._row = LiveLoop, LA_ROW
+        self._LiveLoop, self._row = LiveLoop, row
         self.env = self
         self.restart(total, ours, seed)
 
@@ -345,7 +376,7 @@ class LaPolicyLoop:
             self.share = None
         corridor_total, background_total = self._split(total, ours) if self.share else (min(total, max(ours + 20, 60)), 0)
         self.policy = self._LiveLoop(self.out / 'corridor', total=corridor_total, ours=ours, seed=seed, row=self._row,
-                                     backend='traci')
+                                     backend='traci', network=self.network)
         if self.share is None:
             graph = self.policy.env.graph
             corridor_km = sum(l['length'] for l in graph.lanes.values() if not l['internal']) / 1000.

@@ -357,7 +357,7 @@ class LivePhysicsLoop(LiveLoop):
     owned here. `log`: write one row per physics car per decision to <out>/physics-cars.jsonl."""
 
     def __init__(self, out, total=60, ours=8, seed=1, backend='libsumo', row=None, *, physics=1, fleet=None,
-                 controller='c3', log=True, road=None):
+                 controller='c3', log=True, road=None, network=None):
         from traffic.live_loop import ROW
         self.physics_count, self.controller, self.road = int(physics), controller, road
         if not 0 < self.physics_count <= int(ours):
@@ -368,7 +368,8 @@ class LivePhysicsLoop(LiveLoop):
         self.log_enabled = log
         self.previous_accel = {}
         self.counts = dict(decisions=0, flags=0, overrides=0, stalls=0, shadow_over_tolerance=0)
-        super().__init__(out, total=total, ours=ours, seed=seed, backend=backend, row=ROW if row is None else row)
+        super().__init__(out, total=total, ours=ours, seed=seed, backend=backend, row=ROW if row is None else row,
+                         network=network)
 
     def _make_fleet(self, env):
         if self.controller == 'ideal':
@@ -513,10 +514,11 @@ def la_physics_loop_class():
     from traffic.la_live import LaPolicyLoop
 
     class LaPhysicsPolicyLoop(LaPolicyLoop):
-        def __init__(self, out, total=1500, ours=12, seed=1, *, physics=1, controller='c3', road=None):
+        def __init__(self, out, total=1500, ours=12, seed=1, *, physics=1, controller='c3', road=None,
+                     corridor='adams'):
             self.physics_count, self.physics_controller, self.physics_road = int(physics), controller, road
             self.shared_fleet = None
-            super().__init__(out, total=total, ours=ours, seed=seed)
+            super().__init__(out, total=total, ours=ours, seed=seed, corridor=corridor)
 
         def restart(self, total, ours, seed=None):
             # LaPolicyLoop.__init__ sets _LiveLoop to LiveLoop just before its first restart; replaced here each time

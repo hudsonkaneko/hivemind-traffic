@@ -105,3 +105,20 @@ def test_policy_drives_the_adams_corridor_inside_the_model(network):
         assert not any(bg.getRoadID(v) in scene.hidden for v in drawn)
     finally:
         scene.close()
+
+
+def test_corridor_table_points_at_each_corridors_own_files():
+    from traffic.la_live import (BENCHMARK_CORRIDORS, CORRIDORS, LIVE_CORRIDORS, corridor_manifest, corridor_network,
+                                 corridor_ways)
+    assert CORRIDORS['adams'][:2] == ('la-110-sb-adams-onramp', 20)
+    assert CORRIDORS['pasadena'][:2] == ('la-110-nb-pasadena-onramp', 0)
+    for name, (corridor, row, folder) in CORRIDORS.items():
+        assert corridor_manifest(corridor) == f'{folder}/{corridor}/corridor-manifest.json'
+        if not (ROOT / corridor_manifest(corridor)).exists():
+            continue
+        assert corridor_ways(ROOT, corridor)
+        network = corridor_network(ROOT, corridor)
+        if folder == BENCHMARK_CORRIDORS:
+            assert network is None            # the row's own network
+        else:
+            assert folder == LIVE_CORRIDORS and (ROOT / network[0]).exists() and len(network[1]) == 64

@@ -103,6 +103,8 @@ def main(argv=None):
     parser.add_argument('--road', default='model',
                         help="'model' (the LA model as built), 'smooth' (highway_usd/la_10_110_smooth, the corridor's "
                              "slope breaks rounded: scripts/build_la_smooth_road.py) or a directory of such a build")
+    parser.add_argument('--corridor', default='adams', choices=('adams', 'pasadena', 'centre', 'nwloop'),
+                        help='which LA corridor the policy drives (traffic/la_live.CORRIDORS)')
     parser.add_argument('--corridor-only', action='store_true')
     parser.add_argument('--corridor-total', type=int, default=80)
     parser.add_argument('--still', action='append', default=[],
@@ -123,14 +125,15 @@ def main(argv=None):
     live_physics.BIAS_START = args.bias_start
     started = time.perf_counter()
     if args.corridor_only:
-        from traffic.live_loop import LA_ROW
+        from traffic.la_live import CORRIDORS, corridor_network
+        corridor, row, _ = CORRIDORS[args.corridor]
         scene = LivePhysicsLoop(out / 'corridor', total=args.corridor_total, ours=ours, seed=args.seed,
-                                backend='traci', row=LA_ROW, physics=args.physics, controller=args.controller,
+                                backend='traci', row=row, network=corridor_network(ROOT, corridor), physics=args.physics, controller=args.controller,
                                 road=args.road)
         loop = scene
     else:
         scene = la_physics_loop_class()(out, total=args.total, ours=ours, seed=args.seed, physics=args.physics,
-                                        controller=args.controller, road=args.road)
+                                        controller=args.controller, road=args.road, corridor=args.corridor)
         loop = scene.policy
     setup_s = time.perf_counter() - started
     stills = {}

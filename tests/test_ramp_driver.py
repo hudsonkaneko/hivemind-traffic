@@ -118,3 +118,54 @@ def test_a_crawling_queue_still_merges_in_turn():
     found = choose(10., 1.5, 26., moving, 5., s=firm)
     assert found is None or found[3] != ('sumo_1', 'agent_2') or found[4] >= RAMP['give_min_speed_m_s']
 
+
+
+def _network(tmp_path, ramp, main):
+    """A minimal net.xml with the two paths conflict_from_geometry reads (ramp and main road into sb2_0)."""
+    shape = lambda pts: ' '.join(f'{x},{y}' for x, y in pts)
+    text = f'''<net>
+  <edge id="mlk_on"><lane id="mlk_on_0" shape="{shape(ramp[:2])}"/></edge>
+  <edge id="sb1"><lane id="sb1_0" shape="{shape(main[:2])}"/></edge>
+  <edge id=":n1_0" function="internal"><lane id=":n1_0_0" shape="{shape(ramp[1:])}"/></edge>
+  <edge id=":n1_1" function="internal"><lane id=":n1_1_0" shape="{shape(main[1:])}"/></edge>
+  <connection from="mlk_on" to="sb2" fromLane="0" toLane="0" via=":n1_0_0"/>
+  <connection from="sb1" to="sb2" fromLane="0" toLane="0" via=":n1_1_0"/>
+</net>'''
+    path = tmp_path / 'network.net.xml'
+    path.write_text(text)
+    return path
+
+
+def test_conflict_point_where_ramp_and_right_lane_are_apart(tmp_path):
+    from traffic.ramp_driver import CONFLICT_SPACING_M, conflict_from_geometry
+    # main road along y = 0; the ramp converges from y = -4 at x = 60 to the main road's end at x = 100 (slope 0.1)
+    path = _network(tmp_path, [(-40., -4.), (60., -4.), (100., 0.)], [(-40., 0.), (60., 0.), (100., 0.)])
+    d = conflict_from_geometry(path)
+    # spacing along the converging part is 0.1 x (100 - x), the path length per metre of x is sqrt(1.01)
+    expected = math.ceil(CONFLICT_SPACING_M / .1 * math.sqrt(1.01))
+    assert d == expected
+
+
+def test_conflict_point_on_the_la_corridors():
+    import pytest
+    from pathlib import Path
+    from traffic.ramp_driver import conflict_from_geometry
+    root = Path(__file__).resolve().parents[1]
+    nets = {'outputs/highway-flow-rl/v12/la-corridors-exact-01/la-110-sb-adams-onramp': 34.,
+            'outputs/highway-flow-rl/v12/la-corridors-exact-01/la-110-nb-pasadena-onramp': 16.,
+            'outputs/live-loop/la-corridors-live-01/la-10-wb-centre-onramp': 35.,
+            'outputs/live-loop/la-corridors-live-01/la-10-eb-nw-loop-onramp': 17.}
+    present = {k: v for k, v in nets.items() if (root / k / 'network.net.xml').exists()}
+    if not present:
+        pytest.skip('LA corridor networks are local outputs, not in Git')
+    for folder, metres in present.items():
+        assert conflict_from_geometry(root / folder / 'network.net.xml') == metres, folder
+
+
+def test_conflict_point_defaults_to_the_networks_own(tmp_path):
+    from traffic import ramp_driver as R
+    assert R.RAMP['conflict_m'] is None
+    assert R._conflict_for(None) == R.CONFLICT_FALLBACK_M
+    assert R._conflict_for(tmp_path / 'missing.net.xml') == R.CONFLICT_FALLBACK_M
+    path = _network(tmp_path, [(-40., -4.), (60., -4.), (100., 0.)], [(-40., 0.), (60., 0.), (100., 0.)])
+    assert R._conflict_for(path) == R.conflict_from_geometry(path)
