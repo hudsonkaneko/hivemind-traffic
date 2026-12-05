@@ -117,3 +117,4 @@ def test_a_crawling_queue_still_merges_in_turn():
     moving = [(1., 8., 5., 'sumo_1', 0.), (16., 8., 5., 'agent_2', 0.)]
     found = choose(10., 1.5, 26., moving, 5., s=firm)
     assert found is None or found[3] != ('sumo_1', 'agent_2') or found[4] >= RAMP['give_min_speed_m_s']
+

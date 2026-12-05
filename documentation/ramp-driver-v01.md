@@ -154,8 +154,10 @@ and let the hold brake past the comfort band.
 ## The conflict point moved from 25 m to 34 m (visual check, December 4)
 
 Frames of run 13 (rerun with stills as goal-ramp-14-frames; the run is deterministic and its counts match) showed
-SUMO main-road cars passing a ramp car of ours that was holding near the conflict point as if through it (agent_11 at
-103.2 s, agent_0 at 134.7-135.2 s). Nothing in the counts showed it: no collision, no flag. Measured on the corridor
+cars passing a ramp car of ours that was holding near the conflict point as if through it (agent_11 at 103.2 s,
+agent_0 at 134.7-135.2 s). Nothing in the counts showed it: no collision, no flag. Part of what the frames showed was
+a drawing fault found later (below: background cars drawn on the merge's junction); the side clearance itself was
+measured on the corridor's own cars in SUMO, so the finding and the fix stand. Measured on the corridor
 network's lanes, the ramp's junction lane `:n1_0_0` and the main road's `:n1_1_0` are this far apart (centreline to
 centreline) by distance along `:n1_0_0`:
 
@@ -184,6 +186,23 @@ standing still asked for −0.3 m/s² (it stays at 0, which is what SUMO would d
 as it is. Cars of ours stopped with no car within 50 m ahead in their lane: 43 decisions (4.3 s in all), 35 of them
 agent_5 holding on the junction lane at 207-229 s while the main road ran; run 13 had 4. The SUMO shadow's odometer
 was held 221 times (largest 4.8 mm; run 13: 16, 1.1 mm).
+
+Chase frames of run 15 (goal-ramp-15-frames, identical counts; five ramp trips that stopped):
+
+- **Background cars drove through the merge (drawing fault, live window too).** The scene hides the whole-model
+  background's cars on the corridor's ways, but not on that network's own junction lanes, and its Adams junction
+  (`:n27_0_0`, 43.3 m) lies exactly on the corridor's merge. Its cars were drawn driving through the policy's merge
+  without seeing its cars (agent_8 at 140.5 s: a box on top of it). `LaPolicyLoop._hidden_road`
+  (`traffic/la_live.py`) now also hides the junction lanes leading into or out of a corridor way (13 junction
+  edges; a 3.2 m pass-through lane at n107 that touches no corridor way stays drawn). SUMO check, 200 s: what is
+  still drawn within 25 m of the merge is on other roads 10 m or more away.
+- **Stop-go side by side (driving, not fixed).** agent_2 on the main road's junction lane stopped beside agent_5,
+  which held on the ramp's with no slot (216-218 s, 30 m free ahead of agent_2); agent_5 then crept stop-go for 8 s.
+  The pair rule makes the car nearer the shared lane lead, and the holding ramp car was nearer. Tried: a holding ramp
+  car never leads. SUMO checks (`outputs/live-loop/la-hold34-*`, 3 runs finished) were worse: stopped ramp trips
+  3/17, 15/21, 11/20 against 1/19, 6/21, 2/19 without it, hard brakes of ours up to 156 from 74. Removed.
+- A box seen against the back of agent_2 at 217.0 s is most likely the nearer car hiding it from the raised camera;
+  not verified (the frame run does not record background positions).
 
 Also seen in the frames, not driving faults:
 

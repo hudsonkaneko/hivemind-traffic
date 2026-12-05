@@ -360,6 +360,29 @@ class LaPolicyLoop:
                            corridor_cars=int(corridor_total))
         return self
 
+    def _hidden_road(self, road):
+        """True on the corridor's ways and on the junction lanes leading into or out of them. The background network
+        has its own junction lanes on the corridor's Adams merge (`:n27_*`, 43.3 m); its cars were drawn driving
+        through the policy's merge without seeing its cars (live physics frames goal-ramp-15, agent_8 at 140.5 s)."""
+        if road in self.hidden:
+            return True
+        if not road.startswith(':'):
+            return False
+        inner = self.__dict__.get('_hidden_inner')
+        if inner is None:
+            c = self.background.conn
+            inner = set()
+            for e in c.edge.getIDList():
+                if e.startswith(':'):
+                    continue
+                for i in range(c.edge.getLaneNumber(e)):
+                    for link in c.lane.getLinks(f'{e}_{i}'):
+                        to, via = link[0].rsplit('_', 1)[0], link[4]
+                        if via and (e in self.hidden or to in self.hidden):
+                            inner.add(via.rsplit('_', 1)[0])
+            self._hidden_inner = inner
+        return road in inner
+
     def _background_place_skip(self):
         """Background cars that started on the corridor's ways are taken off (the corridor has its own traffic)."""
         c = self.background.conn
@@ -431,7 +454,7 @@ class LaPolicyLoop:
         v = self.background.conn.vehicle
         cars = list(corridor['cars'])
         for vid in v.getIDList():
-            if v.getRoadID(vid) in self.hidden:
+            if self._hidden_road(v.getRoadID(vid)):
                 continue
             x, y, z = v.getPosition3D(vid)
             cars.append([f'bg:{vid}', round(x, 3), round(y, 3), round(z, 3), round(v.getAngle(vid), 2),
