@@ -26,6 +26,14 @@ softest (4.5 m/s^2) (highway_v05_demand._ramp_insertion_speed and its spawn gap 
 still holds for every car. Cautious drivers are at 2.0 s already, so their reaction times only get shorter: half of
 their draws end at 2.0 s.
 
+**A car's own start speed.** The demand writer gives every car a start speed, up to 0.92 of its start lane's limit,
+and SUMO refuses a car whose start speed is above its start lane's limit times its speed factor
+(MSEdge::validateDepartSpeed, SUMO 1.27.1, for a type with no speed deviation). The types' factors (0.94 and up)
+never meet that; a drawn factor (from 0.79) can. So a car's speed factor is raised, where needed, to just cover its own start
+speed on its start lane, with the lane's limit as the episode sets it. The start itself is never changed, and since
+the start is the same at every share, so is the raise. The record keeps the drawn factor beside the written one. The
+SUMO code check of December 4, 2026 found this: a car on the first LA row tried was refused at the first step.
+
 Everything else of the type is kept: IDM, length 4.8 m, minimum gap 2.5 m, emergency braking 9 m/s^2, maxSpeed, and
 speedDev and sigma at 0. Our own cars ('controlled') are untouched. Lane-change behaviour is not varied in v1.
 
@@ -151,9 +159,11 @@ def _check_types(types, used):
 
 
 def summary(cars):
-    """Per driver type and over all background cars: how many, and each value's least, mean and greatest."""
+    """Per driver type and over all background cars: how many, how many had their speed factor raised for their start
+    speed, and each value's least, mean and greatest."""
     def stats(rows):
-        out = dict(cars=len(rows))
+        out = dict(cars=len(rows), speed_raised_for_start=sum(row['speedFactor'] > row['drawn_speedFactor']
+                                                               for row in rows))
         for key in VALUES:
             values = [row[key] for row in rows]
             out[key] = dict(min=min(values), mean=round(sum(values) / len(values), 6), max=max(values)) if values \
@@ -165,13 +175,31 @@ def summary(cars):
     return dict(all=stats(list(cars.values())), by_type={k: stats(v) for k, v in sorted(by_type.items())})
 
 
-def apply(path, seed, background):
+def _start_lane(vehicle, routes):
+    """The lane a vehicle of the writer's file starts on: its route's departEdge-th edge, lane departLane."""
+    edges = routes[vehicle.get('route')]
+    edge, lane = int(vehicle.get('departEdge', '0')), vehicle.get('departLane')
+    if not lane or not lane.isdigit():
+        raise ValueError(f'Vehicle {vehicle.get("id")!r} has no numbered start lane ({lane!r})')
+    return f'{edges[edge]}_{lane}'
+
+
+def start_floor(depart_speed, limit):
+    """The least speed factor that lets a car start at `depart_speed` on a lane with this limit, at the file's
+    precision and rounded up."""
+    if not limit > 0.:
+        raise ValueError(f'A lane limit must be positive, not {limit!r}')
+    return math.ceil(depart_speed / limit * 10 ** DIGITS - 1e-9) / 10 ** DIGITS
+
+
+def apply(path, seed, background, lane_limits):
     """Give every background car in the routes file at `path` its own vType with its own values.
 
     `seed` is the row's seed, the one the demand writer drew the row's traffic from, and `background` names the
-    variant and the road. Returns the record kept in the episode's report: the background's name, draw and road, the
-    seed, every background car's type, slot and values, and a summary. The file is rewritten only if it has a
-    background car."""
+    variant and the road. `lane_limits` is every lane's limit as the episode sets it, for the start-speed rule.
+    Returns the record kept in the episode's report: the background's name, draw and road, the seed, every background
+    car's type, slot, drawn speed factor and values, and a summary. The file is rewritten only if it has a background
+    car."""
     name, draw, road = _parse(background)
     tree = ET.parse(path)
     root = tree.getroot()
@@ -182,6 +210,7 @@ def apply(path, seed, background):
         unknown = sorted({v.get('type') for v in vehicles} - set(PROFILES) - {CONTROLLED})
         raise ValueError(f'Vehicles of unknown types {unknown}')
     background_cars = [v for v in vehicles if v.get('type') != CONTROLLED]
+    routes = {child.get('id'): child.get('edges').split() for child in children if child.tag == 'route'}
     record = dict(name=name, draw=draw, road=road, seed=int(seed), cars={})
     if not background_cars:
         record['summary'] = summary({})
@@ -196,6 +225,9 @@ def apply(path, seed, background):
         if len(slots) != 1 or not slots[0]:
             raise ValueError(f'Vehicle {vid!r} has no single {SLOT}')
         values = car_values(profile, road, seed, slots[0], draw)
+        drawn = values['speedFactor']
+        floor = start_floor(float(vehicle.get('departSpeed')), lane_limits[_start_lane(vehicle, routes)])
+        values['speedFactor'] = max(drawn, floor)
         type_id = f'{profile}.{vid}'
         if type_id in types:
             raise ValueError(f'The routes file already defines {type_id!r}')
@@ -203,7 +235,7 @@ def apply(path, seed, background):
         made.append(ET.Element('vType', attributes))
         vehicle.set('type', type_id)
         ET.SubElement(vehicle, 'param', key='research.background', value=name if not draw else f'{name}#{draw}')
-        record['cars'][vid] = dict(type=profile, slot=slots[0], **values)
+        record['cars'][vid] = dict(type=profile, slot=slots[0], drawn_speedFactor=drawn, **values)
     # the per-car types go where the three types were, ahead of the routes and vehicles that use them; all three
     # types come out, used or not, since no car uses them any more
     present = [types[profile] for profile in PROFILES if profile in types]

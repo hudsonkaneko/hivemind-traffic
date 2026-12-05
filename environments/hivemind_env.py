@@ -118,6 +118,13 @@ class HivemindEnv(HighwayFlowRLV14Env):
             self._hive_check_spread()
         return result
 
+    def hive_lane_limits(self):
+        """Every lane's limit as the episode sets it when it starts: the map's, capped by the row's speed ceiling
+        (HighwayPopulationEnv._apply_episode_speed_limit)."""
+        ceiling = getattr(self, 'speed_limit_m_s', None)
+        return {lane: value if ceiling is None else min(value, ceiling)
+                for lane, value in self.graph.speed_limits.items()}
+
     def _hive_check_spread(self):
         """Each background car's values as SUMO has them, against the routes file's (traffic/hivemind_spread.py)."""
         from traffic import hivemind_spread
@@ -141,7 +148,7 @@ class HivemindEnv(HighwayFlowRLV14Env):
                                       if row['controlled'] and row['route'] == 'ramp')
         if self.hive_background is not None:
             from traffic import hivemind_spread
-            self.hive_spread = hivemind_spread.apply(path, seed, self.hive_background)
+            self.hive_spread = hivemind_spread.apply(path, seed, self.hive_background, self.hive_lane_limits())
         return result
 
     def hivemind_attach(self, driver):

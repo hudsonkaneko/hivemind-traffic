@@ -147,7 +147,8 @@ def test_the_environment_class_is_v14_with_the_switches_off():
                      '_hive_changes', '_hive_place', '_hive_place_context', '_mask', '_lane_rejection_causes',
                      '_begin_maneuver',
                      # the per-car spread background, and SUMO's read-back of its values
-                     'hive_background', 'hive_spread', '_hive_check_spread'}
+                     'hive_background', 'hive_spread', '_hive_check_spread',
+                     'hive_lane_limits'}
     assert E.HivemindEnv._hive_row_loss is None              # no driver has changed the row's packet loss
     assert E.HivemindEnv.hive_stage is None and E.HivemindEnv._hive_faults is None     # and those are off as well
     assert E.HivemindEnv.hive_background is None and E.HivemindEnv.hive_spread is None

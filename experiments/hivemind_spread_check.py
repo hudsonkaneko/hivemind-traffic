@@ -15,7 +15,10 @@ spread on, to check that it comes out the same. The checks:
 - **the same row twice:** the same bytes;
 - **shares:** rows of one road and one seed differ only in which cars are ours. Each car that is a background car in
   several of them must have the same values in each;
-- **SUMO's schema:** every attribute of every per-car type is one that SUMO's installed route schema declares.
+- **SUMO's schema:** every attribute of every per-car type is one that SUMO's installed route schema declares;
+- **start speeds:** every background car can start at its own start speed: its start lane's limit (as the episode
+  sets it) times its speed factor is at least its start speed. SUMO refuses the car otherwise. Where the drawn factor
+  falls short it is raised just enough, and the check counts those cars.
 
 It also measures, without a check to pass, what the draws come to:
 - **the values:** each driver type's values over its distinct cars. A car seen at several shares, the same car with
@@ -128,8 +131,27 @@ def check_files(plain, spread, record, declared):
 
 def lane_limits(env):
     """Each lane's limit as the episode sets it: the map's, capped by the row's speed ceiling."""
-    ceiling = env.speed_limit_m_s
-    return {lane: value if ceiling is None else min(value, ceiling) for lane, value in env.graph.speed_limits.items()}
+    return env.hive_lane_limits()
+
+
+def start_problems(env, path, record):
+    """Background cars that SUMO would refuse at their start: start speed over start-lane limit x speed factor."""
+    from traffic import hivemind_spread as SP
+    root = ET.parse(path).getroot()
+    routes = {route.get('id'): route.get('edges').split() for route in root.findall('route')}
+    limits = lane_limits(env)
+    out = []
+    for vehicle in root.findall('vehicle'):
+        car = record['cars'].get(vehicle.get('id'))
+        if car is None:
+            continue
+        vid, start = vehicle.get('id'), float(vehicle.get('departSpeed'))
+        limit = limits[SP._start_lane(vehicle, routes)]
+        if car['speedFactor'] * limit < start - 1e-6:
+            out.append(f'{vid}: starts at {start} over {limit} x {car["speedFactor"]}')
+        if car['speedFactor'] != max(car['drawn_speedFactor'], SP.start_floor(start, limit)):
+            out.append(f'{vid}: speed factor neither the drawn one nor the start floor')
+    return out
 
 
 def top_speeds(env, path, record):
@@ -195,6 +217,7 @@ def main():
             if not same or env.hive_spread != record:
                 problems.append(f'{twin} row {index}: the same row gave another file')
             found = check_files(directory / 'plain.rou.xml', directory / 'spread.rou.xml', record, declared)
+            found += start_problems(env, directory / 'spread.rou.xml', record)
             problems += [f'{twin} row {index}: {p}' for p in found]
             if not record['cars']:
                 unchanged_all_ours += not record['file_changed']
@@ -229,9 +252,10 @@ def main():
         p = PROFILES[kind]
         types[kind] = dict(cars=len(cars), **{key: spread_of(cars, key, p[key]) for key in SP.VALUES},
                            tau_at_cap=sum(c['tau'] == SP.TAU_MAX_S for c in cars),
+                           speed_raised_for_start=sum(c['speedFactor'] > c['drawn_speedFactor'] for c in cars),
                            speed_factor_over_1=sum(c['speedFactor'] > 1. for c in cars))
     # the speed draw itself, once per distinct car: it depends on the road, the seed and the slot, not on the type
-    draws = {key: car['speedFactor'] / PROFILES[car['type']]['speedFactor'] for key, car in distinct.items()}
+    draws = {key: car['drawn_speedFactor'] / PROFILES[car['type']]['speedFactor'] for key, car in distinct.items()}
     by_seed_and_slot = defaultdict(dict)                     # (seed, slot) -> road -> its speed draw
     for (road, seed, slot), value in draws.items():
         by_seed_and_slot[(seed, slot)][road] = value

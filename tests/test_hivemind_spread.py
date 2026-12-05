@@ -13,6 +13,7 @@ from traffic.highway_v05_demand import CAP, LENGTH, MIN_GAP, PROFILES
 BACKGROUND = dict(name=SP.NAME, draw=0)                 # as a row carries it
 ROAD = 'road-a'                                         # the pool passes the case's network checksum
 SPREAD = dict(BACKGROUND, road=ROAD)                    # as the environment gets it
+LIMITS = {f'sb{e}_{k}': CAP for e in (1, 2) for k in range(3)}     # every lane's limit, as the episode sets it
 
 
 def write_routes(path, cars):
@@ -73,7 +74,7 @@ def test_a_cars_values_depend_on_its_road_its_row_its_slot_and_the_draw_number_o
 
 def test_every_background_car_gets_its_own_type_and_ours_are_untouched(tmp_path):
     path = write_routes(tmp_path / 'routes.xml', ROW)
-    record = SP.apply(path, 7400001, SPREAD)
+    record = SP.apply(path, 7400001, SPREAD, LIMITS)
     root = ET.parse(path).getroot()
     children = list(root)
     types = {t.get('id'): t for t in root.findall('vType')}
@@ -92,7 +93,8 @@ def test_every_background_car_gets_its_own_type_and_ours_are_untouched(tmp_path)
             continue
         vtype = types[f'{kind}.{vid}']
         assert vehicles[vid].get('type') == vtype.get('id') and params['research.background'] == SP.NAME
-        assert record['cars'][vid] == dict(type=kind, slot=slot, **SP.car_values(kind, ROAD, 7400001, slot))
+        drawn = SP.car_values(kind, ROAD, 7400001, slot)
+        assert record['cars'][vid] == dict(type=kind, slot=slot, drawn_speedFactor=drawn['speedFactor'], **drawn)
         for key in SP.VALUES:
             assert float(vtype.get(key)) == record['cars'][vid][key]
         for key in ('carFollowModel', 'length', 'minGap', 'emergencyDecel', 'maxSpeed', 'speedDev', 'sigma'):
@@ -107,37 +109,37 @@ def test_a_background_car_gets_the_same_values_whichever_cars_are_ours(tmp_path)
     other = [('main_0', 'native_balanced', 'main_0'), ('agent_0', 'controlled', 'main_1'),
              ('agent_1', 'controlled', 'main_2'), ('main_3', 'native_balanced', 'main_3'),
              ('agent_2', 'controlled', 'main_4'), ('ramp_0', 'native_cautious', 'ramp_0')]
-    a = SP.apply(write_routes(tmp_path / 'a.xml', ROW), 7400001, SPREAD)['cars']
-    b = SP.apply(write_routes(tmp_path / 'b.xml', other), 7400001, SPREAD)['cars']
+    a = SP.apply(write_routes(tmp_path / 'a.xml', ROW), 7400001, SPREAD, LIMITS)['cars']
+    b = SP.apply(write_routes(tmp_path / 'b.xml', other), 7400001, SPREAD, LIMITS)['cars']
     assert set(a) & set(b) == {'main_3', 'ramp_0'} and all(a[v] == b[v] for v in ('main_3', 'ramp_0'))
 
 
 def test_the_same_row_always_gives_the_same_file(tmp_path):
     one = write_routes(tmp_path / 'one.xml', ROW)
     two = write_routes(tmp_path / 'two.xml', ROW)
-    SP.apply(one, 7400001, SPREAD)
-    SP.apply(two, 7400001, SPREAD)
+    SP.apply(one, 7400001, SPREAD, LIMITS)
+    SP.apply(two, 7400001, SPREAD, LIMITS)
     assert one.read_bytes() == two.read_bytes()
 
 
 def test_a_file_with_no_background_car_is_left_byte_for_byte(tmp_path):
     path = write_routes(tmp_path / 'ours.xml', [('agent_0', 'controlled', 'main_0'), ('agent_1', 'controlled', 'x')])
     before = path.read_bytes()
-    record = SP.apply(path, 7400001, SPREAD)
+    record = SP.apply(path, 7400001, SPREAD, LIMITS)
     assert path.read_bytes() == before and record['cars'] == {} and not record['file_changed']
 
 
 def test_anything_but_the_writers_own_types_is_refused(tmp_path):
     with pytest.raises(ValueError, match='Unknown background'):
-        SP.apply(write_routes(tmp_path / 'a.xml', ROW), 1, dict(name='eidm', draw=0))
+        SP.apply(write_routes(tmp_path / 'a.xml', ROW), 1, dict(name='eidm', draw=0), LIMITS)
     with pytest.raises(ValueError, match='draw number'):
-        SP.apply(write_routes(tmp_path / 'b.xml', ROW), 1, dict(name=SP.NAME, draw=-1))
+        SP.apply(write_routes(tmp_path / 'b.xml', ROW), 1, dict(name=SP.NAME, draw=-1), LIMITS)
     with pytest.raises(ValueError, match='Unknown background settings'):
-        SP.apply(write_routes(tmp_path / 'c.xml', ROW), 1, dict(SPREAD, sigma=.5))
+        SP.apply(write_routes(tmp_path / 'c.xml', ROW), 1, dict(SPREAD, sigma=.5), LIMITS)
     with pytest.raises(ValueError, match='road must be named'):                  # the draws need the road
-        SP.apply(write_routes(tmp_path / 'c.xml', ROW), 1, dict(BACKGROUND))
+        SP.apply(write_routes(tmp_path / 'c.xml', ROW), 1, dict(BACKGROUND), LIMITS)
     with pytest.raises(ValueError, match='given as dict'):
-        SP.apply(write_routes(tmp_path / 'c.xml', ROW), 1, SP.NAME)
+        SP.apply(write_routes(tmp_path / 'c.xml', ROW), 1, SP.NAME, LIMITS)
     for change, message in ((dict(carFollowModel='Krauss'), 'not IDM'), (dict(sigma='0.5'), 'sigma'),
                             (dict(accel='2.5'), 'PROFILES')):
         path = write_routes(tmp_path / 'd.xml', ROW)
@@ -145,13 +147,31 @@ def test_anything_but_the_writers_own_types_is_refused(tmp_path):
         tree.getroot().find("vType[@id='native_balanced']").attrib.update(change)
         tree.write(path, encoding='utf-8', xml_declaration=True)
         with pytest.raises(ValueError, match=message):
-            SP.apply(path, 1, SPREAD)
+            SP.apply(path, 1, SPREAD, LIMITS)
     with pytest.raises(ValueError, match='unknown types'):
-        SP.apply(write_routes(tmp_path / 'e.xml', [('x', 'truck', 'main_0')]), 1, SPREAD)
+        SP.apply(write_routes(tmp_path / 'e.xml', [('x', 'truck', 'main_0')]), 1, SPREAD, LIMITS)
     done = write_routes(tmp_path / 'f.xml', ROW)
-    SP.apply(done, 1, SPREAD)
+    SP.apply(done, 1, SPREAD, LIMITS)
     with pytest.raises(ValueError, match='unknown types'):              # never applied twice
-        SP.apply(done, 1, SPREAD)
+        SP.apply(done, 1, SPREAD, LIMITS)
+
+
+def test_a_speed_factor_is_raised_just_enough_for_the_cars_own_start_speed(tmp_path):
+    # SUMO refuses a car whose start speed is over its start lane's limit times its speed factor
+    assert SP.start_floor(24.6815, CAP) == .9202 and SP.start_floor(CAP * .9, CAP) == .9
+    path = write_routes(tmp_path / 'fast.xml', ROW)
+    tree = ET.parse(path)
+    for vehicle in tree.getroot().findall('vehicle'):
+        vehicle.set('departSpeed', repr(CAP * .92))                              # the writer's fastest start
+    tree.write(path, encoding='utf-8', xml_declaration=True)
+    cars = SP.apply(path, 7400001, SPREAD, LIMITS)['cars']
+    starts = {v.get('id'): v for v in ET.parse(path).getroot().findall('vehicle')}
+    for vid, car in cars.items():
+        assert car['speedFactor'] == max(car['drawn_speedFactor'], SP.start_floor(CAP * .92, CAP))
+        assert car['speedFactor'] * CAP >= float(starts[vid].get('departSpeed')) - 1e-9    # starts are unchanged
+    assert any(c['speedFactor'] > c['drawn_speedFactor'] for c in cars.values())
+    assert all(c['speedFactor'] == c['drawn_speedFactor']
+               for c in SP.apply(write_routes(tmp_path / 'slow.xml', ROW), 7400001, SPREAD, LIMITS)['cars'].values())
 
 
 def test_the_pools_krauss_rewrite_refuses_a_file_under_the_spread(tmp_path):
@@ -159,7 +179,7 @@ def test_the_pools_krauss_rewrite_refuses_a_file_under_the_spread(tmp_path):
     they are gone and it stops instead of changing nothing."""
     from experiments import v15_pool
     path = write_routes(tmp_path / 'routes.xml', ROW)
-    SP.apply(path, 7400001, SPREAD)
+    SP.apply(path, 7400001, SPREAD, LIMITS)
     with pytest.raises(ValueError, match='Background vTypes missing'):
         v15_pool.set_background(str(path), 'krauss')
 
@@ -177,7 +197,7 @@ def test_the_attributes_written_are_ones_sumos_schema_declares(tmp_path):
     vtype_type = next(t for t in ET.parse(schema).getroot().iter(f'{xsd}complexType') if t.get('name') == 'vTypeType')
     declared = {a.get('name') for a in vtype_type.iter(f'{xsd}attribute')}
     path = write_routes(tmp_path / 'routes.xml', ROW)
-    SP.apply(path, 7400001, SPREAD)
+    SP.apply(path, 7400001, SPREAD, LIMITS)
     for vtype in ET.parse(path).getroot().findall('vType'):
         assert set(vtype.attrib) <= declared, sorted(set(vtype.attrib) - declared)
 
@@ -220,6 +240,8 @@ def test_the_environment_applies_it_after_writing_reads_it_back_and_reports_it(t
     monkeypatch.setattr(HE.HighwayFlowRLV14Env, '_write_demand', write)
     monkeypatch.setattr(HE.HighwayFlowRLV14Env, 'report', lambda self: dict(v14='as before'))
     env = HE.HivemindEnv.__new__(HE.HivemindEnv)
+    env.graph, env.speed_limit_m_s = type('Graph', (), dict(speed_limits=dict(LIMITS, sb1_0=40.)))(), CAP
+    assert HE.HivemindEnv.hive_lane_limits(env) == LIMITS                       # the map's, capped by the ceiling
     plain = tmp_path / 'plain.xml'
     assert HE.HivemindEnv._write_demand(env, plain, 7400001) is None
     assert plain.read_bytes() == write_routes(tmp_path / 'expected.xml', ROW).read_bytes()      # off: untouched
