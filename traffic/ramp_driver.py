@@ -97,6 +97,20 @@ RAMP = dict(
     target_hold_s=1.0,       # the environment's speed target is kept this long when it drops out (see `_target`)
     landing_jerk_m_s3=2.0,   # acceleration eases off at this rate before the speed target (see `_landing`)
     free_rate_m_s2=0.05,     # change per decision while only the free-road term binds (see `_smooth`)
+    # whether `_smooth` also slows a rise that ends below zero (v09: yes). It then held cars braking with nothing
+    # ahead: a ramp car came out of a one-step hold at -2.6 m/s^2 and kept braking for 4.5 s, 13.8 to 5.5 m/s,
+    # inside the merge (competency rows la-sections-01, step ls-01, row 9; 769 car runs held below zero for 10,815
+    # decisions). Driver v10-ramp: no
+    smooth_below_zero=True,
+    # a car that could not stop short of the conflict point even at this braking is not held there (v09: None, always
+    # held). Braking cannot stop it; it only enters the gap slower in front of the main-road car: a ramp car 7 m from
+    # the point at 13.5 m/s (13 m/s^2 needed) braked to 9.7 m/s and entered 6 m/s under the road's reference
+    # (la-sections-01 row 9, December 6). Driver v10-ramp: 4.5 m/s^2, the environment's hardest braking
+    dilemma_m_s2=None,
+    # v10 measured that need to its hold mark (min_distance_m + hold_short_m short of the point) at any speed: a ramp
+    # car at 5.2 m/s 4.3 m from the point (3.1 m/s^2 to stop there) went on and met a car of ours at 13 m/s
+    # (la-sections-01 row 103, step ls-02). Driver v11-ramp: to the point itself, and only at `dilemma_min_m_s` or more
+    dilemma_at_point=False, dilemma_min_m_s=0.,
     # v3's coasting (a gap correction IDM asks at most 0.6 m/s^2 for coasts at -0.19) is a step: with IDM near
     # -0.6 the command jumped by the rate band every few decisions (live physics run goal-ramp-05: 414 of 1,104
     # flags). Here it blends: -0.19 down to IDM -coast_blend_m_s2, then linearly to IDM itself at -0.6 (see `_coast`)
@@ -456,6 +470,16 @@ class RampMerge(H.RuleExpert):
             # 265.3 s). Both junction collisions. Holding from any distance stopped PhysX cars on the junction's 6.4%
             # upgrade (live physics run goal-ramp-10: 322 stalled decisions, one car rolling back).
             reach = state['speed'] ** 2 / (2. * s['hold_m_s2']) + s['hold_m']
+            room = distance - s['min_distance_m'] - s['hold_short_m']
+            stop_room = distance if s['dilemma_at_point'] else room
+            if (s['dilemma_m_s2'] is not None and state['speed'] > max(0., s['dilemma_min_m_s'])
+                    and state['speed'] ** 2 / (2. * max(stop_room, 1e-3)) > s['dilemma_m_s2']):
+                # it cannot stop short: through on its leaders, as a car past the point (see RAMP's dilemma_m_s2)
+                plan = dict(t=round(env.time, 3), T=0., a0=0., slot=(None, None), cost=0., behind=set(), distance=distance,
+                            lane=lane, length=state.get('length', 5.), speed=state['speed'], through=True, dilemma=True)
+                self._ramp_plan[agent] = plan
+                self._why[agent] = dict(dilemma=True, to_conflict_m=round(distance, 2), on=state['lane_id'])
+                return self._decision(env, agent, state, entry, plan, distance, None)
             if decision is None or distance <= reach:
                 # short of `min_distance_m` plus `hold_short_m`: a hold aimed 0.5 m short of the point let a ramp car
                 # creep to 0.55 m, inside the 1 m where a car counts as past the point and drives through, in front of a
@@ -612,6 +636,10 @@ class RampMerge(H.RuleExpert):
         if binding != 'free' or request <= previous[1] + self.ramp['free_rate_m_s2']:
             return request, record                       # only a rise is slowed; v12's band brings a command down
         smoothed = previous[1] + self.ramp['free_rate_m_s2']
+        if not self.ramp['smooth_below_zero']:
+            smoothed = max(smoothed, min(request, 0.))   # braking eases off as v12's band allows; only a rise above 0 is slowed
+            if smoothed >= request:
+                return request, record
         self._last_request[agent] = (env.time, smoothed)
         return smoothed, dict(record, request=round(smoothed, 4), smoothed_from=round(request, 4))
 
@@ -724,3 +752,26 @@ class RampMerge(H.RuleExpert):
                 self._ramp_extra = False
 
 
+NAME_V10 = 'rule:hivemind-v10-ramp'
+RAMP_V10 = dict(smooth_below_zero=False, dilemma_m_s2=4.5)
+
+
+class RampMergeV10(RampMerge):
+    """Driver v10-ramp: v09-ramp, with `_smooth` slowing only a rise above zero (RAMP's `smooth_below_zero`) and no
+    hold for a car that cannot stop short of the conflict point at 4.5 m/s^2 (RAMP's `dilemma_m_s2`)."""
+
+    def __init__(self, env_source, *, record=True, hive=None, name=NAME_V10, chooser=None, ramp=None):
+        super().__init__(env_source, record=record, hive=hive, name=name, chooser=chooser,
+                         ramp=dict(RAMP_V10, **(ramp or {})))
+
+
+NAME_V11 = 'rule:hivemind-v11-ramp'
+RAMP_V11 = dict(RAMP_V10, dilemma_at_point=True, dilemma_min_m_s=8.)
+
+
+class RampMergeV11(RampMerge):
+    """Driver v11-ramp: v10-ramp, with the dilemma judged to the conflict point itself and only at 8 m/s or more."""
+
+    def __init__(self, env_source, *, record=True, hive=None, name=NAME_V11, chooser=None, ramp=None):
+        super().__init__(env_source, record=record, hive=hive, name=name, chooser=chooser,
+                         ramp=dict(RAMP_V11, **(ramp or {})))

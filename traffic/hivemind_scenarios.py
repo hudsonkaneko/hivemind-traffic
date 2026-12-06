@@ -138,7 +138,9 @@ STAGES = (
     ('L1-close-line-beside', (_LINE, dict(name='left', lane=3, cars=4, front_m=390., gap_s=1.8),
                               dict(name='right', lane=1, cars=4, front_m=363., gap_s=1.8)), 7406002, 250),
 )
-ROW_SETS = (ROW_SET,) + tuple(MORE) + (STAGE_SET,)
+# The competency rows on four parts of the LA model (traffic/la_sections.py; the user, December 6, 2026)
+SECTIONS_SET = 'la-sections-01'
+ROW_SETS = (ROW_SET,) + tuple(MORE) + (STAGE_SET, SECTIONS_SET)
 
 
 def stage_rows(cfg):
@@ -164,6 +166,9 @@ def build(cfg, name):
         return rows(cfg)
     if name == STAGE_SET:
         return stage_rows(cfg)
+    if name == SECTIONS_SET:
+        from traffic import la_sections
+        return la_sections.rows(cfg)
     out = []
     for group, seeds in MORE[name]:
         for scenario, road, controlled, faults in group:

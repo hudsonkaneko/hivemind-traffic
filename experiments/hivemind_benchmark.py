@@ -74,6 +74,7 @@ EVIDENCE = ROOT / 'documentation/evidence/hivemind-benchmark'
 DEV, P1 = 'v15-development', 'hivemind-p1'
 TRAIN, VAL, HELD_OUT = 'hivemind-train', 'hivemind-val', 'hivemind-held-out'
 VAL2, VAL2_USES = 'hivemind-val2', 2           # plan v02's fresh validation rows: Phase 3 only, at most twice
+SECTIONS = 'la-sections-01'                             # traffic/la_sections.py: four parts of the LA model
 CONFIRM, CONFIRM_USES = 'hivemind-confirm-i110', 1      # decision H-23's confirmation rows: their own step, once
 REGISTRY = ROOT / 'outputs/hivemind-mappo/policies'     # every published call policy's weights, by digest
 # Processes that read a finished step's episodes for its report, when no simulation is running. The user, November
@@ -97,7 +98,7 @@ RATE = 1_866.6                                             # decisions per clock
 # `st` is the planner steering a lane-end merge and naming the helper (experiments/hivemind_steer.py)
 PHASES = dict(p2='hivemind-2', p3='hivemind-3', p4='hivemind-4', p0='hivemind-5', d2='hivemind-6', d3='hivemind-7',
               tl='hivemind-8', tc='hivemind-9', pw='hivemind-10', gw='hivemind-11', rx='hivemind-12', st='hivemind-13',
-              sd='hivemind-14')
+              sd='hivemind-14', ls='hivemind-15')
 # This track's own allowances. Each is also a raise of the study's time cap, for that phase only.
 ALLOWANCE = {'hivemind-2': dict(decisions=2_360_000, seconds=1_300.),
              # Phases 3 and 4: the plan's caps, at Phase 2's ratio of decisions to seconds
@@ -133,7 +134,15 @@ ALLOWANCE = {'hivemind-2': dict(decisions=2_360_000, seconds=1_300.),
              'hivemind-13': dict(decisions=218_000, seconds=120.),
              # the sensor driver against driver v05 ("Yes, run it", to "Should I run it with a 650 s cap?"): 650 s,
              # at the same ratio (branch 2026-12-03-isaac-live-test)
-             'hivemind-14': dict(decisions=1_180_000, seconds=650.)}
+             'hivemind-14': dict(decisions=1_180_000, seconds=650.),
+             # the competency rows on four parts of the LA model ("use the new model for a bunch of those tests
+             # ... various parts of the highway model"): three drivers on 128 rows, 385 episodes; at step d2-02's
+             # 1.6 s an episode about 620 s, so 750 s, at the same ratio (branch 2026-12-03-isaac-live-test)
+             # The decision guard rose to 1,800,000 after step ls-01: its batch failed on one row the traffic generator
+             # cannot build, so the ledger holds its projected 1,269,054 decisions (1,051,572 simulated); and to
+             # 2,250,000 for step ls-03, since the estimate sizes one driver's 127 rows at 422,753 decisions where
+             # ls-02 ran them in 121.7 s. The 750 s cap, the limit that counts, is unchanged
+             'hivemind-15': dict(decisions=2_250_000, seconds=750.)}
 # Expert v11's decisions on the 70 development rows in plan v16's dev-06, as the mean of each case's five rows (the
 # row's index modulo 14), and per car of ours on the three merge roads (the 8-of-16 cases): estimates for sizing only.
 DEV_MEAN = {0: 3182, 1: 1648, 2: 1623, 3: 3080, 4: 779, 5: 6666, 6: 841, 7: 815, 8: 2216, 9: 2434, 10: 303, 11: 443,
@@ -220,7 +229,18 @@ AUTHORIZATIONS = {
                     'development rows of hivemind-train with 4, 8 or 12 of the 16 cars ours (rows 40-179: the Pasadena '
                     'and Adams ramps at 4, 8 and 12 of 16 and the I-110 lane end at 8 of 16, 20 seeds each). v05 is run '
                     'again because the environment and driver code changed since its saved runs (step d2-02). No fresh '
-                    'validation row and no held-out row is run.')}
+                    'validation row and no held-out row is run.'),
+    'hivemind-15': ('The user, December 6, 2026: "remember the tests we used to run to prove competency? use the new '
+                    'model for a bunch of those tests are various parts of the highway model not just one section" '
+                    '(branch 2026-12-03-isaac-live-test). rule:hivemind-v09-ramp, the live scene driver, '
+                    'rule:hivemind-v05 and rule:expert-v12 are each run once on the 128 rows of la-sections-01 '
+                    '(traffic/la_sections.py): the merge rows at 4, 8, 12 and 16 of 16 cars ours and the dense '
+                    'following case at 8 of 16 on three merges of the LA model (Adams, Pasadena, the centre), and the '
+                    'following case on the NW-loop exit, whose ramp the traffic generator cannot start a car on; 8 '
+                    'new seeds. Then step ls-02 (same allowance): rule:hivemind-v10-ramp, v09-ramp with the two faults ls-01 '
+                    'showed fixed, on the same 128 rows; after ls-01 these rows are development rows for the ramp '
+                    'driver. Step ls-03 likewise runs rule:hivemind-v11-ramp (v10 with its dilemma rule corrected after a '
+                    'collision in ls-02). No fresh validation row and no held-out row of another set is run.')}
 SOURCES = ('traffic/hivemind_channel.py', 'traffic/hivemind_call.py', 'traffic/hivemind_group.py',
            'traffic/hivemind_ghost.py', 'traffic/hivemind_gaps.py', 'traffic/hivemind_metrics.py',
            'traffic/hivemind_driver.py', 'traffic/hivemind_scenarios.py', 'environments/hivemind_env.py',
@@ -231,7 +251,7 @@ SOURCES = ('traffic/hivemind_channel.py', 'traffic/hivemind_call.py', 'traffic/h
            'traffic/hivemind_follow_gate.py', 'experiments/hivemind_room.py', 'traffic/hivemind_order.py',
            'traffic/hivemind_predict.py', 'traffic/hivemind_planner.py', 'experiments/hivemind_planner_watch.py', 'experiments/hivemind_gap_rule.py',
            'experiments/hivemind_relax.py', 'experiments/hivemind_steer.py', 'traffic/sensor_model.py',
-           'traffic/sensor_tracker.py', 'traffic/sensor_driver.py')
+           'traffic/sensor_tracker.py', 'traffic/sensor_driver.py', 'traffic/ramp_driver.py', 'traffic/la_sections.py')
 
 
 class ParityMismatch(RuntimeError):
@@ -382,7 +402,7 @@ def _built_rows():
     from experiments import v15_pool as P
     from traffic import highway_flow_rl_v14_contract as contract
     cfg = contract.build_config(ROUND_INDEX)
-    return {name: P._row_set(cfg, name) for name in (DEV, P1, TRAIN, VAL, HELD_OUT, VAL2, CONFIRM)}
+    return {name: P._row_set(cfg, name) for name in (DEV, P1, TRAIN, VAL, HELD_OUT, VAL2, CONFIRM, SECTIONS)}
 
 
 def policy_file(driver):

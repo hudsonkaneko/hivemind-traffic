@@ -1,4 +1,5 @@
 import math
+import pytest
 
 from traffic.ramp_driver import RAMP, choose, profile, slots
 
@@ -220,3 +221,32 @@ def test_the_no_slot_hold_beats_v3s_pull_away_floor_while_a_main_car_is_close():
     for terms in (dict(free=1.8, side=-113.4), dict(free=1.8, ramp=0.01), dict(free=1.8, idm=-0.2)):
         assert driver._held('agent_15', 0.6, dict(record, terms=terms))[0] == 0.6
     assert driver._held('agent_15', 0.6, dict(record, pull_away=False))[0] == 0.6
+
+
+def _smooth_after(driver, previous, request):
+    class Env:
+        time = 1.0
+    driver._last_request = {'agent_0': (0.9, previous)}
+    return driver._smooth(Env(), 'agent_0', request, dict(terms=dict(free=request, landing=5.)))[0]
+
+
+def test_v09_smoothing_holds_braking_but_v10_lets_it_ease_off_and_slows_only_rises_above_zero():
+    from traffic.ramp_driver import RAMP_V10, RAMP_V11
+    v09, v10 = _bare(), _bare()
+    v10.ramp = dict(RAMP, **RAMP_V10)
+    # out of braking at -2.6 m/s^2 with only the free-road term left: v09 rises 0.05 a decision, v10 goes to 0 at once
+    assert math.isclose(_smooth_after(v09, -2.6, 1.8), -2.55)
+    assert math.isclose(_smooth_after(v10, -2.6, 1.8), 0.)
+    assert math.isclose(_smooth_after(v10, -2.6, -1.0), -1.0)
+    # above zero both slow the rise (the PhysX cruise fix)
+    assert math.isclose(_smooth_after(v09, 0.4, 1.8), 0.45)
+    assert math.isclose(_smooth_after(v10, 0.4, 1.8), 0.45)
+    assert RAMP['smooth_below_zero'] and RAMP['dilemma_m_s2'] is None
+    assert RAMP_V11['dilemma_at_point'] and RAMP_V11['dilemma_min_m_s'] == 8. and RAMP_V11['dilemma_m_s2'] == 4.5
+
+
+def test_the_ramp_driver_ids_are_registered_with_the_pool():
+    pytest.importorskip('gymnasium')
+    from experiments import hivemind_pool as H
+    for name in ('rule:hivemind-v09-ramp', 'rule:hivemind-v10-ramp', 'rule:hivemind-v11-ramp'):
+        assert name in H.DRIVERS
