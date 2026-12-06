@@ -88,6 +88,9 @@ RAMP13 = 'rule:hivemind-v13-ramp'     # v12-ramp, driving to the environment's g
 RAMP12 = 'rule:hivemind-v12-ramp'     # v11-ramp, slowing planned before the stop line, full acceleration after it
 RAMP11 = 'rule:hivemind-v11-ramp'     # v10-ramp, its dilemma judged to the conflict point, at 8 m/s or more
 RAMP10 = 'rule:hivemind-v10-ramp'     # v09-ramp, braking no longer held up by its smoothing (traffic/ramp_driver.py)
+# Expert v12 with our main-road cars opening the gap the environment picks (traffic/envgap_driver.py; the user,
+# December 6, 2026: "Build on expert v12"). No call is modelled; its hive settings are not used.
+ENVGAP = 'rule:expert-v12-envgap'
 # Driver v06, first part (plan v02, Phase 1; the user: "ok lets continuie while continually looking at the tests and
 # metrics"): v05, and a ramp car behind another car of ours in its line plans its own place in the merge order and
 # asks for it at once (traffic/hivemind_order.py, traffic/hivemind_driver._turn). The plan's name for this part is
@@ -149,6 +152,7 @@ DRIVERS = {
     RAMP11: dict(_V05),
     RAMP12: dict(_V05),
     RAMP13: dict(_V05),
+    ENVGAP: dict(calls=False),
     V05_30S: dict(_V05, call_timeout_s=30.),
     V06_ORDER: dict(_V06_ORDER),
     V06: dict(_V06),
@@ -326,6 +330,8 @@ def _driver(driver, task=None, key=None):
             from traffic.ramp_driver import RampMergeV12 as make
         elif driver == RAMP13:
             from traffic.ramp_driver import RampMergeV13 as make
+        elif driver == ENVGAP:
+            from traffic.envgap_driver import RuleExpert as make
         return make(lambda: P._W.get('env'), hive=hive_settings(driver, row), name=driver)
     return _ORIGINAL['driver'](driver, task, key)
 

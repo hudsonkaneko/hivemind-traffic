@@ -194,13 +194,60 @@ Separately, main-road cars of ours failed the comfort and raw-jerk checks (peak 
 
 - **Cost:** 86 rows, 260 s of pool clock time (1,163 worker seconds), uncharged. That is more than the 172.5 s left in phase hivemind-15; it is not in the ledger.
 - **v12-ramp:** no collision in these checks. Its remaining failures are mostly speed match at 0.80-0.89 against the 0.9 bar, plus a neighbour braking at -4.5 m/s^2 in two rows.
-- **v13-ramp:** its ramp cars match the reference (0.92-1.0). But the environment's gap target takes gaps that make a SUMO neighbour brake at -4.5 m/s^2 (rows 48, 64, 88), and stops and jerk failures return.
+- **v13-ramp:** its ramp cars match the reference (0.92-1.0). But the environment's gap target takes gaps that make a neighbour brake at -4.5 m/s^2 (rows 48, 64, 88), and stops and jerk failures return. (Corrected later on December 6: that neighbour is our own agent_3 in all three rows, braking on the ramp driver's `side` term, not a SUMO car. Read from r13a's expert.jsonl at the times the gate saw the braking.)
 
 **The conflict, plainly.** Before the stop line the gate grades a ramp car against the environment's own choice of gap.
 - A car that waits for a safer gap (expert v12, v05) falls behind the rising reference.
-- A car that takes the environment's gap (v13-ramp) makes SUMO cars brake hard.
+- A car that takes the environment's gap (v13-ramp) makes its neighbours brake hard (in r13a, our own main-road car).
 - A car that plans its own gap (v12-ramp) is graded against a gap it didn't choose.
 
 **Not done:**
 - v12-ramp and v13-ramp have run no live or physics check, and no full 96-row or fresh-seed run.
 - 98% is not reached by any driver. The best is expert v12 at 88 of 96 (92%).
+
+## Later on December 6: expert v12 with our main-road cars opening the environment's gap (not adopted)
+
+The user chose "Build on expert v12": fix its 8 failing rows by having our main-road cars open the gap the environment picks, where the first ramp car waits at the line for them.
+
+**What v12 does in those rows** (step ls-01, option 1). On row 64, agent_8 holds 1.32 m/s about 8 m before its line from 10 s to 15 s. v12's gap test is waiting for agent_7 and agent_6 (both ours). Meanwhile the environment's road target is 15.1 m/s and the gate's band runs 7-15 m/s, so every sample there is missed (0.873 of the window). Rows 56, 58, 59, 66 and 67 look the same (0.83-0.89). Rows 26 and 106 fail on neighbour braking instead (-3.0 and -3.58).
+
+**The driver** `rule:expert-v12-envgap` (traffic/envgap_driver.py) is expert v12 except at a yield line:
+1. **The ramp car goes when only our cars hold it.** This applies when v12's test waits only for cars of ours and the band's low edge is at least 1 m/s above the car's speed. The car commits only if its check passes:
+   - the nearest car it waited for can be the environment's following gap plus 2 m behind it, braking steadily at no more than 1.9 m/s² (2.5 once it has gone, then 3.0 before giving up);
+   - it stays that gap behind every car that will be ahead of it, while it climbs with the band after the line;
+   - its own motion follows the environment's plan;
+   - the plan crosses the line within 5 s.
+2. **The cars it counts on yield.** Each brakes at 1.2 times the steady braking it needs, and none speeds up.
+
+No message is modelled: the driver reads the simulator's state, as v12 does.
+
+**Development checks** (uncharged, not ledger steps). Thirteen runs, 418.4 s on the busiest worker (about 9 minutes of pool clock), 29,397 simulated seconds. Phase hivemind-15 still has 172.5 s; none of this is charged to it.
+
+| Check | What changed | Result |
+|---|---|---|
+| eg1-eg7 | v12's 8 failing rows; going early (9.6 s out), then a 5 s window, braking limits, front checks | 0-2 of 8 |
+| eg7p | eg7 on the 40 seed 1-4 merge rows v12 passes | 37 of 40 (loses 27, 104, 107) |
+| eg8 | entry limit 1.9 m/s² (the losses had needed 2.1-2.2, the gains 1.5-1.8), all 48 seed 1-4 merge rows | **42 of 48** (v12: 40); gains 64 and 106, loses none |
+| eg9 | eg8 with an 8 s window | 27 of 48, one collision (row 107) |
+| eg10 | eg8, and a going car retries at 3.0 m/s² before giving up | 42 of 48, the same rows |
+| eg11 | eg10, checking only the nearest yielder | 40 of 48 |
+| eg10rest | eg10 on the other 79 rows (seeds 5-8, and the following rows) | merge rows **37 of 48** (v12: 48 of 48); following rows 31 of 31; **collisions in row 71** |
+
+**Altogether, eg10 scores 79 of 96 merge rows against expert v12's 88.** It is worse, and it can collide. It is not adopted, and nothing else uses it.
+
+**Why it fails.** The check assumes each car it counts on will be where the check put it. Too often it isn't:
+- the yielder is also yielding to another ramp car, or is released and speeds back up;
+- the ramp car's own speed target differs from the environment's plan;
+- a car further back joins the waiting list.
+
+Then the go is dropped. On eg8's 48 rows, 7 of 12 goes were dropped. A dropped go far from the line brakes the car at up to -4.5 m/s².
+
+Two traces show where that ends:
+- **Row 107 (eg9).** agent_0 went 8 s out. Its go was dropped at 3.1 s, 48 m from the line at 14.5 m/s, and v12's stop-line term braked it at -4.5. v12 later committed it, and agent_5 hit it in the junction at 12.6 s. agent_5 had been released from yielding to other ramp cars and was accelerating to 21 m/s; it never had agent_0 among its projected leaders.
+- **Row 71 (eg10rest).** agent_11 went 29 m out with agent_15 yielding. A second later the check failed even at 3.0 m/s², 20 m from the line at 9.3 m/s, and the two met in the junction at 5.7 s. Two more junction collisions followed in the same episode.
+
+**What it shows.** Going into the environment's gap is only safe if the car behind is bound to make room and the ramp car is bound to the timing it promised. A per-decision re-check with free release on both sides isn't enough. That is a coupled plan between the two cars: the cooperative planner track's subject, or the hive-mind's bond (hivemind_driver `_bond`). It isn't a rule bolted onto v12.
+
+**Still not reached:** 98%. The best remains expert v12 at 88 of 96 (92%). Two of v12's eight failures (56, 58) also wait for a human car, which no change to our cars can remove.
+
+Files: traffic/envgap_driver.py, tests/test_envgap_driver.py, the id in experiments/hivemind_pool.py, and runs in outputs/hivemind-mappo/code-check-ls/eg1 to eg11, eg7p and eg10rest (untracked).
