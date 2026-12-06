@@ -84,6 +84,8 @@ SENSE_TRUTH = 'rule:hivemind-v05-sense-truth'
 # v05 with a ramp merge that picks its gap early and never waits at the line (traffic/ramp_driver.py; the user: "yes
 # build the ramp driver", December 4, 2026). Built for the live scene; not scored.
 RAMP = 'rule:hivemind-v09-ramp'
+RAMP13 = 'rule:hivemind-v13-ramp'     # v12-ramp, driving to the environment's gap target before its stop line
+RAMP12 = 'rule:hivemind-v12-ramp'     # v11-ramp, slowing planned before the stop line, full acceleration after it
 RAMP11 = 'rule:hivemind-v11-ramp'     # v10-ramp, its dilemma judged to the conflict point, at 8 m/s or more
 RAMP10 = 'rule:hivemind-v10-ramp'     # v09-ramp, braking no longer held up by its smoothing (traffic/ramp_driver.py)
 # Driver v06, first part (plan v02, Phase 1; the user: "ok lets continuie while continually looking at the tests and
@@ -145,6 +147,8 @@ DRIVERS = {
     RAMP: dict(_V05),
     RAMP10: dict(_V05),
     RAMP11: dict(_V05),
+    RAMP12: dict(_V05),
+    RAMP13: dict(_V05),
     V05_30S: dict(_V05, call_timeout_s=30.),
     V06_ORDER: dict(_V06_ORDER),
     V06: dict(_V06),
@@ -318,6 +322,10 @@ def _driver(driver, task=None, key=None):
             from traffic.ramp_driver import RampMergeV10 as make
         elif driver == RAMP11:
             from traffic.ramp_driver import RampMergeV11 as make
+        elif driver == RAMP12:
+            from traffic.ramp_driver import RampMergeV12 as make
+        elif driver == RAMP13:
+            from traffic.ramp_driver import RampMergeV13 as make
         return make(lambda: P._W.get('env'), hive=hive_settings(driver, row), name=driver)
     return _ORIGINAL['driver'](driver, task, key)
 

@@ -127,6 +127,25 @@ RAMP = dict(
     # mo-pasadena-51-s1, 296.2 s, December 6). Not for a stopped car (it cancelled v3's pull-away and a ramp car stood
     # 56 s at the line: ua-adams-36-s1), nor for IDM and the bound (with them hard brakes rose by about 40%). None: off
     urgent_below_m_s2=3.0, urgent_gap_m_s2=1.0, urgent_rate_m_s2=1.0, urgent_min_m_s=3.0,
+    # Driver v12-ramp (`choose_line`, `past_line`): the plan does all its slowing before the stop line and then
+    # accelerates at `after_m_s2` to the conflict point, braking into the line at most `line_brake_m_s2`; past the
+    # line a car keeps accelerating while its arrival at that rate still fits a slot. Earlier drivers: off
+    line_plan=False, after_m_s2=1.4, line_brake_m_s2=0.1,
+    # `_smooth` slows a free-road rise only at this speed or more (None: at any speed). It was made for PhysX cars at
+    # cruise (above 24 m/s); a ramp car pulling away from its stop line at 0.5 m/s^3 lost about 1.8 m/s against the
+    # merge gate's reference, which rises at 2.5 m/s^3 (la-sections-01, step ls-03). Driver v12-ramp: 15 m/s
+    smooth_min_m_s=None,
+    # after its plan ends at the merge, a car keeps aiming at its free-road speed this long instead of the
+    # environment's merge target, which can be under its speed and the merge gate's reference: a ramp car at 13.8 m/s
+    # braked for that target (12.4 m/s) right after merging and never caught the reference again (la-sections-01 row
+    # 9, December 6). Driver v12-ramp: 10 s; earlier drivers: 0 (the environment's target at once)
+    keep_target_s=0.,
+    # before the line, a plan's speed must stay within `keep_margin_m_s` of the gate's reference (as the environment
+    # has it now, rising to its road target) over the last `keep_window_s` before its arrival: the gate grades the 8 s
+    # before a merge completes, and a ramp car that spawned inside it planned 0.4 m/s^2 for its slot while the
+    # reference rose at 1.5 (la-sections-01 row 64, December 6). With no such plan the check is dropped. Driver
+    # v12-ramp: 9 s and 1.5 m/s; earlier drivers: 0 (no check)
+    keep_window_s=0., keep_margin_m_s=1.5,
 )
 URGENT_TERMS = ('side', 'yield_ramp')
 
@@ -270,6 +289,97 @@ def choose(distance, v0, vcap, stream, length, kept=None, s=RAMP):
     return best
 
 
+def after_line(v, length, a, vcap):
+    """(time, speed) to drive `length` metres from speed v accelerating at `a` up to `vcap`, then at `vcap`."""
+    length = max(0., length)
+    if v >= vcap or a <= 0.:
+        return length / max(v, .5), v
+    run_up = (vcap * vcap - v * v) / (2. * a)
+    if length <= run_up:
+        end = math.sqrt(v * v + 2. * a * length)
+        return (end - v) / a, end
+    return (vcap - v) / a + (length - run_up) / vcap, vcap
+
+
+def keeps_up(v0, a0, a_end, T, start, keep, s=RAMP):
+    """Whether the constant-jerk profile (v0, a0 -> a_end over T) stays within `keep_margin_m_s` of the merge
+    gate's reference from time `start` on. `keep` is (reference now, road target now, rise rate): the reference
+    rises at that rate to the road target (or falls to it at 2 m/s^2), as the environment's follow gate moves it
+    (traffic/highway_flow_rl_v14_follow_gate.py); None: no check."""
+    if keep is None:
+        return True
+    ref, road, rise = keep
+    jerk = (a_end - a0) / T if T > 0. else 0.
+    tau = max(0., start)
+    while tau <= T + 1e-9:
+        r = min(road, ref + rise * tau) if ref <= road else max(road, ref - 2. * tau)
+        if v0 + a0 * tau + .5 * jerk * tau * tau < r - s['keep_margin_m_s']:
+            return False
+        tau += .5
+    return True
+
+
+def choose_line(distance, line, v0, vcap, stream, length, kept=None, s=RAMP, keep=None):
+    """`choose` with every slowing done before the stop line, `line` metres ahead (driver v12-ramp): the car reaches
+    the line at a speed vc with no braking into it, then accelerates at `after_m_s2` (up to `vcap`) to the conflict
+    point, `distance` ahead. The environment's merge gate grades a ramp car on a speed reference that restarts at
+    the stop line from the car's speed and then rises at up to 1.5 m/s^2, the car's own top acceleration, so a car
+    that slows after the line never catches up (la-sections-01, step ls-03: 121 failing ramp cars of v11-ramp, most
+    of their missed samples on a free road at full acceleration). Returns (cost, T, a0, slot, arrival speed, vc)."""
+    best, held = None, None
+    after = s['after_m_s2']
+    for front, rear, lo0, hi0, slot_speed, unasked in slots(stream, length, s):
+        top = max(min(vcap, slot_speed if slot_speed is not None else vcap), s['min_speed_m_s'])
+        for k in range(s['speed_steps']):
+            vc = vcap - k * (vcap - s['min_speed_m_s']) / max(1, s['speed_steps'] - 1)
+            t2, v2 = after_line(vc, distance - line, after, vcap)
+            lo, hi = lo0, hi0
+            if rear is not None and slot_speed is not None:
+                dv = max(0., slot_speed - v2)
+                hi -= dv * dv / (2. * s['closing_m_s2']) / max(slot_speed, 1.)
+            lo, hi = max(lo, t2 + s['step_s']), min(hi, s['horizon_s'])
+            if hi < lo:
+                continue
+            T = math.ceil(lo / s['step_s']) * s['step_s']
+            while T <= hi + 1e-9:
+                a0, a_end, v_min, v_max = profile(line, v0, vc, T - t2)
+                if (-s['brake_m_s2'] <= min(a0, a_end) and max(a0, a_end) <= s['accel_m_s2']
+                        and a_end >= -s['line_brake_m_s2']
+                        and v_min >= min(s['min_speed_m_s'], v0) - .05 and v_max <= max(vcap, v0) + .5
+                        and keeps_up(v0, a0, a_end, T - t2, T - s['keep_window_s'], keep, s)):
+                    asked = max(0., T - (unasked - (hi0 - hi)))
+                    if (rear in OURS and v2 < s['give_min_speed_m_s'] and slot_speed is not None
+                            and slot_speed > v2 + s['crawl_match_m_s']):
+                        T += s['step_s']
+                        continue
+                    cost = max(abs(a0), abs(a_end)) + s['early_weight'] * T + s['slow_weight'] * (top - v2) \
+                        + s['give_weight'] * asked
+                    candidate = (cost, T, a0, (front, rear), v2, vc)
+                    if best is None or cost < best[0]:
+                        best = candidate
+                    if kept is not None and (front, rear) == kept and (held is None or cost < held[0]):
+                        held = candidate
+                T += s['step_s']
+    if held is not None and best is not None and held[0] <= best[0] + s['keep_margin']:
+        return held
+    return best
+
+
+def past_line(distance, v0, vcap, stream, length, kept=None, s=RAMP):
+    """A car past its stop line (driver v12-ramp): the slot its arrival at full acceleration (`after_m_s2`) falls
+    in, the kept slot first, as (cost, T, a0, slot, arrival speed, vc), or None."""
+    T, v2 = after_line(v0, distance, s['after_m_s2'], vcap)
+    found = []
+    for front, rear, lo, hi, slot_speed, _ in slots(stream, length, s):
+        if rear is not None and slot_speed is not None:
+            dv = max(0., slot_speed - v2)
+            hi -= dv * dv / (2. * s['closing_m_s2']) / max(slot_speed, 1.)
+        if lo <= T <= hi:
+            found.append((0. if (front, rear) == kept else 1., T, s['accel_cap_m_s2'] or s['after_m_s2'],
+                          (front, rear), v2, v0))
+    return min(found) if found else None
+
+
 class RampMerge(H.RuleExpert):
     """v05, with the ramp merge above (`NAME`)."""
 
@@ -280,12 +390,12 @@ class RampMerge(H.RuleExpert):
         if self._conflict_setting is None:
             self.ramp['conflict_m'] = CONFLICT_FALLBACK_M
         self._ramp_lane, self._ramp_plan, self._why, self._held_target = {}, {}, {}, {}
-        self._last_request, self._side_order = {}, {}
+        self._last_request, self._side_order, self._plan_seen = {}, {}, {}
 
     def _new_episode(self, env):
         if str(getattr(env, 'directory', id(env))) != self._episode:     # called at every act; a new episode only
             self._ramp_lane, self._ramp_plan, self._why, self._held_target = {}, {}, {}, {}
-            self._last_request, self._side_order = {}, {}
+            self._last_request, self._side_order, self._plan_seen = {}, {}, {}
             if self._conflict_setting is None:
                 self.ramp['conflict_m'] = _conflict_for(getattr(env, 'network', None))
         super()._new_episode(env)
@@ -321,13 +431,28 @@ class RampMerge(H.RuleExpert):
         out.sort()
         return out
 
-    def _plan(self, env, agent, state, lane, distance):
+    def _plan(self, env, agent, state, lane, distance, line=None):
         s = self.ramp
         stream = self._stream(env, agent, lane)
         vcap = min(self._cap(env, state, lane), self._reach_cap(env, state, distance))
         previous = self._ramp_plan.get(agent)
         kept = previous['slot'] if previous else None
-        found = choose(distance, state['speed'], vcap, stream, state.get('length', 5.), kept, s)
+        found, vc = None, None
+        if s['line_plan'] and line is not None:
+            if line > 0.:
+                keep = self._keep(env, agent, state) if s['keep_window_s'] else None
+                if keep is not None:
+                    found = choose_line(distance, min(line, distance), state['speed'], vcap, stream,
+                                        state.get('length', 5.), kept, s, keep)
+                if found is None:
+                    found = choose_line(distance, min(line, distance), state['speed'], vcap, stream,
+                                        state.get('length', 5.), kept, s)
+            else:
+                found = past_line(distance, state['speed'], vcap, stream, state.get('length', 5.), kept, s)
+            if found is not None:
+                found, vc = found[:5], found[5]
+        if found is None:
+            found = choose(distance, state['speed'], vcap, stream, state.get('length', 5.), kept, s)
         firm = False
         for tier in ('firm', 'hard'):
             if found is None:
@@ -345,7 +470,19 @@ class RampMerge(H.RuleExpert):
                 behind.add(item[3])
         return dict(t=round(env.time, 3), T=T, a0=a0, slot=slot, cost=cost, behind=behind,
                     distance=distance, lane=lane, length=state.get('length', 5.), speed=state['speed'], firm=firm,
-                    vf=vf), stream
+                    vf=vf, vc=vc, line=line), stream
+
+    def _keep(self, env, agent, state):
+        """(reference, road target, rise rate) of the environment's follow gate for this car now, or None when it has
+        none or the car is already more than `keep_margin_m_s` under it (no profile could keep up)."""
+        cached = ((getattr(env, '_v14_cache', None) or {}).get(agent) or {}).get('target') or {}
+        gate = cached.get('follow_gate') or {}
+        ref, road, rise = gate.get('reference_m_s'), gate.get('road_target_m_s'), gate.get('rise_m_s2')
+        if not all(isinstance(v, (int, float)) and math.isfinite(v) for v in (ref, road, rise)):
+            return None
+        if state['speed'] < ref - self.ramp['keep_margin_m_s']:
+            return None
+        return float(ref), float(road), float(rise)
 
     def _reach_cap(self, env, state, distance):
         """The fastest a car can be at the conflict point `distance` ahead when it may not pass its own lane's speed
@@ -455,7 +592,7 @@ class RampMerge(H.RuleExpert):
                         speed=state['speed'], through=True, distance=distance)
             self._ramp_plan[agent] = plan
             return self._decision(env, agent, state, entry, plan, distance, None)
-        plan, stream = self._plan(env, agent, state, lane, distance)
+        plan, stream = self._plan(env, agent, state, lane, distance, entry.get('distance_to_start_m'))
         if plan is None:
             self._ramp_plan.pop(agent, None)
             decision = self._fallback(env, agent, state, entry, rears, in_maneuver, 'no slot', stream,
@@ -526,7 +663,11 @@ class RampMerge(H.RuleExpert):
         stood with a plan to go)."""
         plan = self._current(env, agent)
         if plan is not None:
+            self._plan_seen[agent] = (env.time, plan['lane'])
             return self._cap(env, state, plan['lane']), 'ramp'
+        seen = self._plan_seen.get(agent)
+        if seen is not None and self.ramp['keep_target_s'] > 0. and env.time - seen[0] <= self.ramp['keep_target_s']:
+            return self._cap(env, state, seen[1]), 'ramp-kept'
         target, source = super()._target(env, agent, state)
         # The environment's speed target drops out for single decisions (its cache not eligible), and v3's
         # free-road speed is 0.3 m/s lower, so the command jumped by 0.6 m/s^2 and back at cruise: about 7% of
@@ -633,6 +774,9 @@ class RampMerge(H.RuleExpert):
         if not terms or previous is None or env.time - previous[0] > .15:
             return request, record
         binding = min(terms, key=terms.get)
+        low = self.ramp['smooth_min_m_s']
+        if low is not None and env.states[agent]['speed'] < low:
+            return request, record
         if binding != 'free' or request <= previous[1] + self.ramp['free_rate_m_s2']:
             return request, record                       # only a rise is slowed; v12's band brings a command down
         smoothed = previous[1] + self.ramp['free_rate_m_s2']
@@ -775,3 +919,55 @@ class RampMergeV11(RampMerge):
     def __init__(self, env_source, *, record=True, hive=None, name=NAME_V11, chooser=None, ramp=None):
         super().__init__(env_source, record=record, hive=hive, name=name, chooser=chooser,
                          ramp=dict(RAMP_V11, **(ramp or {})))
+
+
+NAME_V12 = 'rule:hivemind-v12-ramp'
+RAMP_V12 = dict(RAMP_V11, line_plan=True, smooth_min_m_s=15., urgent_rate_m_s2=0.49, keep_target_s=10.,
+                keep_window_s=9.)
+
+
+class RampMergeV12(RampMerge):
+    """Driver v12-ramp: v11-ramp, with its slowing planned before the stop line and full acceleration after it
+    (RAMP's `line_plan`), and no smoothing of a free-road rise under 15 m/s (RAMP's `smooth_min_m_s`)."""
+
+    def __init__(self, env_source, *, record=True, hive=None, name=NAME_V12, chooser=None, ramp=None):
+        super().__init__(env_source, record=record, hive=hive, name=name, chooser=chooser,
+                         ramp=dict(RAMP_V12, **(ramp or {})))
+
+
+NAME_V13 = 'rule:hivemind-v13-ramp'
+RAMP_V13 = dict(RAMP_V12, gate_before_line=True)
+
+
+class RampMergeV13(RampMergeV12):
+    """Driver v13-ramp (development): v12-ramp, but before its stop line a ramp car drives to the environment's own
+    gap target (the follow gate's road target, the speed the merge gate's reference rises to) instead of its own
+    slot plan or v05's wait at the line; past the line it is v12-ramp. The merge gate grades the approach against
+    that target, and expert v12 and v05 fail where they wait at the line while it says go (la-sections-01, step
+    ls-01: 918 of v05's 952 missed samples, before the line)."""
+
+    def __init__(self, env_source, *, record=True, hive=None, name=NAME_V13, chooser=None, ramp=None):
+        super().__init__(env_source, record=record, hive=hive, name=name, chooser=chooser,
+                         ramp=dict(RAMP_V13, **(ramp or {})))
+
+    @staticmethod
+    def _gate(env, agent):
+        cached = ((getattr(env, '_v14_cache', None) or {}).get(agent) or {}).get('target') or {}
+        return cached.get('follow_gate') or {}
+
+    def _target(self, env, agent, state):
+        gate = self._gate(env, agent)
+        road = gate.get('road_target_m_s')
+        if gate.get('yield_entry') and isinstance(road, (int, float)) and math.isfinite(road):
+            return float(road), 'gate'
+        return super()._target(env, agent, state)
+
+    def _junction(self, env, agent, state, entry, rears, in_maneuver):
+        line = entry.get('distance_to_start_m') if entry.get('known') and entry.get('entry_active') else None
+        if line is not None and line > 0. and self._gate(env, agent).get('yield_entry'):
+            if H._NOW.get('agent') in (None, agent):
+                self._add(landing=self._landing(env, agent, state))
+            self._ramp_plan.pop(agent, None)
+            self._why[agent] = dict(gate=True, line=round(line, 2))
+            return None
+        return super()._junction(env, agent, state, entry, rears, in_maneuver)

@@ -110,3 +110,97 @@ Passing this gate would mean either:
 - **Drivers:** `traffic/ramp_driver.py` (`RAMP_V10`, `RAMP_V11`, `RampMergeV10`, `RampMergeV11`); `experiments/hivemind_pool.py`.
 - **Steps:** `experiments/hivemind_benchmark.py` (phase `hivemind-15`, prefix `ls`); `configs/evaluation/slim/hivemind-ls-0{1,2,3}.json`.
 - **Evidence:** `documentation/evidence/hivemind-benchmark/ls-0{1,2,3}/`.
+
+## Later on December 6: v11 in the live scene, and work toward 98%
+
+The user: "Check v11 live first", then "also lets up the competency to 98%".
+
+### v11-ramp in the live scene (SUMO, batch v11a, against v09's batch fh)
+
+The same 32 runs as fh: 4 corridors, 8 seeds each, 300 s, whole-model SUMO background. Same code apart from the driver.
+
+| Corridor | Driver | Collisions | Ramp trips stopped | Stopped, free road | Stops over 10 s | Longest stop | Emergency braking (SUMO) | Least side clearance |
+|---|---|---|---|---|---|---|---|---|
+| Adams | v09 | 0 | 43 of 142 | 1,284 | 8 | 28.5 s | 10 | 0.89 m |
+| Adams | v11 | 0 | 49 of 135 | 1,245 | 7 | 21.4 s | 11 | 0.86 m |
+| Centre | v09 | 0 | 28 of 140 | 653 | 2 | 15.6 s | 6 | 0.86 m |
+| Centre | v11 | 0 | 33 of 142 | 802 | 11 | 17.6 s | 9 | 0.86 m |
+| NW loop | v09 | 0 | 87 of 137 | 1,537 | 22 | 40.9 s | 10 | 0.28 m |
+| NW loop | v11 | 0 | 60 of 175 | 647 | 0 | 9.1 s | 11 | 0.38 m |
+| Pasadena | v09 | 0 | 37 of 130 | 915 | 2 | 12.3 s | 2 | 0.68 m |
+| Pasadena | v11 | 0 | 30 of 131 | 284 | 1 | 11.0 s | 2 | 1.02 m |
+
+- **Better on the NW loop and Pasadena:** a third to a half of v09's free-road stopping, and no NW stop over 10 s against 22.
+- **Worse on the centre:** 802 against 653 free-road stopped decisions, 11 stops over 10 s against 2.
+- **Adams about the same.**
+- **Emergency braking by SUMO cars:** 33 against 28 over the 32 runs.
+
+### v11-ramp with physics (24 PhysX cars, C3, rounded road, seed 1, 300 s)
+
+| Corridor | v09 (fix5) flagged | v11 flagged | Collisions | Stalled decisions (v09 / v11) |
+|---|---|---|---|---|
+| Adams | 269 of 71,706 (0.38%) | 272 of 71,722 (0.38%) | 0 / 0 | 0 / 0 |
+| Centre | 111 of 71,704 (0.15%) | 168 of 71,718 (0.23%) | 0 / 0 | 0 / 0 |
+| NW loop | 1,390 of 66,767 (2.08%) | 2,076 of 63,387 (3.28%) | 0 / 0 | 30 / 33 |
+| Pasadena | 187 of 71,700 (0.26%) | 745 of 71,718 (1.04%) | 0 / 0 | 0 / 120 |
+
+- **The Pasadena excess is one event.** At 133 s agent_3 braked hard to a stop on the ramp's upgrade (pitch -0.052, about 3 degrees). It then asked for 0.3 m/s^2 for 20 s with its wheels not turning (the physics controller did not realise the request), and the cars behind it queued.
+  - 572 of the run's 745 flags fall between 130 and 160 s.
+  - All 120 stalled decisions fall in that window.
+- **A single-seed physics run takes a different path after any driver change** (see the December 5 notes), so this does not show the event is v11's own.
+
+**Not adopted:** the live scene stays on v09. Physics is the same on Adams and worse on the other three (most on Pasadena and the NW loop), and SUMO is worse on the centre.
+
+### Toward 98%: what fails, and drivers v12-ramp and v13-ramp (development only)
+
+**What the gate grades.** The gate grades a merging car's speed against a reference.
+- The reference starts at the car's speed when it enters the yield zone (for most ramp cars, at their spawn).
+- It rises to the environment's road target at up to 1.5 m/s^2 (or the drive limit), or falls with it at up to 2 m/s^2.
+- It restarts from the car's speed when the car crosses the stop line.
+- A car more than 2 m/s under the reference misses a sample.
+- Because the car's own top acceleration is also 1.5 m/s^2, a car that falls 2 m/s behind never catches up.
+
+**Where v11-ramp's 121 failing ramp cars missed** (ls-03):
+- 9,582 samples after the stop line, slow;
+- 1,247 before it, slow;
+- 320 before it, fast;
+- the median shortfall was 5 m/s.
+
+What made them fall behind:
+- the slot plan slowing the car after the line, to fit behind a slow car;
+- the cruise smoothing (0.5 m/s^3) slowing the pull-away from the line, against the reference's 2.5 m/s^3;
+- braking for the environment's merge target, lower than the car's speed, right after the merge.
+
+Separately, main-road cars of ours failed the comfort and raw-jerk checks (peak exactly 10 m/s^3, over the 5 m/s^3 limit), from the urgent-braking rule's 1 m/s^2 per decision.
+
+**v12-ramp** (`RAMP_V12`) changes four things:
+1. **All slowing before the stop line** (`choose_line`, `past_line`), then full acceleration after it.
+2. **No smoothing under 15 m/s.**
+3. **Urgent braking builds at 0.49 m/s^2 per decision.**
+4. **Keeps its own speed target for 10 s after the merge.**
+   - Before the line, a plan must also stay within 1.5 m/s of the environment's live reference over the last 9 s before arrival (`keeps_up`). Plans that can't are still used when nothing else fits.
+
+**v13-ramp** drives to the environment's own gap target before the line (no slot plan, no wait), then acts as v12-ramp.
+
+**Development checks** (uncharged; not ledger steps). Rows of la-sections-01, which are development rows since ls-01:
+
+| Check | Driver | Merge rows passed |
+|---|---|---|
+| r12f, seeds 1-4 (48 rows) | v12-ramp | 23 of 48 |
+| same rows, from ls-01 | expert v12 | 40 of 48 |
+| same rows, from ls-01 | v05 | 39 of 48 |
+| same rows, from ls-03 | v11-ramp | 2 of 48 |
+| r13a, 8 hard rows | v13-ramp | 2 of 8 |
+
+- **Cost:** 86 rows, 260 s of pool clock time (1,163 worker seconds), uncharged. That is more than the 172.5 s left in phase hivemind-15; it is not in the ledger.
+- **v12-ramp:** no collision in these checks. Its remaining failures are mostly speed match at 0.80-0.89 against the 0.9 bar, plus a neighbour braking at -4.5 m/s^2 in two rows.
+- **v13-ramp:** its ramp cars match the reference (0.92-1.0). But the environment's gap target takes gaps that make a SUMO neighbour brake at -4.5 m/s^2 (rows 48, 64, 88), and stops and jerk failures return.
+
+**The conflict, plainly.** Before the stop line the gate grades a ramp car against the environment's own choice of gap.
+- A car that waits for a safer gap (expert v12, v05) falls behind the rising reference.
+- A car that takes the environment's gap (v13-ramp) makes SUMO cars brake hard.
+- A car that plans its own gap (v12-ramp) is graded against a gap it didn't choose.
+
+**Not done:**
+- v12-ramp and v13-ramp have run no live or physics check, and no full 96-row or fresh-seed run.
+- 98% is not reached by any driver. The best is expert v12 at 88 of 96 (92%).

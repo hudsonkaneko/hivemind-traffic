@@ -248,5 +248,63 @@ def test_v09_smoothing_holds_braking_but_v10_lets_it_ease_off_and_slows_only_ris
 def test_the_ramp_driver_ids_are_registered_with_the_pool():
     pytest.importorskip('gymnasium')
     from experiments import hivemind_pool as H
-    for name in ('rule:hivemind-v09-ramp', 'rule:hivemind-v10-ramp', 'rule:hivemind-v11-ramp'):
+    for name in ('rule:hivemind-v09-ramp', 'rule:hivemind-v10-ramp', 'rule:hivemind-v11-ramp',
+                 'rule:hivemind-v12-ramp', 'rule:hivemind-v13-ramp'):
         assert name in H.DRIVERS
+
+
+def test_after_line_accelerates_to_the_cap_then_holds_it():
+    from traffic.ramp_driver import after_line
+    t, v = after_line(2., 12., 1.5, 20.)              # 12 m from 2 m/s at 1.5: v^2 = 4 + 36
+    assert math.isclose(v, math.sqrt(40.)) and math.isclose(t, (math.sqrt(40.) - 2.) / 1.5)
+    t, v = after_line(18., 100., 1.5, 20.)            # reaches 20 m/s after 25.3 m, then cruises
+    run = (400. - 324.) / 3.
+    assert v == 20. and math.isclose(t, 2. / 1.5 + (100. - run) / 20.)
+
+
+def test_v12_plans_its_slowing_before_the_line_and_never_brakes_into_it():
+    from traffic.ramp_driver import RAMP_V12, choose_line, profile, after_line
+    s = dict(RAMP, **RAMP_V12)
+    stream = [(6.0, 20., 5., 'main_1'), (9.0, 20., 5., 'main_2')]
+    found = choose_line(80., 70., 15., 20., stream, 5., None, s)
+    assert found is not None
+    cost, T, a0, slot, v2, vc = found
+    t2, arrive = after_line(vc, 10., s['after_m_s2'], 20.)
+    assert math.isclose(arrive, v2) and T > t2
+    _, a_end, _, _ = profile(70., 15., vc, T - t2)
+    assert a_end >= -s['line_brake_m_s2'] - 1e-9
+
+
+def test_v12_past_the_line_keeps_a_slot_only_its_full_acceleration_reaches():
+    from traffic.ramp_driver import RAMP_V12, past_line
+    s = dict(RAMP, **RAMP_V12)
+    # 10 m to go at 5 m/s at 1.4 m/s^2: 1.63 s, inside the slot between m1 (gone by 1.5 s) and m2 (8 m/s, at 1.95 s)
+    assert past_line(10., 5., 20., [(0., 10., 5., 'm1'), (3.6, 8., 5., 'm2')], 5., None, s)[3] == ('m1', 'm2')
+    # a faster rear car closing on a 7.3 m/s arrival leaves no room
+    assert past_line(10., 5., 20., [(0., 10., 5., 'm1'), (3.6, 20., 5., 'm2')], 5., None, s) is None
+    assert past_line(10., 5., 20., [(3.0, 10., 5., 'm1')], 5., None, s) is None
+
+
+def test_keeps_up_follows_the_rising_reference():
+    from traffic.ramp_driver import keeps_up
+    s = dict(RAMP, keep_margin_m_s=1.5)
+    assert keeps_up(10., 1.5, 1.5, 6., 0., (10., 20., 1.5), s)        # accelerating with it
+    assert not keeps_up(10., 0.4, 0.4, 6., 0., (10., 20., 1.5), s)    # 0.4 m/s^2 against 1.5: behind by 2.2 at 2 s
+    assert keeps_up(10., 0.4, 0.4, 6., 5., (10., 18., 1.5), s) is False
+    assert keeps_up(10., 0.4, 0.4, 6., 0., None, s)
+
+
+def test_v12_does_not_smooth_a_pull_away_under_15_m_s():
+    from traffic.ramp_driver import RAMP_V12
+
+    class Env:
+        time = 1.0
+        states = {'agent_0': dict(speed=3.)}
+    driver = _bare()
+    driver.ramp = dict(RAMP, **RAMP_V12)
+    driver._last_request = {'agent_0': (0.9, 0.2)}
+    assert driver._smooth(Env(), 'agent_0', 1.5, dict(terms=dict(free=1.5, landing=5.)))[0] == 1.5
+    Env.states['agent_0']['speed'] = 20.
+    driver._last_request = {'agent_0': (0.9, 0.2)}
+    assert math.isclose(driver._smooth(Env(), 'agent_0', 1.5, dict(terms=dict(free=1.5, landing=5.)))[0], 0.25)
+    assert RAMP_V12['urgent_rate_m_s2'] < .5 and RAMP['line_plan'] is False and RAMP['keep_window_s'] == 0.
