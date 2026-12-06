@@ -46,6 +46,14 @@ def vehicle_types_file(path):
 _SURFACE = []
 
 
+def use_road_surface(lanegraph=None):
+    """Draw cars on this lane graph's road heights from now on (None: the model's own, highway_usd/la_10_110). The
+    physics scene on the rounded road copy (--road smooth) passes that copy's lane graph: its corridors' decks moved
+    (by up to 3.6 m), and SUMO's cars on another corridor than the one driven are drawn there too."""
+    from traffic.road_surface import LANEGRAPH, RoadSurface
+    _SURFACE[:] = [RoadSurface(lanegraph or LANEGRAPH)]
+
+
 def on_model_road(cars, back_m=2.3):
     """Each drawn car's height from the LA model's road surface under its middle (traffic/road_surface.py), in
     place of SUMO's, whose junctions are flat. Only the drawing changes. `cars`: frame rows [id, x, y, z, angle,

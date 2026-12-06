@@ -116,7 +116,7 @@ What they show:
 - A dark smudge on the road in the merge views is the known render artifact with the denoiser off, not a car.
 - Not looked at: the centre and NW-loop runs (no stills taken), and anything between still steps.
 
-## What this says
+## What this said (before the fixes below)
 
 - The driver itself carries over: no collision on any corridor in physics, none in SUMO after the rejoin fix.
 - Open, in order of effect:
@@ -125,3 +125,138 @@ What they show:
   2. Slope breaks on the Pasadena, centre and NW-loop roads (physics flags 1.06-4.09%).
   3. Tight side passes and hard braking on the 55 m NW-loop ramp.
   4. Cars put back at the start of a curved ramp at main-road speed (Pasadena's first 100 m of ramp).
+
+## Fixes (December 5, later; the user: "do both work on your own until the issues are fixed")
+
+"Both" is items 1 and 2 above: round the slope breaks of the three other corridors in my copy of the model, and fix
+the side-by-side rule. As above, nothing here is a benchmark run, and the original model is unchanged.
+
+### Rounded roads (my copy `highway_usd/la_10_110_smooth`, built for all four corridors)
+
+`scripts/build_la_smooth_road.py` now rounds the four corridors one after another, each against the model as rounded
+for those before it, by the Adams method (documentation/live-physics-smooth-road-v01.md). `--road smooth` reads each
+corridor's manifest from `highway_usd/la_10_110_smooth/corridors/<id>/`. The SUMO cars in the physics scene are now
+drawn on the rounded lane graph (`traffic/la_live.use_road_surface`): before, their heights came from the original
+graph and were up to 3.55 m off on a raised stretch.
+
+| Corridor | Largest slope step before -> after | Largest move | Kept as built |
+|---|---|---|---|
+| Pasadena | main 4.84 -> 1.12%, ramp 6.49 -> 1.11% | +0.90 m, 76 m before P | the break at -457 m (outside the driven part) |
+| Centre | 4.91 -> under 1% | -0.455 m, 23 m past P | -363 m (a street meets the deck at that level); the ramp's crest |
+| NW loop | 4.47 -> 1.2% | +0.30 m, 309 m past P | none |
+
+- Checks: the deck under every lane matches the rounded profile within 2.9 mm. Across all corridors, every lane
+  of every moved road was sampled every 2 m (5,180 samples) against other decks and streets. Each keeps 6.4 m or
+  the model's own separation, with a worst margin of 0.6 mm. Adams' rounded profile is unchanged: its physics run
+  below gives the same counts as goal-ramp-15.
+- Pasadena's "5.7 m to 4.8 m in 4 m" drop (above) is in the SUMO network only. The model's deck there does not
+  have it, so rounding does not touch the flags it causes at P.
+
+### Put-back on a curved ramp
+
+A car of ours put back on the ramp also starts no faster than the driver's own curve rule allows at the ramp's
+start (`LiveLoopEnv._rejoin_speed`). That gives 12.9 m/s on Pasadena; Adams, centre and NW loop are unchanged.
+
+### The side-by-side rule: tried, not kept
+
+I tried a "main road first" rule. It let a main-road car that is level with a ramp car in the junction go on, and
+held the ramp car instead. Four versions were run in SUMO on Pasadena and centre, each against the unchanged rule
+with the same seeds.
+
+- **Versions 1-3:** collisions or overlaps. They exposed holes in the ramp driver that only this rule triggers:
+  - a ramp plan arriving several seconds later still counted as "through";
+  - a ramp car held short of the point counted as through;
+  - the pull-away floor overrode a ramp hold;
+  - v05's rear hold and the side rule deadlocked.
+- **Version 4** (with guards for all of these) had no collision. But our cars spent far longer stopped with a free
+  road, and the waits got longer:
+
+  | Corridor | Stopped with a free road, unchanged rule | With version 4 | Longest single wait |
+  |---|---|---|---|
+  | Pasadena | 300 | 1,741 | 19.9 s -> 91.7 s |
+  | Centre | 37 | 155 | 2.4 s -> 14.2 s |
+- **The hole fixes alone**, without the new rule, also raised these counts (centre 37 -> 256, Pasadena 300 -> 565).
+
+So all of it was removed, and the side-by-side rule is as it was. The NW loop's tight side passes and Adams' main
+junction stops stay open (below).
+
+### Main-road put-back: tried twice, not kept
+
+On the NW loop, 704 of the physics run's 792 flags come within 3 s of a car of ours being put back at the corridor's
+start. That start is the loop's lead road, a curving 5% descent. Cars put back at SUMO's 'max' (median 19 m/s; 175
+of 230 had a car within 3 s ahead) brake at once (median -2.6 m/s²). The flags are the controller trailing a
+quickly changing brake command by 0.05-0.09 m/s².
+
+Two fixes were tried:
+
+1. **The first edge's curve speed** (about 20 m/s): NW-loop physics got worse, 1.11% -> 1.59% (fin-nwloop-02,
+   with 186 flags from cars stopped in a queue). SUMO had 2 collision events in 4 runs.
+2. **The fastest speed the driver's own following rule accepts behind the lane's last car, and its curve rule over
+   150 m.**
+   - SUMO, leader part, all four corridors (4 runs each): mixed. On the NW loop the least side clearance rose
+     0.15 -> 0.69 m and cars moved faster on the first 120 m. On centre, ramp stops rose 4 -> 15 and
+     stopped-with-free-road counts rose 37 -> 165.
+   - Physics, NW loop: 1.78%. Put-back speeds hardly moved (median 18.7 m/s): the speed the driver brakes to
+     after a put-back (about 16.6 m/s) is lower than my estimate of its target. The run also formed a queue at the
+     junction (182 flags from stopped cars).
+   - Physics, Pasadena: 0.60% against 0.46%.
+
+Both were reverted. Single physics runs on one seed diverge in traffic after any change, so a fix here needs a
+better model of the driver's target speed there, not more tuning of the put-back.
+
+### Results with the kept code
+
+**SUMO** (300 s per run; 24/36/36/51 corridor cars, seeds 1/1/2/1; four runs per corridor):
+
+| Corridor | Ramp trips stopped | Main-junction trips stopped | Collisions | Overrides (ours, worst run) | Least side clearance |
+|---|---|---|---|---|---|
+| Adams | 14 of 78 (18%) | 42 of 230 (36 ours) | 0 | 0.15% | 0.94 m |
+| Pasadena | 17 of 55 (31%; 53% before) | 12 of 275 | 0 | 0.12% | 0.99 m |
+| Centre | 4 of 64 (6%) | 18 of 283 | 0 | 0.06% | 0.61 m |
+| NW loop | 14 of 95 (15%) | 12 of 237 | 0 | 0.19% | 0.15 m (7 steps under 0.5 m) |
+
+The NW loop also has 1,057 hard brakes over its four runs, against 230-360 on the others.
+
+**Physics** (300 s, 24 PhysX cars of ours, seed 1, rounded road, controller C3; runs fin-*-01):
+
+| Corridor | Flagged decisions | Before rounding | Collisions | Stalls | Stopped with a free road | Hard brakes |
+|---|---|---|---|---|---|---|
+| Adams | 458 of 71,759 (0.64%) | 0.64% (already rounded) | 0 | 0 | 43 | 29 |
+| Pasadena | 328 of 71,670 (0.46%) | 2.10% | 0 | 0 | 0 | 1 |
+| Centre | 327 of 71,688 (0.46%) | 1.06% | 0 | 0 | 1 | 20 |
+| NW loop | 792 of 71,170 (1.11%) | 4.09% | 0 | 0 | 0 | 112 |
+
+Leaving out each car's first 3 s after a put-back, the share is 0.12% on the NW loop, 0.15% on centre, 0.20% on
+Pasadena and 0.43% on Adams. The live loop's put-back is a teleport that a real road does not have, but the 1%
+mark is read on the whole run, so the NW loop misses it.
+
+### Visual check (rounded roads)
+
+Stills from fixed cameras, rendered from physics runs. They are not replays.
+
+- **Pasadena, side view of the 0.90 m raise** (60-90 s, 31 stills): run pb-pasadena-01, which drove the reverted
+  leader-aware put-back; the road is the kept rounded road.
+- **Pasadena, view along the road** (120-150 s, 31 stills).
+- **NW loop, side view at 50 m before P** (60-90 s): run pb-nwloop-01.
+
+I looked at contact sheets every 5-10 s and at crops of 70-72 s (Pasadena) and 74-76 s (NW loop).
+
+- Cars stay in their lanes with wheels on the deck. None overlaps another; pairs that look close are in adjacent
+  lanes.
+- The rounded decks look continuous.
+- The NW view shows a step in a deck edge. The same view rendered on the original model at 60 s
+  (nw-model-still) shows the same step, so it is the model's, not a seam from rounding.
+- The first along-road stills are blurred (the denoiser is off and the view had just changed).
+- Not looked at: the centre corridor, and anything between still steps.
+
+## What this says now
+
+- **No collisions:** none in any physics run, none in the 16 final SUMO runs.
+- **Physics flags under 1%:** met on Adams, Pasadena and centre. The NW loop misses at 1.11%, all of the excess in
+  the 3 s after put-backs.
+- **No errors:** no failures, stalls or SUMO errors in the final runs.
+- **Open:**
+  1. NW loop: the put-back flags; tight side passes (0.15 m least); many hard brakes on its 37 m street ramp.
+  2. Adams: frequent main-junction stops (42 of 230 trips) and 43 stopped-with-free-road decisions in physics.
+  3. Pasadena: 31% of ramp trips still stop in SUMO (none in physics).
+  4. The side-by-side rule itself is unchanged. The one version without collisions made stops worse.

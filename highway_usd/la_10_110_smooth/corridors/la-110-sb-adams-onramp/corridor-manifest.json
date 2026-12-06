@@ -62,7 +62,7 @@
   ]
  },
  "lanegraph": "highway_usd/la_10_110_smooth/lanegraph.json",
- "lanegraph_sha256": "1014c24fc3a8b9bbca92c26682c29f23430ae57891d29aeba0d2e3f67acd3edd",
+ "lanegraph_sha256": "78cb1bd1dcda1a7997a7a280cee29cef29d68610e04136e4d1b5ed674ae4b0c4",
  "layout": {
   "auxiliary_length_m": 0.0,
   "corridor_length_m": 877.4494202119743,

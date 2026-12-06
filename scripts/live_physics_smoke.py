@@ -101,7 +101,7 @@ def main(argv=None):
     parser.add_argument('--bias-start', default='zero', choices=('zero', 'carry'),
                         help="the physics server's controller force bias for a placed car (scripts/live_physics_server.py)")
     parser.add_argument('--road', default='model',
-                        help="'model' (the LA model as built), 'smooth' (highway_usd/la_10_110_smooth, the corridor's "
+                        help="'model' (the LA model as built), 'smooth' (highway_usd/la_10_110_smooth, all four corridors' "
                              "slope breaks rounded: scripts/build_la_smooth_road.py) or a directory of such a build")
     parser.add_argument('--corridor', default='adams', choices=('adams', 'pasadena', 'centre', 'nwloop'),
                         help='which LA corridor the policy drives (traffic/la_live.CORRIDORS)')

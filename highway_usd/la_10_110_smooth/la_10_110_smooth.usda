@@ -1,6 +1,6 @@
 #usda 1.0
 (
-    "The LA I-10/I-110 model with the live physics corridor slope breaks rounded (K = 16 m per 1% grade change). Built by scripts/build_la_smooth_road.py; the original highway_usd/la_10_110 is unchanged."
+    "The LA I-10/I-110 model with the live physics corridors' slope breaks rounded (K = 16 m per 1% grade change). Built by scripts/build_la_smooth_road.py; the original highway_usd/la_10_110 is unchanged."
     defaultPrim = "World"
     metersPerUnit = 1
     subLayers = [

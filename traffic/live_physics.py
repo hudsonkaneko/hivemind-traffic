@@ -50,17 +50,25 @@ STALL_CLEAR_M = 25.
 SHADOW_TOLERANCE_M = 1e-3
 
 
+def road_folder(road):
+    """The rounded road copy's folder for road 'smooth' or a directory; None for the model as built."""
+    if road in (None, 'model'):
+        return None
+    from traffic import smooth_road
+    folder = smooth_road.SMOOTH_DIR if road == 'smooth' else Path(road)
+    return folder if folder.is_absolute() else ROOT / folder
+
+
 def road_files(road, network, manifest):
     """(road model, surface manifest) for the physics server. road None or 'model': the LA model as built
     (physics_link.ROAD_MODEL) and the corridor's own manifest. road 'smooth' or a directory: the model with the
-    corridor's slope breaks rounded (scripts/build_la_smooth_road.py; default highway_usd/la_10_110_smooth), whose
+    corridors' slope breaks rounded (scripts/build_la_smooth_road.py; default highway_usd/la_10_110_smooth), whose
     lane graph the physics Surface and grade feed-forward then read. SUMO is unchanged either way: the corridor
     network and the environment's own grade-aware drive limit keep the original lane graph."""
     if road in (None, 'model'):
         return ROOT / physics_link.ROAD_MODEL, Path(manifest)
     from traffic import smooth_road
-    folder = smooth_road.SMOOTH_DIR if road == 'smooth' else Path(road)
-    folder = folder if folder.is_absolute() else ROOT / folder
+    folder = road_folder(road)
     model = folder / smooth_road.SMOOTH_MODEL.name
     smooth_manifest = folder / 'corridors' / Path(network).parent.name / 'corridor-manifest.json'
     for path in (model, smooth_manifest):
@@ -518,6 +526,11 @@ def la_physics_loop_class():
                      corridor='adams'):
             self.physics_count, self.physics_controller, self.physics_road = int(physics), controller, road
             self.shared_fleet = None
+            # SUMO's cars are drawn on the road the physics server loads: on the rounded copy, its lane graph (the
+            # other corridors' decks moved too, by up to 3.6 m)
+            from traffic import la_live
+            folder = road_folder(road)
+            la_live.use_road_surface(None if folder is None else folder / 'lanegraph.json')
             super().__init__(out, total=total, ours=ours, seed=seed, corridor=corridor)
 
         def restart(self, total, ours, seed=None):

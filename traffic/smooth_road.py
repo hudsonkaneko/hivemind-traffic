@@ -1,4 +1,5 @@
-"""Rounding the LA model's slope breaks on the live physics corridor (CA-110 southbound, Adams on-ramp).
+"""Rounding the LA model's slope breaks on the live physics corridors (first CA-110 southbound at the Adams on-ramp;
+since December 5, 2026 also Pasadena, the centre and the NW-loop exit: CORRIDORS below).
 
 Why: the model lane graph (highway_usd/la_10_110/lanegraph.json) changes grade only at its vertices (about 4.8 m apart
 here), and the road decks the PhysX cars ride follow those polylines with a point row at every vertex, so every vertex
@@ -25,6 +26,7 @@ Everything else here is numpy and runs anywhere. scripts/build_la_smooth_road.py
 from __future__ import annotations
 
 import copy
+from dataclasses import dataclass
 import hashlib
 import json
 from pathlib import Path
@@ -43,6 +45,58 @@ UPSTREAM = (148252682, 148252661, 148252691, 113403574, 229633966, 113403570)
 DOWNSTREAM = (113403573, 113403566)
 RAMP = (526743920, 123561870)
 MIDDLE_LANE = 1
+
+
+@dataclass(frozen=True)
+class Corridor:
+    """One corridor's ways in the model lane graph (its corridor manifest's lane_graph_ways), s = 0 at J: the last
+    vertex of the last upstream way (the merge way's first vertex), where the ramp's lane also ends.
+    merge_overlap: (main way, ramp way, station from J where the ramp deck is fully in the main deck's plane, station
+    where it is not at all) for a ramp deck lying over the main deck before J, or None.
+    ramp_follows_main: the ramp takes the main road's height change at the same s wherever the main road moved (the
+    Adams build, December 4); otherwise only where the ramp's deck meets the main road's deck (scripts/build_la_smooth_road
+    .py), easing to its own heights elsewhere."""
+    id: str
+    upstream: tuple
+    downstream: tuple
+    ramp: tuple
+    manifest: Path
+    merge_overlap: tuple | None = None
+    ramp_follows_main: bool = False
+
+    @property
+    def ways(self):
+        return tuple(self.upstream) + tuple(self.downstream) + tuple(self.ramp)
+
+
+# the corridors the live scene drives (traffic/la_live.CORRIDORS): where each corridor's manifest lives
+BENCHMARK_CORRIDORS = ROOT / 'outputs/highway-flow-rl/v12/la-corridors-exact-01'
+LIVE_CORRIDORS = ROOT / 'outputs/live-loop/la-corridors-live-01'     # scripts/build_la_live_corridors.py
+CORRIDOR_FOLDERS = {'la-110-sb-adams-onramp': BENCHMARK_CORRIDORS, 'la-110-nb-pasadena-onramp': BENCHMARK_CORRIDORS,
+                    'la-10-wb-centre-onramp': LIVE_CORRIDORS, 'la-10-eb-nw-loop-onramp': LIVE_CORRIDORS}
+# where a ramp's deck overlaps the main road's deck before J (the Adams merge: goal-ramp-12)
+MERGE_OVERLAPS = {'la-110-sb-adams-onramp': (113403570, 123561870, -30., -40.)}
+RAMP_FOLLOWS_MAIN = {'la-110-sb-adams-onramp'}       # the December 4 rule, kept so Adams' road is unchanged
+
+
+def corridor_from_manifest(path, merge_overlap=None, ramp_follows_main=False):
+    """A Corridor from a corridor manifest's lane_graph_ways (ramp ways from its ramp lanes, in order)."""
+    m = json.loads(Path(path).read_text(encoding='utf-8'))
+    ways = m['lane_graph_ways']
+    ramp = tuple(int(lane.rsplit('_', 1)[0]) for lane in ways['ramp_lanes'])
+    return Corridor(m['id'], tuple(int(w) for w in ways['upstream']), tuple(int(w) for w in ways['downstream']), ramp,
+                    Path(path), merge_overlap, ramp_follows_main)
+
+
+def corridor(ident):
+    """The named live corridor (CORRIDOR_FOLDERS), read from its manifest."""
+    return corridor_from_manifest(CORRIDOR_FOLDERS[ident] / ident / 'corridor-manifest.json', MERGE_OVERLAPS.get(ident),
+                                  ident in RAMP_FOLLOWS_MAIN)
+
+
+ADAMS = Corridor('la-110-sb-adams-onramp', UPSTREAM, DOWNSTREAM, RAMP,
+                 BENCHMARK_CORRIDORS / 'la-110-sb-adams-onramp' / 'corridor-manifest.json',
+                 MERGE_OVERLAPS['la-110-sb-adams-onramp'], True)
 
 BREAK_PCT = 1.             # a vertex whose grade changes by this much or more is rounded
 NODE_M = 1.                # largest node spacing of the rounded profile
@@ -87,17 +141,19 @@ def arc(points):
     return np.concatenate([[0.], np.cumsum(np.hypot(*np.diff(points[:, :2], axis=0).T))])
 
 
-def corridor_profile(graph):
-    """The carriageway's profile along the middle lane, s = 0 at J (the merge way's first vertex)."""
-    p, refs = chain(graph, UPSTREAM + DOWNSTREAM, MIDDLE_LANE)
+def corridor_profile(graph, corridor=None):
+    """The carriageway's profile along the middle lane, s = 0 at J (the merge way's first vertex). Adams by default."""
+    c = corridor or ADAMS
+    up = tuple(c.upstream)
+    p, refs = chain(graph, up + tuple(c.downstream), MIDDLE_LANE)
     s = arc(p)
-    j = next(i for i, r in enumerate(refs) if r == (UPSTREAM[-1], len(lanes_by_id(graph)[f'{UPSTREAM[-1]}_{MIDDLE_LANE}']['pts']) - 1))
+    j = next(i for i, r in enumerate(refs) if r == (up[-1], len(lanes_by_id(graph)[f'{up[-1]}_{MIDDLE_LANE}']['pts']) - 1))
     return dict(s=s - s[j], points=p, refs=refs, junction=j)
 
 
-def ramp_profile(graph):
-    """The on-ramp's lane, s = 0 at J (its last vertex), negative before."""
-    p, refs = chain(graph, RAMP, 0)
+def ramp_profile(graph, corridor=None):
+    """The on-ramp's lane, s = 0 at J (its last vertex), negative before. Adams by default."""
+    p, refs = chain(graph, tuple((corridor or ADAMS).ramp), 0)
     s = arc(p)
     return dict(s=s - s[-1], points=p, refs=refs)
 
@@ -158,12 +214,15 @@ def curvature_limits(s, z0, k, break_s):
     return np.where(rounded, bound, np.maximum(bound, own + TOL)), coef
 
 
-def solve(s, z0, k, break_s, *, lower=None, upper=None, held=None, grade_cap=None, vertex=None):
+def solve(s, z0, k, break_s, *, lower=None, upper=None, held=None, grade_cap=None, vertex=None, target=None,
+          weight=None):
     """Least sum |z - z0| with the curvature limits, |grade| <= grade_cap (fraction; a number, or one per node
     segment), lower <= z <= upper (per node,
     None or inf for none) and z == z0 at `held` nodes (bool mask). With `vertex` (bool mask of the nodes that are model
     vertices), the bounds also hold for the profile read at the vertices only (straight between them), which is what
-    the moved deck rows give. Returns z. Needs scipy (HiGHS)."""
+    the moved deck rows give. With `target` (and `weight`, per node), the cost is sum weight |z - target| instead; the
+    curvature limits still come from z0 (a ramp following the main road's new heights where its deck meets it).
+    Returns z. Needs scipy (HiGHS)."""
     from scipy.optimize import linprog
     from scipy.sparse import coo_matrix
     n = len(s)
@@ -199,9 +258,10 @@ def solve(s, z0, k, break_s, *, lower=None, upper=None, held=None, grade_cap=Non
                 add([(a, -(1. - t)), (b, -t)], -float(lower[i]))
             if upper is not None and np.isfinite(upper[i]):
                 add([(a, 1. - t), (b, t)], float(upper[i]))
-    for i in range(n):                                    # |z - z0| <= t
-        add([(i, 1.), (n + i, -1.)], z0[i])
-        add([(i, -1.), (n + i, -1.)], -z0[i])
+    goal = z0 if target is None else np.asarray(target, float)
+    for i in range(n):                                    # |z - goal| <= t
+        add([(i, 1.), (n + i, -1.)], goal[i])
+        add([(i, -1.), (n + i, -1.)], -goal[i])
     a_ub = coo_matrix((vals, (rows, cols)), shape=(len(rhs), 2 * n)).tocsr()
     bounds = []
     for i in range(n):
@@ -211,7 +271,7 @@ def solve(s, z0, k, break_s, *, lower=None, upper=None, held=None, grade_cap=Non
             lo = hi = float(z0[i])
         bounds.append((lo, hi))
     bounds += [(0., None)] * n
-    cost = np.concatenate([np.zeros(n), np.ones(n)])
+    cost = np.concatenate([np.zeros(n), np.ones(n) if weight is None else np.asarray(weight, float)])
     res = linprog(cost, A_ub=a_ub, b_ub=np.asarray(rhs), bounds=bounds, method='highs')
     if res.status != 0:
         raise RuntimeError(f'No rounding fits (K = {np.unique(np.round(np.asarray(k, float), 3)).tolist()}): {res.message}')

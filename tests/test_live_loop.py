@@ -104,10 +104,16 @@ def test_ramp_rejoin_speed_lets_a_car_stop_by_the_ramp_end():
     import math
     from types import SimpleNamespace
     from traffic import live_loop as L
-    def env(length, limit):
-        lane = SimpleNamespace(getMaxSpeed=lambda _: limit, getLength=lambda _: length)
+    def env(length, limit, shape=None):
+        shape = shape or [(0., 0.), (length, 0.)]                           # straight unless given
+        lane = SimpleNamespace(getMaxSpeed=lambda _: limit, getLength=lambda _: length, getShape=lambda _: shape)
         return SimpleNamespace(conn=SimpleNamespace(lane=lane))
     short = L.LiveLoopEnv._rejoin_speed(env(37., 20.1), 'ramp')
     assert math.isclose(float(short), math.sqrt(2 * L.RAMP_ENTRY_BRAKE_M_S2 * 37.), abs_tol=.01)
     assert L.LiveLoopEnv._rejoin_speed(env(193., 20.1), 'ramp') == 'max'      # Adams: above the ramp's limit
     assert L.LiveLoopEnv._rejoin_speed(env(37., 20.1), 'main_0') == 'max'
+    # a ramp starting on a 50 m radius curve: no faster than the curve rule's speed there, sqrt(2.5 x 50) = 11.2 m/s
+    arc = [(50. * math.sin(k / 50.), 50. * (1. - math.cos(k / 50.))) for k in range(0, 101, 2)]
+    arc += [(arc[-1][0] + k * math.cos(2.), arc[-1][1] + k * math.sin(2.)) for k in range(5, 301, 5)]
+    curved = float(L.LiveLoopEnv._rejoin_speed(env(400., 25., arc), 'ramp'))
+    assert 10. < curved < 12.5

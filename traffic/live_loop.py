@@ -299,13 +299,19 @@ class LiveLoopEnv(HivemindEnv):
         """A car of ours goes back on the main road at SUMO's 'max'; on the ramp no faster than it could stop by the
         ramp's end at RAMP_ENTRY_BRAKE_M_S2 (a car joining a short street on-ramp comes in slowly: on the 55 m NW-loop
         ramp, cars put back at 17-19 m/s met cars of ours in the junction twice in four SUMO runs, December 5). On
-        the Adams and Pasadena ramps this is above the ramp's limit, so 'max' is unchanged there."""
+        the Adams and Pasadena ramps this is above the ramp's limit."""
+        from traffic import v15_rule_expert as v3
         if route != 'ramp':
             return 'max'
         lane = f'{RAMP_ROUTE[0]}_0'
         limit = self.conn.lane.getMaxSpeed(lane)
         stop = math.sqrt(2. * RAMP_ENTRY_BRAKE_M_S2 * self.conn.lane.getLength(lane))
-        return 'max' if stop >= limit else f'{stop:.2f}'
+        # Nor faster than the driver's own curve rule allows at the ramp's start (a ramp that starts on a curve: on
+        # Pasadena cars put back at SUMO's 'max' braked for it at once, 359 of the physics run's 1,503 flags in the ramp's
+        # first 100 m, xfer-pas-01, December 5). The rule gives 12.9 m/s there; Adams, centre and NW loop are unchanged.
+        curve = v3.curve_cap(list(v3.lane_curvatures(self.conn.lane.getShape(lane))))
+        speed = min(stop, curve)
+        return 'max' if speed >= limit else f'{speed:.2f}'
 
     def loop_tick(self):
         """After a step: recycle cars at the end of the road, put waiting cars of ours back, hand returned cars of

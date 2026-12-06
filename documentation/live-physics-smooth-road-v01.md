@@ -171,8 +171,10 @@ Files are in `outputs/live-physics/smooth-final-stills/corridor/physics/isaac/st
   in the ground set.
 - `lanegraph.usda` curves and other display layers are not overridden.
 - Raises of up to 3.55 m change the look of way 113403566. Each raise is inside the clearance rule.
-- Only the Adams corridor window is rounded. Other corridors use the original geometry, through the same
-  `la_10_110_flat.usdc`.
+- Until December 5 only the Adams corridor window was rounded. Since then the Pasadena, centre and NW-loop windows
+  are rounded too, by the same method, one corridor after another in one build (`traffic/smooth_road.CORRIDORS`).
+  Their results are in documentation/live-corridors-transfer-v01.md ("Rounded roads"). The Adams window is
+  unchanged by that build.
 
 ## Commands
 
@@ -180,7 +182,7 @@ Build. Run with Isaac's python; the output is written into `highway_usd/la_10_11
 original folder:
 
 ```
-C:\isaacsim\python.bat scripts/build_la_smooth_road.py            # default --k 16
+C:\isaacsim\python.bat scripts/build_la_smooth_road.py            # default --k 16, all four corridors
 C:\isaacsim\python.bat scripts/build_la_smooth_road.py --k 12 --out outputs/live-physics-smooth/build-k12e
 ```
 
