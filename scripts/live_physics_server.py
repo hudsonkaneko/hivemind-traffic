@@ -48,6 +48,13 @@ if 'c3' not in LIVE_CONTROLLERS:      # physics plan v01 decision P-3/P-4 (main 
     LIVE_CONTROLLERS['c3'] = replace(CONTROLLERS['c2'], speed_kp=20.)
 DEFAULT_CONTROLLER = 'c3'
 HOLD_COMMAND_M_S2 = 1e-3       # a command this close to 0 is 0 (the hold brake needs a command of 0 or less)
+# A placed car's wheels spin at the tire slip they hold under its first command, slip = SPAWN_SLIP_PER_M_S2 x F +
+# SPAWN_SLIP_OFFSET with F = command + g sin(pitch) + controller bias / mass (the force asked of the tires, per kg).
+# Fit on 21,510 decisions of run spin-diag-01 (Pasadena, December 6; residual 0.004): this SUV's tires hold about 10%
+# slip at 1 m/s^2. Placed at zero slip, each wheel gave up that spin into the car in the first decision, which then
+# braked less than asked by up to 0.14 m/s^2 at 25 m/s: 68-88% of first decisions after a placement were flagged
+# (500 of the four corridors' 1,905 flags, runs fin-*-01).
+SPAWN_SLIP_PER_M_S2, SPAWN_SLIP_OFFSET = .0977, -.0042
 BACKGROUND_LEVEL_M = 1.       # a background box more than this off the corridor deck under it is on another level
 
 PHYSICS_HZ = 120
@@ -355,9 +362,13 @@ class Server:
 
     def wheel_states(self, vehicle):
         from omni.physx.bindings._physx import (VEHICLE_WHEEL_STATE_IS_ON_GROUND, VEHICLE_WHEEL_STATE_SUSPENSION_JOUNCE,
-                                                VEHICLE_WHEEL_STATE_GROUND_SHAPE)
+                                                VEHICLE_WHEEL_STATE_GROUND_SHAPE, VEHICLE_WHEEL_STATE_ROTATION_SPEED,
+                                                VEHICLE_WHEEL_STATE_TIRE_LONGITUDINAL_SLIP)
         states = [vehicle.physx.get_wheel_state(p) for p in vehicle.wheel_paths]
+        number = lambda s, key, digits: None if s.get(key) is None else round(float(s[key]), digits)
         return dict(on_ground=[bool(s[VEHICLE_WHEEL_STATE_IS_ON_GROUND]) for s in states],
+                    wheel_rad_s=[number(s, VEHICLE_WHEEL_STATE_ROTATION_SPEED, 3) for s in states],
+                    longitudinal_slip=[number(s, VEHICLE_WHEEL_STATE_TIRE_LONGITUDINAL_SLIP, 5) for s in states],
                     jounce=[None if s.get(VEHICLE_WHEEL_STATE_SUSPENSION_JOUNCE) is None
                             else round(float(s[VEHICLE_WHEEL_STATE_SUSPENSION_JOUNCE]), 4) for s in states],
                     ground=sorted({str(s.get(VEHICLE_WHEEL_STATE_GROUND_SHAPE, '')) for s in states}))
@@ -386,7 +397,7 @@ class Server:
         for wheel in vehicle.wheel_paths:
             vehicle.physx.set_wheel_rotation_speed(wheel, wheel_speed)
 
-    def spawn(self, agent, pose):
+    def spawn(self, agent, pose, first_command=None):
         """Put a free slot's car on the road under SUMO's front-bumper pose, at SUMO's speed (the one-car spawn)."""
         if agent in self.agent_slot:
             raise RuntimeError(f'{agent} is already driven')
@@ -405,10 +416,7 @@ class Server:
         q = quaternion(yaw, pitch)
         forward = rotate(q, (1., 0., 0.))
         velocity, along = spawn_velocity(pose['speed'], forward)
-        self.teleport(vehicle, (cx, cy, z, q[1], q[2], q[3], q[0]), velocity, along / spec.wheel_radius_m)
-        self.brake(vehicle)
-        self.agent_slot[agent] = slot
-        controller = self.controllers[agent] = LowLevelController(self.spec, self.gains)
+        controller = LowLevelController(self.spec, self.gains)
         if self.args.bias_start == 'carry':
             # The controller's force bias (rolling and air resistance it has learned) starts from this car's own
             # value when it was last parked (the live loop's lap: a car leaving the corridor end comes back at its
@@ -417,9 +425,19 @@ class Server:
             others = sorted(c.bias_n for a, c in self.controllers.items() if a != agent)
             start = self.saved_bias.get(agent, others[len(others) // 2] if others else 0.)
             controller.bias_n = start
+        slip = 0.
+        if first_command is not None and self.args.spawn_slip:
+            command = 0. if abs(float(first_command)) < HOLD_COMMAND_M_S2 else float(first_command)
+            per_kg = command + 9.81 * math.sin(pitch) + controller.bias_n / spec.mass_kg
+            slip = SPAWN_SLIP_PER_M_S2 * per_kg + SPAWN_SLIP_OFFSET
+        self.teleport(vehicle, (cx, cy, z, q[1], q[2], q[3], q[0]), velocity,
+                      along * (1. + slip) / spec.wheel_radius_m)
+        self.brake(vehicle)
+        self.agent_slot[agent] = slot
+        self.controllers[agent] = controller
         self.spawns += 1
         self.events.append(dict(kind='spawn', agent=agent, slot=slot, time=pose.get('time'), chassis=[cx, cy, z],
-                                pitch_rad=pitch, speed=pose['speed']))
+                                pitch_rad=pitch, speed=pose['speed'], wheel_slip=slip))
 
     def park(self, agent, time_s=None):
         slot = self.agent_slot.pop(agent, None)
@@ -512,7 +530,8 @@ class Server:
         for agent in message.get('removes', []):
             self.park(agent, now)
         for agent, pose in sorted((message.get('spawns') or {}).items()):
-            self.spawn(agent, pose)
+            first = (message.get('commands') or {}).get(agent, {}).get('acceleration')
+            self.spawn(agent, pose, first_command=first)
         commands = message['commands']
         missing = sorted(set(commands) - set(self.agent_slot))
         if missing:
@@ -645,6 +664,8 @@ def main():
     parser.add_argument('--max-brake-nm', type=float, default=1500.)
     parser.add_argument('--link-port', type=int, required=True)
     parser.add_argument('--controller', default=DEFAULT_CONTROLLER, choices=sorted(LIVE_CONTROLLERS))
+    parser.add_argument('--spawn-slip', type=int, default=1, choices=(0, 1),
+                        help="1: a placed car's wheels spin at the tire slip of its first command (see spawn); 0: zero slip")
     parser.add_argument('--bias-start', default='zero', choices=('zero', 'carry'),
                         help="a placed car's controller force bias: zero (as before) or carried (see spawn)")
     args = parser.parse_args()

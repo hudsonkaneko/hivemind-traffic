@@ -169,3 +169,54 @@ def test_conflict_point_defaults_to_the_networks_own(tmp_path):
     assert R._conflict_for(tmp_path / 'missing.net.xml') == R.CONFLICT_FALLBACK_M
     path = _network(tmp_path, [(-40., -4.), (60., -4.), (100., 0.)], [(-40., 0.), (60., 0.), (100., 0.)])
     assert R._conflict_for(path) == R.conflict_from_geometry(path)
+
+
+def test_a_car_driving_through_is_given_way_only_until_its_rear_has_cleared_the_point():
+    import types
+    driver = _bare()
+    driver.ramp['conflict_m'] = 34.
+    driver._distances = lambda env, agent: {'sb2_0': 40.}           # the main-road car: 6 m short of the conflict point
+    env = types.SimpleNamespace(time=10.)
+    state = dict(speed=2.)
+    plan = dict(t=10., T=0., behind={'agent_2'}, slot=('agent_3', 'agent_2'), lane='sb2_0', length=4.8, speed=4.,
+                through=True, vf=1.2)
+    driver._ramp_plan = {'agent_1': dict(plan, distance=-1.)}       # its rear still before the point: give way
+    assert driver._yield_term(env, 'agent_2', state) is not None
+    driver._ramp_plan = {'agent_1': dict(plan, distance=-10.)}      # rear 5.2 m past at 4 m/s, more than rear_s ago
+    assert driver._yield_term(env, 'agent_2', state) is None
+
+
+def test_a_stopped_car_with_a_clear_road_asks_at_least_the_creep_value():
+    import types
+    driver = _bare()
+    env = types.SimpleNamespace(states={'agent_1': dict(speed=0.01)})
+    creep = driver.ramp['creep_m_s2']
+    # the rate band around a noisy measured -0.96 m/s^2 gave -0.66; every term wants to go: it asks the creep value
+    record = dict(terms=dict(free=1.5), ceiling=2.)
+    assert driver._pull_away(env, 'agent_1', -0.66, record)[0] == creep
+    # a term that holds it (a stopped leader, the junction hold) keeps the request
+    for terms in (dict(free=1.5, idm=-0.4), dict(free=1.5, ramp_hold=0.1)):
+        assert driver._pull_away(env, 'agent_1', -0.66, dict(terms=terms, ceiling=2.))[0] == -0.66
+    # nor past the environment's ceiling, nor for a moving car
+    assert driver._pull_away(env, 'agent_1', -0.66, dict(record, ceiling=0.2))[0] == -0.66
+    env.states['agent_1']['speed'] = 1.
+    assert driver._pull_away(env, 'agent_1', -0.66, record)[0] == -0.66
+
+
+def test_the_no_slot_hold_beats_v3s_pull_away_floor_while_a_main_car_is_close():
+    driver = _bare()
+    driver._why = {'agent_15': dict(hold=True, to_conflict_m=1.29, next_s=2.4)}
+    # agent_15 in fz-nwloop-24-s1 at 240.9 s: held 1.3 m short of the point, v3's floor gave 0.6
+    record = dict(terms=dict(free=1.8, idm=1.8, ramp_hold=-237.5), a=0.6, ceiling=2., pull_away=True)
+    request, out = driver._held('agent_15', 0.6, record)
+    assert request == -4.5 and out['held_from'] == 0.6
+    # the next main-road car far off: v3's creep lets it in (holding always left cars standing 32 s)
+    driver._why['agent_15']['next_s'] = 6.
+    assert driver._held('agent_15', 0.6, record)[0] == 0.6
+    # a hold with its slot still ahead (no stream recorded) always holds
+    driver._why['agent_15'] = dict(hold=True, early=2.)
+    assert driver._held('agent_15', 0.6, record)[0] == -4.5
+    # the layer's side and plan terms, and v3's own terms, keep v3's floor (they deadlocked without it)
+    for terms in (dict(free=1.8, side=-113.4), dict(free=1.8, ramp=0.01), dict(free=1.8, idm=-0.2)):
+        assert driver._held('agent_15', 0.6, dict(record, terms=terms))[0] == 0.6
+    assert driver._held('agent_15', 0.6, dict(record, pull_away=False))[0] == 0.6

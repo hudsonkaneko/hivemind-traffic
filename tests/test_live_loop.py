@@ -106,8 +106,11 @@ def test_ramp_rejoin_speed_lets_a_car_stop_by_the_ramp_end():
     from traffic import live_loop as L
     def env(length, limit, shape=None):
         shape = shape or [(0., 0.), (length, 0.)]                           # straight unless given
-        lane = SimpleNamespace(getMaxSpeed=lambda _: limit, getLength=lambda _: length, getShape=lambda _: shape)
-        return SimpleNamespace(conn=SimpleNamespace(lane=lane))
+        lane = SimpleNamespace(getMaxSpeed=lambda _: limit, getLength=lambda _: length, getShape=lambda _: shape,
+                               getLastStepVehicleIDs=lambda _: [])
+        e = L.LiveLoopEnv.__new__(L.LiveLoopEnv)
+        e.conn = SimpleNamespace(lane=lane)
+        return e
     short = L.LiveLoopEnv._rejoin_speed(env(37., 20.1), 'ramp')
     assert math.isclose(float(short), math.sqrt(2 * L.RAMP_ENTRY_BRAKE_M_S2 * 37.), abs_tol=.01)
     assert L.LiveLoopEnv._rejoin_speed(env(193., 20.1), 'ramp') == 'max'      # Adams: above the ramp's limit
@@ -117,3 +120,43 @@ def test_ramp_rejoin_speed_lets_a_car_stop_by_the_ramp_end():
     arc += [(arc[-1][0] + k * math.cos(2.), arc[-1][1] + k * math.sin(2.)) for k in range(5, 301, 5)]
     curved = float(L.LiveLoopEnv._rejoin_speed(env(400., 25., arc), 'ramp'))
     assert 10. < curved < 12.5
+    # a car queued 12 m into the ramp: in no faster than the driver's following rule accepts behind it
+    from traffic import v15_rule_expert as v3
+    e = env(37., 20.1)
+    e.conn.lane.getLastStepVehicleIDs = lambda _: ['q']
+    e.conn.vehicle = SimpleNamespace(getLanePosition=lambda _: 17., getLength=lambda _: 5., getSpeed=lambda _: 0.)
+    queued = float(L.LiveLoopEnv._rejoin_speed(e, 'ramp'))
+    assert 0. <= queued < 5.
+    assert v3.idm_interaction(queued, 0., 12. - L.LENGTH) >= -v3.SETTINGS['gentle_brake_m_s2'] - 1e-6 or queued == 0.
+
+
+def test_main_road_rejoin_picks_the_freest_lane_at_the_curve_rule_speed():
+    import math
+    from types import SimpleNamespace
+    from traffic import live_loop as L
+    arc = [(50. * math.sin(k / 50.), 50. * (1. - math.cos(k / 50.))) for k in range(0, 101, 2)]
+    cars = {'sb1_0': ['q0'], 'sb1_1': [], 'sb1_2': ['q2']}
+    where = {'q0': 17., 'q2': 120.}
+    e = L.LiveLoopEnv.__new__(L.LiveLoopEnv)
+    e.conn = SimpleNamespace(
+        edge=SimpleNamespace(getLaneNumber=lambda _: 3),
+        lane=SimpleNamespace(getMaxSpeed=lambda _: 29.1, getShape=lambda _: [(0., 0.), (400., 0.)], getLength=lambda _: 400.,
+                             getLastStepVehicleIDs=lambda lane: cars[lane]),
+        vehicle=SimpleNamespace(getLanePosition=lambda c: where[c], getLength=lambda _: 5., getSpeed=lambda _: 0.))
+    edge = L.MAIN_ROUTE[0]
+    cars = {f'{edge}_0': ['q0'], f'{edge}_1': [], f'{edge}_2': ['q2']}
+    assert e._rejoin_place('main_0') == ('1', 'max')              # the empty lane, at SUMO's 'max'
+    cars = {f'{edge}_0': ['q0'], f'{edge}_1': ['q0'], f'{edge}_2': ['q2']}
+    lane, speed = e._rejoin_place('main_0')
+    assert lane == '2' and float(speed) < 29.1                    # behind the far car, more slowly
+    e.conn.lane.getShape = lambda _: arc                          # a 50 m radius curve at the start
+    cars = {f'{edge}_0': [], f'{edge}_1': [], f'{edge}_2': []}
+    lane, speed = e._rejoin_place('main_0')
+    assert lane == '0' and 10. < float(speed) < 12.5
+    cars['mlk_on_0'] = []
+    assert e._rejoin_place('ramp')[0] == 'best'
+    # a lane given to a car not yet placed is skipped, and with every lane taken SUMO picks
+    cars = {f'{edge}_0': [], f'{edge}_1': [], f'{edge}_2': []}
+    e.conn.lane.getShape = lambda _: [(0., 0.), (400., 0.)]
+    assert e._rejoin_place('main_0', avoid={f'{edge}_0'})[0] == '1'
+    assert e._rejoin_place('main_0', avoid={f'{edge}_{i}' for i in range(3)}) == ('best', 'max')

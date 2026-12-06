@@ -310,18 +310,81 @@ class LiveLoopEnv(HivemindEnv):
         # Pasadena cars put back at SUMO's 'max' braked for it at once, 359 of the physics run's 1,503 flags in the ramp's
         # first 100 m, xfer-pas-01, December 5). The rule gives 12.9 m/s there; Adams, centre and NW loop are unchanged.
         curve = v3.curve_cap(list(v3.lane_curvatures(self.conn.lane.getShape(lane))))
-        speed = min(stop, curve)
+        speed = min(stop, curve, self._rejoin_behind(lane, limit))
         return 'max' if speed >= limit else f'{speed:.2f}'
+
+    def _rejoin_place(self, route, avoid=()):
+        """(departLane, departSpeed) for a car of ours going back. The ramp: SUMO's best lane at `_rejoin_speed`. The
+        main road: the lane of the route's first edge with the highest start speed (ties: the most room behind its last
+        car; never a lane id in `avoid`, and SUMO's best lane at 'max' when every lane is), at no more than the driver's
+        curve rule at the edge's start and `_rejoin_behind`. At SUMO's 'max' a car put back on the NW loop's main road at 26.8 m/s braked at 2.8 m/s^2 at once for a curve its rule held to 19.6
+        (567 of the physics run's 1,030 flags in sb1's first 50 m; slip-nwloop-01, December 6)."""
+        if route == 'ramp':
+            return 'best', self._rejoin_speed(route)
+        from traffic import v15_rule_expert as v3
+        edge = MAIN_ROUTE[int(route.split('_')[1])]
+        best = None
+        for index in range(self.conn.edge.getLaneNumber(edge)):
+            lane = f'{edge}_{index}'
+            limit = self.conn.lane.getMaxSpeed(lane)
+            curve = v3.curve_cap(list(v3.lane_curvatures(self.conn.lane.getShape(lane))))
+            speed = min(limit, curve, self._rejoin_behind(lane, limit))
+            ids = self.conn.lane.getLastStepVehicleIDs(lane)
+            room = min((self.conn.vehicle.getLanePosition(c) - self.conn.vehicle.getLength(c) for c in ids),
+                       default=math.inf)
+            if lane in avoid:
+                continue
+            key = (round(speed, 1), room)
+            if best is None or key > best[0]:
+                best = (key, index, speed, limit)
+        if best is None:
+            return 'best', 'max'
+        _, index, speed, limit = best
+        return str(index), 'max' if speed >= limit else f'{speed:.2f}'
+
+    def _rejoin_behind(self, lane, limit):
+        """The fastest start speed (up to `limit`) behind the last car on `lane` at which the driver's IDM asks no more
+        than its gentle braking and the environment's following bound holds with the driver's margin; `limit` with
+        no car on the lane. On the 37 m NW-loop street ramp a car put back at its stopping speed (13.6 m/s) behind a
+        queued car braked at the environment's limit at once: 688 of the four SUMO runs' 1,057 hard brakes were in the
+        ramp's first 20 m (fin-nwloop-*, December 6)."""
+        from traffic import v15_rule_expert as v3
+        s, ids = v3.SETTINGS, self.conn.lane.getLastStepVehicleIDs(lane)
+        if not ids:
+            return limit
+        veh = self.conn.vehicle
+        cars = [(veh.getLanePosition(c) - veh.getLength(c), veh.getSpeed(c)) for c in ids]
+        rear, leader = min(cars)
+        room = rear - LENGTH
+        if room > s['idm_range_m']:
+            return limit
+        bound = (leader + .5 * (room - 2.5) - s['bound_margin_m_s']) / 1.75
+        lo, hi = 0., limit
+        if v3.idm_interaction(hi, leader, room) < -s['gentle_brake_m_s2']:
+            for _ in range(30):
+                mid = (lo + hi) / 2
+                lo, hi = (mid, hi) if v3.idm_interaction(mid, leader, room) >= -s['gentle_brake_m_s2'] else (lo, mid)
+            hi = lo
+        return max(0., min(hi, bound))
 
     def loop_tick(self):
         """After a step: recycle cars at the end of the road, put waiting cars of ours back, hand returned cars of
         ours back to the policy. Returns {car of ours that rejoined this tick: its policy observation}."""
         loop, v = self._loop, self.conn.vehicle
         # 1. cars of ours removed last tick go back in now (their id is free again)
+        # A lane given to a car of ours not yet placed is not given to another: SUMO's lane lists do not show a car
+        # added but not yet inserted, and a second car put on the same lane in the same tick went in 3.25 m behind the
+        # first at 21 m/s and braked at 4.5 m/s^2 (SUMO ub-centre-36-s1, 36.3 s, December 6).
+        pending = loop.setdefault('rejoin_lane', {})
+        for agent in [a for a in pending if a not in loop['rejoin']]:
+            del pending[agent]
         for agent, route in list(loop['waiting'].items()):
-            v.add(agent, route, typeID='controlled', depart='now', departLane='best', departPos='base',
-                  departSpeed=self._rejoin_speed(route))
+            lane, speed = self._rejoin_place(route, avoid=set(pending.values()))
+            v.add(agent, route, typeID='controlled', depart='now', departLane=lane, departPos='base',
+                  departSpeed=speed)
             loop['rejoin'][agent] = route
+            if lane != 'best':
+                pending[agent] = f"{MAIN_ROUTE[int(route.split('_')[1])]}_{lane}"
             del loop['waiting'][agent]
         # 2. cars of ours SUMO has placed again: back to the policy, in the environment's control modes
         rejoined = []

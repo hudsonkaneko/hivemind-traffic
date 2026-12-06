@@ -260,3 +260,115 @@ I looked at contact sheets every 5-10 s and at crops of 70-72 s (Pasadena) and 7
   2. Adams: frequent main-junction stops (42 of 230 trips) and 43 stopped-with-free-road decisions in physics.
   3. Pasadena: 31% of ramp trips still stop in SUMO (none in physics).
   4. The side-by-side rule itself is unchanged. The one version without collisions made stops worse.
+
+## December 6: the open items, worked one by one (the user: "just go through them all strategically until it functions as we want then move on to the next one")
+
+Nothing here is a benchmark run: no ledger time, held-out row, gate, environment rule or training. The original model
+is unchanged. SUMO runs are 300 s with whole-model SUMO background. Physics runs are 300 s with 24 PhysX cars of
+ours, controller C3, the rounded road and seed 1 unless named.
+
+### What changed (kept)
+
+- **Placement wheel spin** (`scripts/live_physics_server.py`): a car put on the road now has its wheels spinning at the
+  tire slip it holds under its first command. The fit is slip = 0.0977 x (command + g sin(pitch) + bias/mass) -
+  0.0042, from 21,510 decisions of run spin-diag-01. Placed at zero slip, the wheels gave their spin into the car in
+  the first decision, and 68-88% of first decisions after a placement were flagged. Centre went from 0.46% to 0.26%
+  (slip-centre-01), and first-decision flags from 157 to 0.
+- **Through cars** (`traffic/ramp_driver.py`, `_yield_term`): a car of ours gives way to a ramp car driving through
+  only until that car's rear has cleared the conflict point.
+- **Side-by-side order** (`_alongside`, `side_switch_m` 2.5 m): past the point, a pair within 2.5 m of level keeps
+  the order it had. The nearer-goes-first rule flipped the order back and forth and gave 6 NW collisions (rq1).
+- **Urgent braking** (`_urgent`): when the side or yield term asks for hard braking, braking builds by 1 m/s^2 per
+  decision instead of 0.3. This applies only to a moving car (3 m/s or more). Applying it to all terms raised hard
+  brakes by about 40% and held a stopped ramp car for 56 s.
+- **Reachable plans** (`_reach_cap`): a ramp plan never needs more speed than the ramp's limit lets the car reach
+  before the lane ends. A plan over 20.1 m/s on Pasadena set off a chain of brakes (ua).
+- **Holds short of the point:**
+  - with no slot, a car holds `hold_short_m` (1 m) short of the 1 m "past the point" zone (an Adams collision, ub);
+  - a car inside that zone whose slot is more than 0.5 s away holds instead of driving through (two centre
+    collisions, uc and ud).
+- **v3's pull-away floor against the no-slot hold** (`_held`, `hold_go_s` 4 s): v3 asks at least 0.6 m/s^2 of a car
+  that has stood 1 s with a free road. It does not see this layer's hold, so a held ramp car crept into the
+  through zone 2.5 s ahead of a car at 20 m/s and was hit (fz-nwloop-24-s1, 241 s). The hold now beats the floor
+  while the next main-road car is due at the point within 4 s.
+  - Holding always gave stops of up to 32 s.
+  - Letting the side and plan terms beat the floor too gave stops of up to 198 s, with two cars each waiting for
+    the other.
+- **A stopped car pulls away** (`_pull_away`): a stopped car that no term holds asks at least 0.25 m/s^2. v12's band
+  anchors on the measured acceleration, which on a stopped PhysX car is noise. One Pasadena car on the 5.5%
+  downgrade cycled between pulling away and braking for 20 s with the road clear (fix2-pasadena-01, agent_20,
+  145 stalled decisions).
+- **No over-braking at a stop:** a car never asks for more braking than its speed allows in one decision. In
+  slip-nwloop-01, 254 flags were on stopped cars asking -0.3.
+- **Put-back on the main road** (`traffic/live_loop.py`, `_rejoin_place`): a car is put back on the freest lane, at
+  the speed its curve and the car ahead allow. Lanes already given to a car waiting to be placed are skipped. Two
+  put-backs on one lane in one tick had left 3.25 m between them at 21 m/s.
+
+### Tried and removed
+
+- **Move-over** (a car of ours on the right lane moves left for the ramp):
+  - The environment's lane-change rule blocked 4,168 of its decisions on Pasadena (`lane_gap`,
+    `projected_maneuver_gap`); 3 went ahead.
+  - Its lane changes on the NW lead road crashed a physics run (fix2-nwloop-01, 113 s, "distance_m must be monotonic
+    route odometry").
+
+### SUMO, final code (32 runs, batch fh: per corridor, 24 corridor cars with seeds 1 and 3, 36 with seeds 1-4, 51 with seeds 1 and 2)
+
+| Corridor | Ramp trips stopped | Main-junction trips stopped | Collisions | Overrides (worst run) | Stopped, free road | Hard brakes | Least side clearance |
+|---|---|---|---|---|---|---|---|
+| Adams | 43 of 142 | 37 of 525 | 0 | 0.05% | 1,284 | 401 | 0.89 m |
+| Centre | 28 of 140 | 22 of 543 | 0 | 0.04% | 653 | 420 | 0.86 m |
+| NW loop | 87 of 137 | 34 of 501 | 0 | 0.08% | 1,537 | 912 | 0.28 m (2 steps under 0.5 m) |
+| Pasadena | 37 of 130 | 24 of 568 | 0 | 0.06% | 915 | 644 | 0.68 m |
+
+The same 8 seeds with the morning's code (batches ue and uv) had:
+
+| Corridor | Collisions | Stopped, free road | Ramp trips stopped |
+|---|---|---|---|
+| Adams | 0 | 611 | 39 of 136 |
+| Centre | 0 | 269 | 23 of 143 |
+| NW loop | 0 | 251 | 65 of 167 |
+| Pasadena | 0 | 496 | 37 of 130 |
+
+The morning's rules still had the creep-in collision: with `_held` off, NW seed 24-s1 collided (batch h0, 4 collision
+steps). The A/B, 4 runs per corridor:
+
+| Arm (stopped with a free road) | Adams | Centre | NW loop | Pasadena | Collisions |
+|---|---|---|---|---|---|
+| `_held` off (h0) | 239 | 152 | 160 | 160 | 4 |
+| `_pull_away` off, `_held` always (s0) | 860 | 566 | 1,018 | 206 | 0 |
+| Both rules, `_held` always (first 4 seeds of fg) | 747 | 448 | 1,035 | 411 | 0 |
+
+So the safety fix costs waiting: ramp cars wait at the lane drop for a gap instead of creeping in.
+
+### Physics, final code
+
+| Run | Flagged decisions | Before today (fin-*-01) | Collisions | Stalls |
+|---|---|---|---|---|
+| Adams, fix5-adams-01 | 269 of 71,706 (0.38%) | 0.64% | 0 | 0 |
+| Centre, fix5-centre-01 | 111 of 71,704 (0.15%) | 0.46% | 0 | 0 |
+| Pasadena, fix5-pasadena-01 | 187 of 71,700 (0.26%) | 0.46% | 0 | 0 |
+| NW loop, fix5-nwloop-01 | 1,366 of 64,811 (2.1%) | 1.11% | 0 | 30 |
+| NW loop, seed 2, fix5-nwloop-02 | 1,971 of 58,417 (3.4%) | - | 0 | 71 |
+
+- **The NW loop's excess is its merge queue.** Most late flags are cars pulling away in the queue at (-700, -100).
+- **The queue backs onto the put-back area.** The physics fleet falls to 19-20 cars (seed 1) and 14 (seed 2), since
+  put-back cars wait for room.
+- **It is not the pull-away rule:** with that rule off, seed 1 gave 2.03% (s0-nwloop-01).
+- **It is the merge's capacity:** NW ramp trips stop in 64% of trips in SUMO too. The merge is a lane drop with no
+  acceleration lane. Our cars hold most of the right lane near it and cannot move left, because the environment's
+  lane-change gap rule blocks it.
+
+### Visual check (NW loop queue, physics run fix5-nwloop-frames)
+
+The final NW physics run was driven again with stills on. It used the same seed, and its counts came out identical
+at 230 s. The stills are rendered from physics, not replays. I looked at:
+
+- **A fixed side view of the merge** (-698, -100), 180-232 s every 1 s, on a contact sheet every 8 s. Cars stay in
+  their lanes with wheels on the deck, and no two overlap.
+- **A chase of agent_13**, 224.5-235.5 s every 0.5 s (the car with the run's 30 stalled decisions at 227-230 s).
+  - It shows the queue: cars of ours crawl at 0-1 m/s in the right lanes while the next lane moves at 11-12 m/s.
+  - At 226.5 s agent_8 passes the crawling agent_14. The still makes them look almost touching.
+  - Measured, the bodies are 1.75 m apart, steady from 225.9 to 227.6 s, and each car is within 1 mm of its lane's
+    centre. The tight look is perspective.
+- **Not looked at:** the other corridors' final runs, and anything between still steps.

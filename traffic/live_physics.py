@@ -455,7 +455,8 @@ class LivePhysicsLoop(LiveLoop):
                        on_ground=tel['on_ground'], jounce=tel['jounce'], pitch=round(tel['pitch_rad'], 5),
                        roll=round(tel['roll_rad'], 5), vz=round(tel['vertical_speed'], 4),
                        chassis=[round(c, 3) for c in tel['chassis']], quat_wxyz=[round(c, 6) for c in tel['quat_wxyz']],
-                       ground=tel['ground'], bias_n=None if tel.get('bias_n') is None else round(tel['bias_n'], 1))
+                       ground=tel['ground'], bias_n=None if tel.get('bias_n') is None else round(tel['bias_n'], 1),
+                       wheel_rad_s=tel.get('wheel_rad_s'), longitudinal_slip=tel.get('longitudinal_slip'))
             self.counts['decisions'] += 1
             self.counts['flags'] += row['flag']
             self.counts['overrides'] += row['override']
