@@ -323,3 +323,44 @@ def test_the_time_gap_mask_drops_the_braking_term_and_nothing_else():
     assert mask(*env(25., 28., 28., internal=True)) == [0., 1., 0.]   # and no change on a junction lane
     assert mask(*env(10., 12.5, 12.5)) == G.base_mask(1.)(*env(10., 12.5, 12.5)) == [0., 1., 1.]
 
+
+def test_the_la_scene_starts_at_1500_cars_and_24_of_ours_unless_told_otherwise():
+    from experiments import live_merge_check, live_traffic_server as S
+    assert S.defaults('la') == S.defaults('la-sumo') == (1500, 24)
+    assert S.defaults('i110') == (80, 8)
+    assert S.defaults('la', 800, None) == (800, 24) and S.defaults('la', None, 0) == (1500, 0)
+    # the viewer names the same level (it runs in Isaac's Python and cannot import the server)
+    viewer = (Path(__file__).resolve().parents[1] / 'scripts/live_isaac_viewer.py').read_text(encoding='utf-8')
+    assert "total, ours = (1500, 24) if args.scene.startswith('la') else (80, 8)" in viewer
+
+
+def test_the_viewer_finds_the_traffic_python_of_the_checkout_it_runs_in(tmp_path):
+    import os
+    from scripts import live_isaac_viewer as V
+    exe = 'Scripts/python.exe' if os.name == 'nt' else 'bin/python'
+
+    def python(folder):
+        path = tmp_path / folder / exe
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('', encoding='utf-8')
+        return path
+
+    away = tmp_path / 'maintainer'
+    find = lambda environ=None: V.traffic_python(tmp_path, environ or {}, away)
+    assert find() == away / '.venv-traffic' / exe                 # nothing found: the maintainer's, as before
+    ci = python('.venv')
+    assert find() == ci                                           # a clean clone's own environment
+    traffic = python('.venv-traffic')
+    assert find() == traffic
+    named = python('elsewhere')
+    (tmp_path / 'hivemind.local.json').write_text(json.dumps(dict(traffic_python='elsewhere/' + exe)),
+                                                  encoding='utf-8')
+    assert find() == named                                        # the checkout's local settings, relative to it
+    assert find(dict(HIVEMIND_TRAFFIC_PYTHON=str(ci))) == ci      # the environment variable first
+    assert find(dict(HIVEMIND_TRAFFIC_PYTHON=str(tmp_path / 'missing.exe'))) == named
+    assert V.simready_vehicle(tmp_path, away) == away / 'vehicles/sim_ready/americano-i7-ev/v14/assets/vehicle.usda'
+    car = tmp_path / 'vehicles/sim_ready/americano-i7-ev/v14/assets/vehicle.usda'
+    car.parent.mkdir(parents=True)
+    car.write_text('', encoding='utf-8')
+    assert V.simready_vehicle(tmp_path, away) == car
+

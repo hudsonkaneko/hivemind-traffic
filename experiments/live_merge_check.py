@@ -624,7 +624,8 @@ def main(argv=None):
     r.add_argument('--name', required=True, help='the run folder; end it -s<seed> for `totals` and `chart`')
     r.add_argument('--seed', type=int, default=1)
     r.add_argument('--seconds', type=float, default=180.)
-    r.add_argument('--total', type=int, default=2000)
+    r.add_argument('--total', type=int, default=1500, help='cars in the scene (2,000 in the runs before '
+                   'December 7, 2026: name it for those)')
     r.add_argument('--ours', type=int, default=24)
     r.add_argument('--before', action='store_true', help='the scene as it ran until December 6, 2026')
     r.add_argument('--driver', help='the zipper merge\'s driver id instead of live_loop.ZIPPER_DRIVER')

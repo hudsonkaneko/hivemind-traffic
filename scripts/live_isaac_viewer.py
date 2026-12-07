@@ -51,8 +51,39 @@ LA_NETWORK = ROOT / 'outputs/live-loop/la-net-01/network.net.xml'     # traffic/
 LA_CORRIDOR_NETWORK = ROOT / 'outputs/highway-flow-rl/v12/la-corridors-exact-01/la-110-sb-adams-onramp/network.net.xml'
 LA_MODEL = ROOT / 'highway_usd/la_10_110/la_10_110.usda'
 LA_VIEWS = dict(overview='Overview_FromSouth', merge='Interchange_FromSE', loops='TopDown_WithLoops')
-TRAFFIC_PYTHON = Path(r'C:\Users\hudso\Documents\highwaysim\.venv-traffic\Scripts\python.exe')
-SIMREADY = Path(r'C:\Users\hudso\Documents\highwaysim\vehicles\sim_ready\americano-i7-ev\v14\assets\vehicle.usda')
+MAINTAINER = Path(r'C:\Users\hudso\Documents\highwaysim')       # the maintainer's checkout (worktrees share its venvs)
+
+
+def traffic_python(root=ROOT, environ=None, maintainer=MAINTAINER):
+    """The traffic environment's Python (SUMO and the policy; never Isaac's): HIVEMIND_TRAFFIC_PYTHON, then
+    `traffic_python` in the checkout's hivemind.local.json (documentation/portable-demos.md), then the checkout's
+    own .venv-traffic or .venv (documentation/clean-clone.md), then the maintainer's. The first that exists."""
+    environ = os.environ if environ is None else environ
+    named = [environ.get('HIVEMIND_TRAFFIC_PYTHON')]
+    try:
+        named.append(json.loads((root / 'hivemind.local.json').read_text(encoding='utf-8')).get('traffic_python'))
+    except (OSError, ValueError, AttributeError):
+        pass
+    exe = 'Scripts/python.exe' if os.name == 'nt' else 'bin/python'
+    last = maintainer / '.venv-traffic' / exe
+    for candidate in [*named, root / '.venv-traffic' / exe, root / '.venv' / exe, last]:
+        if candidate:
+            path = Path(os.path.expandvars(str(candidate))).expanduser()
+            path = path if path.is_absolute() else root / path
+            if path.is_file():
+                return path
+    return last
+
+
+def simready_vehicle(root=ROOT, maintainer=MAINTAINER):
+    """The prepared car (a local asset, not in the repository): the checkout's, else the maintainer's. Without it
+    the viewer draws the block car (`--vehicle proxy`)."""
+    relative = 'vehicles/sim_ready/americano-i7-ev/v14/assets/vehicle.usda'
+    return root / relative if (root / relative).is_file() else maintainer / relative
+
+
+TRAFFIC_PYTHON = traffic_python()
+SIMREADY = simready_vehicle()
 PORT = 47110
 SUMO_COLOR, POLICY_COLOR = (.55, .6, .66), (1., .42, .05)
 FLEET_MODES = ('points', 'instanceable', 'plain')
@@ -934,8 +965,8 @@ def main():
     parser.add_argument('--scene', choices=('la', 'la-sumo', 'i110'), default='la',
                         help='la: the LA I-10/I-110 model and its loops, the policy on its Adams on-ramp corridor '
                              '(default); la-sumo: the same with SUMO driving every car; i110: the older MLK corridor')
-    parser.add_argument('--total', type=int, default=80)
-    parser.add_argument('--ours', type=int, default=8)
+    parser.add_argument('--total', type=int, help='cars in the scene (default: 1500 on the LA model, 80 on i110)')
+    parser.add_argument('--ours', type=int, help='cars the policy drives (default: 24 on the LA model, 8 on i110)')
     parser.add_argument('--max-total', type=int, default=250)
     parser.add_argument('--physics', type=int, default=0, help='with --launch-server --scene la: this many cars of ours drive as PhysX cars (a second Isaac process)')
     parser.add_argument('--capacity', type=int, default=640, help='car slots (more than the most cars at once)')
@@ -962,6 +993,11 @@ def main():
     parser.add_argument('--antialias', choices=('default', 'fxaa', 'none'), default='default',
                         help="the renderer's anti-aliasing; the default one blends earlier frames, fxaa and none do not")
     args = parser.parse_args()
+    # the LA scene's level: 1,500 cars, 24 of them the policy's (experiments/live_traffic_server.DEFAULTS; the
+    # user, December 7, 2026: "Yes, 1,500 cars"; documentation/live-traffic-level-v01.md)
+    total, ours = (1500, 24) if args.scene.startswith('la') else (80, 8)
+    args.total = total if args.total is None else args.total
+    args.ours = ours if args.ours is None else args.ours
     global NETWORK
     if args.scene.startswith('la'):
         NETWORK = LA_NETWORK

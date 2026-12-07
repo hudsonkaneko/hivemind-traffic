@@ -380,6 +380,11 @@ jam with 2,000 cars: which seeds jam is chance). Our hard braking goes *up*, bec
 the same kind of queue start. So the traffic level matters more than anything in this note, and it is not the
 whole of it.
 
+**Decided later on December 7 ("Yes, 1,500 cars"): the live scene now starts at 1,500 cars.** Measured again
+with v15-ramp itself on 16 unused seeds (41 to 56) in `live-traffic-level-v01.md`: 2 jammed seeds against 9 and
+a third of the delay, but our hard braking is 251 steps against 77, and a ramp car of ours can stop at the end
+of the ramp.
+
 ## 7. What is not solved, and whose decision it is
 
 - **The jams.** The joined lane is under 30 mph on 6 of 16 seeds with either driver. Queue starts are down to 3,
@@ -392,17 +397,21 @@ whole of it.
      braking term and the driver's test dropped do one or two a run move, the jam seeds stay, and at 0.7 s our
      hard braking is seven times as much. Not adopted;
   2. the environment's 1.5 s following rule (SUMO's drivers here keep 1.1 s);
-  3. the scene's traffic level (section 6).
+  3. the scene's traffic level (section 6). **Answered "Yes, 1,500 cars"** (`live-traffic-level-v01.md`).
+- **At 1,500 cars a ramp car of ours can stop at the end of the ramp** (seed 44: it changes its gap five times
+  in 7 s, has none left, is held and waits 18 s; main-road cars of ours brake at 4.5 m/s² beside it). v15-ramp
+  was worked out at 2,000 cars, where the stream is slow. The next driver fix; `live-traffic-level-v01.md`
+  section 2.
 - **A main-road car can still be asked for more than it can ease into** (a ramp car that appears 60 m out):
   the old steady rule then stands and it crosses slowly. 3 queue starts remain on the 16 confirmation seeds: one
   from 49 mph to 27 mph, two inside a queue that was already there.
 - **Mixed traffic.** Every paper in section 2 assumes all cars automated with known plans. Ours guess SUMO cars'
   arrival times from place and speed, and SUMO's own drivers give way by SUMO's zipper rule, late.
 - **Seeds 9 to 24 are used up** for this driver (its changes were worked out on them); 25 to 40 have been run
-  once. The next change needs new seeds.
-- Not run: the physics scene, any benchmark row, any held-out row. No person has driven the merge drive. No
-  recording in the 3D viewer was made of v15-ramp; the path diagrams are drawn from the SUMO runs' saved
-  positions.
+  once, and 41 to 56 were run for the traffic level. The next change needs new seeds (57 on).
+- Not run: the physics scene, any benchmark row, any held-out row. No person has driven the merge drive. The
+  path diagrams are drawn from the SUMO runs' saved positions; a recording of v15-ramp in the 3D viewer at
+  1,500 cars was made later (`live-traffic-level-v01.md` section 4).
 
 ## Files
 
