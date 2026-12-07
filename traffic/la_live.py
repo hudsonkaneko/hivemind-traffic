@@ -4,8 +4,8 @@ The network comes from traffic/la_loop_network.py. Every car drives the circulat
 loops, the I-10 and I-110 mainlines and the interchange connectors. Its route is lengthened with random successor
 roads before it runs out, so no car ever leaves, and no car is recycled or teleported by this module.
 
-The drivers are the benchmark's three human IDM profiles (traffic/highway_v05_demand.PROFILES), plus `controlled`
-cars of the benchmark's own type. The controlled cars are what the policy will drive. Here SUMO still drives them,
+The drivers are the live scene's three human IDM profiles (traffic/live_profiles.LIVE_PROFILES: the benchmark's, following
+closer and pulling away faster), plus `controlled` cars of the benchmark's own type. The controlled cars are what the policy will drive. Here SUMO still drives them,
 so this module tests the road and the loop only, not the policy.
 
 The scene is a kinematic SUMO run. Nothing in it is physics.
@@ -17,8 +17,9 @@ import random
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from traffic.highway_v05_demand import CAP, LENGTH, MIN_GAP, PROFILES
+from traffic.highway_v05_demand import CAP, LENGTH, MIN_GAP, PROFILES, RAMP_ROUTE
 from traffic.la_loop_network import build, extend_route
+from traffic.live_profiles import LIVE_PROFILES
 
 NETWORK_DIR = 'outputs/live-loop/la-net-02'     # v02: merge nodes are zipper nodes
 START_GAP_M = 30.              # bumper to bumper at the start
@@ -27,7 +28,7 @@ START_END_M = 40.              # a start spot is at least this far before its la
 START_AHEAD_M = 300.          # and its first stretch this long follows lane links, with no lane change
 
 
-def vehicle_types_file(path):
+def vehicle_types_file(path, profiles=LIVE_PROFILES):
     root = ET.Element('routes')
     # lcStrategic / lcAssertive: background cars move toward the lanes their route needs earlier and take a
     # slightly shorter gap; with SUMO's defaults cars reached the end of a lane (the last 70 m of way 9000000012)
@@ -36,7 +37,7 @@ def vehicle_types_file(path):
                   sigma='0', lcStrategic='4', lcAssertive='1.5')
     ET.SubElement(root, 'vType', id='controlled', carFollowModel='Krauss', tau='1.5', accel='2', decel='4.5',
                   speedFactor='1', color='1,0.42,0.05', **common)
-    for name, profile in PROFILES.items():
+    for name, profile in profiles.items():
         ET.SubElement(root, 'vType', id=name, carFollowModel='IDM',
                       **{key: str(value) for key, value in profile.items()}, **common)
     ET.ElementTree(root).write(path, encoding='utf-8', xml_declaration=True)
@@ -323,6 +324,77 @@ def corridor_network(root, corridor):
     return m['network'], m['network_sha256']
 
 
+ZIPPER_CORRIDORS = 'outputs/live-loop/la-corridors-zipper-01'      # built on first use by `merge_network`
+NETCONVERT_ARGUMENTS = ('--node-files', 'nodes.nod.xml', '--edge-files', 'edges.edg.xml',
+                        '--connection-files', 'connections.con.xml', '--output-file', 'network.raw.net.xml',
+                        '--no-turnarounds', 'true', '--offset.disable-normalization', 'true',
+                        '--check-lane-foes.all', 'true')   # scripts/build_la_10_110_corridors_exact.build's
+
+
+def merge_network(root, corridor, node='zipper'):
+    """(network path from the project root, sha256) of the corridor's network with its merge node of type `node`.
+
+    'priority' is the corridor as cut (`corridor_network`): the ramp yields, and SUMO's main-road cars do not react
+    to a ramp car until it is in the junction. 'zipper' is a copy whose merge node (the ramp's end) is a SUMO zipper
+    node: SUMO's cars on both ways adjust their speed to take turns, as on the background network (la-net-02). Only
+    the node's type differs: the copy is compiled from the corridor's own node, edge and connection files with the
+    builder's netconvert arguments. Our cars ignore SUMO's junction rules either way (speed mode 96).
+
+    The copy is written once to ZIPPER_CORRIDORS/<corridor>/ with the corridor's manifest (its network and digest
+    replaced) and built again when the corridor's network has changed."""
+    if node == 'priority':
+        return corridor_network(root, corridor)
+    if node != 'zipper':
+        raise ValueError(f'Unknown merge node type {node!r}')
+    import hashlib
+    import json
+    import shutil
+    import subprocess
+    root = Path(root)
+    source = root / _folder(corridor) / corridor
+    target = root / ZIPPER_CORRIDORS / corridor
+    digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()   # noqa: E731
+    source_manifest = json.loads((source / 'corridor-manifest.json').read_text(encoding='utf-8'))
+    relative = f'{ZIPPER_CORRIDORS}/{corridor}/network.net.xml'
+    made = target / 'corridor-manifest.json'
+    if made.is_file() and (target / 'network.net.xml').is_file():
+        m = json.loads(made.read_text(encoding='utf-8'))
+        if (m.get('merge_node_source_sha256') == source_manifest['network_sha256']
+                and m.get('network_sha256') == digest(target / 'network.net.xml')):
+            return relative, m['network_sha256']
+    target.mkdir(parents=True, exist_ok=True)
+    for name in ('edges.edg.xml', 'connections.con.xml'):
+        shutil.copyfile(source / name, target / name)
+    edges = ET.parse(source / 'edges.edg.xml').getroot()
+    merge = next(e.get('to') for e in edges.iter('edge') if e.get('id') == RAMP_ROUTE[0])
+    nodes = ET.parse(source / 'nodes.nod.xml')
+    for n in nodes.getroot().iter('node'):
+        if n.get('id') == merge:
+            n.set('type', 'zipper')
+    nodes.write(target / 'nodes.nod.xml', encoding='utf-8', xml_declaration=True)
+    from traffic.sumo_backend import find_sumo_binary
+    import os
+    binary = find_sumo_binary().with_name('netconvert.exe' if os.name == 'nt' else 'netconvert')
+    result = subprocess.run([str(binary), *NETCONVERT_ARGUMENTS], cwd=target, capture_output=True, text=True,
+                            timeout=60)
+    (target / 'netconvert.log').write_text(result.stdout + result.stderr, encoding='utf-8')
+    result.check_returncode()
+    tree = ET.parse(target / 'network.raw.net.xml')            # drops netconvert's timestamp comments
+    ET.indent(tree, space='    ')
+    tree.write(target / 'network.net.xml', encoding='utf-8', xml_declaration=True)
+    junction = next(j for j in tree.getroot().iter('junction') if j.get('id') == merge)
+    if junction.get('type') != 'zipper':
+        raise ValueError(f'Corridor {corridor}: node {merge} compiled as {junction.get("type")}, not zipper')
+    sha = digest(target / 'network.net.xml')
+    manifest = dict(source_manifest, network=relative, network_sha256=sha, merge_node=merge, merge_node_type='zipper',
+                    merge_node_source=source_manifest['network'],
+                    merge_node_source_sha256=source_manifest['network_sha256'],
+                    merge_node_note='live scene only: the corridor with its merge node a SUMO zipper node; '
+                                    'not a benchmark network')
+    made.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+    return relative, sha
+
+
 CORRIDOR_MANIFEST = corridor_manifest()
 
 
@@ -347,12 +419,17 @@ class LaPolicyLoop:
     The two runs do not exchange cars: a background car reaching the corridor disappears there and reappears after
     it; the corridor's traffic is its own. Everything drawn is a kinematic SUMO replay, not physics."""
 
+    # The corridor's merge node in SUMO (`merge_network`). 'zipper': SUMO's main-road cars adjust their speed for a
+    # ramp car instead of ignoring it until it is in the junction (the user, December 6, 2026: the cars "shouldn't be
+    # slowing down when merging"; documentation/live-merge-speed-v01.md). The physics scene keeps 'priority'.
+    merge_node = 'zipper'
+
     def __init__(self, out, total=1500, ours=12, seed=1, corridor='adams'):
         from traffic.live_loop import LiveLoop
         from traffic.live_runtime import ROOT
         self.out = Path(out)
         self.corridor, row, _ = CORRIDORS[corridor]
-        self.network = corridor_network(ROOT, self.corridor)
+        self.network = merge_network(ROOT, self.corridor, self.merge_node)
         self.hidden = {f'w{w}' for w in corridor_ways(ROOT, self.corridor)}
         self.scene = 0
         self.policy = self.background = None
@@ -396,6 +473,7 @@ class LaPolicyLoop:
         self._background_place_skip()
         self.health = dict(self.policy.health)
         self.health.update(scene=self.scene, total=int(total), ours=int(ours), policy=f'{_live_loop_driver()} (corridor)',
+                           merge_node=self.merge_node,
                            corridor_cars=int(corridor_total))
         return self
 

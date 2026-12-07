@@ -364,6 +364,10 @@ class LivePhysicsLoop(LiveLoop):
     `fleet`: a FleetDriver to share across restarts (LaPhysicsPolicyLoop passes one); without it one is made and
     owned here. `log`: write one row per physics car per decision to <out>/physics-cars.jsonl."""
 
+    # the physics scene keeps the benchmark's SUMO drivers and (LaPhysicsPolicyLoop) the yield merge it was checked
+    # with; the SUMO scene's closer-following drivers and zipper merge (December 6, 2026) have not been driven in physics
+    human_profiles = None
+
     def __init__(self, out, total=60, ours=8, seed=1, backend='libsumo', row=None, *, physics=1, fleet=None,
                  controller='c3', log=True, road=None, network=None):
         from traffic.live_loop import ROW
@@ -523,6 +527,8 @@ def la_physics_loop_class():
     from traffic.la_live import LaPolicyLoop
 
     class LaPhysicsPolicyLoop(LaPolicyLoop):
+        merge_node = 'priority'      # see LivePhysicsLoop.human_profiles
+
         def __init__(self, out, total=1500, ours=12, seed=1, *, physics=1, controller='c3', road=None,
                      corridor='adams'):
             self.physics_count, self.physics_controller, self.physics_road = int(physics), controller, road

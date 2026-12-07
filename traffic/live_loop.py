@@ -42,6 +42,7 @@ from pathlib import Path
 
 from environments.hivemind_env import HivemindEnv
 from traffic.highway_v05_demand import CAP, LENGTH, MAIN_ROUTE, MIN_GAP, PROFILES, RAMP_ROUTE, DemandManifest
+from traffic.live_profiles import LIVE_PROFILES
 
 SCHEMA = 'live_loop_v01'
 MAX_OURS = 24
@@ -126,21 +127,22 @@ def layout(graph, total, ours, seed, s=SETTINGS):
     return rows
 
 
-def vehicle_types(root, controlled_car_follow_model='ACC'):
-    """The benchmark's vehicle types (traffic/hivemind_stage.write's)."""
+def vehicle_types(root, controlled_car_follow_model='ACC', profiles=None):
+    """The benchmark's vehicle types (traffic/hivemind_stage.write's); `profiles`: the SUMO drivers' car-following
+    settings by type name (the benchmark's PROFILES when None)."""
     common = dict(length=str(LENGTH), minGap=str(MIN_GAP), emergencyDecel='9', maxSpeed=str(CAP), speedDev='0',
                   sigma='0')
     ET.SubElement(root, 'vType', id='controlled', carFollowModel=controlled_car_follow_model, tau='1.5', accel='2',
                   decel='4.5', speedFactor='1', **common)
-    for name, profile in PROFILES.items():
+    for name, profile in (PROFILES if profiles is None else profiles).items():
         ET.SubElement(root, 'vType', id=name, carFollowModel='IDM',
                       **{key: str(value) for key, value in profile.items()}, **common)
 
 
-def write(path, graph, total, ours, seed, *, controlled_car_follow_model='ACC', s=SETTINGS):
+def write(path, graph, total, ours, seed, *, controlled_car_follow_model='ACC', s=SETTINGS, profiles=None):
     rows = layout(graph, total, ours, seed, s)
     root = ET.Element('routes')
-    vehicle_types(root, controlled_car_follow_model)
+    vehicle_types(root, controlled_car_follow_model, profiles)
     for name, edges in routes().items():
         ET.SubElement(root, 'route', id=name, edges=' '.join(edges))
     order = {name: i for i, name in enumerate(routes())}
@@ -243,11 +245,13 @@ class LiveLoopEnv(HivemindEnv):
 
     live_total = live_ours = None
     live_seed = 0
+    human_profiles = None        # the SUMO drivers' settings (LiveLoop sets LIVE_PROFILES); None: the benchmark's
 
     def _write_demand(self, path, seed):
         self.population_manifest = write(path, self.graph, self.live_total, self.live_ours, self.live_seed or seed,
                                          controlled_car_follow_model=getattr(self, 'controlled_car_follow_model',
-                                                                             'ACC'))
+                                                                             'ACC'),
+                                         profiles=self.human_profiles)
         self.merge_agents = tuple(r['vehicle_id'] for r in self.population_manifest
                                   if r['controlled'] and r['route'] == 'ramp')
 
@@ -580,6 +584,8 @@ def forget(driver, agent):
 class LiveLoop:
     """The live scene: environment, driver, and one decision every 0.1 s of simulated time."""
 
+    human_profiles = LIVE_PROFILES   # the SUMO drivers of the scene (LivePhysicsLoop keeps the benchmark's)
+
     def __init__(self, out, total=60, ours=8, seed=1, backend='libsumo', row=ROW, network=None):
         """`network`: (path from the project root, sha256) of a live-only copy of the row's network, or None."""
         import sys
@@ -622,6 +628,7 @@ class LiveLoop:
             directory.mkdir(parents=True, exist_ok=True)
             env = self.base.env_for(self.cfg, row, directory, env_class=LiveLoopEnv)
             env.live_total, env.live_ours, env.live_seed = start, ours, seed
+            env.human_profiles = self.human_profiles
             env.controlled_count, env.total_vehicles = ours, start
             self.env = self.P._W['env'] = env
             try:
