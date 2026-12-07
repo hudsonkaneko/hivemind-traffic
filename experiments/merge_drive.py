@@ -146,10 +146,10 @@ def auto(args):
     done = finished(args.out)
     try:
         while True:
-            index, s = next_scene(scene_list, done, 'policy', True)
+            index, s = next_scene(scene_list, done, 'policy', not args.no_guard)
             if s is None:
                 break
-            session.start(s, mode='policy', guard=True)
+            session.start(s, mode='policy', guard=not args.no_guard, floor=args.floor)
             while session.done is None:
                 session.step()
             done.append(session.done)
@@ -171,6 +171,9 @@ def main(argv=None):
     parser.add_argument('--auto', choices=('starter', 'grid'), help='run this list with the driver alone and exit')
     parser.add_argument('--role', choices=('ramp', 'main'), default='ramp', help='--auto: the driven car')
     parser.add_argument('--background', choices=('live', 'benchmark'), default='live', help='--auto: the traffic')
+    parser.add_argument('--floor', type=float, help='--auto, a what-if: the car of the driver may not go under this '
+                                                   'share of the lane speed (0.6 = 60%%)')
+    parser.add_argument('--no-guard', action='store_true', help='--auto: lift the following and lane-end bounds')
     args = parser.parse_args(argv)
     import os
     out = Path(args.out).resolve()

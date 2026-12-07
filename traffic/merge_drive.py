@@ -288,6 +288,15 @@ def pedal_request(target, measured, room=math.inf):
     return max(PEDAL['hard_brake_m_s2'], min(PEDAL['accelerate_m_s2'], value, max(room, measured - step)))
 
 
+FLOOR_TIME_S = .5
+
+
+def floor_request(request, speed, floor):
+    """The driver's request with a speed floor under it (a what-if, never a driver): braking is allowed only as far
+    as brings the car down onto the floor over FLOOR_TIME_S, and a car under the floor is asked to speed up to it."""
+    return max(request, min(PEDAL['accelerate_m_s2'], (floor - speed) / FLOOR_TIME_S))
+
+
 def to_action(acceleration):
     """m/s^2 to the environment's normalized acceleration (environments/sumo_mappo_env.action_to_acceleration)."""
     return max(-1., min(1., (acceleration + 4.5) / 3.25 - 1.))
@@ -394,12 +403,16 @@ class DriveSession:
         self.count = max([int(p.name.split('-')[0]) for p in (self.out / 'scenes').glob('[0-9]*-*')] or [0])
         self.Env = environment_class()
 
-    def start(self, s, mode='drive', guard=True):
-        """Start a scene. Returns what a viewer needs once (the lanes' shapes) and the first frame."""
+    def start(self, s, mode='drive', guard=True, floor=None):
+        """Start a scene. Returns what a viewer needs once (the lanes' shapes) and the first frame.
+        `floor`: a what-if for the driver alone, a share of the lane's speed its car may not go under
+        (`floor_request`); the record names the driver with the floor so the fit keeps it apart."""
         import numpy as np
         from traffic import la_live
         if mode not in MODES:
             raise ValueError(f'mode is one of {MODES}')
+        if floor is not None and (mode != 'policy' or not 0. < floor <= 1.):
+            raise ValueError('the speed floor is a share of the lane speed (0 to 1), for the driver alone')
         self.close_scene()
         s = scene(**{k: v for k, v in s.items() if k != 'schema'})
         network = la_live.merge_network(self.root, self.corridor, BACKGROUNDS[s['background']]['node'])
@@ -424,7 +437,9 @@ class DriveSession:
         geo = env.drive_geometry
         stream = SPEEDS[s['speed']] * geo['main_limit_m_s']
         self.record = dict(schema=SCHEMA, scene=s, scene_id=scene_id(s), mode=mode, guard=bool(guard),
-                           driver=self.driver_name, drive=self.count, geometry=geo, stream_m_s=stream,
+                           driver=self.driver_name if floor is None else f'{self.driver_name} + floor {floor:.0%}',
+                           floor_m_s=None if floor is None else floor * stream,
+                           drive=self.count, geometry=geo, stream_m_s=stream,
                            nominal=dict(zip(('start_m_s', 'distance_m', 'merge_point_m_s'), nominal(geo, stream))),
                            cars=[{k: r[k] for k in ('vehicle_id', 'route', 'lane_id', 'position', 'speed',
                                                     'driver_profile', 'max_speed', 'controlled')}
@@ -470,6 +485,11 @@ class DriveSession:
                     lookahead_s=env.drive_limit['lookahead_s'])['ceiling_m_s2'])
             request = pedal_request(target, state['acceleration'], room)
             chosen[DRIVEN] = np.array([to_action(request), 0 if self.mode == 'drive' else policy_lane], np.float32)
+        floored = None
+        if not human and self.record['floor_m_s'] is not None:
+            floored = floor_request(policy_request, state['speed'], min(self.record['floor_m_s'], state['allowed_speed']))
+            if floored > policy_request:
+                chosen[DRIVEN] = np.array([to_action(floored), policy_lane], np.float32)
         observation = [round(float(x), 5) for x in self.obs[DRIVEN]]
         nxt, _, _, _, infos = env.step(chosen)
         self.obs = {a: nxt[a] for a in env.agents if a in nxt}
@@ -481,6 +501,7 @@ class DriveSession:
             t=round(env.time, 2), source='human' if human else 'policy',
             keys={k: keys[k] for k in ('up', 'down', 'hard', 'analog') if keys and keys.get(k) is not None} if human else None,
             target=target, request=request, policy_request=round(policy_request, 4), policy_lane=policy_lane,
+            floor_request=None if floored is None else round(floored, 4),
             requested=round(info['requested_acceleration'], 4), applied=round(info['applied_acceleration'], 4),
             realized=None if info['realized_acceleration'] is None else round(info['realized_acceleration'], 4),
             ceiling=round(info['feasible_acceleration_ceiling'], 4),
@@ -579,6 +600,8 @@ def summarize(record):
     mine = track.get(DRIVEN, [])
     out = dict(steps=len(steps), end=record.get('end'), collision=bool(record.get('collisions')),
                human_steps=sum(s['source'] == 'human' for s in steps),
+               floor_steps=sum(s.get('floor_request') is not None and s['floor_request'] > s['policy_request']
+                               for s in steps),
                first_human_t=next((s['t'] for s in steps if s['source'] == 'human'), None))
     if not mine:
         return out

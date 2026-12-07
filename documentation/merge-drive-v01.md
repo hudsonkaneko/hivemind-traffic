@@ -137,6 +137,45 @@ Two things the environment's rules imply for a person's drives, read from the co
   collision falls under 3 s (`traffic/highway_v05_metrics.PostMergeTracker`). A person who merges closer than that,
   as people do, fails the check however smooth the merge is.
 
+## A what-if: a speed floor under the driver
+
+The user, December 6, 2026: "what if we just don't allow them to go under a certain speed on the merge".
+
+Tested the same evening as an option of the driver-alone runs (`--auto starter --floor 0.6`, with `--no-guard` to
+lift the following and lane-end bounds). It is a what-if on the staged scenes, not a driver: the driver's request
+passes through `floor_request` in `traffic/merge_drive.py`, which lets the car brake only as far as the floor (a
+share of the lane's speed) and asks a car under the floor to speed up. No driver, gate or environment rule is
+changed, and the live scene does not use it. SUMO only (kinematic), uncharged development runs, distinct scenes.
+
+| v09-ramp as the ramp car | Scenes | Merged | Collisions | Lowest speed | Scenes with braking at -3 m/s^2 or harder | Followed closer than 1.0 s | Car behind braked at -3 m/s^2 or harder |
+|---|---|---|---|---|---|---|---|
+| Live traffic, no floor | 16 | 16 | 0 | 7 mph | 12 | 0 | 2 |
+| Live traffic, floor 60% | 16 | 16 | 0 | 19 mph | 12 | 0 | 2 |
+| Live traffic, floor 80% | 16 | 15 | 1 | 14 mph | 11 | 3 | 2 |
+| Benchmark traffic, no floor | 12 | 8 | 0 | stopped (17.7 s in all) | 5 | 0 | 2 |
+| Benchmark traffic, floor 60% | 12 | 12 | 0 | 13 mph | 5 | 0 | 4 |
+
+- **A 60% floor ends the crawling.** With the live traffic the lowest speed goes from 7 to 19 mph and every scene
+  still merges without a collision; the floor acted in 6 of the 16 scenes and the other 10 are step for step the
+  same. With the benchmark's traffic the four scenes that never merged (1.5 s gaps) now merge, with no stop.
+- **It does not end the hard braking.** The car still brakes at -3 m/s^2 or harder in 12 of 16 scenes (145 steps
+  before, 108 with the floor): it arrives beside a car as before and the floor only ends the braking sooner. The
+  cause is the timing of the approach, which a floor does not touch.
+- **Somebody else pays in the benchmark's traffic.** In one of the four scenes that now merge, the SUMO car behind
+  brakes at 9.0 m/s^2 (SUMO's emergency braking), and in a scene that merged before it now brakes at 6.0 where it
+  braked at 1.6. The benchmark's merge quality check allows -3; the car behind breaks that in 4 of 12 scenes with
+  the floor and 2 without.
+- **The level matters.** At 80% the car collides in one scene (in the junction, with the car it should have
+  followed) and follows at 0.5 to 0.8 s in three others; the environment's following bound held it in 51 steps and
+  pulled it under the floor anyway (lowest 14 mph). With that bound lifted it follows as close as 0.3 s.
+- **The floor is not a hard line.** Four of the 16 live scenes still dip under 60% (to 57%), because the
+  environment releases a brake at 4 m/s^3 and the car is still braking as it reaches the floor.
+- **Lifting the guard changed nothing at 60% with the live traffic** (the two runs are step for step the same):
+  the following bound never held the car there.
+
+Read: a floor near 60% is a cheap net under the worst behaviour, not the fix. The level should come from a
+person's drives (the fit's `lowest_speed_share`), which do not exist yet.
+
 ## What is not done
 
 - No person has driven. The page was checked by driving it with scripted key presses in the app's browser pane.

@@ -373,3 +373,19 @@ def test_the_driver_alone_drives_a_staged_scene_to_a_saved_record(tmp_path_facto
     finally:
         session.close()
         shutil.rmtree(out, ignore_errors=True)
+
+
+def test_speed_floor_limits_braking_and_lifts_a_slow_car():
+    """The what-if floor: braking only as far as the floor, a car under it is asked to speed up, and a request
+    above the floor's own is left alone."""
+    floor = 12.
+    assert M.floor_request(-4.5, 20., floor) == -4.5                  # far above the floor: the driver's brake stands
+    assert M.floor_request(-4.5, 12.5, floor) == pytest.approx(-1.)   # close above it: only what reaches the floor
+    assert M.floor_request(-4.5, 12., floor) == 0.                    # on it: no braking
+    assert M.floor_request(-4.5, 8., floor) == M.PEDAL['accelerate_m_s2']   # under it: speed up, at the pedal's rate
+    assert M.floor_request(1.5, 12., floor) == 1.5                    # never lowers a request
+    record = dict(_record(), floor_m_s=floor)
+    for step in record['steps'][:3]:
+        step.update(floor_request=0., policy_request=-2.)
+    assert M.summarize(record)['floor_steps'] == 3
+
