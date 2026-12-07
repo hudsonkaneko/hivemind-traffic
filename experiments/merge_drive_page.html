@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Merge drive</title>
+<style>
+  :root { --bg:#14171a; --panel:#1d2126; --line:#2b3138; --ink:#e8eaed; --dim:#9aa3ad; --road:#30353b; --mark:#aeb5bd;
+          --me:#4c9aff; --ours:#35c2a8; --car:#cfd4da; --warn:#f0b429; --bad:#ef5350; --good:#5ec26a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui,Segoe UI,sans-serif; }
+  main { display:flex; gap:12px; padding:12px; align-items:flex-start; height:100vh; }
+  #view { position:relative; flex:1 1 auto; min-width:260px; height:100%; }
+  canvas { display:block; width:100%; height:100%; background:#0e1113; border:1px solid var(--line); border-radius:6px; }
+  #overlay { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; }
+  #overlay > div { background:rgba(20,23,26,.88); border:1px solid var(--line); border-radius:8px; padding:18px 24px;
+                 max-width:520px; text-align:center; }
+  #overlay .big { font-size:54px; font-weight:600; line-height:1; }
+  aside { flex:0 0 340px; max-height:100%; overflow-y:auto; display:flex; flex-direction:column; gap:10px; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:12px 14px; }
+  h1 { font-size:17px; margin:0 0 4px; } h2 { font-size:13px; margin:0 0 8px; color:var(--dim); font-weight:600; }
+  label { display:flex; justify-content:space-between; align-items:center; margin:5px 0; gap:8px; }
+  select, button { background:#262b31; color:var(--ink); border:1px solid var(--line); border-radius:4px; padding:5px 8px; font:inherit; }
+  button { cursor:pointer; padding:7px 14px; } button.primary { background:#2f6fd0; border-color:#2f6fd0; }
+  .speed { font-size:44px; font-weight:600; line-height:1; } .unit { color:var(--dim); font-size:14px; margin-left:4px; }
+  .row { display:flex; justify-content:space-between; gap:12px; } .dim { color:var(--dim); }
+  #pedal { height:12px; background:#262b31; border-radius:6px; position:relative; margin-top:8px; overflow:hidden; }
+  #pedal i { position:absolute; top:0; bottom:0; } #pedal .zero { left:69.2%; width:1px; background:var(--dim); }
+  #held { color:var(--warn); min-height:20px; margin-top:6px; }
+  table { width:100%; border-collapse:collapse; } td { padding:2px 0; vertical-align:top; } td:last-child { text-align:right; }
+  .ok { color:var(--good); } .no { color:var(--bad); }
+  kbd { background:#262b31; border:1px solid var(--line); border-radius:3px; padding:0 5px; font:12px ui-monospace,Consolas,monospace; }
+  #error { color:var(--bad); white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<main>
+  <div id="view">
+    <canvas id="road"></canvas>
+    <div id="overlay"><div id="message">Loading…</div></div>
+  </div>
+  <aside>
+    <section>
+      <h1>Merge drive</h1>
+      <div class="dim">A SUMO simulation (not physics) of the Adams on-ramp. Staged scenes, nothing is trained.</div>
+    </section>
+    <section>
+      <h2>Scene</h2>
+      <label>Who drives <select id="mode">
+        <option value="drive">I drive</option>
+        <option value="takeover">The driver drives, I take over</option>
+        <option value="policy">The driver alone (watch)</option></select></label>
+      <label>My car <select id="role"><option value="ramp">the ramp car</option><option value="main">the right-lane car</option></select></label>
+      <label>Safety guard <select id="guard"><option value="1">on</option><option value="0">off (I can crash)</option></select></label>
+      <label>Other cars <select id="background"><option value="live">as in the live scene</option><option value="benchmark">as in the benchmark</option></select></label>
+      <label>Scene list <select id="list"><option value="starter">starter</option><option value="grid">full grid</option></select></label>
+      <div class="row" style="margin-top:8px"><button class="primary" id="start">Start next scene (Enter)</button><span class="dim" id="progress"></span></div>
+    </section>
+    <section>
+      <h2>My car</h2>
+      <div><span class="speed" id="mph">0</span><span class="unit">mph</span>
+           <span class="dim" style="margin-left:12px">limit <span id="limit">–</span> mph</span></div>
+      <div class="row" style="margin-top:6px"><span>Merge point <b id="tomerge">–</b></span><span id="who" class="dim"></span></div>
+      <div id="pedal"><i class="zero"></i><i id="bar"></i></div>
+      <div id="held"></div>
+      <div class="dim"><kbd>↑</kbd> or <kbd>W</kbd> accelerate · <kbd>↓</kbd> or <kbd>S</kbd> brake · <kbd>Space</kbd> hard brake · no key holds the speed. A game controller's triggers also work.</div>
+    </section>
+    <section>
+      <h2>Last drive</h2>
+      <div id="result" class="dim">No drive yet.</div>
+    </section>
+    <section id="errors" style="display:none"><div id="error"></div></section>
+  </aside>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const canvas = $('road'), ctx = canvas.getContext('2d');
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const MPH = 2.23694, VIEW_M = 220, CAR_L = 4.8, CAR_W = 1.9, STEP_MS = 100;
+let SCALE = 3.0;                      // pixels per metre: the view shows VIEW_M of road, 60% of it ahead of the car
+function fit() {
+  const box = canvas.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.max(200, Math.round(box.width * ratio));
+  canvas.height = Math.max(200, Math.round(box.height * ratio));
+  SCALE = canvas.height / VIEW_M;
+  draw();
+}
+let lanes = [], frame = null, running = false, busy = false, camera = null, info = null;
+const keys = {up:false, down:false, hard:false};
+
+async function post(path, body) {
+  const response = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body || {})});
+  const data = await response.json();
+  if (!response.ok || data.error) throw new Error(data.error || response.statusText);
+  return data;
+}
+function showError(error) { $('errors').style.display = ''; $('error').textContent = String(error && error.message || error); }
+function message(html) { $('overlay').style.display = html ? 'flex' : 'none'; if (html) $('message').innerHTML = html; }
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+function gamepad() {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const pad of pads) {
+    if (!pad || !pad.buttons || pad.buttons.length < 8) continue;
+    const value = pad.buttons[7].value - pad.buttons[6].value;
+    if (Math.abs(value) > 0.03) return value;
+  }
+  return null;
+}
+function pedals() { const analog = gamepad(); return analog === null ? {...keys} : {...keys, analog}; }
+
+// drawing: the driven car's heading is up, the car 60% of the way down
+function project(x, y) {
+  const dx = x - camera.x, dy = y - camera.y, a = camera.angle;
+  const forward = dx * Math.sin(a) + dy * Math.cos(a), right = dx * Math.cos(a) - dy * Math.sin(a);
+  return [canvas.width / 2 + right * SCALE, canvas.height * 0.6 - forward * SCALE];
+}
+function strokeLanes(extra, color) {
+  ctx.strokeStyle = color; ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+  for (const lane of lanes) {
+    ctx.lineWidth = Math.max(1, (lane.width + extra) * SCALE);
+    ctx.beginPath();
+    lane.shape.forEach(([x, y], i) => { const [sx, sy] = project(x, y); i ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); });
+    ctx.stroke();
+  }
+}
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (!frame || !camera) return;
+  strokeLanes(0.35, css('--mark'));
+  strokeLanes(-0.25, css('--road'));
+  for (const [id, x, y, angle, speed, kind, accel] of frame.cars) {
+    const [sx, sy] = project(x, y);
+    const heading = angle * Math.PI / 180 - camera.angle;
+    ctx.save(); ctx.translate(sx, sy); ctx.rotate(heading);
+    ctx.fillStyle = kind === 1 ? css('--me') : kind === 2 ? css('--ours') : css('--car');
+    ctx.fillRect(-CAR_W / 2 * SCALE, 0, CAR_W * SCALE, CAR_L * SCALE);
+    if (accel < -1) { ctx.fillStyle = css('--bad'); ctx.fillRect(-CAR_W / 2 * SCALE, (CAR_L - 0.5) * SCALE, CAR_W * SCALE, 0.5 * SCALE); }
+    ctx.restore();
+  }
+}
+function follow() {
+  const me = frame.cars.find(car => car[5] === 1);
+  if (!me) return;
+  const angle = me[3] * Math.PI / 180;
+  if (!camera) { camera = {x: me[1], y: me[2], angle}; return; }
+  let turn = angle - camera.angle;
+  while (turn > Math.PI) turn -= 2 * Math.PI;
+  while (turn < -Math.PI) turn += 2 * Math.PI;
+  camera = {x: me[1], y: me[2], angle: camera.angle + 0.25 * turn};
+}
+function hud() {
+  const h = frame.hud;
+  if (!h) return;
+  $('mph').textContent = Math.round(h.speed_m_s * MPH);
+  $('limit').textContent = Math.round(h.limit_m_s * MPH);
+  $('tomerge').textContent = h.to_merge_m > 0 ? `in ${Math.round(h.to_merge_m)} m` : `${Math.round(-h.to_merge_m)} m behind`;
+  $('who').textContent = info && info.mode === 'takeover' ? (h.source === 'human' ? 'you are driving' : 'the driver is driving') : '';
+  const share = (h.applied + 4.5) / 6.5 * 100, zero = 69.2, bar = $('bar');
+  bar.style.left = Math.min(share, zero) + '%'; bar.style.width = Math.abs(share - zero) + '%';
+  bar.style.background = h.applied < 0 ? css('--bad') : css('--good');
+  const names = {following:'the car ahead is too close', speed_ceiling:'the speed limit', drive_grade:'the slope', lane_end:'the lane is ending'};
+  $('held').textContent = h.held ? `The guard is holding the car: ${names[h.held_by] || h.held_by}` : '';
+}
+function fmt(value, digits = 1) { return value === null || value === undefined ? '–' : Number(value).toFixed(digits); }
+function mark(value) { return value === true ? '<span class="ok">passed</span>' : value === false ? '<span class="no">failed</span>' : '–'; }
+function result(done) {
+  const s = done.summary, e = s.environment || {};
+  const rows = [
+    ['Ended', done.end === 'merged' ? 'merged' : done.end],
+    ['Reached the merge point', s.time_to_merge_point_s == null ? '–' : `${fmt(s.time_to_merge_point_s)} s (${s.time_lost_s >= 0 ? '+' : ''}${fmt(s.time_lost_s)} s against a steady approach)`],
+    ['Lowest speed', `${fmt(s.lowest_speed_m_s * MPH, 0)} mph (${fmt(100 * s.lowest_speed_share, 0)}% of the lane's speed)`],
+    ['Stopped / hard braking', `${fmt(s.stopped_s)} s / ${s.hard_brake_steps} steps`],
+    ['Gap ahead / behind at the merge', `${fmt(s.gap_ahead_s)} s / ${fmt(s.gap_behind_s)} s`],
+    ['The car behind braked at most', `${fmt(s.car_behind_strongest_brake_m_s2)} m/s²`],
+    ['The guard held the car', `${s.guard_held_steps} steps`],
+    ['Benchmark check: stable merge', mark(e.stable_merge) + (e.failure_reasons && e.failure_reasons.length ? ` (${e.failure_reasons.join(', ')})` : '')],
+    ['Benchmark check: merge quality', mark(e.quality_merge)],
+  ];
+  if (s.place_taken !== undefined && s.place_taken !== null) rows.splice(4, 0, ['Place taken', s.place_taken === 0 ? 'the nominal gap' : s.place_taken > 0 ? `${s.place_taken} car(s) later` : `${-s.place_taken} car(s) earlier`]);
+  $('result').className = '';
+  $('result').innerHTML = `<div class="dim">${done.scene_id}</div><table>` + rows.map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('') + '</table>';
+}
+
+async function start() {
+  if (busy) return;
+  busy = true; running = false;
+  try {
+    message('Starting…');
+    const first = await post('/api/start', {mode:$('mode').value, role:$('role').value, guard:$('guard').value === '1',
+                                            background:$('background').value, list:$('list').value});
+    if (first.finished_list) { message(`Every scene of this list is driven (${first.total}).<br>Pick another list or setting.`); busy = false; return; }
+    info = first; lanes = first.lanes; frame = first.frame; camera = null; follow(); draw(); hud();
+    $('progress').textContent = `scene ${first.index + 1} of ${first.total}`;
+    const lane = Math.round(first.stream_m_s * MPH);
+    for (let count = 3; count > 0; count--) {
+      message(`<div class="dim">Right lane about ${lane} mph. ${first.mode === 'policy' ? 'The driver drives.' : first.mode === 'takeover' ? 'Press a pedal to take over.' : 'You drive.'}</div><div class="big">${count}</div>`);
+      await sleep(800);
+    }
+    message('');
+    running = true;
+    loop();
+  } catch (error) { showError(error); message('Could not start the scene.'); }
+  busy = false;
+}
+async function loop() {
+  while (running) {
+    const began = performance.now();
+    try { frame = await post('/api/step', {keys: pedals()}); }
+    catch (error) { showError(error); running = false; break; }
+    follow(); draw(); hud();
+    if (frame.done) {
+      running = false; result(frame.done);
+      const end = frame.done.end;
+      message(`<b>${end === 'merged' ? 'Merged' : end === 'collision' ? 'Collision' : end}</b><div class="dim">Enter: next scene</div>`);
+      break;
+    }
+    await sleep(Math.max(0, STEP_MS - (performance.now() - began)));
+  }
+}
+addEventListener('resize', fit);
+const KEYMAP = {ArrowUp:'up', KeyW:'up', ArrowDown:'down', KeyS:'down', Space:'hard'};
+addEventListener('keydown', event => {
+  if (event.code in KEYMAP) { keys[KEYMAP[event.code]] = true; event.preventDefault(); }
+  if (event.code === 'Enter' && !running) { event.preventDefault(); start(); }
+});
+addEventListener('keyup', event => { if (event.code in KEYMAP) { keys[KEYMAP[event.code]] = false; event.preventDefault(); } });
+addEventListener('blur', () => { keys.up = keys.down = keys.hard = false; });
+$('start').addEventListener('click', event => { event.target.blur(); start(); });
+fit();
+fetch('/api/options').then(r => r.json()).then(options => {
+  message(`Press <kbd>Enter</kbd> to start.<div class="dim">${options.drives} drive(s) saved in this session. Driver: ${options.driver}</div>`);
+}).catch(showError);
+</script>
+</body>
+</html>
