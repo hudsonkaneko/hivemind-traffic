@@ -3,11 +3,13 @@
     python experiments/live_merge_check.py run --name after-s1 --seed 1
     python experiments/live_merge_check.py run --name before-s1 --seed 1 --before
     python experiments/live_merge_check.py run --name v14-s25 --seed 25 --driver rule:hivemind-v14-ramp
+    python experiments/live_merge_check.py run --name gap10-s41 --seed 41 --lane-gap 1.0 --settings "{\"make_room\": true}"
     python experiments/live_merge_check.py totals before after           (names without their -s<seed>)
     python experiments/live_merge_check.py area v14 v15                  (the merge area's delay, and queue starts)
     python experiments/live_merge_check.py chart OUT.png before after
     python experiments/live_merge_check.py paths OUT.png 25 v14 v15      (every car's path, one run above the other)
     python experiments/live_merge_check.py lanes OUT.png v14 v15         (the joined lane and the next, by seed)
+    python experiments/live_merge_check.py holes OUT.png v15             (holes in the next lane against the rule)
 
 `run` drives traffic/la_live.LaPolicyLoop (the live app's scene: SUMO on the whole LA model, the policy on the Adams
 corridor) without a viewer and writes outputs/live-loop/merge-check/<name>/trace.json (per step and car on the
@@ -17,6 +19,14 @@ entry, so the ramp planner never ran (traffic/la_live.declare_ramp_entries). SUM
 a benchmark row. documentation/ramp-zipper-driver-v01.md has the results; `area`, `paths` and `lanes` are the
 measures and pictures of documentation/ramp-commit-driver-v01.md. `--dir` names another folder under
 outputs/live-loop for the runs.
+
+`--lane-gap H` is a what-if for this tool's runs only: the three 1.5 s checks a lane change of ours must pass (the
+environment's mask, its 3.1 s projected check, the driver's headroom to its new leader) ask H seconds instead,
+through experiments/hivemind_gap_rule (written for the I-110 rows; MOBIL's limit for the new follower and the
+driver's IDM check behind its new leader are kept). The live app, the benchmark and every other run keep 1.5 s.
+`--time-gap-only` drops the checks' braking term (the car ahead stopping at 9 m/s^2, the car behind at 4.5) and
+`--no-driver-test` the driver's own test for a move that makes room. `--settings JSON` changes the ramp driver's settings for the run (for example make_room).
+documentation/ramp-make-room-whatif-v01.md has that test.
 """
 import argparse
 import json
@@ -35,7 +45,7 @@ SLOW_M_S, HARD_M_S2 = 5., -4.5
 # the merge area (`merge_area`): main-road cars that start in the joined lane, from AREA_MAIN_M before the conflict
 # point to AREA_AFTER_M after it; ramp cars from AREA_RAMP_M before it. The conflict point is CONFLICT_M before the
 # shared lane's start (traffic/ramp_driver.py, Adams). Delay is against FREE_MAIN_M_S and FREE_RAMP_M_S.
-MAIN_JUNCTION = ':n1_1'
+MAIN_JUNCTION, NEXT_LANE, CAR_M = ':n1_1', 'sb1_1', 5.
 RAMP_M, JUNCTION_M, MAIN_M = 192.8, 43.3, 412.2          # lane lengths in the LA network (ramp, junction, sb1_0)
 AFTER = dict(sb2=0., sb3=103., sb4=209.7, sb5=316.4)     # where each edge after the junction starts, metres
 CONFLICT_M, AREA_MAIN_M, AREA_RAMP_M, AREA_AFTER_M = 34., 300., 180., 250.
@@ -113,8 +123,10 @@ def place(lane, position, own_lane_only=False):
 
 def merge_area(rows):
     """Every car's travel time through the merge area (see AREA_*), for cars that enter it after 20 s and leave it
-    before the run ends: counts, mean and 90th-percentile times by road, and the delay of all against free driving."""
+    before the run ends: counts, mean and 90th-percentile times by road, and the delay of all against free driving.
+    `beside`: the same stretch for cars that enter it in the next lane over (not in the delay)."""
     start, kind, times = {}, {}, dict(main=[], ramp=[])
+    beside, beside_start = [], {}
     for time, car, lane, position, speed, _ in rows:
         metres, road = place(lane, position)
         if metres is None:
@@ -124,10 +136,43 @@ def merge_area(rows):
             kind[car], start[car] = road, time
         if car in start and metres <= -AREA_AFTER_M:
             times[kind[car]].append(time - start.pop(car))
+        if lane == NEXT_LANE and car not in beside_start and time > 20. and AREA_MAIN_M - 10. <= metres <= AREA_MAIN_M:
+            beside_start[car] = time
+        if beside_start.get(car) is not None and metres <= -AREA_AFTER_M:
+            beside.append(time - beside_start[car])
+            beside_start[car] = None
     free = dict(main=(AREA_MAIN_M + AREA_AFTER_M) / FREE_MAIN_M_S,
                 ramp=AREA_RAMP_M / FREE_RAMP_M_S + AREA_AFTER_M / FREE_MAIN_M_S)
-    return dict(main=times['main'], ramp=times['ramp'],
+    return dict(main=times['main'], ramp=times['ramp'], beside=beside,
                 delay_s=round(sum(x - free[k] for k in times for x in times[k]), 1))
+
+
+def moves_left(rows, after_s=5.):
+    """Every move of a car of ours from the joined lane to the next lane over before the conflict point: a list of
+    dict(time, car, metres before the point, mph, the time gaps to the car ahead and from the car behind in the new
+    lane when the lane id changes, and the hardest braking of the car and of that car behind in the `after_s` after)."""
+    by_time, last, out = {}, {}, []
+    for row in rows:
+        by_time.setdefault(row[0], []).append(row)
+    hardest = {}
+    for time, car, lane, position, speed, acceleration in rows:
+        hardest.setdefault(car, []).append((time, acceleration))
+    brake = lambda car, start: min((a for t, a in hardest.get(car, ()) if start <= t <= start + after_s), default=0.)
+    for time, car, lane, position, speed, _ in rows:
+        before = last.get(car)
+        last[car] = lane
+        if not (car.startswith('agent_') and before == RIGHT_LANE and lane == NEXT_LANE):
+            continue
+        there = sorted((r[3], r[4], r[1]) for r in by_time[time] if r[2] == NEXT_LANE and r[1] != car)
+        ahead = next((r for r in there if r[0] > position), None)
+        behind = next((r for r in reversed(there) if r[0] < position), None)
+        out.append(dict(
+            time=time, car=car, metres=round(place(RIGHT_LANE, position)[0], 1), mph=round(speed * MPH, 1),
+            ahead_s=round((ahead[0] - position - CAR_M) / max(speed, .5), 2) if ahead else None,
+            behind_s=round((position - behind[0] - CAR_M) / max(behind[1], .5), 2) if behind else None,
+            hardest_m_s2=brake(car, time), behind_hardest_m_s2=brake(behind[2], time) if behind else None,
+            behind_ours=behind[2].startswith('agent_') if behind else None))
+    return out
 
 
 def queue_starts(rows):
@@ -165,6 +210,10 @@ def run(args):
     out.mkdir(parents=True, exist_ok=True)
     scene = la_live.LaPolicyLoop(out / 'run', total=args.total, ours=args.ours, seed=args.seed)
     rows = []
+    if args.settings:
+        scene.policy.driver.ramp.update(json.loads(args.settings))
+    if args.lane_gap:
+        _lane_gap(scene.policy, args.lane_gap, args.time_gap_only, not args.no_driver_test)
     try:
         driver = scene.policy.driver_name
         for _ in range(int(args.seconds * 10)):
@@ -178,10 +227,60 @@ def run(args):
         scene.close()
     (out / 'trace.json').write_text(json.dumps(rows), encoding='utf-8')
     result = dict(name=args.name, seed=args.seed, before=bool(args.before), driver=driver, total=args.total,
+                  lane_gap_s=args.lane_gap, time_gap_only=args.time_gap_only, no_driver_test=args.no_driver_test,
+                  settings=json.loads(args.settings) if args.settings else None,
                   ours=args.ours, seconds=args.seconds, collisions=health.get('collisions'), **totals(rows),
                   health=health)
     (out / 'totals.json').write_text(json.dumps(result, indent=1), encoding='utf-8')
     print(json.dumps(result))
+
+
+def _time_gap_mask(h):
+    """experiments/hivemind_gap_rule.base_mask (the environment's own current-gap check) asking 2.5 m + h seconds
+    and nothing else: without the term for the car ahead braking at 9 m/s^2 and the car behind at 4.5."""
+    def _mask(self, a, context):
+        s, mask = self.states[a], [0., 1., 0.]
+        if self.graph.lanes[s['lane_id']]['internal'] or self.time - self.last_change[a] < 5:
+            return mask
+        for label, index in (('right', 0), ('left', 2)):
+            if not context['lane_exists'][label] or not context['adjacent_context_known']:
+                continue
+            safe = True
+            for direction in ('front', 'rear'):
+                n = context['neighbors'][label][direction]
+                if n:
+                    follower = s['speed'] if direction == 'front' else max(0., s['speed'] + n['relative_speed_m_s'])
+                    safe &= n['bumper_gap_m'] >= 2.5 + h * follower
+            if safe:
+                mask[index] = 1.
+        return mask
+    return _mask
+
+
+def _lane_gap(policy, h, time_gap_only=False, driver_test=True):
+    """This run's lane changes of ours are checked at h seconds instead of 1.5 (see the module text).
+    `time_gap_only`: the environment's two checks ask 2.5 m + h seconds now and 3.1 s on, without the braking term.
+    `driver_test` off: a move to make room (`RampMerge._make_room`) skips the driver's own test (MOBIL's limit for
+    the new follower, IDM behind the new leader); expert v12's other lane changes keep it, at h."""
+    from experiments import hivemind_gap_rule as G
+    from traffic import v15_rule_expert as v3
+    if time_gap_only:                                     # this process only: one run per process
+        G.base_mask = _time_gap_mask
+        G.required_gap = lambda follower, leader, seconds: 2.5 + seconds * follower
+    G.wrap(policy.env, h)
+    driver = policy.driver
+    test = G.lane_change_ok(h) if driver_test else (lambda speed, front, rear, s=None: (True, {}))
+    inner, names = driver.decide, type(driver).v11_decide.__globals__
+
+    def decide(env, agent, ceiling):
+        original = v3.lane_change_ok                      # the ramp driver's `_make_room` reads it off the module
+        v3.lane_change_ok = test
+        try:
+            with G.driver_rule(names, h):                 # expert v12's own decision code
+                return inner(env, agent, ceiling)
+        finally:
+            v3.lane_change_ok = original
+    driver.decide = decide
 
 
 def _folder(args):
@@ -196,12 +295,14 @@ def _runs(name, folder=None, file='totals.json'):
 def show_area(args):
     """Per name, over its seeds: the merge area's car counts, travel times and delay, and the queue starts."""
     for name in args.names:
-        main, ramp, delay, starts = [], [], 0., []
+        main, ramp, beside, delay, starts, moves = [], [], [], 0., [], []
         traces = _runs(name, _folder(args), 'trace.json')
         for rows in traces:
             area = merge_area(rows)
             main += area['main']
             ramp += area['ramp']
+            beside += area['beside']
+            moves += moves_left(rows)
             delay += area['delay_s']
             starts += queue_starts(rows)
         ninth = lambda xs: round(sorted(xs)[int(.9 * len(xs))], 1) if xs else None
@@ -209,7 +310,14 @@ def show_area(args):
         print(name, f'{len(traces)} seeds', dict(
             main_cars=len(main), main_mean_s=mean(main), main_90th_s=ninth(main), ramp_cars=len(ramp),
             ramp_mean_s=mean(ramp), ramp_90th_s=ninth(ramp), delay_s=round(delay),
-            queue_starts=len(starts), of_ours_behind_a_ramp_car=sum(s['ours'] and s['behind_ramp_car'] for s in starts)))
+            queue_starts=len(starts), of_ours_behind_a_ramp_car=sum(s['ours'] and s['behind_ramp_car'] for s in starts),
+            next_lane_cars=len(beside), next_lane_mean_s=mean(beside), next_lane_90th_s=ninth(beside),
+            moves_left=len(moves),
+            moves_with_3_m_s2_by_the_car=sum(m['hardest_m_s2'] <= -3. for m in moves),
+            moves_with_3_m_s2_behind=sum((m['behind_hardest_m_s2'] or 0.) <= -3. for m in moves)))
+        if getattr(args, 'moves', False):
+            for m in moves:
+                print('   ', m)
 
 
 def show_totals(args):
@@ -423,6 +531,92 @@ def lanes(args):
     print(args.out)
 
 
+def next_lane_holes(rows, near_m=90., far_m=300.):
+    """For every step of a car of ours in the joined lane between `far_m` and `near_m` before the conflict point,
+    after the warm-up: (the hole beside it in the next lane, bumper to bumper of the cars ahead and behind there, m;
+    the car's speed; the speed of the car behind there). Steps with no car on one side are left out."""
+    by_time, out = {}, []
+    for row in rows:
+        if row[0] > WARM_UP_S and row[2] in (RIGHT_LANE, NEXT_LANE):
+            by_time.setdefault(row[0], []).append(row)
+    for step in by_time.values():
+        there = sorted((r[3], r[4]) for r in step if r[2] == NEXT_LANE)
+        for _, car, lane, position, speed, _ in step:
+            if lane != RIGHT_LANE or not car.startswith('agent_') or not near_m <= place(lane, position)[0] <= far_m:
+                continue
+            ahead = next((r for r in there if r[0] > position), None)
+            behind = next((r for r in reversed(there) if r[0] <= position), None)
+            if ahead and behind:
+                out.append((ahead[0] - behind[0] - CAR_M, speed, behind[1]))
+    return out
+
+
+def hole_needed(speed, seconds, braking_term=True):
+    """The hole a lane change needs at equal speeds: the gap the rule asks ahead and behind, and the car between.
+    The rule's gap is 2.5 m + the larger of `seconds` of travel and, with `braking_term`, the projected check's
+    0.3 s of travel + the follower's stop at 4.5 m/s^2 less the leader's at 9 (highway_flow_rl_v03_rewards)."""
+    gap = 2.5 + max(seconds * speed, .3 * speed + speed * speed / 18. if braking_term else 0.)
+    return 2. * gap + CAR_M
+
+
+def holes(args):
+    """How long the holes in the next lane are beside our joined-lane cars, against what each rule needs (Pillow)."""
+    from PIL import Image, ImageDraw
+    found = []
+    for rows in _runs(args.name, _folder(args), 'trace.json'):
+        found += next_lane_holes(rows)
+    lengths = sorted(hole for hole, _, _ in found)
+    speed = statistics.median(behind for _, _, behind in found)
+    rules = (('today (1.5 s)', hole_needed(speed, 1.5), (196, 67, 43)),
+             ('1.0 s time gap only', hole_needed(speed, 1., False), (120, 130, 142)),
+             ('0.7 s time gap only', hole_needed(speed, .7, False), (120, 130, 142)))
+    share = lambda metres: sum(x >= metres for x in lengths) / len(lengths)
+    k = 2
+    width, height = 1400 * k, 640 * k
+    ink, muted, grid, bar = (31, 35, 40), (89, 99, 110), (222, 227, 233), (36, 99, 196)
+    font = _pen(k)
+    image = Image.new('RGB', (width, height), 'white')
+    draw = ImageDraw.Draw(image)
+    draw.text((30 * k, 22 * k), 'The holes in the next lane are shorter than a lane change needs', font=font(28, True),
+              fill=ink)
+    draw.text((30 * k, 60 * k), f'Hole beside each car of ours in the joined lane, {len(lengths):,} moments on '
+              f'{len(_runs(args.name, _folder(args)))} seeds of the live scene (median {lengths[len(lengths) // 2]:.0f} m).'
+              ' SUMO runs, kinematic, not physics.', font=font(16), fill=muted)
+    left, right, top, bottom = 90 * k, width - 50 * k, 200 * k, height - 90 * k
+    step, last = 4., 120.
+    counts = [0] * int(last / step)
+    for x in lengths:
+        counts[min(int(x / step), len(counts) - 1)] += 1
+    tallest = max(counts) / len(lengths)
+    px = lambda metres: left + (right - left) * metres / last
+    py = lambda part: bottom - (bottom - top) * part / (tallest * 1.05)
+    part = .0
+    while part <= tallest * 1.05:
+        draw.line([(left, py(part)), (right, py(part))], fill=grid, width=k)
+        draw.text((left - 10 * k, py(part)), f'{100 * part:.0f}%', font=font(14), fill=muted, anchor='rm')
+        part += .05
+    for i, count in enumerate(counts):
+        if count:
+            y = py(count / len(lengths))
+            draw.rounded_rectangle([px(i * step) + k, y, px((i + 1) * step) - k, bottom],
+                                   radius=min(3 * k, (bottom - y) / 2.), fill=bar, corners=(True, True, False, False))
+    for metres in range(0, int(last) + 1, 20):
+        draw.text((px(metres), bottom + 10 * k), f'{metres} m', font=font(14), fill=muted, anchor='ma')
+    draw.text(((left + right) / 2, bottom + 40 * k), 'hole in the next lane, bumper to bumper (the last bar: 116 m '
+              'or more)', font=font(15), fill=muted, anchor='ma')
+    for i, (label, metres, colour) in enumerate(reversed(rules)):
+        y = top - 78 * k + i * 24 * k
+        draw.line([(px(metres), y + 8 * k), (px(metres), bottom)], fill=colour, width=2 * k)
+        draw.text((px(metres) + 8 * k, y), f'{label}: needs {metres:.0f} m; {100 * share(metres):.0f}% of holes are '
+                  'that long', font=font(15), fill=ink, anchor='lm')
+    draw.text((30 * k, height - 26 * k), f"Needs are at equal speeds of {speed * MPH:.0f} mph (the next lane's "
+              "median): the rule's gap ahead, the car, the rule's gap behind. A long enough hole must also be "
+              'beside the car.', font=font(14), fill=muted, anchor='lm')
+    image.resize((width // k, height // k), Image.LANCZOS).save(args.out)
+    print(args.out, {label: (round(metres, 1), round(share(metres), 3)) for label, metres, _ in rules},
+          'median hole', round(lengths[len(lengths) // 2], 1), 'speed m/s', round(speed, 1))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     sub = parser.add_subparsers(dest='command', required=True)
@@ -434,12 +628,18 @@ def main(argv=None):
     r.add_argument('--ours', type=int, default=24)
     r.add_argument('--before', action='store_true', help='the scene as it ran until December 6, 2026')
     r.add_argument('--driver', help='the zipper merge\'s driver id instead of live_loop.ZIPPER_DRIVER')
+    r.add_argument('--lane-gap', type=float, help='what-if: seconds a lane change of ours must leave (1.5 today)')
+    r.add_argument('--time-gap-only', action='store_true', help='with --lane-gap: no braking term in the checks')
+    r.add_argument('--no-driver-test', action='store_true', help='with --lane-gap: make-room moves skip the '
+                   'own test of the driver')
+    r.add_argument('--settings', help='JSON of ramp driver settings to change for this run')
     r.set_defaults(call=run)
     t = sub.add_parser('totals')
     t.add_argument('names', nargs='+')
     t.set_defaults(call=show_totals)
     a = sub.add_parser('area')
     a.add_argument('names', nargs='+')
+    a.add_argument('--moves', action='store_true', help='list every move left of a car of ours')
     a.set_defaults(call=show_area)
     w = sub.add_parser('paths')
     w.add_argument('out')
@@ -457,7 +657,11 @@ def main(argv=None):
     c.add_argument('names', nargs=2)
     c.add_argument('--titles', nargs=2)
     c.set_defaults(call=chart)
-    for command in (r, t, a, w, n, c):
+    o = sub.add_parser('holes')
+    o.add_argument('out')
+    o.add_argument('name')
+    o.set_defaults(call=holes)
+    for command in (r, t, a, w, n, c, o):
         command.add_argument('--dir', help='a folder under outputs/live-loop instead of merge-check')
     args = parser.parse_args(argv)
     args.call(args)

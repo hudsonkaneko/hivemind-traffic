@@ -387,8 +387,10 @@ whole of it.
   about 1,540 cars an hour is the likely one; not measured. Three things would bear on it, and each is the
   user's decision, not a driver setting:
   1. the environment's lane-change gap rule, so that a car of ours can move over ahead of the ramp (`make_room`
-     is built for it; section 1.7 counts the holes). A what-if in the live scene only, like the speed-floor
-     what-if of December 6, would say whether it clears the jam and what it costs in close passes;
+     is built for it; section 1.7 counts the holes). **Tested later on December 7 after "yes test"
+     (`ramp-make-room-whatif-v01.md`): it is not the lever.** At 1.0 s three cars move in 16 runs; only with the
+     braking term and the driver's test dropped do one or two a run move, the jam seeds stay, and at 0.7 s our
+     hard braking is seven times as much. Not adopted;
   2. the environment's 1.5 s following rule (SUMO's drivers here keep 1.1 s);
   3. the scene's traffic level (section 6).
 - **A main-road car can still be asked for more than it can ease into** (a ramp car that appears 60 m out):

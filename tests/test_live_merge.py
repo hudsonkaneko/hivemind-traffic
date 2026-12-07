@@ -253,3 +253,73 @@ def test_a_queue_start_is_a_slow_main_road_car_behind_a_fast_crosser():
     starts = C.queue_starts(sorted(rows))
     assert [(s['car'], s['ours'], s['behind_ramp_car']) for s in starts] == [('agent_3', True, True)]
     assert starts[0]['mph'] == pytest.approx(9. * C.MPH, abs=.1)
+
+
+def test_the_next_lane_is_timed_apart_and_a_move_left_is_found_with_its_gaps_and_braking():
+    from experiments import live_merge_check as C
+    rows = []
+    for k in range(60):                                    # 6 s; our car moves over at 3 s, 20 m/s throughout
+        time = round(30. + k * .1, 1)
+        rows.append((time, 'agent_4', C.RIGHT_LANE if k < 30 else C.NEXT_LANE, 100. + 2. * k, 20., 0.))
+        rows.append((time, 'sumo_1', C.NEXT_LANE, 135. + 2. * k, 20., 0.))            # 30 m ahead, bumper to bumper
+        # the car behind, 25 m back bumper to bumper, brakes at 3.2 m/s^2 for a moment after the move
+        rows.append((time, 'sumo_2', C.NEXT_LANE, 70. + 2. * k, 20., -3.2 if 32 <= k < 35 else 0.))
+        rows.append((time, 'sumo_3', C.NEXT_LANE, 20. + 2. * k, 20., -5. if k < 10 else 0.))   # further back: not it
+    move, = C.moves_left(sorted(rows))
+    assert (move['car'], move['time'], move['behind_ours']) == ('agent_4', 33., False)
+    assert move['ahead_s'] == pytest.approx(30. / 20.) and move['behind_s'] == pytest.approx(25. / 20.)
+    assert move['metres'] == pytest.approx(C.MAIN_M - 160. + C.JUNCTION_M - C.CONFLICT_M)
+    assert move['hardest_m_s2'] == 0. and move['behind_hardest_m_s2'] == -3.2
+    # a car that enters the area in the next lane is timed as `beside`, and is no part of the delay
+    area = C.merge_area(sorted(_drive('sumo_8', 30., 305., -255., C.FREE_MAIN_M_S)
+                               + [(r[0], 'sumo_9', r[2].replace('_0', '_1'), *r[3:])
+                                  for r in _drive('', 30., 305., -255., C.FREE_MAIN_M_S / 2.)]))
+    free = (C.AREA_MAIN_M + C.AREA_AFTER_M) / C.FREE_MAIN_M_S
+    assert len(area['main']) == 1 and area['beside'] == pytest.approx([2. * free], abs=.6)
+    assert area['delay_s'] == pytest.approx(0., abs=.6)
+
+
+def test_the_hole_a_lane_change_needs_and_the_holes_found_beside_our_cars():
+    from experiments import live_merge_check as C
+    from traffic.highway_flow_rl_v03_rewards import required_gap
+    # today's rule at equal speeds: the environment's own required gap ahead and behind, and the car between
+    assert C.hole_needed(22.5, 1.5) == pytest.approx(2. * required_gap(22.5, 22.5) + C.CAR_M)
+    assert C.hole_needed(22.5, 1.5) == pytest.approx(79.75)
+    assert C.hole_needed(22.5, 1.) == C.hole_needed(22.5, 1.5)          # at this speed the braking term decides
+    assert C.hole_needed(22.5, 1., braking_term=False) == pytest.approx(2. * (2.5 + 22.5) + C.CAR_M)
+    assert C.hole_needed(10., 1.5) == pytest.approx(2. * (2.5 + 15.) + C.CAR_M)   # slow: the time gap decides
+    place = C.MAIN_M - 200.                                 # 200 m before the lane's end: inside 90 to 300 m
+    rows = [(40., 'agent_1', C.RIGHT_LANE, place, 20., 0.), (40., 'sumo_1', C.NEXT_LANE, place + 30., 22., 0.),
+            (40., 'sumo_2', C.NEXT_LANE, place - 19., 23., 0.), (40., 'sumo_3', C.NEXT_LANE, place - 60., 21., 0.),
+            (40., 'sumo_4', C.RIGHT_LANE, place - 5., 20., 0.),            # not ours
+            (40., 'agent_2', C.RIGHT_LANE, C.MAIN_M - 20., 20., 0.),       # ours, too near the merge
+            (20., 'agent_1', C.RIGHT_LANE, place, 20., 0.), (20., 'sumo_1', C.NEXT_LANE, place + 30., 22., 0.),
+            (20., 'sumo_2', C.NEXT_LANE, place - 19., 23., 0.),            # the warm-up
+            (41., 'agent_1', C.RIGHT_LANE, place, 20., 0.), (41., 'sumo_1', C.NEXT_LANE, place + 30., 22., 0.)]
+    assert C.next_lane_holes(rows) == [(pytest.approx(30. + 19. - C.CAR_M), 20., 23.)]   # 41 s: no car behind
+
+
+def test_the_time_gap_mask_drops_the_braking_term_and_nothing_else():
+    import types
+    from experiments import hivemind_gap_rule as G
+    from experiments import live_merge_check as C
+
+    def env(speed, front, rear, last_change=0., internal=False):
+        near = lambda gap: None if gap is None else dict(bumper_gap_m=gap, relative_speed_m_s=0.)
+        this = types.SimpleNamespace(
+            states=dict(a=dict(speed=speed, lane_id='lane')), time=10., last_change=dict(a=last_change),
+            graph=types.SimpleNamespace(lanes=dict(lane=dict(internal=internal))))
+        context = dict(lane_exists=dict(left=True, right=False), adjacent_context_known=True,
+                       neighbors=dict(left=dict(front=near(front), rear=near(rear)),
+                                      right=dict(front=None, rear=None)))
+        return this, 'a', context
+
+    mask = C._time_gap_mask(1.)
+    assert mask(*env(25., 28., 28.)) == [0., 1., 1.]                  # 2.5 m + 1.0 s at 25 m/s is 27.5 m
+    assert G.base_mask(1.)(*env(25., 28., 28.)) == [0., 1., 0.]       # the rule's own form at 1.0 s still refuses it
+    assert mask(*env(25., 27., 28.)) == [0., 1., 0.] and mask(*env(25., 28., 27.)) == [0., 1., 0.]
+    assert mask(*env(25., None, None)) == [0., 1., 1.]
+    assert mask(*env(25., 28., 28., last_change=7.)) == [0., 1., 0.]  # the 5 s cool-down is kept
+    assert mask(*env(25., 28., 28., internal=True)) == [0., 1., 0.]   # and no change on a junction lane
+    assert mask(*env(10., 12.5, 12.5)) == G.base_mask(1.)(*env(10., 12.5, 12.5)) == [0., 1., 1.]
+
