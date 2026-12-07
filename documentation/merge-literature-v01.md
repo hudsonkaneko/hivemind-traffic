@@ -14,6 +14,10 @@ HTML copy and reported its numbers; "search summary" means only a search result'
 | Source | Read as | What it is |
 |---|---|---|
 | van Beinum, Farah, Wegman, Hoogendoorn (2018), "Driving behaviour at motorway ramps and weaving segments based on empirical trajectory data", Transportation Research Part C 92 | Full text (author manuscript) | Helicopter video of 14 Dutch ramps and weaving sections, every car's path |
+| Marczak, Daamen, Buisson (2013), "Merging behaviour: Empirical comparison between two sites and new theory development", Transportation Research Part C 36, 530-546 | Full text | Every car's path at two ramps in congested traffic: Bodegraven, Netherlands (377 merges) and Grenoble, France (242), with 217 gaps the drivers passed up |
+| Schakel, Knoop, van Arem (2012), "LMRS: An Integrated Lane Change Model with Relaxation and Synchronization", TRB 2012 (Transportation Research Record 2316) | Full text (conference version) | A lane change model built on what the Dutch ramp data shows, fitted to a Dutch motorway |
+| Holley and others (2024), "Modeling the Lane-Change Reactions to Merging Vehicles for Highway On-Ramp Simulations", arXiv 2404.09851 | Full text | Roadside lidar at eight US on-ramps (the HOMER data) and the German exiD drone data: what the car behind a merging car does |
+| Wang, Wang, Yuan, Li and others (2021), "On Social Interactions of Merging Behaviors at Highway On-Ramps in Congested Traffic", arXiv 2008.06156 | Full text, skimmed | 1,077 merges in congested traffic in China (INTERACTION data) |
 | Keane and Gao (2019), "A formulation of the relaxation phenomenon for lane changing dynamics in an arbitrary car following model", arXiv 1904.08395 | Fetch report (about 60% of the text) | A model of "relaxation", fitted to NGSIM paths |
 | Lin, McPhee, Azad (2019), "Anti-Jerk On-Ramp Merging Using Deep Reinforcement Learning", arXiv 1909.12967 | Fetch report | A learned ramp car, acceleration only |
 | Bouton, Nakhaei, Fujimura, Kochenderfer (2019), "Cooperation-Aware Reinforcement Learning for Merging in Dense Traffic", arXiv 1906.11021 | Fetch report | A learned ramp car that guesses whether each driver will give way |
@@ -24,8 +28,9 @@ HTML copy and reported its numbers; "search summary" means only a search result'
 | Kondyli and Elefteriadou (2009-2011); Choudhury, Ramanujam, Ben-Akiva (2009) | Search summaries | Field and NGSIM models of the merge decision |
 | Laval and Leclercq (2008); Duret and others (2011); Daamen, Loot, Hoogendoorn (2010) | As cited by van Beinum and by Keane and Gao | The first studies of relaxation |
 
-Not read, though looked for: Marczak, Daamen, Buisson (2013); the Sustainability 2022 NGSIM study of merge speed
-(the sites refused the fetch). NCHRP Report 730's own chapter of observed merge speeds was not reachable either.
+The four papers after the first were added later the same night, after the user asked for at least two more.
+Not read, though looked for: the Sustainability 2022 NGSIM study of merge speed and the 1967 Highway Research
+Record study of merging (the sites refused the fetch); Daamen, Loot and Hoogendoorn (2010) itself. NCHRP Report 730's own chapter of observed merge speeds was not reachable either.
 
 ## What people do
 
@@ -43,6 +48,10 @@ Not read, though looked for: Marczak, Daamen, Buisson (2013); the Sustainability
    seconds later (166 merges; its speed goes from 84 to 86.5 km/h). Earlier studies cited there found very short
    distances at the merge that grow over about 15 s (Duret and others on NGSIM). Keane and Gao fit the time it
    takes on NGSIM: median 8.7 s with one following model, 15.3 s with another.
+   Schakel, Knoop and van Arem put it in one sentence: "in reality, drivers will mostly apply small decelerations
+   and will accept smaller time headways for some time". Their model follows at 1.2 s normally and lets a car
+   that has just changed lane, and the car now behind it, follow at 0.7 s (taken from the Dutch ramp data; 0.56 s
+   after fitting), growing back over 20 to 30 s (25 s after fitting).
 4. **A following model without relaxation brakes too hard.** Keane and Gao: such models react to the short
    distance "by decelerating too strongly"; fitted to NGSIM, the plain model gives believable paths for 57% of
    cars and the one with relaxation for 77%.
@@ -50,10 +59,24 @@ Not read, though looked for: Marczak, Daamen, Buisson (2013); the Sustainability
    reacting to how fast the merging car looms and how far to the side it still is, and show the plain following
    model braking past -2.5 m/s^2 where it has no such reaction. In the Dutch data, in flowing traffic, the car behind shows no measurable slowing in the 10 s
    before someone merges in front of it: the merging car fitted in without needing help.
+   When the car behind does react, it stays in its lane: it kept its lane in 3,331 of 3,411 US cases (97.7%) and
+   647 of 702 German ones (92.2%), and changed lane in 3.3% overall (Holley and others 2024). In congested
+   traffic in China the car behind slowed and left room in 789 of 1,077 merges and closed the gap in 288 (Wang
+   and others).
 6. **Who goes first is settled early and held.** In the simulator study who goes first is predicted by the
    projected headway and the speed difference at the start; drivers held an acceleration between a few decision moments, and most pairs
    cooperated from the start. Kondyli and Elefteriadou sort merges into free, cooperative and forced, and
    Choudhury and others model the driver choosing one of those plans before acting on it. (Search summaries.)
+
+7. **They line up with the gap before they move over.** Schakel and others call it synchronization: a driver
+   who wants to change lane first follows the car it will end up behind, while still in its own lane, braking no
+   harder than a comfortable rate (1.67 m/s^2, 2.09 after fitting); the car behind in the other lane opens room
+   under the same limit.
+8. **The gap is not judged by its size alone.** At the two congested ramps drivers passed up gaps larger than
+   the one they then took, so a single smallest-gap threshold does not describe them. What predicts taking or
+   passing a gap (in more than 98% of 836 gaps) is the gap's length together with the speed difference between the merging
+   car and the car that would be behind it, plus, at one site each, the distance left on the lane and the speed
+   difference between the two cars of the gap (Marczak, Daamen, Buisson).
 
 ## What this means for our cars
 
@@ -63,6 +86,11 @@ Not read, though looked for: Marczak, Daamen, Buisson (2013); the Sustainability
 - **Our rules forbid 3.** The environment holds every car of ours to 1.5 s behind the car ahead at all times,
   and the benchmark's stable-merge check wants 1.5 s for the 8 s after the merge. A person's merge is closer
   than that at first. This is a fact about the grading, not a proposal to change it.
+- **Our driver has no 7.** It tests the gap at the merge point without having lined up with it. Point 7 is a
+  published, fitted recipe for exactly the "slow very little" merge: choose the car to follow about 9 s out,
+  follow it from the ramp at 0.6 to 0.7 s growing to normal over about 20 s, and never brake harder than about
+  2 m/s^2. In the table below that is the 0.5 s row.
+- **Point 8 says matching speed buys small gaps.** Our gap rules look at distance and time only.
 - **SUMO's cars do 4, not 5.** They follow a plain model: no relaxation and no giving way to a car that is
   still on the ramp. That is the hard braking behind our car in the staged scenes, and it is why the live
   scene's closer SUMO drivers helped.
