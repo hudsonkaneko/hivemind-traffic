@@ -251,3 +251,38 @@ Two traces show where that ends:
 **Still not reached:** 98%. The best remains expert v12 at 88 of 96 (92%). Two of v12's eight failures (56, 58) also wait for a human car, which no change to our cars can remove.
 
 Files: traffic/envgap_driver.py, tests/test_envgap_driver.py, the id in experiments/hivemind_pool.py, and runs in outputs/hivemind-mappo/code-check-ls/eg1 to eg11, eg7p and eg10rest (untracked).
+
+## Later on December 6: research-based changes toward 98% (none adopted)
+
+The user: "keep making changed that you think are best accordinng to real research and papers that document rl learning until you get to that 98%".
+
+**What the research suggested.**
+- Merge-zone coordination: each merging car gets a crossing time and keeps it (Rios-Torres and Malikopoulos, [IEEE T-ITS 2017](https://ieeexplore.ieee.org/document/7534837)).
+- The virtual vehicle: the car that lets a merging car in follows a "ghost" of it (traffic/hivemind_ghost.py).
+- A safety supervisor and action masking around a learned policy (Chen et al., [arXiv 2105.05701](https://arxiv.org/abs/2105.05701)).
+- Residual learning on top of a working controller (Silver et al., [arXiv 1812.06298](https://arxiv.org/abs/1812.06298); Johannink et al., [arXiv 1812.03201](https://arxiv.org/abs/1812.03201)).
+
+**Development checks** (uncharged, not ledger steps): nine runs, 210.2 s on the busiest worker, 12,015 simulated seconds. Phase hivemind-15 still has 172.5 s; none of this is charged to it.
+
+| Check | Driver | Rows | Result |
+|---|---|---|---|
+| sl1-sl3 | `rule:expert-v12-slot` (a reserved, binding merge slot) | v12's 8 failing rows | 0 of 8; sl1 collided in row 59 |
+| sl3all | the same | 48 seed 1-4 merge rows | **26 of 48** (v12: 40), collisions in 6 rows |
+| rp1 | `rule:expert-v12-refprobe` (probe: the ramp car drives the middle of the gate's band) | 6 of the failing rows | 0 of 6, but rows 56 and 64 pass the speed match |
+| rpall | the probe | 48 seed 1-4 merge rows | **23 of 48**, collisions in 11 rows, emergency braking in 2 more |
+| bd1-bd3 | `rule:expert-v12-band` (the probe, plus our car behind the planned gap following the merging car's ghost) | v12's 8 failing rows | 0 of 8, collisions in rows 26 and 106 |
+
+**What the checks found.**
+- **Row 59's collision (sl1).** v8's decide holds a committed car with a rear car named at no less than its own speed. So the reserved ramp car kept 9.3 m/s instead of slowing to the 5.0 m/s its reservation was checked on. It reached the junction ahead of agent_3, a car it had planned to follow, and they collided at 17.5 s. Fixed in sl2 (the car drives its checked motion); the later runs had no collision on these 8 rows, but the rows still failed.
+- **No driver has ever passed rows 56, 58 or 59.** Across every la-sections-01 run on disk (benchmark steps ls-01 to ls-03 and every development run, 21 or more runs of each of those rows), the union of passes is 93 of 96 merge rows (oracle98.py in the session scratchpad). Even picking the best driver row by row gives 97%, short of 98%.
+- **Driving the gate's band can pass the speed match where nothing else did.** In the probe's run, rows 56 and 64 failed only on headway: our car behind the merging car (agent_0) kept 1.19 s and 1.29 s, and the gate needs 1.5 s.
+- **But the band is not safe to drive as a rule.** Over 48 rows the probe collides in 11. The environment's gap plan assumes every car keeps its present speed, so the band it sets can lead into a gap that closes. That is why v12 departs from it.
+- **Making the car behind open room moves the failure.** That car is often itself a recent merger, still inside its own graded window. Braking it for the next car's ghost pushes it out of its own band (bd1-bd3).
+- **A learned residual is not likely to close the gap.** The hive-mind track's MAPPO (2,592 episodes, three seeds) changed no decision. The causes it found are credit spread across several choices and observations that don't predict which change pays (documentation/hivemind-mappo-analysis-v01.md on branch 2026-11-29-hivemind-mappo). A residual on continuous acceleration has the same credit problem in a harder form. No training was run.
+
+**Where 98% stands.** It is not reached. The best driver is still expert v12 at 88 of 96 (92%). Under the grading the project fixed ("keep grading the approach", 2026-12-01), the gate grades a ramp car against the environment's gap plan, and in several rows that plan is unsafe to drive. Getting past about 93-97% needs one of these decisions, which are the user's:
+1. **Change how the approach is graded** (a gate change), for example grading against the gap the car's own safety check accepts.
+2. **Fund a learned search** with a large SUMO budget (a residual policy over v12 with a safety supervisor, trained on fresh seeds and never on these rows), knowing the MAPPO result above.
+3. **Keep expert v12** at 88 of 96 as the competency result.
+
+Files: traffic/slot_driver.py, traffic/reference_probe.py, traffic/band_driver.py, tests/test_slot_band_drivers.py, the ids in experiments/hivemind_pool.py, and runs in outputs/hivemind-mappo/code-check-ls/sl1-sl3, sl3all, rp1, rpall, bd1-bd3 (untracked).
