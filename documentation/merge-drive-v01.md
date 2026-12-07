@@ -31,7 +31,7 @@ good merges to compare against, and a target to train toward.
 | `experiments/merge_drive.py` | The local page's server, and `--auto` (a driver alone through a scene list) |
 | `experiments/merge_drive_page.html` | The page: road from above with the driven car's heading up, pedals, result card |
 | `experiments/merge_drive_fit.py` | A session's drives as a few numbers with intervals; reads files, runs nothing |
-| `tests/test_merge_drive.py` | 28 tests; one drives a real scene in SUMO and is skipped without the LA corridors |
+| `tests/test_merge_drive.py` | 29 tests; one drives a real scene in SUMO and is skipped without the LA corridors |
 
 To drive:
 
@@ -39,7 +39,10 @@ To drive:
 .venv-traffic\Scripts\python.exe experiments/merge_drive.py --out outputs/merge-drive/session-01
 ```
 
-then open `http://127.0.0.1:47130/`. Up arrow or W accelerates, down arrow or S brakes, Space brakes hard, no key
+(`.venv-traffic` is at the main checkout's root; from a worktree give its full path. Run it from the worktree's
+root, so the drives land in that worktree's `outputs/`.)
+
+Then open `http://127.0.0.1:47130/`. Up arrow or W accelerates, down arrow or S brakes, Space brakes hard, no key
 holds the speed; a game controller's triggers work too. Enter starts the next scene. A scene lasts about 20 s.
 
 ### The environment is the benchmark's
