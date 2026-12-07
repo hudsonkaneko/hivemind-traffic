@@ -249,7 +249,7 @@ def test_the_ramp_driver_ids_are_registered_with_the_pool():
     pytest.importorskip('gymnasium')
     from experiments import hivemind_pool as H
     for name in ('rule:hivemind-v09-ramp', 'rule:hivemind-v10-ramp', 'rule:hivemind-v11-ramp',
-                 'rule:hivemind-v12-ramp', 'rule:hivemind-v13-ramp'):
+                 'rule:hivemind-v12-ramp', 'rule:hivemind-v13-ramp', 'rule:hivemind-v14-ramp'):
         assert name in H.DRIVERS
 
 
@@ -308,3 +308,104 @@ def test_v12_does_not_smooth_a_pull_away_under_15_m_s():
     driver._last_request = {'agent_0': (0.9, 0.2)}
     assert math.isclose(driver._smooth(Env(), 'agent_0', 1.5, dict(terms=dict(free=1.5, landing=5.)))[0], 0.25)
     assert RAMP_V12['urgent_rate_m_s2'] < .5 and RAMP['line_plan'] is False and RAMP['keep_window_s'] == 0.
+
+
+# v14-ramp: planning for SUMO's zipper rule ------------------------------------------------------------------------
+def test_the_zipper_planning_is_off_for_the_drivers_before_v14():
+    from traffic.ramp_driver import RAMP_V12, RAMP_V14, _front_cap
+    for key in ('zip_rear_s', 'zip_front_s', 'zip_keep_m', 'zip_brake_weight', 'run_up_m_s2', 'over_front_m_s'):
+        assert RAMP[key] is None and key not in RAMP_V12 and RAMP_V14[key] is not None
+    assert {k: v for k, v in RAMP_V14.items() if k in RAMP_V12 and k != 'give_max_s'} == \
+        {k: v for k, v in RAMP_V12.items() if k != 'give_max_s'}
+    assert RAMP_V14['give_max_s'] == 2. and dict(RAMP, **RAMP_V12)['give_max_s'] == 3.
+    assert _front_cap(20., 12., RAMP) == 20.                         # v09 to v13: at any speed up to the target
+
+
+def test_travelled_run_and_speed_on_follow_their_profiles():
+    from traffic.ramp_driver import run, speed_on, travelled
+    # 10 m/s, acceleration 1 falling to 0 over 4 s: 12 m/s and 45.3 m at 4 s, then steady
+    assert math.isclose(speed_on(10., 1., 0., 4., 4.), 12.) and math.isclose(speed_on(10., 1., 0., 4., 9.), 12.)
+    assert math.isclose(travelled(10., 1., 0., 4., 4.), 40. + 8. - 16. / 6.)
+    assert math.isclose(travelled(10., 1., 0., 4., 6.), 40. + 8. - 16. / 6. + 24.)
+    assert travelled(10., 1., 0., 0., 2.) == 20. and speed_on(10., 1., 0., 0., 2.) == 10.
+    a0, a_end, _, _ = profile(87.5, 15., 20., 5.)
+    assert math.isclose(travelled(15., a0, a_end, 5., 5.), 87.5) and math.isclose(speed_on(15., a0, a_end, 5., 5.), 20.)
+    # 10 m/s at 2 m/s^2 up to 14: 11 m in the first second, at the cap after 2 s
+    assert math.isclose(run(10., 2., 14., 1.), 11.) and math.isclose(run(10., 2., 14., 3.), 24. + 14.)
+    assert run(14., 2., 14., 2.) == 28. and run(10., 0., 14., 2.) == 20.
+
+
+def test_in_order_keeps_the_place_sumo_gives_at_a_zipper():
+    from traffic.ramp_driver import RAMP_V14, in_order
+    s = dict(RAMP, **RAMP_V14)
+    remaining = lambda t: 80. - 15. * t                      # this car: 80 m from the conflict point at 15 m/s
+    assert in_order(remaining, 'f', 'r', None, s) and in_order(remaining, 'f', 'r', {}, s)
+    # the front car comes within the zone at 1 s (this car then 65 m away): it must be 3 m or more nearer
+    assert in_order(remaining, 'f', 'r', {'f': (1., 60., 20.)}, s)
+    assert not in_order(remaining, 'f', 'r', {'f': (1., 63., 20.)}, s)
+    # the rear car must be 3 m or more further, and with the arrival speed given, the room to slow to it as well
+    assert in_order(remaining, 'f', 'r', {'r': (1., 70., 20.)}, s)
+    assert not in_order(remaining, 'f', 'r', {'r': (1., 66., 20.)}, s)
+    assert not in_order(remaining, 'f', 'r', {'r': (1., 70., 20.)}, s, speed=15.)        # 25 / 3 = 8.3 m more
+    assert in_order(remaining, 'f', 'r', {'r': (1., 77., 20.)}, s, speed=15.)
+    # a rear car already within the zone and 0.6 m behind: too close to take the place, close enough to keep it
+    near = {'r': (0., 80.6, 20.)}
+    assert not in_order(remaining, 'f', 'r', near, s) and in_order(remaining, 'f', 'r', near, s, kept=True)
+    assert not in_order(remaining, 'f', 'r', {'r': (0., 80.4, 20.)}, s, kept=True)
+    assert not in_order(remaining, 'f', 'r', near, dict(s, zip_keep_m=None), kept=True)
+
+
+def test_a_plan_arrives_little_faster_than_the_car_ahead_of_its_slot():
+    from traffic.ramp_driver import RAMP_V14, _front_cap
+    s = dict(RAMP, **RAMP_V14)
+    assert _front_cap(20., 12., s) == 14. and _front_cap(20., 19., s) == 20. and _front_cap(20., None, s) == 20.
+    assert slots([(2., 12., 5., 'a'), (6., 20., 5., 'b')], 5., s)[1][6] == 12.
+    # 150 m out at 12 m/s behind a 12 m/s car, the road behind it open: the line plan arrives at 14 m/s, not 17
+    from traffic.ramp_driver import choose_line
+    found = choose_line(150., 100., 12., 20., [(3., 12., 5., 'a')], 5., None, s)
+    assert found[3] == ('a', None) and found[4] == pytest.approx(14.)
+    assert choose_line(150., 100., 12., 20., [(3., 12., 5., 'a')], 5., None, dict(s, over_front_m_s=None))[4] > 17.
+
+
+def test_rear_brake_is_what_an_idm_driver_would_brake_behind_the_plan():
+    from traffic.ramp_driver import RAMP_V14, rear_brake
+    s = dict(RAMP, **RAMP_V14)
+    order = {'r': (0., 120., 20.)}
+    # at its speed and 40 m ahead of it (27.5 m clear, more than the 24.5 m an IDM driver wants at 20 m/s): none
+    assert rear_brake(lambda t: 80. - 20. * t, lambda t: 20., 'r', order, 5., s, 4.) == 0.
+    # 5 m/s slower: it closes, and the braking asked grows as the plan runs on, up to the cap
+    slow = rear_brake(lambda t: 80. - 15. * t, lambda t: 15., 'r', order, 5., s, 2.)
+    slower = rear_brake(lambda t: 80. - 15. * t, lambda t: 15., 'r', order, 5., s, 4.)
+    assert 0. < slow < slower <= s['zip_brake_cap_m_s2']
+    assert rear_brake(lambda t: 80. - 15. * t, lambda t: 15., 'r', {'r': (0., 90., 20.)}, 5., s, 5.) == 6.
+    # no car behind in the order, or the cost off: nothing
+    assert rear_brake(lambda t: 80. - 15. * t, lambda t: 15., 'x', order, 5., s, 4.) == 0.
+    assert rear_brake(lambda t: 80. - 15. * t, lambda t: 15., 'r', order, 5., RAMP, 4.) == 0.
+
+
+def test_v14_runs_up_to_the_ramps_speed_ahead_of_a_faster_car_behind():
+    from traffic.ramp_driver import RAMP_V14, choose_line
+    s = dict(RAMP, **RAMP_V14)
+    # 150 m from the merge point at 15 m/s, the line 100 m on; a 25 m/s car comes within the zone at 6 s, 100 m out
+    stream, order = [(1., 25., 5., 'm1'), (10., 25., 5., 'm2')], {'m2': (6., 100., 25.)}
+    plain = choose_line(150., 100., 15., 20.1, stream, 5., None, dict(s, run_up_m_s2=None), order=order)
+    found = choose_line(150., 100., 15., 20.1, stream, 5., None, s, order=order)
+    assert plain[3] == found[3] == ('m1', 'm2') and found[5] == pytest.approx(20.1)
+    assert found[2] in s['run_up_m_s2'] and found[0] < plain[0]       # the run-up asks less braking of m2
+    # without the order (no zipper, or the car not yet in reach) the plans are the same
+    assert choose_line(150., 100., 15., 20.1, stream, 5., None, s)[:2] == \
+        choose_line(150., 100., 15., 20.1, stream, 5., None, dict(s, run_up_m_s2=None))[:2]
+
+
+def test_a_ramp_entry_counts_as_a_zipper_only_where_the_live_scene_marked_it():
+    from traffic.ramp_driver import RampMerge
+
+    class Graph:
+        yield_entries = {'ramp_0': dict(target='main_0', via=':n_0', zipper=True), 'other_0': dict(target='side_0')}
+
+    class Env:
+        graph = Graph()
+
+    assert RampMerge._zipper(Env(), 'main_0')['via'] == ':n_0'
+    assert RampMerge._zipper(Env(), 'side_0') is None and RampMerge._zipper(Env(), 'elsewhere_0') is None
+    assert RampMerge._zipper(object(), 'main_0') is None

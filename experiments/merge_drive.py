@@ -69,7 +69,7 @@ class App:
     def options(self):
         M = self.M
         return dict(modes=list(M.MODES), roles=list(M.ROLES), backgrounds=sorted(M.BACKGROUNDS),
-                    lists=['starter', 'grid'], driver=self.session.driver_name, pedal=M.PEDAL,
+                    lists=['starter', 'grid'], driver=self.session.driver_choice or "the live scene's", pedal=M.PEDAL,
                     drives=len(finished(self.out)))
 
     def start(self, body):
@@ -141,7 +141,8 @@ class Handler(BaseHTTPRequestHandler):
 def auto(args):
     """Every scene of the list with the driver alone, no browser. Prints one line per drive."""
     from traffic import merge_drive as M
-    session = M.DriveSession(Path(args.out).resolve(), backend=args.backend, driver=args.driver)
+    session = M.DriveSession(Path(args.out).resolve(), backend=args.backend, driver=args.driver,
+                             ramp_entries=not args.no_ramp_entries)
     scene_list = M.scenes(args.auto, args.role, args.background)
     done = finished(args.out)
     try:
@@ -167,12 +168,14 @@ def main(argv=None):
     parser.add_argument('--port', type=int, default=PORT)
     parser.add_argument('--backend', choices=('libsumo', 'traci'), default='libsumo')
     parser.add_argument('--driver', default=None, help='the driver for takeover and comparison (default: the live '
-                                                       'scene\'s, traffic/merge_drive.DRIVER)')
+                                                       'scene\'s, traffic/merge_drive.live_driver)')
     parser.add_argument('--auto', choices=('starter', 'grid'), help='run this list with the driver alone and exit')
     parser.add_argument('--role', choices=('ramp', 'main'), default='ramp', help='--auto: the driven car')
     parser.add_argument('--background', choices=('live', 'benchmark'), default='live', help='--auto: the traffic')
     parser.add_argument('--floor', type=float, help='--auto, a what-if: the car of the driver may not go under this '
                                                    'share of the lane speed (0.6 = 60%%)')
+    parser.add_argument('--no-ramp-entries', action='store_true', help='--auto: the zipper scene without its ramp '
+                        'entry, as the live scene ran before the fix (the merge plan never starts)')
     parser.add_argument('--no-guard', action='store_true', help='--auto: lift the following and lane-end bounds')
     args = parser.parse_args(argv)
     import os
@@ -180,7 +183,6 @@ def main(argv=None):
     os.chdir(ROOT)                      # the environment's paths are the project's
     args.out = str(out)
     from traffic import merge_drive as M
-    args.driver = args.driver or M.DRIVER
     if not out.is_relative_to(ROOT / 'outputs'):
         raise SystemExit('The session folder must be inside the project\'s outputs/')
     if args.auto:

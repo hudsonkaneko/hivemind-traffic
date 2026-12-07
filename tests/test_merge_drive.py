@@ -79,6 +79,22 @@ def test_a_lane_never_starts_closer_than_its_sumo_drivers_follow():
     assert M.profile_for(.6, LIVE_PROFILES) == 'native_attentive'      # none fits: the closest follower
 
 
+def test_a_fast_lane_starts_no_faster_than_its_slowest_sumo_driver_may():
+    geo = _geometry()
+    for background, profiles in (('live', LIVE_PROFILES), ('benchmark', PROFILES)):
+        top = geo['main_limit_m_s'] * min(p['speedFactor'] for p in profiles.values())
+        for speed, share in M.SPEEDS.items():
+            s = M.scene('ramp', speed, 2., 0., background=background)
+            assert M.stream_speed(geo, s) == pytest.approx(min(share * geo['main_limit_m_s'], top - .05))
+            assert M.stream_speed(geo, s) < top
+
+
+def test_a_scene_is_driven_by_the_live_scenes_driver_for_its_merge_node():
+    assert M.live_driver('live') == M.ZIPPER_DRIVER == 'rule:hivemind-v14-ramp'
+    assert M.live_driver('benchmark') == M.DRIVER == 'rule:hivemind-v09-ramp'
+    assert {b['node'] for b in M.BACKGROUNDS.values()} == {'zipper', 'priority'}
+
+
 # geometry and layout --------------------------------------------------------------------------------------------
 def test_geometry_measures_both_arms_from_the_merge_point():
     geo = _geometry()
@@ -97,7 +113,7 @@ def test_the_cars_reach_the_merge_point_at_the_scenes_offset(speed, offset):
     geo = _geometry()
     s = M.scene('ramp', speed, 1.4, offset)
     rows = {r['vehicle_id']: r for r in M.layout(geo, s)}
-    stream = M.SPEEDS[speed] * geo['main_limit_m_s']
+    stream = M.stream_speed(geo, s)
     start, distance, _ = M.nominal(geo, stream)
     ramp = rows[M.DRIVEN]
     assert ramp['lane_id'] == 'mlk_on_0' and ramp['controlled'] and ramp['route'] == 'ramp'
@@ -346,6 +362,9 @@ def test_the_driver_alone_drives_a_staged_scene_to_a_saved_record(tmp_path_facto
         s = M.scene('ramp', 'medium', 3., 0.)
         first = session.start(s, mode='policy')
         assert first['scene_id'] == 'ramp-live-medium-gap30-off00-s1' and first['lanes']
+        assert session.driver_choice is None and session.driver_name == M.ZIPPER_DRIVER
+        assert all(entry.get('zipper') for entry in session.env.graph.yield_entries.values())
+        assert session.env.graph.yield_entries
         cars = {car[0]: car for car in first['frame']['cars']}
         assert M.DRIVEN in cars and cars[M.DRIVEN][5] == 1 and len(cars) == len(session.env.population_manifest)
         assert session.env.free_cars == frozenset()

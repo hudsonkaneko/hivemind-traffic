@@ -325,6 +325,37 @@ def corridor_network(root, corridor):
 
 
 ZIPPER_CORRIDORS = 'outputs/live-loop/la-corridors-zipper-01'      # built on first use by `merge_network`
+
+
+def priority_network(root, corridor, row_network):
+    """The path of the corridor's network as cut, with the ramp a yield entry: the live-only corridor's own, or for a
+    benchmark corridor the row's (`row_network`)."""
+    cut = corridor_network(root, corridor)
+    path = Path(cut[0] if cut is not None else row_network)
+    return path if path.is_absolute() else Path(root) / path
+
+
+def declare_ramp_entries(env, reference):
+    """Give the environment's lane graph the yield entries of `reference`, the same corridor with its priority node.
+
+    The lane graph reads a ramp's yield entry from a connection of state 'm'. With a zipper merge node SUMO compiles
+    that connection as 'Z', so the graph of a zipper copy has no entry: the environment's merge context is then off
+    for the ramp (`entry_active` False), and driver v09-ramp's merge plan, which starts from that context, never
+    runs. Found December 6, 2026 on the merge drive's scenes: with the zipper copy the ramp car had no plan at any
+    decision and braked at 4.5 m/s^2 at the merge point on its side-by-side rule alone. The live scene had run that
+    way since the zipper node went in (3ab376c). Only the node's type differs between the two networks, so the
+    entries are copied after checking that their lanes exist here with the same lengths, each marked `zipper` (a
+    ramp driver may plan for SUMO's zipper rule: traffic/ramp_driver.RAMP's zip_rear_s). Returns the entries' lanes."""
+    graph = env.graph
+    cut = type(graph)(str(reference), graph.through_lanes)
+    for source, entry in cut.yield_entries.items():
+        for lane in (source, entry['target'], entry.get('via')):
+            if lane is None:
+                continue
+            if lane not in graph.lanes or abs(graph.lanes[lane]['length'] - cut.lanes[lane]['length']) > .5:
+                raise ValueError(f'{reference}: lane {lane} of a yield entry differs from the network of the scene')
+    graph.yield_entries = {source: dict(entry, zipper=True) for source, entry in cut.yield_entries.items()}
+    return sorted(graph.yield_entries)
 NETCONVERT_ARGUMENTS = ('--node-files', 'nodes.nod.xml', '--edge-files', 'edges.edg.xml',
                         '--connection-files', 'connections.con.xml', '--output-file', 'network.raw.net.xml',
                         '--no-turnarounds', 'true', '--offset.disable-normalization', 'true',
@@ -461,7 +492,8 @@ class LaPolicyLoop:
             self.share = None
         corridor_total, background_total = self._split(total, ours) if self.share else (min(total, max(ours + 20, 60)), 0)
         self.policy = self._LiveLoop(self.out / 'corridor', total=corridor_total, ours=ours, seed=seed, row=self._row,
-                                     backend='traci', network=self.network)
+                                     backend='traci', network=self.network,
+                                     entries_from=(self.corridor if self.merge_node != 'priority' else None))
         if self.share is None:
             graph = self.policy.env.graph
             corridor_km = sum(l['length'] for l in graph.lanes.values() if not l['internal']) / 1000.
@@ -472,7 +504,7 @@ class LaPolicyLoop:
         self.background.start(background_total, 0, seed)
         self._background_place_skip()
         self.health = dict(self.policy.health)
-        self.health.update(scene=self.scene, total=int(total), ours=int(ours), policy=f'{_live_loop_driver()} (corridor)',
+        self.health.update(scene=self.scene, total=int(total), ours=int(ours), policy=f'{self.policy.driver_name} (corridor)',
                            merge_node=self.merge_node,
                            corridor_cars=int(corridor_total))
         return self
@@ -586,9 +618,3 @@ class LaPolicyLoop:
         for part in (self.policy, self.background):
             if part is not None:
                 part.close()
-
-
-def _live_loop_driver():
-    """The driver id the corridor's live loop uses (read at run time, so a script that sets it is reported right)."""
-    from traffic import live_loop
-    return live_loop.DRIVER

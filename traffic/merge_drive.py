@@ -58,6 +58,13 @@ GAPS = dict(live=(1., 1.4, 2., 3.), benchmark=(1.5, 2., 3.))
 BACKGROUNDS = dict(live=dict(node='zipper', profiles=LIVE_PROFILES),
                    benchmark=dict(node='priority', profiles=PROFILES))
 OTHER_LANES = dict(gap_factor=1.5, min_gap_s=2., speed_factor=1.08)
+
+
+def live_driver(background):
+    """The live scene's driver for a background: by its merge node, as traffic/live_loop.LiveLoop picks it."""
+    return DRIVER if BACKGROUNDS[background]['node'] == 'priority' else ZIPPER_DRIVER
+
+
 # The pedals. Accelerate is the environment's strongest acceleration; brake is a firm stop; hard brake is the
 # environment's limit. No pedal holds the speed. A pedal moves the request at the environment's own comfort rate
 # (traffic/highway_flow_rl_v05_rewards.SETTINGS['normal_jerk_limit_m_s3']), so a held key is not a jolt; a hard
@@ -65,7 +72,8 @@ OTHER_LANES = dict(gap_factor=1.5, min_gap_s=2., speed_factor=1.08)
 PEDAL = dict(accelerate_m_s2=2., brake_m_s2=-2.5, hard_brake_m_s2=-4.5, coast_m_s2=0., jerk_m_s3=4.)
 MODES = ('drive', 'takeover', 'policy')
 ROLES = ('ramp', 'main')
-DRIVER = 'rule:hivemind-v09-ramp'        # the live scene's driver (traffic/live_loop.DRIVER)
+DRIVER = 'rule:hivemind-v09-ramp'        # the live scene's driver at a priority node (traffic/live_loop.DRIVER)
+ZIPPER_DRIVER = 'rule:hivemind-v14-ramp'  # and at a zipper node, the 'live' background (live_loop.ZIPPER_DRIVER)
 HARD_BRAKE_M_S2 = -3.                    # a step at or under this counts as hard braking
 
 
@@ -167,12 +175,26 @@ def profile_for(gap_s, profiles, k=0):
     return fitting[k % len(fitting)]
 
 
+def lane_top_speed(geo, s):
+    """The fastest a lane of scene `s` can start at with any of the background's SUMO drivers in it: SUMO lets a car
+    start at no more than its top speed times its driver's speed factor."""
+    profiles = BACKGROUNDS[s['background']]['profiles']
+    return geo['main_limit_m_s'] * min(p['speedFactor'] for p in profiles.values()) - .05
+
+
+def stream_speed(geo, s):
+    """The right lane's speed in scene `s`: its share of the lane's limit, and no more than `lane_top_speed`.
+    Without that cap SUMO refused the fast lane's first car (25.48 m/s for a 0.94 driver, whose most is 25.21;
+    December 6: the fast scenes had never been run)."""
+    return min(SPEEDS[s['speed']] * geo['main_limit_m_s'], lane_top_speed(geo, s))
+
+
 def layout(geo, s):
     """The scene's cars as demand rows (traffic/highway_v05_demand's form), each with `max_speed`, the speed its
     SUMO driver holds, and for a right-lane car `stream`, its place in the lane counted from the car that reaches
     the merge point at or just after the ramp car's nominal arrival (0; cars ahead are negative)."""
     profiles = BACKGROUNDS[s['background']]['profiles']
-    stream = SPEEDS[s['speed']] * geo['main_limit_m_s']
+    stream = stream_speed(geo, s)
     start_speed, distance, _ = nominal(geo, stream)
     ramp_position = geo['ramp_length_m'] - distance
     if ramp_position < LENGTH + MIN_GAP:
@@ -204,7 +226,7 @@ def layout(geo, s):
     # the other lanes: steady traffic a little faster, placed from the scene's seed; it keeps its lane
     rng = random.Random(f"{scene_id(s)}-lanes")
     for index, lane in enumerate(geo['main_lanes'][1:], 1):
-        speed = min(geo['main_limit_m_s'] * .97, stream * OTHER_LANES['speed_factor'])
+        speed = min(geo['main_limit_m_s'] * .97, stream * OTHER_LANES['speed_factor'], lane_top_speed(geo, s))
         gap = max(OTHER_LANES['min_gap_s'], s['gap_s'] * OTHER_LANES['gap_factor'])
         step = LENGTH + MIN_GAP + gap * speed
         position, k = length - 5. - rng.random() * step, 0
@@ -383,7 +405,7 @@ class DriveSession:
 
     AGENTS = tuple(f'agent_{i}' for i in range(24))
 
-    def __init__(self, out, backend='libsumo', corridor='adams', driver=DRIVER):
+    def __init__(self, out, backend='libsumo', corridor='adams', driver=None, ramp_entries=True):
         import sys
         root = Path(__file__).resolve().parents[1]
         if str(root) not in sys.path:
@@ -398,7 +420,9 @@ class DriveSession:
         self.P, self.cfg, self.base = P, P._W['cfg'], P._W['base']
         self.corridor, row, _ = la_live.CORRIDORS[corridor]
         self.row_template = P._W['rows'][ROW_SET][row]
-        self.driver_name = driver
+        self.driver_choice = self.driver_name = driver      # None: the live scene's for each scene (`live_driver`)
+        # False: the live scene as it ran from 3ab376c until the fix (a zipper copy without its ramp entry)
+        self.ramp_entries = bool(ramp_entries)
         self.env = self.driver = self.record = None
         self.count = max([int(p.name.split('-')[0]) for p in (self.out / 'scenes').glob('[0-9]*-*')] or [0])
         self.Env = environment_class()
@@ -421,6 +445,7 @@ class DriveSession:
                    seed=s['seed'], hivemind={})
         if network is not None:                      # None: the row's own network (the benchmark's priority node)
             row['case'] = dict(row['case'], network=str(network[0]), network_sha256=network[1])
+        reference = la_live.priority_network(self.root, self.corridor, self.row_template['case']['network'])
         self.count += 1
         directory = self.out / 'scenes' / f'{self.count:04d}-{scene_id(s)}'
         directory.mkdir(parents=True, exist_ok=True)
@@ -429,13 +454,16 @@ class DriveSession:
         # before reset writes the demand (as traffic/live_loop.LiveLoop.restart does)
         env.controlled_count, env.total_vehicles = ours, env.drive_prepare(s)
         env.free_cars = frozenset() if guard else frozenset({DRIVEN})
+        if BACKGROUNDS[s['background']]['node'] != 'priority' and self.ramp_entries:
+            la_live.declare_ramp_entries(env, reference)   # a zipper copy has no yield entry of its own
         self.env = self.P._W['env'] = env
         self.obs, _ = env.reset(seed=s['seed'])
         env.drive_setup()
+        self.driver_name = self.driver_choice or live_driver(s['background'])
         self.driver = self.P._driver(self.driver_name)
         self.np, self.mode, self.guard, self.scene = np, mode, bool(guard), s
         geo = env.drive_geometry
-        stream = SPEEDS[s['speed']] * geo['main_limit_m_s']
+        stream = stream_speed(geo, s)
         self.record = dict(schema=SCHEMA, scene=s, scene_id=scene_id(s), mode=mode, guard=bool(guard),
                            driver=self.driver_name if floor is None else f'{self.driver_name} + floor {floor:.0%}',
                            floor_m_s=None if floor is None else floor * stream,

@@ -146,6 +146,52 @@ RAMP = dict(
     # reference rose at 1.5 (la-sections-01 row 64, December 6). With no such plan the check is dropped. Driver
     # v12-ramp: 9 s and 1.5 m/s; earlier drivers: 0 (no check)
     keep_window_s=0., keep_margin_m_s=1.5,
+    # At a SUMO zipper node (the live scene's merge: traffic/la_live.merge_network) a main-road car follows a ramp
+    # car that is nearer the junction than it is (SUMO's MSLink::getZipperSpeed: a foe that is ahead and that it could
+    # brake for is its leader; it starts once it is within its braking distance of the junction). So a slot there
+    # needs no whole gap behind it. Before the rear car is that near, the plan's front end must reach the conflict
+    # point `zip_rear_s` before that car's would; once it is that near and this car is `zip_ahead_m` or more nearer the
+    # junction (more by any speed difference over `zip_decel_m_s2`), SUMO has it following this car and the slot is
+    # kept however late the arrival (up to `zip_follow_s`). The rest of the gap is asked of the rear car at the cost
+    # `give_weight` per second, as for a car of ours. `zip_front_s`: the gap planned behind the slot's front car.
+    # Without this the stream's 1.0-2.0 s gaps held no slot (`front_s` + `rear_s` + two car lengths is about 2.5 s):
+    # the ramp car slowed to 3 mph and let 3-8 cars by, 12 to 23 s lost, in 12 of the merge drive's 16 staged scenes
+    # (fix-v09, December 6). With the first rule alone a car held back by the environment's following bound fell out
+    # of its slot 1 m before the conflict point, with the rear car right behind it, and braked at 3.8 m/s^2 for the
+    # next slot (zip-e, slow lane, 1.4 s gaps). None: off (drivers v09-ramp to v13-ramp)
+    zip_rear_s=None, zip_front_s=None, zip_ahead_m=1.0, zip_decel_m_s2=4.5, zip_follow_s=4.0,
+    # SUMO's order there is by place, not by plan: a main-road car starts to adjust `zip_zone_m` before the junction
+    # (a car at 52 mph began to slow for a ramp car ahead of it between 101.6 and 94.5 m before it: the fast lane with
+    # 2.0 s gaps, December 6) and from then follows the ramp car if that is nearer the junction, or expects to go first
+    # if it is not. So a plan keeps that order: when a main-road car comes within the zone, the plan has this car
+    # `zip_order_m` or more behind it to merge behind it, or that much ahead of it to merge ahead (`in_order`).
+    # Without it a car at 35 mph planned to let a 52 mph car by and merge behind it, that car braked at 2.3 m/s^2 for
+    # the ramp car 9 m ahead of it, the plan lost its slot, and the ramp car slowed to 4 mph while 2 more cars braked
+    # behind (7 of the 16 fast-lane scenes, 7 to 14 s lost)
+    # None: off (the arrival-time rule above alone)
+    zip_zone_m=100., zip_order_m=3.0,
+    # a kept slot whose rear car is already within the zone stays possible while this car is still `zip_keep_m`
+    # nearer: with the 3 m of `zip_order_m` a car level with a 26 mph lane gave its place up 50 m before the
+    # conflict point, when the car behind drew within 3 m of it and had begun to slow for it, braked to 5 mph and let
+    # five cars by (slow lane, 1.0 s gaps, a quarter back: 6.4 s lost; December 7). None: `zip_order_m` always
+    zip_keep_m=None,
+    # the cost of a plan counts the braking it asks of the slot's rear car, a SUMO car at a zipper (`rear_brake`):
+    # an IDM driver's braking behind this car (m/s^2, at most `zip_brake_cap_m_s2`; time gap `zip_headway_s`,
+    # acceleration `zip_idm_accel_m_s2`, and `zip_idm_m_s2` the root of acceleration times braking: the middle one
+    # of the live scene's three drivers, traffic/live_profiles.py). Weight 1: as much as this car's own
+    # acceleration. None: off
+    zip_brake_weight=None, zip_headway_s=1.1, zip_gap_m=2.5, zip_brake_cap_m_s2=6.,
+    zip_idm_accel_m_s2=2.6, zip_idm_m_s2=3.42,
+    # the line plan also tries a run-up: these accelerations to the line speed, then steady (None: the constant-jerk
+    # profile alone, which reaches the line speed only at the line: beside a 56 mph lane a car took 9 s to reach
+    # the ramp's 45 mph, and the car behind, closing at 15 mph, braked at 4.3 m/s^2; fast lane, 3.0 s gaps)
+    run_up_m_s2=None,
+    # a plan arrives no more than this much faster than its slot's front car (None: at any speed up to the car's own
+    # target). v12-ramp's line plan crosses its line as fast as the car may go: beside a 28 mph lane it planned to
+    # reach 46 mph and pass the car 7 m ahead of it, the environment's following bound held it at 30 mph alongside
+    # that car, and 55 m before the merge the plan fell back to the gap behind and braked at 3.6 m/s^2 (zip-k, slow
+    # lane, 1.4 s gaps, December 6)
+    over_front_m_s=None,
 )
 URGENT_TERMS = ('side', 'yield_ramp')
 
@@ -231,8 +277,8 @@ def profile(distance, v0, vf, T):
 
 def slots(stream, length, s=RAMP):
     """(front id, rear id, earliest T, latest T, slot speed) for each window of `stream`, a list of
-    (time at P, speed, length, id[, time the car can give]) sorted by time, and the latest T without that give.
-    The last window is open."""
+    (time at P, speed, length, id[, time the car can give]) sorted by time, then the latest T without that give and
+    the front car's speed. The last window is open."""
     out, previous = [], None
     for item in list(stream) + [None]:
         lo = -math.inf if previous is None else \
@@ -245,18 +291,20 @@ def slots(stream, length, s=RAMP):
             give = item[4] if len(item) > 4 else 0.
             speed, rear = v, vid
             hi = t + give - s['rear_s'] - length / max(v, 1.)      # my rear leaves P before the rear car's gap ends
-        out.append((None if previous is None else previous[3], rear, lo, hi, speed, hi - give if item else hi))
+        out.append((None if previous is None else previous[3], rear, lo, hi, speed, hi - give if item else hi,
+                    None if previous is None else previous[1]))
         previous = item
     return out
 
 
-def choose(distance, v0, vcap, stream, length, kept=None, s=RAMP):
+def choose(distance, v0, vcap, stream, length, kept=None, s=RAMP, order=None):
     """The best (cost, T, a0, slot, vf) over every slot and arrival speed, or None. `kept` (front, rear) is the slot
     held last decision. The arrival speed is the slot's speed or, where that cannot be reached smoothly, slower, with
     room behind for the faster rear car to close (`closing_m_s2`) and a cost per m/s under the slot's speed."""
     best, held = None, None
-    for front, rear, lo0, hi0, slot_speed, unasked in slots(stream, length, s):
-        top = max(min(vcap, slot_speed if slot_speed is not None else vcap), s['min_speed_m_s'])
+    for front, rear, lo0, hi0, slot_speed, unasked, front_speed in slots(stream, length, s):
+        top = max(min(_front_cap(vcap, front_speed, s), slot_speed if slot_speed is not None else vcap),
+                  s['min_speed_m_s'])
         for k in range(s['speed_steps']):
             vf = top - k * (top - s['min_speed_m_s']) / max(1, s['speed_steps'] - 1)
             lo, hi = lo0, hi0
@@ -270,7 +318,9 @@ def choose(distance, v0, vcap, stream, length, kept=None, s=RAMP):
             while T <= hi + 1e-9:
                 a0, a_end, v_min, v_max = profile(distance, v0, vf, T)
                 if -s['brake_m_s2'] <= min(a0, a_end) and max(a0, a_end) <= s['accel_m_s2'] \
-                        and v_min >= min(s['min_speed_m_s'], v0) - .05 and v_max <= max(vcap, v0) + .5:
+                        and v_min >= min(s['min_speed_m_s'], v0) - .05 and v_max <= max(vcap, v0) + .5 \
+                        and in_order(lambda at: distance - travelled(v0, a0, a_end, T, at), front, rear, order, s,
+                                     vf if s.get('order_room', True) else None, (front, rear) == kept):
                     asked = max(0., T - (unasked - (hi0 - hi)))      # how much the rear car of ours must give
                     if (rear in OURS and vf < s['give_min_speed_m_s'] and slot_speed is not None
                             and slot_speed > vf + s['crawl_match_m_s']):
@@ -278,6 +328,10 @@ def choose(distance, v0, vcap, stream, length, kept=None, s=RAMP):
                         continue                       # never planned to crawl in ahead of a faster car of ours
                     cost = max(abs(a0), abs(a_end)) + s['early_weight'] * T + s['slow_weight'] * (top - vf) \
                             + s['give_weight'] * asked
+                    if order and s.get('zip_brake_weight') is not None:
+                        cost += s['zip_brake_weight'] * rear_brake(
+                            lambda at: distance - travelled(v0, a0, a_end, T, at),
+                            lambda at: speed_on(v0, a0, a_end, T, at), rear, order, length, s, T)
                     candidate = (cost, T, a0, (front, rear), vf)
                     if best is None or cost < best[0]:
                         best = candidate
@@ -287,6 +341,83 @@ def choose(distance, v0, vcap, stream, length, kept=None, s=RAMP):
     if held is not None and best is not None and held[0] <= best[0] + s['keep_margin']:
         return held
     return best
+
+
+def travelled(v0, a0, a_end, T, t):
+    """Metres covered by time t on the constant-jerk profile (v0, a0 to a_end over T); after T, at its end speed."""
+    if T <= 0.:
+        return v0 * max(0., t)
+    jerk = (a_end - a0) / T
+    u = max(0., min(t, T))
+    x = v0 * u + .5 * a0 * u * u + jerk * u ** 3 / 6.
+    if t > T:
+        x += max(0., v0 + a0 * T + .5 * jerk * T * T) * (t - T)
+    return x
+
+
+def run(v, a, vcap, t):
+    """Metres covered in t seconds from speed v accelerating at `a` up to `vcap`."""
+    t = max(0., t)
+    if v >= vcap or a <= 0.:
+        return v * t
+    rise = (vcap - v) / a
+    return v * t + .5 * a * t * t if t <= rise else v * rise + .5 * a * rise * rise + vcap * (t - rise)
+
+
+def in_order(remaining, front, rear, order, s, speed=None, kept=False):
+    """Whether a candidate plan keeps SUMO's zipper order (RAMP's zip_zone_m). `order`: for a main-road SUMO car,
+    (the time it comes within the zone, its distance to the conflict point then, its speed); `remaining(t)`: this
+    car's distance to the conflict point at time t on the plan. The slot's front car must then be `zip_order_m`
+    nearer than this car, and its rear car that much further, with the room it needs to slow to this car's arrival
+    `speed` at `closing_m_s2` (None: without that room, the firmer searches). `kept`: the slot held last decision,
+    whose rear car is already within the zone and following this car: it stays possible while this car is still
+    `zip_keep_m` nearer (SUMO decides the order again every step by who is nearer)."""
+    if not order:
+        return True
+    ahead, behind = order.get(front), order.get(rear)
+    if ahead is not None and remaining(ahead[0]) < ahead[1] + s['zip_order_m']:
+        return False
+    if behind is None:
+        return True
+    if kept and s.get('zip_keep_m') is not None and behind[0] <= 0.:
+        return remaining(0.) <= behind[1] - s['zip_keep_m']
+    room = s['zip_order_m']
+    if speed is not None:
+        room += max(0., behind[2] - speed) ** 2 / (2. * s['closing_m_s2'])
+    return remaining(behind[0]) <= behind[1] - room
+
+
+def _front_cap(vcap, front_speed, s):
+    """The fastest planned arrival behind a slot's front car (RAMP's `over_front_m_s`)."""
+    if s.get('over_front_m_s') is None or front_speed is None:
+        return vcap
+    return min(vcap, front_speed + s['over_front_m_s'])
+
+
+def speed_on(v0, a0, a_end, T, t):
+    """The speed at time t on the constant-jerk profile (v0, a0 to a_end over T); after T, its end speed."""
+    if T <= 0.:
+        return v0
+    u = max(0., min(t, T))
+    return max(0., v0 + a0 * u + .5 * (a_end - a0) / T * u * u)
+
+
+def rear_brake(remaining, speed, rear, order, length, s, T):
+    """The braking (m/s^2) a plan asks of its slot's rear car at a zipper (RAMP's zip_brake_weight): what a SUMO IDM
+    driver would brake at behind this car, were it to drive on at its speed until then, when it comes within the
+    zone (`order[rear]`) and when this car reaches the conflict point (T); the larger. `remaining(t)` and
+    `speed(t)`: this car's distance to the conflict point and speed on the plan."""
+    behind = (order or {}).get(rear)
+    if behind is None or s.get('zip_brake_weight') is None:
+        return 0.
+    at, d, v = behind
+    worst = 0.
+    for t in (at, max(at, T)):
+        mine = speed(t)
+        gap = max(1., d - v * (t - at) - remaining(t) - length - s['zip_gap_m'])
+        want = s['zip_gap_m'] + v * s['zip_headway_s'] + v * max(0., v - mine) / (2. * s['zip_idm_m_s2'])
+        worst = max(worst, s['zip_idm_accel_m_s2'] * ((want / gap) ** 2 - 1.))
+    return min(s['zip_brake_cap_m_s2'], worst)
 
 
 def after_line(v, length, a, vcap):
@@ -306,20 +437,25 @@ def keeps_up(v0, a0, a_end, T, start, keep, s=RAMP):
     gate's reference from time `start` on. `keep` is (reference now, road target now, rise rate): the reference
     rises at that rate to the road target (or falls to it at 2 m/s^2), as the environment's follow gate moves it
     (traffic/highway_flow_rl_v14_follow_gate.py); None: no check."""
+    jerk = (a_end - a0) / T if T > 0. else 0.
+    return keeps_up_at(lambda tau: v0 + a0 * tau + .5 * jerk * tau * tau, T, start, keep, s)
+
+
+def keeps_up_at(speed, T, start, keep, s=RAMP):
+    """`keeps_up` for any plan: `speed(t)` its speed at time t."""
     if keep is None:
         return True
     ref, road, rise = keep
-    jerk = (a_end - a0) / T if T > 0. else 0.
     tau = max(0., start)
     while tau <= T + 1e-9:
         r = min(road, ref + rise * tau) if ref <= road else max(road, ref - 2. * tau)
-        if v0 + a0 * tau + .5 * jerk * tau * tau < r - s['keep_margin_m_s']:
+        if speed(tau) < r - s['keep_margin_m_s']:
             return False
         tau += .5
     return True
 
 
-def choose_line(distance, line, v0, vcap, stream, length, kept=None, s=RAMP, keep=None):
+def choose_line(distance, line, v0, vcap, stream, length, kept=None, s=RAMP, keep=None, order=None):
     """`choose` with every slowing done before the stop line, `line` metres ahead (driver v12-ramp): the car reaches
     the line at a speed vc with no braking into it, then accelerates at `after_m_s2` (up to `vcap`) to the conflict
     point, `distance` ahead. The environment's merge gate grades a ramp car on a speed reference that restarts at
@@ -328,11 +464,12 @@ def choose_line(distance, line, v0, vcap, stream, length, kept=None, s=RAMP, kee
     of their missed samples on a free road at full acceleration). Returns (cost, T, a0, slot, arrival speed, vc)."""
     best, held = None, None
     after = s['after_m_s2']
-    for front, rear, lo0, hi0, slot_speed, unasked in slots(stream, length, s):
+    for front, rear, lo0, hi0, slot_speed, unasked, front_speed in slots(stream, length, s):
         top = max(min(vcap, slot_speed if slot_speed is not None else vcap), s['min_speed_m_s'])
+        cap = max(_front_cap(vcap, front_speed, s), s['min_speed_m_s'])
         for k in range(s['speed_steps']):
-            vc = vcap - k * (vcap - s['min_speed_m_s']) / max(1, s['speed_steps'] - 1)
-            t2, v2 = after_line(vc, distance - line, after, vcap)
+            vc = cap - k * (cap - s['min_speed_m_s']) / max(1, s['speed_steps'] - 1)
+            t2, v2 = after_line(vc, distance - line, after, cap)
             lo, hi = lo0, hi0
             if rear is not None and slot_speed is not None:
                 dv = max(0., slot_speed - v2)
@@ -346,7 +483,10 @@ def choose_line(distance, line, v0, vcap, stream, length, kept=None, s=RAMP, kee
                 if (-s['brake_m_s2'] <= min(a0, a_end) and max(a0, a_end) <= s['accel_m_s2']
                         and a_end >= -s['line_brake_m_s2']
                         and v_min >= min(s['min_speed_m_s'], v0) - .05 and v_max <= max(vcap, v0) + .5
-                        and keeps_up(v0, a0, a_end, T - t2, T - s['keep_window_s'], keep, s)):
+                        and keeps_up(v0, a0, a_end, T - t2, T - s['keep_window_s'], keep, s)
+                        and in_order(lambda at: distance - (travelled(v0, a0, a_end, T - t2, at) if at <= T - t2
+                                                            else line + run(vc, after, cap, at - (T - t2))),
+                                     front, rear, order, s, v2, (front, rear) == kept)):
                     asked = max(0., T - (unasked - (hi0 - hi)))
                     if (rear in OURS and v2 < s['give_min_speed_m_s'] and slot_speed is not None
                             and slot_speed > v2 + s['crawl_match_m_s']):
@@ -354,12 +494,48 @@ def choose_line(distance, line, v0, vcap, stream, length, kept=None, s=RAMP, kee
                         continue
                     cost = max(abs(a0), abs(a_end)) + s['early_weight'] * T + s['slow_weight'] * (top - v2) \
                         + s['give_weight'] * asked
+                    if order and s.get('zip_brake_weight') is not None:
+                        t1 = T - t2
+                        cost += s['zip_brake_weight'] * rear_brake(
+                            lambda at: distance - (travelled(v0, a0, a_end, t1, at) if at <= t1
+                                                   else line + run(vc, after, cap, at - t1)),
+                            lambda at: (speed_on(v0, a0, a_end, t1, at) if at <= t1
+                                        else min(cap, vc + after * (at - t1))), rear, order, length, s, T)
                     candidate = (cost, T, a0, (front, rear), v2, vc)
                     if best is None or cost < best[0]:
                         best = candidate
                     if kept is not None and (front, rear) == kept and (held is None or cost < held[0]):
                         held = candidate
                 T += s['step_s']
+            for a in (s.get('run_up_m_s2') or ()) if vc > v0 + .25 else ():
+                # the run-up: `a` to the line speed, steady to the line, then as above
+                t1, v1 = after_line(v0, line, a, vc)
+                t3, v4 = after_line(v1, distance - line, after, cap)
+                T, lo, hi = t1 + t3, lo0, hi0
+                if rear is not None and slot_speed is not None:
+                    dv = max(0., slot_speed - v4)
+                    hi -= dv * dv / (2. * s['closing_m_s2']) / max(slot_speed, 1.)
+                if a > s['accel_m_s2'] or not max(lo, s['step_s']) <= T <= min(hi, s['horizon_s']):
+                    continue
+
+                def place(at, a=a, t1=t1, v1=v1):
+                    return distance - (run(v0, a, vc, at) if at <= t1 else line + run(v1, after, cap, at - t1))
+
+                def pace(at, a=a, t1=t1, v1=v1):
+                    return min(vc, v0 + a * max(0., at)) if at <= t1 else min(cap, v1 + after * (at - t1))
+
+                if not (keeps_up_at(pace, t1, T - s['keep_window_s'], keep, s)
+                        and in_order(place, front, rear, order, s, v4, (front, rear) == kept)):
+                    continue
+                cost = a + s['early_weight'] * T + s['slow_weight'] * (top - v4) \
+                    + s['give_weight'] * max(0., T - (unasked - (hi0 - hi)))
+                if order and s.get('zip_brake_weight') is not None:
+                    cost += s['zip_brake_weight'] * rear_brake(place, pace, rear, order, length, s, T)
+                candidate = (cost, T, a, (front, rear), v4, vc)
+                if best is None or cost < best[0]:
+                    best = candidate
+                if kept is not None and (front, rear) == kept and (held is None or cost < held[0]):
+                    held = candidate
     if held is not None and best is not None and held[0] <= best[0] + s['keep_margin']:
         return held
     return best
@@ -368,9 +544,9 @@ def choose_line(distance, line, v0, vcap, stream, length, kept=None, s=RAMP, kee
 def past_line(distance, v0, vcap, stream, length, kept=None, s=RAMP):
     """A car past its stop line (driver v12-ramp): the slot its arrival at full acceleration (`after_m_s2`) falls
     in, the kept slot first, as (cost, T, a0, slot, arrival speed, vc), or None."""
-    T, v2 = after_line(v0, distance, s['after_m_s2'], vcap)
     found = []
-    for front, rear, lo, hi, slot_speed, _ in slots(stream, length, s):
+    for front, rear, lo, hi, slot_speed, _, front_speed in slots(stream, length, s):
+        T, v2 = after_line(v0, distance, s['after_m_s2'], _front_cap(vcap, front_speed, s))
         if rear is not None and slot_speed is not None:
             dv = max(0., slot_speed - v2)
             hi -= dv * dv / (2. * s['closing_m_s2']) / max(slot_speed, 1.)
@@ -391,6 +567,7 @@ class RampMerge(H.RuleExpert):
             self.ramp['conflict_m'] = CONFLICT_FALLBACK_M
         self._ramp_lane, self._ramp_plan, self._why, self._held_target = {}, {}, {}, {}
         self._last_request, self._side_order, self._plan_seen = {}, {}, {}
+        self._order_at = {}
 
     def _new_episode(self, env):
         if str(getattr(env, 'directory', id(env))) != self._episode:     # called at every act; a new episode only
@@ -402,9 +579,15 @@ class RampMerge(H.RuleExpert):
 
     # ------------------------------------------------------------------ the stream at P
 
-    def _stream(self, env, agent, lane):
+    def _stream(self, env, agent, lane, s=None):
         """(time at P, speed, length, id) of every other car that will pass the start of `lane`, sorted."""
-        s, me = self.ramp, env.states[agent]
+        s, me = s or self.ramp, env.states[agent]
+        zipper = self._zipper(env, lane) if s['zip_rear_s'] is not None else None
+        self._order_at = {}
+        if zipper is not None:
+            via = zipper.get('via')
+            junction = env.graph.lanes[via]['length'] if via in getattr(env.graph, 'lanes', {}) else 0.
+            mine = self._distances(env, agent).get(lane)
         out = []
         for vehicle, other in env.states.items():
             if vehicle == agent:
@@ -427,37 +610,58 @@ class RampMerge(H.RuleExpert):
             give = 0.
             if vehicle in OURS and vehicle not in self._ramp_plan and d > 0.:
                 give = min(s['give_max_s'], s['give_share'] * t)
+            elif zipper is not None and vehicle not in OURS and d > 0.:
+                # hi = t + give - rear_s - length / v in `slots`: with this give, t - zip_rear_s
+                give = max(0., s['rear_s'] + other.get('length', 5.) / speed - s['zip_rear_s'])
+                reach = max(s['zip_zone_m'] or 0., other['speed'] ** 2 / (2. * s['zip_decel_m_s2']))
+                ahead = s['zip_ahead_m'] + max(0., other['speed'] - me['speed'] - s['zip_decel_m_s2'])
+                if s['zip_zone_m'] is not None:
+                    # its place when it comes within the zone decides (`in_order`), not its arrival time: it will
+                    # follow this car. When that is, its distance to the conflict point then, its speed
+                    give = max(give, s['zip_follow_s'])
+                    zone = min(d, reach + junction - s['conflict_m'])
+                    self._order_at[vehicle] = ((d - zone) / speed, zone, other['speed'])
+                elif mine is not None and theirs[lane] - junction <= reach and mine + ahead <= theirs[lane]:
+                    give = max(give, s['zip_follow_s'])      # SUMO has it following this car
             out.append((t, speed, other.get('length', 5.), vehicle, give))
         out.sort()
         return out
 
+    @staticmethod
+    def _zipper(env, lane):
+        """The ramp's entry into `lane` when it is at a SUMO zipper node (marked by la_live.declare_ramp_entries)."""
+        entries = getattr(getattr(env, 'graph', None), 'yield_entries', None) or {}
+        return next((entry for entry in entries.values() if entry.get('zipper') and entry.get('target') == lane), None)
+
     def _plan(self, env, agent, state, lane, distance, line=None):
         s = self.ramp
-        stream = self._stream(env, agent, lane)
+        if s['zip_rear_s'] is not None and s['zip_front_s'] is not None and self._zipper(env, lane) is not None:
+            s = dict(s, front_s=s['zip_front_s'])
         vcap = min(self._cap(env, state, lane), self._reach_cap(env, state, distance))
         previous = self._ramp_plan.get(agent)
         kept = previous['slot'] if previous else None
-        found, vc = None, None
+        found, vc, firm = None, None, False
+        stream = self._stream(env, agent, lane, s)
+        order = self._order_at
         if s['line_plan'] and line is not None:
             if line > 0.:
                 keep = self._keep(env, agent, state) if s['keep_window_s'] else None
                 if keep is not None:
                     found = choose_line(distance, min(line, distance), state['speed'], vcap, stream,
-                                        state.get('length', 5.), kept, s, keep)
+                                        state.get('length', 5.), kept, s, keep, order)
                 if found is None:
                     found = choose_line(distance, min(line, distance), state['speed'], vcap, stream,
-                                        state.get('length', 5.), kept, s)
+                                        state.get('length', 5.), kept, s, order=order)
             else:
                 found = past_line(distance, state['speed'], vcap, stream, state.get('length', 5.), kept, s)
             if found is not None:
                 found, vc = found[:5], found[5]
         if found is None:
-            found = choose(distance, state['speed'], vcap, stream, state.get('length', 5.), kept, s)
-        firm = False
+            found = choose(distance, state['speed'], vcap, stream, state.get('length', 5.), kept, s, order)
         for tier in ('firm', 'hard'):
             if found is None:
                 found = choose(distance, state['speed'], vcap, stream, state.get('length', 5.), kept,
-                               dict(s, **s[tier]))
+                               dict(s, order_room=False, **s[tier]), self._order_at)
                 firm = tier
         if found is None:
             return None, stream
@@ -971,3 +1175,26 @@ class RampMergeV13(RampMergeV12):
             self._why[agent] = dict(gate=True, line=round(line, 2))
             return None
         return super()._junction(env, agent, state, entry, rears, in_maneuver)
+
+
+NAME_V14 = 'rule:hivemind-v14-ramp'
+# give_max_s 2.0, not v12's 3.0: in the live scene (2,000 cars, 24 ours, eight seeds of 180 s) a main-road car of ours
+# asked for up to 3 s held the right lane at 21 to 23 mph for one ramp car after another, and the ramp jammed behind
+# it; with 2 s the ramp passes under 11 mph are as few as before the zipper planning (3, against 11 with 3 s)
+RAMP_V14 = dict(RAMP_V12, zip_rear_s=0.5, zip_front_s=0.8, over_front_m_s=2.0, zip_keep_m=0.5, zip_brake_weight=1.0,
+                run_up_m_s2=(1.5, 1.0), give_max_s=2.0)
+
+
+class RampMergeV14(RampMerge):
+    """Driver v14-ramp (development): v12-ramp, planning for SUMO's zipper rule where the merge node is one (RAMP's
+    `zip_rear_s` and the settings after it): it takes its place by where it is when a main-road car comes within
+    reach of the junction, keeps a place once taken, runs up to the ramp's speed early and counts the braking it
+    asks of the car behind. Where the merge node is not a zipper its plans are v12-ramp's, but for the run-up and
+    the arrival no more than 2 m/s faster than the car ahead. Staged merges on the Adams ramp (SUMO, 48 scenes,
+    documentation/ramp-zipper-driver-v01.md): against v09-ramp as the live scene ran it, hard-braking steps 323 to
+    12, lowest speed 7 to 20 mph. The live SUMO scene's driver at a zipper node (traffic/live_loop.ZIPPER_DRIVER);
+    not tested on benchmark rows or in physics."""
+
+    def __init__(self, env_source, *, record=True, hive=None, name=NAME_V14, chooser=None, ramp=None):
+        super().__init__(env_source, record=record, hive=hive, name=name, chooser=chooser,
+                         ramp=dict(RAMP_V14, **(ramp or {})))

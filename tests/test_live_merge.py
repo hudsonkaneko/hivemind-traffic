@@ -137,3 +137,63 @@ def test_the_la_scene_asks_for_the_zipper_merge_and_reports_it():
     assert LaPolicyLoop.merge_node == 'zipper'
     source = (ROOT / 'traffic/la_live.py').read_text(encoding='utf-8')
     assert 'merge_network(ROOT, self.corridor, self.merge_node)' in source and 'merge_node=self.merge_node' in source
+
+
+def test_the_zipper_copy_is_given_the_ramps_yield_entries_marked_zipper():
+    """A zipper node compiles the ramp's connection as 'Z', so the lane graph of the copy has no yield entry and the
+    ramp driver's plan never ran (the live scene from 3ab376c to December 7, 2026)."""
+    from traffic.la_live import declare_ramp_entries
+
+    class Graph:
+        def __init__(self, path=None, through=None):
+            self.through_lanes = through
+            self.lanes = {'ramp_0': dict(length=190.), 'main_0': dict(length=300.), ':n_0': dict(length=34.)}
+            self.yield_entries = {} if path is None else {'ramp_0': dict(target='main_0', via=':n_0')}
+
+    class Env:
+        graph = Graph()
+
+    env = Env()
+    assert declare_ramp_entries(env, 'the-corridor-as-cut.net.xml') == ['ramp_0']
+    assert env.graph.yield_entries == {'ramp_0': dict(target='main_0', via=':n_0', zipper=True)}
+    env.graph.lanes['main_0']['length'] = 290.                        # not the same road: refused
+    with pytest.raises(ValueError):
+        declare_ramp_entries(env, 'the-corridor-as-cut.net.xml')
+
+
+def test_the_live_scene_picks_its_ramp_driver_by_the_merge_node():
+    pytest.importorskip('gymnasium')
+    live_loop = pytest.importorskip('traffic.live_loop')
+    from traffic import merge_drive
+    from traffic.ramp_driver import NAME_V14
+    assert live_loop.DRIVER == 'rule:hivemind-v09-ramp' and live_loop.ZIPPER_DRIVER == NAME_V14
+    source = (ROOT / 'traffic/live_loop.py').read_text(encoding='utf-8')
+    assert 'self.driver_name = ZIPPER_DRIVER if self.entries_reference is not None else DRIVER' in source
+    assert 'la_live.declare_ramp_entries(env, self.entries_reference)' in source
+    source = (ROOT / 'traffic/la_live.py').read_text(encoding='utf-8')
+    assert "entries_from=(self.corridor if self.merge_node != 'priority' else None)" in source
+    # the merge drive's staged scenes use the same driver as the scene whose traffic they copy
+    assert merge_drive.live_driver('live') == live_loop.ZIPPER_DRIVER == merge_drive.ZIPPER_DRIVER
+    assert merge_drive.live_driver('benchmark') == live_loop.DRIVER == merge_drive.DRIVER
+
+
+def test_the_merge_check_counts_ramp_passes_slow_ones_and_hard_braking():
+    from experiments import live_merge_check as C
+    rows = [(1., 'agent_0', C.RAMP, 192.8, 20., 0.)]                  # the ramp's length; inside the warm-up
+    # one car of ours over the ramp's last 70 m and the junction at 12 m/s, braking hard for three steps to 4 m/s
+    for k in range(40):
+        speed = 12. if k < 20 else max(4., 12. - 4.5 * .1 * (k - 19))
+        rows.append((40. + k * .1, 'agent_1', C.RAMP if k < 30 else C.JUNCTION + '_0', 125. + 2. * k if k < 30 else
+                     2. * (k - 30), speed, -4.5 if 20 <= k < 23 else 0.))
+    # a second pass by the same car a minute later, steady; a SUMO car braking on the right lane; a car far up the ramp
+    rows += [(100. + k * .1, 'agent_1', C.RAMP, 130. + 2. * k, 15., 0.) for k in range(30)]
+    rows += [(50., 'sumo_7', C.RIGHT_LANE, 400., 18., -5.), (50.1, 'sumo_7', C.RIGHT_LANE, 401.8, 17.5, -3.2)]
+    rows += [(60. + k * .1, 'agent_2', C.RAMP, 20. + k, 10., 0.) for k in range(20)]
+    passes = C.ramp_passes(rows)
+    assert len(passes) == 2 and passes[0][0][1] == pytest.approx(125. - 192.8) and passes[0][-1][1] == 18.
+    total = C.totals(rows)
+    assert total['ramp_passes'] == 2 and total['passes_under_11_mph'] == 1 and total['passes_under_20_mph'] == 1
+    assert total['lowest_pass_mph'] == pytest.approx(4. * C.MPH, abs=.05)
+    assert total['hard_brake_steps_ours'] == 3 and total['hard_brake_steps_sumo'] == 1
+    assert total['steps_at_3_m_s2_ours'] == 3 and total['steps_at_3_m_s2_sumo'] == 2
+

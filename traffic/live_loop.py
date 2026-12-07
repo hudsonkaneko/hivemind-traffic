@@ -63,6 +63,11 @@ LA_ROW = 20                                   # hivemind-train row 20, A1-adams-
 # (traffic/ramp_driver.py; the user, December 4, 2026: "yes build the ramp driver"). v05 stopped at the Adams ramp
 # end and met cars in its 43 m junction (documentation/live-scene-smoothness-v01.md). Not a benchmark driver.
 DRIVER = 'rule:hivemind-v09-ramp'
+# Where the corridor's merge node is a SUMO zipper node (traffic/la_live.LaPolicyLoop, the SUMO scene): v12-ramp
+# planning for SUMO's zipper rule. v09-ramp there slowed to 7 mph and braked hard in 26 of 48 staged merges; v14-ramp
+# in 5, lowest 20 mph (documentation/ramp-zipper-driver-v01.md; the user, December 6, 2026: "keep amking changes until you get
+# reasonable improvement in both visual and statistics"). The physics scene keeps its priority node and `DRIVER`.
+ZIPPER_DRIVER = 'rule:hivemind-v14-ramp'
 CONTROL = dict(speed_mode=96, lane_change_mode=0)  # traffic/highway_flow_rl_v14_rewards.CONTROL, read at runtime
 
 
@@ -586,8 +591,10 @@ class LiveLoop:
 
     human_profiles = LIVE_PROFILES   # the SUMO drivers of the scene (LivePhysicsLoop keeps the benchmark's)
 
-    def __init__(self, out, total=60, ours=8, seed=1, backend='libsumo', row=ROW, network=None):
-        """`network`: (path from the project root, sha256) of a live-only copy of the row's network, or None."""
+    def __init__(self, out, total=60, ours=8, seed=1, backend='libsumo', row=ROW, network=None, entries_from=None):
+        """`network`: (path from the project root, sha256) of a live-only copy of the row's network, or None.
+        `entries_from`: the corridor whose network as cut gives the lane graph its yield entries, when `network` is
+        a copy with a zipper merge node (`traffic/la_live.declare_ramp_entries`); None: the network's own."""
         import sys
         root = Path(__file__).resolve().parents[1]
         if str(root) not in sys.path:
@@ -597,6 +604,10 @@ class LiveLoop:
         P._worker_setup(backend, 24, Path(out) / 'policy-unused')
         self.P, self.cfg, self.out = P, P._W['cfg'], Path(out)
         self.row_template = P._W['rows'][ROW_SET][row]
+        self.entries_reference = None
+        if entries_from is not None:
+            from traffic import la_live
+            self.entries_reference = la_live.priority_network(root, entries_from, self.row_template['case']['network'])
         if network is not None:
             self.row_template = dict(self.row_template, case=dict(self.row_template['case'], network=str(network[0]),
                                                                     network_sha256=network[1]))
@@ -628,6 +639,9 @@ class LiveLoop:
             directory.mkdir(parents=True, exist_ok=True)
             env = self.base.env_for(self.cfg, row, directory, env_class=LiveLoopEnv)
             env.live_total, env.live_ours, env.live_seed = start, ours, seed
+            if self.entries_reference is not None:
+                from traffic import la_live
+                la_live.declare_ramp_entries(env, self.entries_reference)
             env.human_profiles = self.human_profiles
             env.controlled_count, env.total_vehicles = ours, start
             self.env = self.P._W['env'] = env
@@ -641,7 +655,8 @@ class LiveLoop:
         env.loop_setup(random.Random(seed))
         if total > start:
             env.set_total(total)
-        self.driver = self.P._driver(DRIVER)
+        self.driver_name = ZIPPER_DRIVER if self.entries_reference is not None else DRIVER
+        self.driver = self.P._driver(self.driver_name)
         self.agents_all = list(env._controlled_agents())
         from experiments.run_highway_flow_rl_v12 import OBSERVATION_SIZE
         self.observation_size = OBSERVATION_SIZE

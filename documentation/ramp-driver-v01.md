@@ -5,7 +5,10 @@ can calculate if i need to speed up or slow down to get through the merge and i 
 the ramp driver and smooth the slope dont stop until done".
 
 Driver id `rule:hivemind-v09-ramp` (`traffic/ramp_driver.py`, registered in `experiments/hivemind_pool.py`): v05,
-with a different rule for a car on an on-ramp. It is the live scene's driver now (`traffic/live_loop.DRIVER`). It is
+with a different rule for a car on an on-ramp. It is the live scene's driver now (`traffic/live_loop.DRIVER`). (Since
+December 7, 2026 that holds for the physics scene, whose merge node is a priority node; the SUMO scene, whose node is
+a zipper, is driven by `rule:hivemind-v14-ramp`, and from 3ab376c until then v09-ramp's merge plan did not run there
+at all: `documentation/ramp-zipper-driver-v01.md`.) It is
 **not** a benchmark driver: nothing here was scored, no ledger time was used, no gate or held-out row was touched.
 Everything in the tables is SUMO (kinematic) unless it says physics.
 

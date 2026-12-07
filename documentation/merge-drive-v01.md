@@ -4,6 +4,13 @@ December 6, 2026. Branch `2026-12-03-isaac-live-test`. Everything here is a SUMO
 staged scenes on the LA model's Adams on-ramp. No benchmark row was run, no gate or environment rule changed, and
 nothing was trained. No person has driven yet: the numbers below are the drivers alone.
 
+**Correction, December 7, 2026.** The `live` background's numbers below were measured with the ramp driver's merge
+plan off: the zipper copy of the corridor had no yield entry in the lane graph, so v09-ramp drove the ramp on its
+side-by-side rule alone, as the live scene itself had since 3ab376c. They describe the scene as it ran, and the speed
+floor what-if was measured in that state too. The entries are now declared and the `live` background is driven by
+`rule:hivemind-v14-ramp`; `--no-ramp-entries --driver rule:hivemind-v09-ramp` reproduces the numbers below. The fix,
+the new driver and its results are in `documentation/ramp-zipper-driver-v01.md`.
+
 ## What the user asked
 
 > ok what if you make basically a simulator of merges that vary in type. like they come at the same time or one is
