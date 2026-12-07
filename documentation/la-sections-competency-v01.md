@@ -286,3 +286,58 @@ The user: "keep making changed that you think are best accordinng to real resear
 3. **Keep expert v12** at 88 of 96 as the competency result.
 
 Files: traffic/slot_driver.py, traffic/reference_probe.py, traffic/band_driver.py, tests/test_slot_band_drivers.py, the ids in experiments/hivemind_pool.py, and runs in outputs/hivemind-mappo/code-check-ls/sl1-sl3, sl3all, rp1, rpall, bd1-bd3 (untracked).
+
+## December 6, evening: the learned go decision (option 2, two rounds, not better than v12)
+
+The user chose option 2 above ("option 2", after asking the difference between the approaches; quoted cost: about 40
+minutes of the full machine per training round, several rounds). Ledger phase hivemind-16, cap 7,200 s. SUMO only.
+
+**What was built.** One decision is learned on top of expert v12: whether a ramp car at a yield line goes now
+(commits and drives the middle of the gate's band) or leaves the decision to v12.
+
+- A safety supervisor allows a go only if no later car would need more than 2.5 m/s² (ours) or 0.5 m/s² (a SUMO
+  car) and the road ahead is clear, within 60 m and 8 s of the line. A go is dropped if those needs pass 3.0 / 1.5
+  m/s² while the car can still stop (Chen et al., arXiv 2105.05701).
+- Two small networks score a decision from 33 features: the chance a go ends well, and the chance v12's choice does.
+  The car goes only when the first is more than 0.05 above the second, so it falls back to v12 when unsure (the
+  idea of Laroche et al., ICML 2019, safe improvement over a baseline).
+- A decision is labelled by its own car's outcome and the cars behind it, not the episode's (the MAPPO track's
+  credit-assignment finding).
+- Training rows are new: `la-sections-train-01`, 576 merge rows on 48 new seeds. `la-sections-01` is only scored.
+  The confirmation set (`la-sections-confirm-01`, 8 new seeds) was not run.
+
+Files: traffic/learned_go_driver.py, experiments/learned_go_train.py, traffic/models/learned_go_r1.json and
+learned_go_r2.json, tests/test_learned_go.py.
+
+**Steps.**
+
+| Step | What ran | Rows | Charged |
+|---|---|---|---|
+| lg-01 | random exploration of the go decision | 576 training rows | 518.1 s |
+| lg-02 | round 1 scored | la-sections-01 (batch failed on row 126, recovered from disk; canary and parity matched) | 121.8 s |
+| lg-03 | round 1 driving the training rows (data from its own decisions) | 576 training rows | 497.9 s |
+| lg-04 | round 2 scored | la-sections-01 without row 126 | 119.6 s |
+
+1,257.4 of 7,200 s used. Row 126 (a following row) cannot be placed by any driver; ls-01 failed on it the same way.
+
+**Result on la-sections-01** (127 rows; v12 from ls-01 on the same rows and seeds).
+
+| Driver | Option 1 | Approved rule | v15 rules | Merge rows (option 1) | Rows gained / lost (option 1) | Collisions | Merges finished |
+|---|---|---|---|---|---|---|---|
+| expert v12 | 119 | 113 | 102 | 88 of 96 | | 0 | |
+| learned go, round 1 | 118 | 114 | 105 | 87 of 96 | 56, 64 / 16, 24, 63 | 0 | 100.7 s sooner in all |
+| learned go, round 2 | 119 | 113 | 104 | 88 of 96 | 64 / 63 | 0 | 140.9 s sooner in all |
+
+- Round 2 ties v12 on the gates and moves better: over the 41 rows it drives differently, 193 merging cars finish
+  their merges 140.9 s sooner in all and spend 151.9 s less below 5 m/s before merging. Each scored run had 2
+  cut-ins (v12: none).
+- Round 1 passed row 56, which no driver had passed before. Round 2 did not.
+- On the training rows the exploring driver collided in 7 of 576 rows and round 1 in 2 of 576. The supervisor does
+  not remove every collision.
+- The go network does not predict a go's outcome better than the base rate on seeds it has not seen (log loss 0.415
+  against 0.367 in round 1, 0.416 against 0.406 in round 2). The v12 network does (0.186 against 0.309 to 0.344).
+  So the policy mostly learned when v12's own choice goes badly, not which goes are good.
+
+**Where 98% stands.** Not reached: 88 of 96 (92%), the same as expert v12. A third round was not run: two rounds
+moved the count by one row in either direction, and the go network has no signal on new seeds. Round 2 is not adopted
+as the competency driver; its only gain is movement, and it has not been run on the confirmation set.

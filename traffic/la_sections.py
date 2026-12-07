@@ -32,6 +32,11 @@ from __future__ import annotations
 
 ROW_SET = 'la-sections-01'
 SEEDS = tuple(range(7407001, 7407009))
+# The learned go decision (traffic/learned_go_driver.py; the user, December 6, 2026: "option 2"): its training rows
+# (merge rows only, 48 new seeds) and a confirmation set run once (every test, 8 new seeds). Neither shares a seed with
+# la-sections-01 or any other row set (7,408,001 to 7,409,008, inside the hive-mind range).
+TRAIN_SET, TRAIN_SEEDS = 'la-sections-train-01', tuple(range(7408001, 7408049))
+CONFIRM_SET, CONFIRM_SEEDS = 'la-sections-confirm-01', tuple(range(7409001, 7409009))
 TOTAL = 16
 LIVE = 'outputs/live-loop/la-corridors-live-01'
 # short name -> (corridor id, the case's short road name, direction, network or None for the benchmark's own)
@@ -85,7 +90,18 @@ def tests(name):
     return tuple(t[0] for t in TESTS if name != 'nwloop' or t[1] != 'merge')
 
 
-def rows(cfg=None):
+def rows(cfg=None, seeds=SEEDS, merge_only=False):
     """Every corridor, test and seed, in that order: 40 rows each on Adams, Pasadena and the centre, 8 on the NW
-    loop (128 rows)."""
-    return [row(name, test, seed) for name, *_ in CORRIDORS for test in tests(name) for seed in SEEDS]
+    loop (128 rows) for la-sections-01's seeds. `merge_only`: the merge tests alone."""
+    return [row(name, test, seed) for name, *_ in CORRIDORS for test in tests(name) for seed in seeds
+            if not merge_only or 'merge' in test]
+
+
+def train_rows(cfg=None):
+    """la-sections-train-01: the merge rows at the training seeds (3 corridors x 4 tests x 48 seeds = 576 rows)."""
+    return rows(cfg, TRAIN_SEEDS, merge_only=True)
+
+
+def confirm_rows(cfg=None):
+    """la-sections-confirm-01: every test at the confirmation seeds (128 rows), run once."""
+    return rows(cfg, CONFIRM_SEEDS)

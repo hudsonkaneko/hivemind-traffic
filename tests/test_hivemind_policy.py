@@ -199,7 +199,9 @@ def test_the_new_row_sets_share_no_seed_and_stay_inside_the_reserved_range():
         'hivemind-val2': 100,                            # plan v02's fresh validation set (Phase 3)
         'hivemind-confirm-i110': 40,                     # decision H-23's confirmation rows, I-110 only
         'hivemind-stage': 2,                             # the showcase's staged scenes: demonstrations, not results
-        'la-sections-01': 128}                           # competency rows on four parts of the LA model (traffic/la_sections.py)
+        'la-sections-01': 128,                           # competency rows on four parts of the LA model (traffic/la_sections.py)
+        'la-sections-train-01': 576,                     # the learned go decision's training rows (merge rows, 48 new seeds)
+        'la-sections-confirm-01': 128}                   # and its confirmation rows (8 new seeds, not run)
     seeds = {name: {row['seed'] for row in rows} for name, rows in sets.items()}
     names = list(seeds)
     assert all(not (seeds[a] & seeds[b]) for i, a in enumerate(names) for b in names[i + 1:])

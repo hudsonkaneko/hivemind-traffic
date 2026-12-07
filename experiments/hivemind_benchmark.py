@@ -75,6 +75,8 @@ DEV, P1 = 'v15-development', 'hivemind-p1'
 TRAIN, VAL, HELD_OUT = 'hivemind-train', 'hivemind-val', 'hivemind-held-out'
 VAL2, VAL2_USES = 'hivemind-val2', 2           # plan v02's fresh validation rows: Phase 3 only, at most twice
 SECTIONS = 'la-sections-01'                             # traffic/la_sections.py: four parts of the LA model
+SECTIONS_TRAIN, SECTIONS_CONFIRM = 'la-sections-train-01', 'la-sections-confirm-01'   # the learned go decision
+SECTIONS_CONFIRM_USES = 1
 CONFIRM, CONFIRM_USES = 'hivemind-confirm-i110', 1      # decision H-23's confirmation rows: their own step, once
 REGISTRY = ROOT / 'outputs/hivemind-mappo/policies'     # every published call policy's weights, by digest
 # Processes that read a finished step's episodes for its report, when no simulation is running. The user, November
@@ -98,7 +100,7 @@ RATE = 1_866.6                                             # decisions per clock
 # `st` is the planner steering a lane-end merge and naming the helper (experiments/hivemind_steer.py)
 PHASES = dict(p2='hivemind-2', p3='hivemind-3', p4='hivemind-4', p0='hivemind-5', d2='hivemind-6', d3='hivemind-7',
               tl='hivemind-8', tc='hivemind-9', pw='hivemind-10', gw='hivemind-11', rx='hivemind-12', st='hivemind-13',
-              sd='hivemind-14', ls='hivemind-15')
+              sd='hivemind-14', ls='hivemind-15', lg='hivemind-16')
 # This track's own allowances. Each is also a raise of the study's time cap, for that phase only.
 ALLOWANCE = {'hivemind-2': dict(decisions=2_360_000, seconds=1_300.),
              # Phases 3 and 4: the plan's caps, at Phase 2's ratio of decisions to seconds
@@ -142,7 +144,11 @@ ALLOWANCE = {'hivemind-2': dict(decisions=2_360_000, seconds=1_300.),
              # cannot build, so the ledger holds its projected 1,269,054 decisions (1,051,572 simulated); and to
              # 2,250,000 for step ls-03, since the estimate sizes one driver's 127 rows at 422,753 decisions where
              # ls-02 ran them in 121.7 s. The 750 s cap, the limit that counts, is unchanged
-             'hivemind-15': dict(decisions=2_250_000, seconds=750.)}
+             'hivemind-15': dict(decisions=2_250_000, seconds=750.),
+             # the learned go decision ("option 2", to "about 40 minutes of the full machine per training round, and
+             # it would probably need several rounds"): three rounds, 7,200 s. The decision guard is the clock cap at
+             # step ls-01's measured rate (about 1,800 decisions a second), with room (branch 2026-12-03-isaac-live-test)
+             'hivemind-16': dict(decisions=14_000_000, seconds=7_200.)}
 # Expert v11's decisions on the 70 development rows in plan v16's dev-06, as the mean of each case's five rows (the
 # row's index modulo 14), and per car of ours on the three merge roads (the 8-of-16 cases): estimates for sizing only.
 DEV_MEAN = {0: 3182, 1: 1648, 2: 1623, 3: 3080, 4: 779, 5: 6666, 6: 841, 7: 815, 8: 2216, 9: 2434, 10: 303, 11: 443,
@@ -240,7 +246,15 @@ AUTHORIZATIONS = {
                     'new seeds. Then step ls-02 (same allowance): rule:hivemind-v10-ramp, v09-ramp with the two faults ls-01 '
                     'showed fixed, on the same 128 rows; after ls-01 these rows are development rows for the ramp '
                     'driver. Step ls-03 likewise runs rule:hivemind-v11-ramp (v10 with its dilemma rule corrected after a '
-                    'collision in ls-02). No fresh validation row and no held-out row of another set is run.')}
+                    'collision in ls-02). No fresh validation row and no held-out row of another set is run.'),
+    'hivemind-16': ('The user, December 6, 2026: "option 2", in answer to "How do you want to go on? ... 2. Fund a large '
+                    'SUMO training run: a learned correction on top of v12 with a safety supervisor, trained on fresh '
+                    'seeds. It costs far more than the 172.5 s left ..." and, asked the difference, "about 40 minutes of '
+                    'the full machine per training round, and it would probably need several rounds" (branch '
+                    '2026-12-03-isaac-live-test). A go decision at yield lines is learned on top of expert v12 behind a '
+                    'safety supervisor (traffic/learned_go_driver.py). Exploration runs on la-sections-train-01 (merge '
+                    'rows, 48 new seeds); fitted policies run on la-sections-01 (development rows since ls-01) and once on '
+                    'la-sections-confirm-01 (8 new seeds). No held-out row of another set is run.')}
 SOURCES = ('traffic/hivemind_channel.py', 'traffic/hivemind_call.py', 'traffic/hivemind_group.py',
            'traffic/hivemind_ghost.py', 'traffic/hivemind_gaps.py', 'traffic/hivemind_metrics.py',
            'traffic/hivemind_driver.py', 'traffic/hivemind_scenarios.py', 'environments/hivemind_env.py',
@@ -251,7 +265,8 @@ SOURCES = ('traffic/hivemind_channel.py', 'traffic/hivemind_call.py', 'traffic/h
            'traffic/hivemind_follow_gate.py', 'experiments/hivemind_room.py', 'traffic/hivemind_order.py',
            'traffic/hivemind_predict.py', 'traffic/hivemind_planner.py', 'experiments/hivemind_planner_watch.py', 'experiments/hivemind_gap_rule.py',
            'experiments/hivemind_relax.py', 'experiments/hivemind_steer.py', 'traffic/sensor_model.py',
-           'traffic/sensor_tracker.py', 'traffic/sensor_driver.py', 'traffic/ramp_driver.py', 'traffic/la_sections.py')
+           'traffic/sensor_tracker.py', 'traffic/sensor_driver.py', 'traffic/ramp_driver.py', 'traffic/la_sections.py',
+           'traffic/learned_go_driver.py', 'traffic/slot_driver.py', 'traffic/envgap_driver.py')
 
 
 class ParityMismatch(RuntimeError):
@@ -331,6 +346,8 @@ def tasks_of(blocks, built, phase=None):
             raise ValueError(f"{VAL2} is plan v02's fresh validation set: it runs in Phase 3's steps (d3-) only")
         if block['row_set'] == CONFIRM and phase != PHASES['tc']:
             raise ValueError(f"{CONFIRM} is decision H-23's confirmation set: it runs in its own step (tc-) only")
+        if block['row_set'] in (SECTIONS_TRAIN, SECTIONS_CONFIRM) and phase != PHASES['lg']:
+            raise ValueError(f"{block['row_set']} belongs to the learned go decision's phase (lg-) only")
         for r in rows_of(block['rows'], built[block['row_set']]):
             slot = (block['row_set'], r, block['driver'])
             if slot in seen:
@@ -402,7 +419,8 @@ def _built_rows():
     from experiments import v15_pool as P
     from traffic import highway_flow_rl_v14_contract as contract
     cfg = contract.build_config(ROUND_INDEX)
-    return {name: P._row_set(cfg, name) for name in (DEV, P1, TRAIN, VAL, HELD_OUT, VAL2, CONFIRM, SECTIONS)}
+    return {name: P._row_set(cfg, name) for name in (DEV, P1, TRAIN, VAL, HELD_OUT, VAL2, CONFIRM, SECTIONS,
+                                                    SECTIONS_TRAIN, SECTIONS_CONFIRM)}
 
 
 def policy_file(driver):
@@ -426,6 +444,16 @@ def driver_settings(driver):
         return dict(parent=H.V04, hive=dict(hivemind_driver.HIVE, **H._V04), call=dict(hivemind_call.SETTINGS),
                     ghost=dict(hivemind_ghost.SETTINGS), policy=dict(hivemind_policy.SETTINGS),
                     mode=H.parse_policy(driver)[0], weights_sha256=None if path is None else file_digest(path))
+    if driver == H.GOEXPLORE or driver in H.LEARNGO:             # the learned go decision: its settings and model
+        from traffic import learned_go_driver as LG
+        from traffic.highway_smooth_contract import file_digest
+        found = dict(parent=V12, learned_go=dict(LG.SETTINGS), features=list(LG.FEATURES))
+        if driver in H.LEARNGO:
+            path = LG.MODELS / f'learned_go_{driver[len(LG.LEARNED_PREFIX):]}.json'
+            if not path.is_file():
+                raise FileNotFoundError(f'{driver}: no model at {path}')
+            found.update(model=str(path.relative_to(ROOT)), model_sha256=file_digest(path))
+        return found
     if driver in H.DRIVERS:
         from traffic import hivemind_call, hivemind_driver, hivemind_ghost, hivemind_order
         found = dict(parent=V12, hive=dict(hivemind_driver.HIVE, **H.DRIVERS[driver]),
@@ -462,6 +490,9 @@ def resolve(step, blocks, baseline_step=None, measured_ratio=1.):
         raise ValueError(f'{VAL2} has been used {VAL2_USES} times ({fresh_uses(step)}): it is not run again')
     if any(b['row_set'] == CONFIRM for b in blocks) and len(uses(CONFIRM, 'tc', step)) >= CONFIRM_USES:
         raise ValueError(f'{CONFIRM} has been run ({uses(CONFIRM, "tc", step)}): it is not run again')
+    if (any(b['row_set'] == SECTIONS_CONFIRM for b in blocks)
+            and len(uses(SECTIONS_CONFIRM, 'lg', step)) >= SECTIONS_CONFIRM_USES):
+        raise ValueError(f'{SECTIONS_CONFIRM} has been run ({uses(SECTIONS_CONFIRM, "lg", step)}): it is not run again')
     blocks = [dict(driver=b['driver'], row_set=b['row_set'], rows=rows_of(b['rows'], built[b['row_set']]))
               for b in blocks]
     tasks, decisions = tasks_of(blocks, built, phase)

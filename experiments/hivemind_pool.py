@@ -96,6 +96,9 @@ ENVGAP = 'rule:expert-v12-envgap'
 SLOT = 'rule:expert-v12-slot'
 REFPROBE = 'rule:expert-v12-refprobe'
 BAND = 'rule:expert-v12-band'
+# the learned go decision (traffic/learned_go_driver.py): exploration, and one id per fitted round
+GOEXPLORE = 'rule:expert-v12-goexplore'
+LEARNGO = tuple(f'rule:expert-v12-learngo-r{i}' for i in range(1, 7))
 # Driver v06, first part (plan v02, Phase 1; the user: "ok lets continuie while continually looking at the tests and
 # metrics"): v05, and a ramp car behind another car of ours in its line plans its own place in the merge order and
 # asks for it at once (traffic/hivemind_order.py, traffic/hivemind_driver._turn). The plan's name for this part is
@@ -161,6 +164,8 @@ DRIVERS = {
     SLOT: dict(calls=False),
     REFPROBE: dict(calls=False),
     BAND: dict(calls=False),
+    GOEXPLORE: dict(calls=False),
+    **{driver: dict(calls=False) for driver in LEARNGO},
     V05_30S: dict(_V05, call_timeout_s=30.),
     V06_ORDER: dict(_V06_ORDER),
     V06: dict(_V06),
@@ -346,6 +351,8 @@ def _driver(driver, task=None, key=None):
             from traffic.reference_probe import RuleExpert as make
         elif driver == BAND:
             from traffic.band_driver import RuleExpert as make
+        elif driver == GOEXPLORE or driver in LEARNGO:
+            from traffic.learned_go_driver import RuleExpert as make
         return make(lambda: P._W.get('env'), hive=hive_settings(driver, row), name=driver)
     return _ORIGINAL['driver'](driver, task, key)
 

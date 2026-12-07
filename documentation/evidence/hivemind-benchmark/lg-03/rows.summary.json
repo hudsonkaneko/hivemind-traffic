@@ -1,0 +1,280 @@
+{
+ "content_sha256": "cd3e63c23120464314f48f0073629da3755e221f82a827abab5cde46229326ba",
+ "entries": 577,
+ "gzip_sha256": "cf0bbbb15f6f108ea57218c19c07deca9ac7476fbc447c186c939e5739e9110a",
+ "results": "rows.json.gz",
+ "schema": "highway_merge_v15_results_summary_v01",
+ "summary": {
+  "charge": {
+   "charged_seconds": 497.93700000000536,
+   "decisions": 1634827,
+   "evaluation_episodes": 578,
+   "status": "complete",
+   "workers": 16
+  },
+  "phase": "hivemind-16",
+  "step": "lg-03",
+  "summary": {
+   "rule:expert-v12": {
+    "all": {
+     "compared": 0,
+     "events": {
+      "cut_ins": 1
+     },
+     "gates": {
+      "approved_rule": 1,
+      "option_1": 1,
+      "recorded": 1,
+      "v15_rules": 1
+     },
+     "group": "all rows",
+     "rows": 1
+    },
+    "groups": [
+     {
+      "compared": 0,
+      "events": {
+       "cut_ins": 1
+      },
+      "gates": {
+       "approved_rule": 1,
+       "option_1": 1,
+       "recorded": 1,
+       "v15_rules": 1
+      },
+      "group": "v15-development: v05-validation-i110-merge",
+      "rows": 1
+     }
+    ],
+    "row_sets": [
+     {
+      "compared": 0,
+      "events": {
+       "cut_ins": 1
+      },
+      "gates": {
+       "approved_rule": 1,
+       "option_1": 1,
+       "recorded": 1,
+       "v15_rules": 1
+      },
+      "group": "v15-development",
+      "rows": 1
+     }
+    ]
+   },
+   "rule:expert-v12-learngo-r1": {
+    "all": {
+     "compared": 0,
+     "events": {
+      "collisions": 2,
+      "controlled_emergencies": 2,
+      "cut_ins": 11,
+      "emergencies": 3,
+      "free_road_stops": 3,
+      "stops": 5
+     },
+     "gates": {
+      "approved_rule": 445,
+      "option_1": 478,
+      "recorded": 416,
+      "v15_rules": 423
+     },
+     "group": "all rows",
+     "rows": 576
+    },
+    "groups": [
+     {
+      "compared": 0,
+      "events": {
+       "cut_ins": 2,
+       "free_road_stops": 1,
+       "stops": 1
+      },
+      "gates": {
+       "approved_rule": 37,
+       "option_1": 41,
+       "recorded": 37,
+       "v15_rules": 37
+      },
+      "group": "la-sections-train-01: adams-merge-12of16",
+      "rows": 48
+     },
+     {
+      "compared": 0,
+      "events": {
+       "collisions": 1,
+       "controlled_emergencies": 1,
+       "emergencies": 1
+      },
+      "gates": {
+       "approved_rule": 33,
+       "option_1": 41,
+       "recorded": 33,
+       "v15_rules": 33
+      },
+      "group": "la-sections-train-01: adams-merge-16of16",
+      "rows": 48
+     },
+     {
+      "compared": 0,
+      "events": {
+       "free_road_stops": 1,
+       "stops": 2
+      },
+      "gates": {
+       "approved_rule": 44,
+       "option_1": 44,
+       "recorded": 45,
+       "v15_rules": 44
+      },
+      "group": "la-sections-train-01: adams-merge-4of16",
+      "rows": 48
+     },
+     {
+      "compared": 0,
+      "events": {
+       "cut_ins": 1,
+       "free_road_stops": 1,
+       "stops": 2
+      },
+      "gates": {
+       "approved_rule": 41,
+       "option_1": 43,
+       "recorded": 42,
+       "v15_rules": 41
+      },
+      "group": "la-sections-train-01: adams-merge-8of16",
+      "rows": 48
+     },
+     {
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 40,
+       "option_1": 43,
+       "recorded": 40,
+       "v15_rules": 40
+      },
+      "group": "la-sections-train-01: centre-merge-12of16",
+      "rows": 48
+     },
+     {
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 35,
+       "option_1": 43,
+       "recorded": 35,
+       "v15_rules": 35
+      },
+      "group": "la-sections-train-01: centre-merge-16of16",
+      "rows": 48
+     },
+     {
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 47,
+       "option_1": 47,
+       "recorded": 46,
+       "v15_rules": 47
+      },
+      "group": "la-sections-train-01: centre-merge-4of16",
+      "rows": 48
+     },
+     {
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 45,
+       "option_1": 46,
+       "recorded": 44,
+       "v15_rules": 45
+      },
+      "group": "la-sections-train-01: centre-merge-8of16",
+      "rows": 48
+     },
+     {
+      "compared": 0,
+      "events": {
+       "collisions": 1,
+       "controlled_emergencies": 1,
+       "cut_ins": 2,
+       "emergencies": 2
+      },
+      "gates": {
+       "approved_rule": 28,
+       "option_1": 30,
+       "recorded": 21,
+       "v15_rules": 22
+      },
+      "group": "la-sections-train-01: pasadena-merge-12of16",
+      "rows": 48
+     },
+     {
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 22,
+       "option_1": 23,
+       "recorded": 12,
+       "v15_rules": 13
+      },
+      "group": "la-sections-train-01: pasadena-merge-16of16",
+      "rows": 48
+     },
+     {
+      "compared": 0,
+      "events": {
+       "cut_ins": 2
+      },
+      "gates": {
+       "approved_rule": 38,
+       "option_1": 39,
+       "recorded": 33,
+       "v15_rules": 35
+      },
+      "group": "la-sections-train-01: pasadena-merge-4of16",
+      "rows": 48
+     },
+     {
+      "compared": 0,
+      "events": {
+       "cut_ins": 4
+      },
+      "gates": {
+       "approved_rule": 35,
+       "option_1": 38,
+       "recorded": 28,
+       "v15_rules": 31
+      },
+      "group": "la-sections-train-01: pasadena-merge-8of16",
+      "rows": 48
+     }
+    ],
+    "row_sets": [
+     {
+      "compared": 0,
+      "events": {
+       "collisions": 2,
+       "controlled_emergencies": 2,
+       "cut_ins": 11,
+       "emergencies": 3,
+       "free_road_stops": 3,
+       "stops": 5
+      },
+      "gates": {
+       "approved_rule": 445,
+       "option_1": 478,
+       "recorded": 416,
+       "v15_rules": 423
+      },
+      "group": "la-sections-train-01",
+      "rows": 576
+     }
+    ]
+   }
+  }
+ }
+}

@@ -140,7 +140,8 @@ STAGES = (
 )
 # The competency rows on four parts of the LA model (traffic/la_sections.py; the user, December 6, 2026)
 SECTIONS_SET = 'la-sections-01'
-ROW_SETS = (ROW_SET,) + tuple(MORE) + (STAGE_SET, SECTIONS_SET)
+SECTIONS_TRAIN, SECTIONS_CONFIRM = 'la-sections-train-01', 'la-sections-confirm-01'     # the learned go decision
+ROW_SETS = (ROW_SET,) + tuple(MORE) + (STAGE_SET, SECTIONS_SET, SECTIONS_TRAIN, SECTIONS_CONFIRM)
 
 
 def stage_rows(cfg):
@@ -169,6 +170,12 @@ def build(cfg, name):
     if name == SECTIONS_SET:
         from traffic import la_sections
         return la_sections.rows(cfg)
+    if name == SECTIONS_TRAIN:
+        from traffic import la_sections
+        return la_sections.train_rows(cfg)
+    if name == SECTIONS_CONFIRM:
+        from traffic import la_sections
+        return la_sections.confirm_rows(cfg)
     out = []
     for group, seeds in MORE[name]:
         for scenario, road, controlled, faults in group:

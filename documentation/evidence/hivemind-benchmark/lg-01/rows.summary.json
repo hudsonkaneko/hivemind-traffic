@@ -1,0 +1,288 @@
+{
+ "content_sha256": "a45e18ce2decc149012e09eee2b0e820439aaacdb72226d700adfc9c9a054bc5",
+ "entries": 577,
+ "gzip_sha256": "e0627131c6a787d56c19a674a38971c1483d951291b7a319d875eb65aa53f6f3",
+ "results": "rows.json.gz",
+ "schema": "highway_merge_v15_results_summary_v01",
+ "summary": {
+  "charge": {
+   "charged_seconds": 518.0779999999795,
+   "decisions": 1618282,
+   "evaluation_episodes": 578,
+   "status": "complete",
+   "workers": 16
+  },
+  "phase": "hivemind-16",
+  "step": "lg-01",
+  "summary": {
+   "rule:expert-v12": {
+    "all": {
+     "compared": 0,
+     "events": {
+      "cut_ins": 1
+     },
+     "gates": {
+      "approved_rule": 1,
+      "option_1": 1,
+      "recorded": 1,
+      "v15_rules": 1
+     },
+     "group": "all rows",
+     "rows": 1
+    },
+    "groups": [
+     {
+      "compared": 0,
+      "events": {
+       "cut_ins": 1
+      },
+      "gates": {
+       "approved_rule": 1,
+       "option_1": 1,
+       "recorded": 1,
+       "v15_rules": 1
+      },
+      "group": "v15-development: v05-validation-i110-merge",
+      "rows": 1
+     }
+    ],
+    "row_sets": [
+     {
+      "compared": 0,
+      "events": {
+       "cut_ins": 1
+      },
+      "gates": {
+       "approved_rule": 1,
+       "option_1": 1,
+       "recorded": 1,
+       "v15_rules": 1
+      },
+      "group": "v15-development",
+      "rows": 1
+     }
+    ]
+   },
+   "rule:expert-v12-goexplore": {
+    "all": {
+     "compared": 0,
+     "events": {
+      "collisions": 7,
+      "controlled_emergencies": 5,
+      "cut_ins": 13,
+      "emergencies": 5,
+      "stops": 4
+     },
+     "gates": {
+      "approved_rule": 441,
+      "option_1": 474,
+      "recorded": 414,
+      "v15_rules": 420
+     },
+     "group": "all rows",
+     "rows": 576
+    },
+    "groups": [
+     {
+      "compared": 0,
+      "events": {
+       "collisions": 1,
+       "cut_ins": 2
+      },
+      "gates": {
+       "approved_rule": 35,
+       "option_1": 38,
+       "recorded": 36,
+       "v15_rules": 35
+      },
+      "group": "la-sections-train-01: adams-merge-12of16",
+      "rows": 48
+     },
+     {
+      "compared": 0,
+      "events": {
+       "collisions": 2,
+       "controlled_emergencies": 3,
+       "emergencies": 3
+      },
+      "gates": {
+       "approved_rule": 31,
+       "option_1": 39,
+       "recorded": 31,
+       "v15_rules": 31
+      },
+      "group": "la-sections-train-01: adams-merge-16of16",
+      "rows": 48
+     },
+     {
+      "compared": 0,
+      "events": {
+       "collisions": 1,
+       "cut_ins": 1,
+       "stops": 1
+      },
+      "gates": {
+       "approved_rule": 44,
+       "option_1": 44,
+       "recorded": 45,
+       "v15_rules": 44
+      },
+      "group": "la-sections-train-01: adams-merge-4of16",
+      "rows": 48
+     },
+     {
+      "compared": 0,
+      "events": {
+       "collisions": 1,
+       "cut_ins": 1,
+       "stops": 1
+      },
+      "gates": {
+       "approved_rule": 40,
+       "option_1": 42,
+       "recorded": 41,
+       "v15_rules": 40
+      },
+      "group": "la-sections-train-01: adams-merge-8of16",
+      "rows": 48
+     },
+     {
+      "compared": 0,
+      "events": {
+       "collisions": 1,
+       "controlled_emergencies": 1,
+       "emergencies": 1
+      },
+      "gates": {
+       "approved_rule": 37,
+       "option_1": 41,
+       "recorded": 37,
+       "v15_rules": 37
+      },
+      "group": "la-sections-train-01: centre-merge-12of16",
+      "rows": 48
+     },
+     {
+      "compared": 0,
+      "events": {
+       "collisions": 1,
+       "controlled_emergencies": 1,
+       "emergencies": 1
+      },
+      "gates": {
+       "approved_rule": 35,
+       "option_1": 43,
+       "recorded": 35,
+       "v15_rules": 35
+      },
+      "group": "la-sections-train-01: centre-merge-16of16",
+      "rows": 48
+     },
+     {
+      "compared": 0,
+      "events": {
+       "cut_ins": 1
+      },
+      "gates": {
+       "approved_rule": 47,
+       "option_1": 47,
+       "recorded": 46,
+       "v15_rules": 47
+      },
+      "group": "la-sections-train-01: centre-merge-4of16",
+      "rows": 48
+     },
+     {
+      "compared": 0,
+      "events": {
+       "stops": 1
+      },
+      "gates": {
+       "approved_rule": 45,
+       "option_1": 46,
+       "recorded": 44,
+       "v15_rules": 45
+      },
+      "group": "la-sections-train-01: centre-merge-8of16",
+      "rows": 48
+     },
+     {
+      "compared": 0,
+      "events": {
+       "cut_ins": 2,
+       "stops": 1
+      },
+      "gates": {
+       "approved_rule": 29,
+       "option_1": 31,
+       "recorded": 22,
+       "v15_rules": 24
+      },
+      "group": "la-sections-train-01: pasadena-merge-12of16",
+      "rows": 48
+     },
+     {
+      "compared": 0,
+      "events": {},
+      "gates": {
+       "approved_rule": 24,
+       "option_1": 25,
+       "recorded": 15,
+       "v15_rules": 16
+      },
+      "group": "la-sections-train-01: pasadena-merge-16of16",
+      "rows": 48
+     },
+     {
+      "compared": 0,
+      "events": {
+       "cut_ins": 2
+      },
+      "gates": {
+       "approved_rule": 38,
+       "option_1": 39,
+       "recorded": 34,
+       "v15_rules": 35
+      },
+      "group": "la-sections-train-01: pasadena-merge-4of16",
+      "rows": 48
+     },
+     {
+      "compared": 0,
+      "events": {
+       "cut_ins": 4
+      },
+      "gates": {
+       "approved_rule": 36,
+       "option_1": 39,
+       "recorded": 28,
+       "v15_rules": 31
+      },
+      "group": "la-sections-train-01: pasadena-merge-8of16",
+      "rows": 48
+     }
+    ],
+    "row_sets": [
+     {
+      "compared": 0,
+      "events": {
+       "collisions": 7,
+       "controlled_emergencies": 5,
+       "cut_ins": 13,
+       "emergencies": 5,
+       "stops": 4
+      },
+      "gates": {
+       "approved_rule": 441,
+       "option_1": 474,
+       "recorded": 414,
+       "v15_rules": 420
+      },
+      "group": "la-sections-train-01",
+      "rows": 576
+     }
+    ]
+   }
+  }
+ }
+}

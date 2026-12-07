@@ -1,0 +1,702 @@
+{
+ "content_sha256": "8c340fbcb6c319ef3a6a76dee555748e3da6fc813bcda1745cba868d611c0dda",
+ "entries": 128,
+ "gzip_sha256": "d4647d014f0f4a3f769cfd65e83aa91a078c184d846340e1425efd8b2b1fd0fb",
+ "results": "rows.json.gz",
+ "schema": "highway_merge_v15_results_summary_v01",
+ "summary": {
+  "charge": {
+   "charged_seconds": 119.64099999997416,
+   "decisions": 345409,
+   "evaluation_episodes": 129,
+   "status": "complete",
+   "workers": 16
+  },
+  "phase": "hivemind-16",
+  "step": "lg-04",
+  "summary": {
+   "rule:expert-v12": {
+    "all": {
+     "compared": 0,
+     "events": {
+      "cut_ins": 1
+     },
+     "gates": {
+      "approved_rule": 1,
+      "option_1": 1,
+      "recorded": 1,
+      "v15_rules": 1
+     },
+     "group": "all rows",
+     "rows": 1
+    },
+    "groups": [
+     {
+      "compared": 0,
+      "events": {
+       "cut_ins": 1
+      },
+      "gates": {
+       "approved_rule": 1,
+       "option_1": 1,
+       "recorded": 1,
+       "v15_rules": 1
+      },
+      "group": "v15-development: v05-validation-i110-merge",
+      "rows": 1
+     }
+    ],
+    "row_sets": [
+     {
+      "compared": 0,
+      "events": {
+       "cut_ins": 1
+      },
+      "gates": {
+       "approved_rule": 1,
+       "option_1": 1,
+       "recorded": 1,
+       "v15_rules": 1
+      },
+      "group": "v15-development",
+      "rows": 1
+     }
+    ]
+   },
+   "rule:expert-v12-learngo-r2": {
+    "all": {
+     "below_5_s": -151.9,
+     "compared": 127,
+     "different_trace": 41,
+     "events": {
+      "cut_ins": 2
+     },
+     "gained_approved_rule": [
+      64
+     ],
+     "gained_option_1": [
+      64
+     ],
+     "gained_recorded": [
+      46,
+      64
+     ],
+     "gained_v15_rules": [
+      46,
+      64
+     ],
+     "gates": {
+      "approved_rule": 113,
+      "option_1": 119,
+      "recorded": 102,
+      "v15_rules": 104
+     },
+     "group": "all rows",
+     "last_decision_s": -131.9,
+     "lost_approved_rule": [
+      63
+     ],
+     "lost_option_1": [
+      63
+     ],
+     "lost_recorded": [],
+     "lost_v15_rules": [],
+     "merge_completed_s": -140.9,
+     "merging_cars": 193,
+     "rows": 127,
+     "v12_events": {},
+     "v12_gates": {
+      "approved_rule": 113,
+      "option_1": 119,
+      "recorded": 100,
+      "v15_rules": 102
+     }
+    },
+    "groups": [
+     {
+      "below_5_s": 0.0,
+      "compared": 8,
+      "different_trace": 0,
+      "events": {},
+      "gained_approved_rule": [],
+      "gained_option_1": [],
+      "gained_recorded": [],
+      "gained_v15_rules": [],
+      "gates": {
+       "approved_rule": 8,
+       "option_1": 8,
+       "recorded": 8,
+       "v15_rules": 8
+      },
+      "group": "la-sections-01: adams-following-8of16",
+      "last_decision_s": 0.0,
+      "lost_approved_rule": [],
+      "lost_option_1": [],
+      "lost_recorded": [],
+      "lost_v15_rules": [],
+      "merge_completed_s": 0,
+      "merging_cars": 0,
+      "rows": 8,
+      "v12_events": {},
+      "v12_gates": {
+       "approved_rule": 8,
+       "option_1": 8,
+       "recorded": 8,
+       "v15_rules": 8
+      }
+     },
+     {
+      "below_5_s": 0.0,
+      "compared": 8,
+      "different_trace": 1,
+      "events": {},
+      "gained_approved_rule": [],
+      "gained_option_1": [],
+      "gained_recorded": [],
+      "gained_v15_rules": [],
+      "gates": {
+       "approved_rule": 7,
+       "option_1": 8,
+       "recorded": 7,
+       "v15_rules": 7
+      },
+      "group": "la-sections-01: adams-merge-12of16",
+      "last_decision_s": -0.2,
+      "lost_approved_rule": [],
+      "lost_option_1": [],
+      "lost_recorded": [],
+      "lost_v15_rules": [],
+      "merge_completed_s": -0.1,
+      "merging_cars": 20,
+      "rows": 8,
+      "v12_events": {},
+      "v12_gates": {
+       "approved_rule": 7,
+       "option_1": 8,
+       "recorded": 7,
+       "v15_rules": 7
+      }
+     },
+     {
+      "below_5_s": -24.0,
+      "compared": 8,
+      "different_trace": 1,
+      "events": {},
+      "gained_approved_rule": [],
+      "gained_option_1": [],
+      "gained_recorded": [],
+      "gained_v15_rules": [],
+      "gates": {
+       "approved_rule": 5,
+       "option_1": 7,
+       "recorded": 5,
+       "v15_rules": 5
+      },
+      "group": "la-sections-01: adams-merge-16of16",
+      "last_decision_s": -20.7,
+      "lost_approved_rule": [],
+      "lost_option_1": [],
+      "lost_recorded": [],
+      "lost_v15_rules": [],
+      "merge_completed_s": -23.0,
+      "merging_cars": 24,
+      "rows": 8,
+      "v12_events": {},
+      "v12_gates": {
+       "approved_rule": 5,
+       "option_1": 7,
+       "recorded": 5,
+       "v15_rules": 5
+      }
+     },
+     {
+      "below_5_s": 0.0,
+      "compared": 8,
+      "different_trace": 2,
+      "events": {},
+      "gained_approved_rule": [],
+      "gained_option_1": [],
+      "gained_recorded": [],
+      "gained_v15_rules": [],
+      "gates": {
+       "approved_rule": 8,
+       "option_1": 8,
+       "recorded": 8,
+       "v15_rules": 8
+      },
+      "group": "la-sections-01: adams-merge-4of16",
+      "last_decision_s": 0.0,
+      "lost_approved_rule": [],
+      "lost_option_1": [],
+      "lost_recorded": [],
+      "lost_v15_rules": [],
+      "merge_completed_s": 0.2,
+      "merging_cars": 9,
+      "rows": 8,
+      "v12_events": {},
+      "v12_gates": {
+       "approved_rule": 8,
+       "option_1": 8,
+       "recorded": 8,
+       "v15_rules": 8
+      }
+     },
+     {
+      "below_5_s": 0.3,
+      "compared": 8,
+      "different_trace": 4,
+      "events": {},
+      "gained_approved_rule": [],
+      "gained_option_1": [],
+      "gained_recorded": [],
+      "gained_v15_rules": [],
+      "gates": {
+       "approved_rule": 8,
+       "option_1": 8,
+       "recorded": 8,
+       "v15_rules": 8
+      },
+      "group": "la-sections-01: adams-merge-8of16",
+      "last_decision_s": -0.3,
+      "lost_approved_rule": [],
+      "lost_option_1": [],
+      "lost_recorded": [],
+      "lost_v15_rules": [],
+      "merge_completed_s": -0.5,
+      "merging_cars": 12,
+      "rows": 8,
+      "v12_events": {},
+      "v12_gates": {
+       "approved_rule": 8,
+       "option_1": 8,
+       "recorded": 8,
+       "v15_rules": 8
+      }
+     },
+     {
+      "below_5_s": 0.0,
+      "compared": 8,
+      "different_trace": 0,
+      "events": {},
+      "gained_approved_rule": [],
+      "gained_option_1": [],
+      "gained_recorded": [],
+      "gained_v15_rules": [],
+      "gates": {
+       "approved_rule": 8,
+       "option_1": 8,
+       "recorded": 8,
+       "v15_rules": 8
+      },
+      "group": "la-sections-01: centre-following-8of16",
+      "last_decision_s": 0.0,
+      "lost_approved_rule": [],
+      "lost_option_1": [],
+      "lost_recorded": [],
+      "lost_v15_rules": [],
+      "merge_completed_s": 0,
+      "merging_cars": 0,
+      "rows": 8,
+      "v12_events": {},
+      "v12_gates": {
+       "approved_rule": 8,
+       "option_1": 8,
+       "recorded": 8,
+       "v15_rules": 8
+      }
+     },
+     {
+      "below_5_s": 0.0,
+      "compared": 8,
+      "different_trace": 1,
+      "events": {},
+      "gained_approved_rule": [],
+      "gained_option_1": [],
+      "gained_recorded": [],
+      "gained_v15_rules": [],
+      "gates": {
+       "approved_rule": 7,
+       "option_1": 8,
+       "recorded": 7,
+       "v15_rules": 7
+      },
+      "group": "la-sections-01: centre-merge-12of16",
+      "last_decision_s": -0.2,
+      "lost_approved_rule": [],
+      "lost_option_1": [],
+      "lost_recorded": [],
+      "lost_v15_rules": [],
+      "merge_completed_s": -0.3,
+      "merging_cars": 19,
+      "rows": 8,
+      "v12_events": {},
+      "v12_gates": {
+       "approved_rule": 7,
+       "option_1": 8,
+       "recorded": 7,
+       "v15_rules": 7
+      }
+     },
+     {
+      "below_5_s": -24.7,
+      "compared": 8,
+      "different_trace": 1,
+      "events": {},
+      "gained_approved_rule": [],
+      "gained_option_1": [],
+      "gained_recorded": [],
+      "gained_v15_rules": [],
+      "gates": {
+       "approved_rule": 5,
+       "option_1": 7,
+       "recorded": 5,
+       "v15_rules": 5
+      },
+      "group": "la-sections-01: centre-merge-16of16",
+      "last_decision_s": -20.3,
+      "lost_approved_rule": [],
+      "lost_option_1": [],
+      "lost_recorded": [],
+      "lost_v15_rules": [],
+      "merge_completed_s": -22.9,
+      "merging_cars": 23,
+      "rows": 8,
+      "v12_events": {},
+      "v12_gates": {
+       "approved_rule": 5,
+       "option_1": 7,
+       "recorded": 5,
+       "v15_rules": 5
+      }
+     },
+     {
+      "below_5_s": -1.8,
+      "compared": 8,
+      "different_trace": 4,
+      "events": {},
+      "gained_approved_rule": [],
+      "gained_option_1": [],
+      "gained_recorded": [],
+      "gained_v15_rules": [],
+      "gates": {
+       "approved_rule": 8,
+       "option_1": 8,
+       "recorded": 8,
+       "v15_rules": 8
+      },
+      "group": "la-sections-01: centre-merge-4of16",
+      "last_decision_s": 0.0,
+      "lost_approved_rule": [],
+      "lost_option_1": [],
+      "lost_recorded": [],
+      "lost_v15_rules": [],
+      "merge_completed_s": -0.1,
+      "merging_cars": 9,
+      "rows": 8,
+      "v12_events": {},
+      "v12_gates": {
+       "approved_rule": 8,
+       "option_1": 8,
+       "recorded": 8,
+       "v15_rules": 8
+      }
+     },
+     {
+      "below_5_s": -1.6,
+      "compared": 8,
+      "different_trace": 5,
+      "events": {},
+      "gained_approved_rule": [],
+      "gained_option_1": [],
+      "gained_recorded": [],
+      "gained_v15_rules": [],
+      "gates": {
+       "approved_rule": 8,
+       "option_1": 8,
+       "recorded": 8,
+       "v15_rules": 8
+      },
+      "group": "la-sections-01: centre-merge-8of16",
+      "last_decision_s": -0.1,
+      "lost_approved_rule": [],
+      "lost_option_1": [],
+      "lost_recorded": [],
+      "lost_v15_rules": [],
+      "merge_completed_s": -0.4,
+      "merging_cars": 12,
+      "rows": 8,
+      "v12_events": {},
+      "v12_gates": {
+       "approved_rule": 8,
+       "option_1": 8,
+       "recorded": 8,
+       "v15_rules": 8
+      }
+     },
+     {
+      "below_5_s": 0.0,
+      "compared": 7,
+      "different_trace": 0,
+      "events": {},
+      "gained_approved_rule": [],
+      "gained_option_1": [],
+      "gained_recorded": [],
+      "gained_v15_rules": [],
+      "gates": {
+       "approved_rule": 7,
+       "option_1": 7,
+       "recorded": 7,
+       "v15_rules": 7
+      },
+      "group": "la-sections-01: nwloop-following-8of16",
+      "last_decision_s": 0.0,
+      "lost_approved_rule": [],
+      "lost_option_1": [],
+      "lost_recorded": [],
+      "lost_v15_rules": [],
+      "merge_completed_s": 0,
+      "merging_cars": 0,
+      "rows": 7,
+      "v12_events": {},
+      "v12_gates": {
+       "approved_rule": 7,
+       "option_1": 7,
+       "recorded": 7,
+       "v15_rules": 7
+      }
+     },
+     {
+      "below_5_s": 0.0,
+      "compared": 8,
+      "different_trace": 0,
+      "events": {},
+      "gained_approved_rule": [],
+      "gained_option_1": [],
+      "gained_recorded": [],
+      "gained_v15_rules": [],
+      "gates": {
+       "approved_rule": 8,
+       "option_1": 8,
+       "recorded": 8,
+       "v15_rules": 8
+      },
+      "group": "la-sections-01: pasadena-following-8of16",
+      "last_decision_s": 0.0,
+      "lost_approved_rule": [],
+      "lost_option_1": [],
+      "lost_recorded": [],
+      "lost_v15_rules": [],
+      "merge_completed_s": 0,
+      "merging_cars": 0,
+      "rows": 8,
+      "v12_events": {},
+      "v12_gates": {
+       "approved_rule": 8,
+       "option_1": 8,
+       "recorded": 8,
+       "v15_rules": 8
+      }
+     },
+     {
+      "below_5_s": -64.6,
+      "compared": 8,
+      "different_trace": 6,
+      "events": {
+       "cut_ins": 1
+      },
+      "gained_approved_rule": [],
+      "gained_option_1": [],
+      "gained_recorded": [],
+      "gained_v15_rules": [],
+      "gates": {
+       "approved_rule": 4,
+       "option_1": 4,
+       "recorded": 2,
+       "v15_rules": 2
+      },
+      "group": "la-sections-01: pasadena-merge-12of16",
+      "last_decision_s": -55.3,
+      "lost_approved_rule": [
+       63
+      ],
+      "lost_option_1": [
+       63
+      ],
+      "lost_recorded": [],
+      "lost_v15_rules": [],
+      "merge_completed_s": -57.2,
+      "merging_cars": 20,
+      "rows": 8,
+      "v12_events": {},
+      "v12_gates": {
+       "approved_rule": 5,
+       "option_1": 5,
+       "recorded": 2,
+       "v15_rules": 2
+      }
+     },
+     {
+      "below_5_s": -18.1,
+      "compared": 8,
+      "different_trace": 7,
+      "events": {},
+      "gained_approved_rule": [
+       64
+      ],
+      "gained_option_1": [
+       64
+      ],
+      "gained_recorded": [
+       64
+      ],
+      "gained_v15_rules": [
+       64
+      ],
+      "gates": {
+       "approved_rule": 6,
+       "option_1": 6,
+       "recorded": 3,
+       "v15_rules": 3
+      },
+      "group": "la-sections-01: pasadena-merge-16of16",
+      "last_decision_s": -21.2,
+      "lost_approved_rule": [],
+      "lost_option_1": [],
+      "lost_recorded": [],
+      "lost_v15_rules": [],
+      "merge_completed_s": -20.1,
+      "merging_cars": 24,
+      "rows": 8,
+      "v12_events": {},
+      "v12_gates": {
+       "approved_rule": 5,
+       "option_1": 5,
+       "recorded": 2,
+       "v15_rules": 2
+      }
+     },
+     {
+      "below_5_s": -15.2,
+      "compared": 8,
+      "different_trace": 5,
+      "events": {
+       "cut_ins": 1
+      },
+      "gained_approved_rule": [],
+      "gained_option_1": [],
+      "gained_recorded": [
+       46
+      ],
+      "gained_v15_rules": [
+       46
+      ],
+      "gates": {
+       "approved_rule": 8,
+       "option_1": 8,
+       "recorded": 6,
+       "v15_rules": 7
+      },
+      "group": "la-sections-01: pasadena-merge-4of16",
+      "last_decision_s": -13.0,
+      "lost_approved_rule": [],
+      "lost_option_1": [],
+      "lost_recorded": [],
+      "lost_v15_rules": [],
+      "merge_completed_s": -15.0,
+      "merging_cars": 9,
+      "rows": 8,
+      "v12_events": {},
+      "v12_gates": {
+       "approved_rule": 8,
+       "option_1": 8,
+       "recorded": 5,
+       "v15_rules": 6
+      }
+     },
+     {
+      "below_5_s": -2.2,
+      "compared": 8,
+      "different_trace": 4,
+      "events": {},
+      "gained_approved_rule": [],
+      "gained_option_1": [],
+      "gained_recorded": [],
+      "gained_v15_rules": [],
+      "gates": {
+       "approved_rule": 8,
+       "option_1": 8,
+       "recorded": 4,
+       "v15_rules": 5
+      },
+      "group": "la-sections-01: pasadena-merge-8of16",
+      "last_decision_s": -0.6,
+      "lost_approved_rule": [],
+      "lost_option_1": [],
+      "lost_recorded": [],
+      "lost_v15_rules": [],
+      "merge_completed_s": -1.5,
+      "merging_cars": 12,
+      "rows": 8,
+      "v12_events": {},
+      "v12_gates": {
+       "approved_rule": 8,
+       "option_1": 8,
+       "recorded": 4,
+       "v15_rules": 5
+      }
+     }
+    ],
+    "row_sets": [
+     {
+      "below_5_s": -151.9,
+      "compared": 127,
+      "different_trace": 41,
+      "events": {
+       "cut_ins": 2
+      },
+      "gained_approved_rule": [
+       64
+      ],
+      "gained_option_1": [
+       64
+      ],
+      "gained_recorded": [
+       46,
+       64
+      ],
+      "gained_v15_rules": [
+       46,
+       64
+      ],
+      "gates": {
+       "approved_rule": 113,
+       "option_1": 119,
+       "recorded": 102,
+       "v15_rules": 104
+      },
+      "group": "la-sections-01",
+      "last_decision_s": -131.9,
+      "lost_approved_rule": [
+       63
+      ],
+      "lost_option_1": [
+       63
+      ],
+      "lost_recorded": [],
+      "lost_v15_rules": [],
+      "merge_completed_s": -140.9,
+      "merging_cars": 193,
+      "rows": 127,
+      "v12_events": {},
+      "v12_gates": {
+       "approved_rule": 113,
+       "option_1": 119,
+       "recorded": 100,
+       "v15_rules": 102
+      }
+     }
+    ]
+   }
+  }
+ }
+}

@@ -111,6 +111,16 @@ def _built():
     return json.loads(BUILT.read_text(encoding='utf-8'))
 
 
+def _built_with_corridors():
+    """The build record, where the corridors it names are in this checkout. Their manifests are under outputs/, which
+    is not in Git: a clean clone has the built road but not the corridors (CI failed here on every push since a1f212e)."""
+    record = _built()
+    for cid in record['corridors']:
+        if not (S.CORRIDOR_FOLDERS[cid] / cid / 'corridor-manifest.json').is_file():
+            pytest.skip(f'the corridor {cid} (outputs/, not in Git) is not in this checkout')
+    return record
+
+
 def test_the_built_road_matches_its_record_and_the_original_is_unchanged():
     record = _built()
     root = S.ROOT
@@ -139,7 +149,7 @@ def test_the_built_road_matches_its_record_and_the_original_is_unchanged():
 
 
 def test_the_built_lane_graph_moves_only_the_recorded_ways_heights():
-    record = _built()
+    record = _built_with_corridors()
     old = json.loads((S.MODEL_DIR / 'lanegraph.json').read_text(encoding='utf-8'))
     new = json.loads(S.SMOOTH_LANEGRAPH.read_text(encoding='utf-8'))
     ways_moved = {}
@@ -161,7 +171,7 @@ def test_the_built_lane_graph_moves_only_the_recorded_ways_heights():
 
 
 def test_the_corridor_manifest_copies_name_the_rounded_lane_graph():
-    record = _built()
+    record = _built_with_corridors()
     for cid in record['corridors']:
         manifest = json.loads((S.SMOOTH_CORRIDORS / cid / 'corridor-manifest.json').read_text(encoding='utf-8'))
         assert manifest['lanegraph'] == S.SMOOTH_LANEGRAPH.relative_to(S.ROOT).as_posix()
