@@ -192,6 +192,55 @@ RAMP = dict(
     # that car, and 55 m before the merge the plan fell back to the gap behind and braked at 3.6 m/s^2 (zip-k, slow
     # lane, 1.4 s gaps, December 6)
     over_front_m_s=None,
+    # one lane on the ramp: the cars on it reach the merge in the order they are in (first in, first out, as the
+    # merging-control papers fix it for cars on the same road; documentation/merge-literature-v01.md). True: a car
+    # on this car's own lane behind it is not in its stream, and no plan arrives before the car ahead of it on its
+    # way does. Without it a ramp car planned to merge behind a car of ours 43 m behind it on the ramp and braked
+    # for it (live scene, seed 1, 10.8 s), or ahead of the car in front of it, and ran into the environment's
+    # following bound (240 of 3,803 decisions behind a planning ramp car, eight seeds; December 7). False: off
+    ramp_order=False,
+    # the slot once chosen is kept (the papers set a car's place in the merge once, when it enters the control
+    # zone, and it then follows the car ahead of that place). True: when the kept slot's pair of cars is no longer
+    # a slot (a car came between them, or one of them changed), the slot that shares its front or rear car and is
+    # nearest the planned arrival carries on as the kept one (`successor`); and within `commit_final_s` of the
+    # planned arrival the kept slot stands whenever it has a possible plan, whatever another would cost. In the
+    # live scene the plan changed slot up to 38 times on one pass: a third of the changes for a lower cost, over a
+    # third because the pair had changed (eight seeds, December 7). Holding the slot did not by itself speed the
+    # cars; it pays together with `yield_match` and `yield_one` (documentation/ramp-commit-driver-v01.md, section
+    # 4.1). False: the pair itself, and `keep_margin` alone
+    commit=False, commit_final_s=0.,
+    # a car of ours on the main road that a ramp car's plan merges ahead of moves to the lane on its left when it
+    # can, instead of slowing in the lane the ramp joins (`_make_room`): between `room_far_m` and `room_near_m`
+    # before the conflict point, when its own arrival there is within `room_window_s` after the ramp car's. People
+    # do this ahead of an on-ramp, and the merging-control papers plan it for automated cars on roads with more
+    # than one lane (documentation/ramp-commit-driver-v01.md). On the live scene's jammed seeds the lane the ramp
+    # joins ran at 21 to 27 mph beside two lanes at 47 to 52 mph, and no car of ours changed lane (December 7).
+    # The change is the environment's own: it starts only where its lane-change mask and v05's safety test allow,
+    # and in the live scene the mask allowed it at 2 of 8,404 decisions (the next lane's holes are 44 m at the
+    # median; the mask's gap rule needs about 77 m at 50 mph), so it is built and off: with it on, two seeds
+    # drove exactly as without. False: off
+    make_room=False, room_far_m=300., room_near_m=90., room_window_s=6.,
+    # a car of ours on the main road that a ramp car's plan merges ahead of slows early, holds, and is back at the
+    # ramp car's speed when it reaches the merge point, the environment's following gap behind it (`ease_in`; the
+    # merging-control papers have each car reach the merge at the speed of the car it follows, and follow that car
+    # from before the lanes meet: documentation/ramp-commit-driver-v01.md). False (v09 to v14): one steady
+    # acceleration to the point 1 s behind the ramp car, which is slowest at the point itself: on 16 seeds of the
+    # live scene every queue in the lane the ramp joins began with a car of ours crossing the point at 15 to 26 mph
+    # behind a ramp car that crossed at 35 mph or more, 12 of 12 (December 7).
+    # `yield_tries`: the (braking, share of the ramp car's speed it is back at) pairs tried in turn: the full speed
+    # first, then a lower one before harder braking;
+    # `yield_regain_m_s2`: the speeding up before the point; `yield_gap_s`, `yield_gap_m`: the gap at the point
+    # (the environment's own following bound)
+    yield_match=False, yield_regain_m_s2=1.5, yield_gap_s=1.5, yield_gap_m=2.5,
+    # a main-road car of ours that is giving way to one ramp car is not asked again by another: the other ramp cars
+    # see it arrive when it means to (`_yield_term`'s target), with nothing more to give, so the next ramp car goes
+    # behind it, one from each road in turn. False (v09 to v14): each ramp car reads that car's arrival off its
+    # speed now, so the more it slowed for the first the more room the second found ahead of it: a main-road car
+    # at 46 mph, 117 m out, let two ramp cars at 27 and 33 mph in and crossed at 19 mph, 4.5 s late (live scene,
+    # seed 12, 32 to 42 s, December 7)
+    yield_one=False,
+    yield_tries=((1.5, 1.), (2., 1.), (1.5, .85), (2., .85), (2., .7), (3., .85), (3., .7), (3., .5)),
+    floor_spare_s=5.,        # `ramp_order`'s earliest arrival (`_earliest`) is at most the planning horizon less this
 )
 URGENT_TERMS = ('side', 'yield_ramp')
 
@@ -280,9 +329,12 @@ def slots(stream, length, s=RAMP):
     (time at P, speed, length, id[, time the car can give]) sorted by time, then the latest T without that give and
     the front car's speed. The last window is open."""
     out, previous = [], None
+    floor = s.get('floor_s')
     for item in list(stream) + [None]:
         lo = -math.inf if previous is None else \
             previous[0] + previous[2] / max(previous[1], 1.) + s['front_s']
+        if floor is not None:
+            lo = max(lo, floor)                 # never before the car ahead on this car's own way (`ramp_order`)
         give = 0.
         if item is None:
             hi, speed, rear = math.inf, None if previous is None else previous[1], None
@@ -295,6 +347,66 @@ def slots(stream, length, s=RAMP):
                     None if previous is None else previous[1]))
         previous = item
     return out
+
+
+def successor(kept, windows, due=None):
+    """The slot of `windows` (as `slots` lists them) that carries on the kept slot `kept` (front id, rear id), or
+    None (RAMP's `commit`): the same pair; else the one sharing its front car or its rear car, and of two such (a
+    car came between the pair) the one whose window holds the planned arrival `due`, or is nearest to it."""
+    if kept is None:
+        return None
+    shared = []
+    for window in windows:
+        if (window[0], window[1]) == tuple(kept):
+            return window[0], window[1]
+        if (kept[0] is not None and window[0] == kept[0]) or (kept[1] is not None and window[1] == kept[1]):
+            shared.append(window)
+    if not shared:
+        return None
+    if due is None or len(shared) == 1:
+        return shared[0][0], shared[0][1]
+    nearest = min(shared, key=lambda w: 0. if w[2] <= due <= w[3] else min(abs(due - w[2]), abs(due - w[3])))
+    return nearest[0], nearest[1]
+
+
+def ease_in(distance, v, arrive, vt, s=RAMP):
+    """The acceleration now of a car `distance` m before the conflict point at speed `v` that is to reach it no
+    sooner than `arrive` s from now, at speed `vt` (RAMP's `yield_match`): it brakes to a lower speed, holds it, and
+    speeds up again at `yield_regain_m_s2` to be at `vt` at the point. `yield_tries` lists the (braking, share of
+    `vt` to arrive at) pairs tried in turn. Returns (acceleration, low speed); (None, None) when it arrives late
+    enough without slowing; (False, None) when no pair does it (the caller's one steady acceleration then stands)."""
+    up = s['yield_regain_m_s2']
+    reach = max(v, vt)
+    gain = min(arrive, (reach - v) / up)                      # driving on: speeding up to `vt` if it is slower
+    if v * gain + .5 * up * gain * gain + reach * (arrive - gain) <= distance:
+        return None, None
+    steady = 2. * (distance - v * arrive) / (arrive * arrive)
+    for brake, share in s['yield_tries']:
+        if share < 1. and v <= vt and steady >= 0.:
+            return min(steady, up), v                        # past its low speed: it gains speed to be there on time
+        end = vt * share
+        top = min(v, end)
+
+        def covered(low):
+            slowing, regaining = (v - low) / brake, (end - low) / up
+            return ((v * v - low * low) / (2. * brake) + low * (arrive - slowing - regaining)
+                    + (end * end - low * low) / (2. * up))
+        # the lowest speed with time left to hold it: slowing and regaining take the whole of `arrive`
+        floor = max(0., (v / brake + end / up - arrive) / (1. / brake + 1. / up))
+        if floor > top or covered(floor) > distance:
+            continue
+        lo, hi = floor, top
+        if covered(hi) > distance:
+            for _ in range(30):
+                mid = .5 * (lo + hi)
+                lo, hi = (mid, hi) if covered(mid) <= distance else (lo, mid)
+        elif v > end and (distance - covered(hi)) / (v - end) > .2:
+            return 0., top                                   # faster than `vt` with time in hand: it brakes later
+        low = hi if covered(hi) <= distance else lo
+        if v > low:
+            return -min(brake, (v - low) / .5), low          # the last 0.5 s of slowing eases off
+        return (up if arrive - (end - v) / up <= .3 else 0.), low
+    return False, None
 
 
 def choose(distance, v0, vcap, stream, length, kept=None, s=RAMP, order=None):
@@ -567,12 +679,13 @@ class RampMerge(H.RuleExpert):
             self.ramp['conflict_m'] = CONFLICT_FALLBACK_M
         self._ramp_lane, self._ramp_plan, self._why, self._held_target = {}, {}, {}, {}
         self._last_request, self._side_order, self._plan_seen = {}, {}, {}
-        self._order_at = {}
+        self._order_at, self._ahead, self._yield_at = {}, [], {}
 
     def _new_episode(self, env):
         if str(getattr(env, 'directory', id(env))) != self._episode:     # called at every act; a new episode only
             self._ramp_lane, self._ramp_plan, self._why, self._held_target = {}, {}, {}, {}
             self._last_request, self._side_order, self._plan_seen = {}, {}, {}
+            self._yield_at = {}
             if self._conflict_setting is None:
                 self.ramp['conflict_m'] = _conflict_for(getattr(env, 'network', None))
         super()._new_episode(env)
@@ -583,7 +696,8 @@ class RampMerge(H.RuleExpert):
         """(time at P, speed, length, id) of every other car that will pass the start of `lane`, sorted."""
         s, me = s or self.ramp, env.states[agent]
         zipper = self._zipper(env, lane) if s['zip_rear_s'] is not None else None
-        self._order_at = {}
+        self._order_at, self._ahead = {}, []
+        way = self._distances(env, agent) if s.get('ramp_order') else None
         if zipper is not None:
             via = zipper.get('via')
             junction = env.graph.lanes[via]['length'] if via in getattr(env.graph, 'lanes', {}) else 0.
@@ -595,6 +709,9 @@ class RampMerge(H.RuleExpert):
             theirs = self._distances(env, vehicle)
             if me['lane_id'] in theirs and theirs[me['lane_id']] >= 0.:
                 continue                                  # behind this car on its own way
+            if (way is not None and other['lane_id'] == me['lane_id']
+                    and other['lane_position'] < me['lane_position']):
+                continue                                  # and behind it on its own lane (`ramp_order`)
             d = theirs.get(lane)
             if d is None:
                 continue
@@ -603,12 +720,21 @@ class RampMerge(H.RuleExpert):
                 continue
             speed = max(other['speed'], .5)
             plan = self._ramp_plan.get(vehicle)
-            if plan is not None and abs(plan['t'] - env.time) < .15 and d > 0.:
+            planned = plan is not None and abs(plan['t'] - env.time) < .15 and d > 0.
+            if planned:
                 t = plan['T'] - (env.time - plan['t'])     # a car of ours ahead on the ramp: its own plan
             else:
                 t = d / speed
+            waits = self._yield_at.get(vehicle) if s['yield_one'] and d > 0. else None
+            waits = waits if waits is not None and env.time - waits[0] < .15 and waits[2] != agent else None
+            if waits is not None:
+                t = max(t, waits[1] - env.time)            # a car of ours giving way to another ramp car: when it
+            if (way is not None and other['lane_id'] in way and way[other['lane_id']] < way.get(lane, -math.inf)
+                    and (other['lane_id'] != me['lane_id'] or other['lane_position'] > me['lane_position'])):
+                # ahead of this car on its own way, before the shared lane: this car arrives after it (`_earliest`)
+                self._ahead.append((d, other['speed'], t if planned else None))
             give = 0.
-            if vehicle in OURS and vehicle not in self._ramp_plan and d > 0.:
+            if vehicle in OURS and vehicle not in self._ramp_plan and d > 0. and waits is None:
                 give = min(s['give_max_s'], s['give_share'] * t)
             elif zipper is not None and vehicle not in OURS and d > 0.:
                 # hi = t + give - rear_s - length / v in `slots`: with this give, t - zip_rear_s
@@ -627,6 +753,19 @@ class RampMerge(H.RuleExpert):
         out.sort()
         return out
 
+    def _earliest(self, s, vcap):
+        """The earliest this car can reach the conflict point behind the cars ahead of it on its own way (RAMP's
+        `ramp_order`; None: no such car): after each one's planned arrival if it has a plan, and otherwise after the
+        soonest it could get there, at full acceleration from its speed now. Its place over its speed now made a
+        car that had slowed for a moment look 25 s away, and the car behind it planned to crawl from the top of
+        the ramp (live scene, seed 1, 143.7 s: 16 s lost)."""
+        floor = None
+        for d, speed, planned in self._ahead:
+            if planned is None:
+                planned = after_line(speed, d, s['after_m_s2'], max(vcap, speed))[0] if d > 0. else d / max(speed, .5)
+            floor = planned if floor is None else max(floor, planned)
+        return floor
+
     @staticmethod
     def _zipper(env, lane):
         """The ramp's entry into `lane` when it is at a SUMO zipper node (marked by la_live.declare_ramp_entries)."""
@@ -643,6 +782,14 @@ class RampMerge(H.RuleExpert):
         found, vc, firm = None, None, False
         stream = self._stream(env, agent, lane, s)
         order = self._order_at
+        floor = self._earliest(s, vcap)
+        if floor is not None:
+            s = dict(s, floor_s=min(floor, s['horizon_s'] - s['floor_spare_s']))
+        if s.get('commit') and previous is not None:
+            due = previous['T'] - (env.time - previous['t'])
+            kept = successor(kept, slots(stream, state.get('length', 5.), s), due)
+            if kept is not None and due <= s['commit_final_s']:
+                s = dict(s, keep_margin=math.inf)
         if s['line_plan'] and line is not None:
             if line > 0.:
                 keep = self._keep(env, agent, state) if s['keep_window_s'] else None
@@ -717,7 +864,8 @@ class RampMerge(H.RuleExpert):
     def _yield_term(self, env, agent, state):
         """A car of ours that a ramp car's plan merges ahead of: the steady acceleration that brings it to the merge
         point no sooner than `rear_s` after that car's rear has passed. None when no plan names it."""
-        s, term = self.ramp, None
+        s, term, latest = self.ramp, None, None
+        self._yield_at.pop(agent, None)
         for other, plan in self._ramp_plan.items():
             if other == agent or agent not in plan['behind'] or self._current(env, other) is None:
                 continue
@@ -737,9 +885,23 @@ class RampMerge(H.RuleExpert):
                 arrive = plan['T'] - (env.time - plan['t']) + plan['length'] / max(plan['speed'], 1.) + s['rear_s']
             if arrive <= s['step_s']:
                 continue
-            a = 2. * (distance - state['speed'] * arrive) / (arrive * arrive)
+            a = False
+            if s['yield_match']:
+                # behind the ramp car at its speed, the environment's following gap after its rear has passed
+                pace = max(plan['speed'] if plan.get('through') else plan.get('vf') or plan['speed'], 1.)
+                match = min(self._cap(env, state, plan['lane']), pace)
+                arrive += (s['yield_gap_m'] + s['yield_gap_s'] * match) / pace - s['rear_s']
+                a, _ = ease_in(distance, state['speed'], arrive, match, s)
+            if latest is None or arrive > latest[0]:
+                latest = arrive, other
+            if a is None:
+                continue
+            if a is False:
+                a = 2. * (distance - state['speed'] * arrive) / (arrive * arrive)
             a = max(-s['yield_floor_m_s2'], a)
             term = a if term is None else min(term, a)
+        if latest is not None:
+            self._yield_at[agent] = env.time, env.time + latest[0], latest[1]      # for `_stream` (`yield_one`)
         return term
 
     # ------------------------------------------------------------------ hooks into v05
@@ -1054,6 +1216,37 @@ class RampMerge(H.RuleExpert):
             return request, record
         return s['creep_m_s2'], dict(record, request=s['creep_m_s2'], start_from=round(request, 4))
 
+    def _make_room(self, env, agent, record):
+        """The ramp car this car of ours should move left for (RAMP's `make_room`), or None."""
+        s = self.ramp
+        if (not s['make_room'] or record.get('lane') or record.get('maneuver') or record.get('mandatory') is not None
+                or not (record.get('mask') or [0, 1, 0])[2] or agent in self._ramp_plan):
+            return None
+        state, mine = env.states[agent], self._distances(env, agent)
+        for other, plan in self._ramp_plan.items():
+            if other == agent or agent not in plan['behind'] or self._current(env, other) is None:
+                continue
+            distance = mine.get(plan['lane'])
+            if distance is None or env.states[other]['lane_id'] in mine:
+                continue                                 # not on its way to that lane, or behind the ramp car itself
+            distance -= s['conflict_m']
+            if not s['room_near_m'] <= distance <= s['room_far_m']:
+                continue
+            after = distance / max(state['speed'], 1.) - (plan['T'] - (env.time - plan['t']))
+            if not -s['rear_s'] <= after <= s['room_window_s']:
+                continue
+            from traffic.highway_flow_context import flow_context
+            context = env._context(agent)
+            if not context['lane_exists']['left']:
+                return None
+            left = flow_context(env.graph, state, env.states)['corridors']['left']
+            if left['lane_id'] is None or not left['route'].get('reachable'):
+                return None
+            neighbors = context['neighbors']['left']
+            ok, detail = v3.lane_change_ok(state['speed'], neighbors['front'], neighbors['rear'])
+            return dict(for_car=other, to_conflict_m=round(distance, 1), after_s=round(after, 2), **detail) if ok else None
+        return None
+
     def _urgent(self, env, agent, request, record):
         """Braking past the rate band when a following term asks for hard braking (see RAMP's urgent_below_m_s2)."""
         s = self.ramp
@@ -1090,6 +1283,9 @@ class RampMerge(H.RuleExpert):
             cap = self.ramp['accel_cap_m_s2']
             if cap is not None and request > cap:
                 request, record = cap, dict(record, request=cap, capped_from=round(request, 4))
+            room = self._make_room(env, agent, record)
+            if room is not None:
+                lane, record = 1, dict(record, lane=1, reason='make room', room=room)
             why = self._why.get(agent)
             if why is not None and env.states[agent]['lane_id'].startswith(':'):
                 record = dict(record, ramp_why=why)
@@ -1198,3 +1394,22 @@ class RampMergeV14(RampMerge):
     def __init__(self, env_source, *, record=True, hive=None, name=NAME_V14, chooser=None, ramp=None):
         super().__init__(env_source, record=record, hive=hive, name=name, chooser=chooser,
                          ramp=dict(RAMP_V14, **(ramp or {})))
+
+
+NAME_V15 = 'rule:hivemind-v15-ramp'
+# yield_gap_s 1.1, not the environment's 1.5: the ramp car is speeding up as it merges, so the gap behind it opens by
+# itself, and the environment's own bound still holds the car behind to 1.5 s. At 1.5 the main-road car gave up
+# 0.4 s more at every merge and the cars through the merge area fell from 1,185 to 1,150 an hour (16 seeds of the live
+# scene, December 7); at 1.1 they were 1,188 and the area's delay 5,690 s against 6,161 s.
+RAMP_V15 = dict(RAMP_V14, ramp_order=True, commit=True, keep_margin=1.0, commit_final_s=4.0,
+                yield_match=True, yield_one=True, yield_gap_s=1.1)
+
+
+class RampMergeV15(RampMerge):
+    """Driver v15-ramp (development): v14-ramp, with the ramp's own order kept (RAMP's `ramp_order`), the slot once
+    chosen held (`commit`), and a main-road car of ours giving way to one ramp car at a time and back at that car's
+    speed by the merge point (`yield_one`, `yield_match`). documentation/ramp-commit-driver-v01.md."""
+
+    def __init__(self, env_source, *, record=True, hive=None, name=NAME_V15, chooser=None, ramp=None):
+        super().__init__(env_source, record=record, hive=hive, name=name, chooser=chooser,
+                         ramp=dict(RAMP_V15, **(ramp or {})))

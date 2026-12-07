@@ -9,7 +9,9 @@ plan off: the zipper copy of the corridor had no yield entry in the lane graph, 
 side-by-side rule alone, as the live scene itself had since 3ab376c. They describe the scene as it ran, and the speed
 floor what-if was measured in that state too. The entries are now declared and the `live` background is driven by
 `rule:hivemind-v14-ramp`; `--no-ramp-entries --driver rule:hivemind-v09-ramp` reproduces the numbers below. The fix,
-the new driver and its results are in `documentation/ramp-zipper-driver-v01.md`.
+the new driver and its results are in `documentation/ramp-zipper-driver-v01.md`. (Later the same day the `live`
+background's driver became `rule:hivemind-v15-ramp`, which drives these staged scenes as v14-ramp does:
+`documentation/ramp-commit-driver-v01.md`.)
 
 ## What the user asked
 

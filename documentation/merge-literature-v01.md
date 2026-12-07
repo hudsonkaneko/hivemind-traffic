@@ -133,3 +133,12 @@ Read:
   setting (from a summary of the paper).
 
 None of these is built here. They are the closest published designs to "slow very little, and learn it".
+
+## Added December 7: how automated-merging methods settle the order
+
+A second reading, of the control papers rather than the studies of people (Rios-Torres and Malikopoulos 2017;
+Wang, Wu, Boriboonsomsin and Barth 2019; Chen, van Arem, Alkim and Wang 2021; the review by Zhu, Easa and Gao
+2022; and others), is in `documentation/ramp-commit-driver-v01.md`, section 2, with how each was read. In one
+line: the merge order is decided once, by arrival at a control zone, and kept; cars on the same road keep their
+order; a car's place is "behind that car", followed from before the lanes meet, so it reaches the merge at that
+car's speed; and all of them assume every car is automated.

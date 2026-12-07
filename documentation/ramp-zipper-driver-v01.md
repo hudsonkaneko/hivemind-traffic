@@ -56,6 +56,8 @@ for SUMO's zipper rule. All of it is off for drivers v09-ramp to v13-ramp, whose
 | Count the braking asked of the car behind | `zip_brake_weight` (`rear_brake`) | The cost of a plan includes what an IDM driver would brake at behind it |
 | Ask less of our own main-road cars | `give_max_s` 2.0 (v12: 3.0) | In the live scene a main-road car of ours asked for up to 3 s held the right lane at 21 to 23 mph for one ramp car after another |
 
+(Later on December 7 the live SUMO scene moved on to `rule:hivemind-v15-ramp`:
+`documentation/ramp-commit-driver-v01.md`.)
 The live SUMO scene now uses it (`traffic/live_loop.ZIPPER_DRIVER`, chosen when the merge node is a zipper); the
 physics scene keeps its priority node and v09-ramp (`live_loop.DRIVER`). The merge drive's `live` background uses the
 same driver as the live scene (`traffic/merge_drive.live_driver`).
@@ -93,6 +95,12 @@ instead of 6. In 16 of the 17 scenes "under 60%" the cause is the fast lane's sc
 beside a 56 mph lane, not a slow-down.
 
 ## The live scene: 2,000 cars, 24 ours, eight seeds of 180 s
+
+**Correcting note, December 7 (later):** the eight seeds below are the seeds v14-ramp's settings were chosen on,
+so its "after" numbers overstate it. On 16 seeds it had not seen, 23 of 182 ramp passes fall under 11 mph (12.6%,
+against 3 of 78 here) and our hard-braking steps are 120. What was found there is a jam in the lane the ramp
+joins, started by a main-road car of ours giving way; driver v15-ramp, now the live scene's, follows from it:
+`documentation/ramp-commit-driver-v01.md`.
 
     python experiments/live_merge_check.py run --name <before|after>-s<seed> --seed <seed> [--before]
 

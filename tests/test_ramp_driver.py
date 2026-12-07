@@ -66,6 +66,7 @@ def _bare():
     from traffic.ramp_driver import RampMerge
     driver = RampMerge.__new__(RampMerge)
     driver.ramp = dict(RAMP)
+    driver._yield_at = {}
     return driver
 
 
@@ -249,7 +250,8 @@ def test_the_ramp_driver_ids_are_registered_with_the_pool():
     pytest.importorskip('gymnasium')
     from experiments import hivemind_pool as H
     for name in ('rule:hivemind-v09-ramp', 'rule:hivemind-v10-ramp', 'rule:hivemind-v11-ramp',
-                 'rule:hivemind-v12-ramp', 'rule:hivemind-v13-ramp', 'rule:hivemind-v14-ramp'):
+                 'rule:hivemind-v12-ramp', 'rule:hivemind-v13-ramp', 'rule:hivemind-v14-ramp',
+                 'rule:hivemind-v15-ramp'):
         assert name in H.DRIVERS
 
 
@@ -409,3 +411,247 @@ def test_a_ramp_entry_counts_as_a_zipper_only_where_the_live_scene_marked_it():
     assert RampMerge._zipper(Env(), 'main_0')['via'] == ':n_0'
     assert RampMerge._zipper(Env(), 'side_0') is None and RampMerge._zipper(Env(), 'elsewhere_0') is None
     assert RampMerge._zipper(object(), 'main_0') is None
+
+
+# v15-ramp: the ramp's own order, and the chosen slot held ----------------------------------------------------------
+def test_v15s_changes_are_off_for_the_drivers_before_it():
+    from traffic.ramp_driver import RAMP_V14, RAMP_V15
+    assert RAMP['ramp_order'] is False and RAMP['commit'] is False and RAMP['commit_final_s'] == 0.
+    assert RAMP['yield_match'] is False and RAMP['yield_one'] is False and RAMP['make_room'] is False
+    assert RAMP['yield_gap_s'] == 1.5 and RAMP['yield_gap_m'] == 2.5        # the environment's own following bound
+    for key in ('ramp_order', 'commit', 'commit_final_s', 'yield_match', 'yield_one', 'yield_gap_s', 'make_room'):
+        assert key not in RAMP_V14
+    assert RAMP_V15['ramp_order'] and RAMP_V15['commit'] and RAMP_V15['yield_match'] and RAMP_V15['yield_one']
+    assert not dict(RAMP, **RAMP_V15)['make_room']
+    changed = {k for k in RAMP_V15 if RAMP_V15[k] != dict(RAMP, **RAMP_V14).get(k)}
+    assert changed == {'ramp_order', 'commit', 'keep_margin', 'commit_final_s', 'yield_match', 'yield_one',
+                       'yield_gap_s'}
+    assert 'floor_s' not in RAMP                 # set per plan, never a setting
+
+
+def test_the_kept_slot_carries_on_when_its_pair_changes():
+    from traffic.ramp_driver import successor
+    windows = slots([(2., 12., 5., 'a'), (6., 20., 5., 'b'), (9., 20., 5., 'c')], 5., RAMP)
+    assert successor(None, windows) is None
+    assert successor(('a', 'b'), windows) == ('a', 'b')                      # the same pair
+    assert successor(('a', 'x'), windows) == ('a', 'b')                      # its rear car changed: the same front car
+    assert successor(('x', 'c'), windows) == ('b', 'c')                      # its front car changed: the same rear car
+    assert successor(('x', 'y'), windows) is None                            # both gone
+    assert successor((None, None), windows) is None
+    # a car came between the pair: the half that holds the planned arrival, or is nearest to it
+    between = slots([(2., 12., 5., 'a'), (4., 20., 5., 'n'), (6., 20., 5., 'b')], 5., RAMP)
+    assert successor(('a', 'b'), between, 3.2) == ('a', 'n')
+    assert successor(('a', 'b'), between, 5.0) == ('n', 'b')
+    # the open slot behind the last car, once another car follows it
+    assert successor(('b', None), slots([(6., 20., 5., 'b'), (9., 20., 5., 'c')], 5., RAMP)) == ('b', 'c')
+
+
+def test_no_slot_starts_before_the_car_ahead_on_the_ramp_arrives():
+    stream = [(2., 12., 5., 'a'), (6., 20., 5., 'b')]
+    plain = slots(stream, 5., RAMP)
+    floored = slots(stream, 5., dict(RAMP, floor_s=4.))
+    assert [w[2] for w in plain][:2] == [-math.inf, pytest.approx(2. + 5. / 12. + 1.)]
+    assert [w[2] for w in floored] == [4., 4., plain[2][2]]
+    # the first slot now ends before it starts: no plan can take it
+    assert floored[0][3] < floored[0][2]
+    assert choose(100., 15., 20., stream, 5., None, dict(RAMP, floor_s=4.))[1] >= 4.
+
+
+def test_the_stream_leaves_out_the_car_behind_on_the_ramp_and_floors_on_the_car_ahead():
+    import types
+    lanes = dict(ramp_0=200., main_0=400., shared_0=300.)
+
+    def distances(lane, position, route):
+        return {'ramp_0': {'ramp_0': -position, 'shared_0': 200. - position},
+                'main_0': {'main_0': -position, 'shared_0': 400. - position}}[lane]
+
+    def car(lane, position, speed):
+        return dict(lane_id=lane, lane_position=position, speed=speed, length=5., route=None)
+
+    env = types.SimpleNamespace(time=10., graph=types.SimpleNamespace(distances=distances, lanes=lanes), states={
+        'agent_1': car('ramp_0', 100., 15.), 'agent_2': car('ramp_0', 60., 15.),     # agent_2 behind agent_1
+        'agent_3': car('ramp_0', 150., 10.), 'sumo_1': car('main_0', 330., 20.)})    # agent_3 ahead of it
+
+    def stream(**settings):
+        driver = _bare()
+        driver.ramp.update(conflict_m=0., **settings)
+        driver._dist_time, driver._ramp_plan = None, {}
+        return driver, driver._stream(env, 'agent_1', 'shared_0')
+
+    driver, found = stream()
+    assert [item[3] for item in found] == ['sumo_1', 'agent_3', 'agent_2']
+    assert driver._ahead == [] and driver._earliest(driver.ramp, 20.) is None
+    driver, found = stream(ramp_order=True)
+    assert [item[3] for item in found] == ['sumo_1', 'agent_3']                    # the car behind follows; not a slot
+    # agent_3, 50 m from the point at 10 m/s with no plan: the soonest it can be there, at full acceleration
+    # (1.4 m/s^2 to 20 m/s), not the 5 s its speed now would take
+    from traffic.ramp_driver import after_line
+    soonest = after_line(10., 50., driver.ramp['after_m_s2'], 20.)[0]
+    assert driver._ahead == [(50., 10., None)] and driver._earliest(driver.ramp, 20.) == pytest.approx(soonest)
+    assert 3. < soonest < 5.
+    # with a plan of its own, the car ahead arrives when its plan says
+    driver = _bare()
+    driver.ramp.update(conflict_m=0., ramp_order=True)
+    driver._dist_time, driver._ramp_plan = None, {'agent_3': dict(t=10., T=7.5)}
+    driver._stream(env, 'agent_1', 'shared_0')
+    assert driver._earliest(driver.ramp, 20.) == pytest.approx(7.5)
+
+
+def test_a_main_road_car_giving_way_to_one_ramp_car_is_not_asked_by_the_next():
+    import types
+    lanes = dict(ramp_0=200., main_0=400., shared_0=300.)
+
+    def distances(lane, position, route):
+        return {'ramp_0': {'ramp_0': -position, 'shared_0': 200. - position},
+                'main_0': {'main_0': -position, 'shared_0': 400. - position}}[lane]
+
+    def car(lane, position, speed):
+        return dict(lane_id=lane, lane_position=position, speed=speed, length=5., route=None)
+
+    env = types.SimpleNamespace(time=10., graph=types.SimpleNamespace(distances=distances, lanes=lanes), states={
+        'agent_1': car('ramp_0', 100., 15.), 'agent_5': car('main_0', 330., 20.)})   # agent_5: 3.5 s from the point
+
+    def stream(waits, **settings):
+        driver = _bare()
+        driver.ramp.update(conflict_m=0., **settings)
+        driver._dist_time, driver._ramp_plan = None, {}
+        driver._yield_at = dict(agent_5=waits)
+        (t, _, _, vehicle, give), = driver._stream(env, 'agent_1', 'shared_0')
+        assert vehicle == 'agent_5'
+        return t, give
+
+    free = stream((10., 16., 'agent_9'))                    # the setting off: its speed now, and it can be asked
+    assert free[0] == pytest.approx(3.5) and free[1] > 0.
+    # giving way to agent_9 until 16 s: it arrives then at the soonest, and gives no more time
+    assert stream((10., 16., 'agent_9'), yield_one=True) == (pytest.approx(6.), 0.)
+    assert stream((10., 12., 'agent_9'), yield_one=True) == (pytest.approx(3.5), 0.)
+    # the ramp car it is giving way to still sees it as before, and so does anyone once the note is old
+    assert stream((10., 16., 'agent_1'), yield_one=True) == pytest.approx(free)
+    assert stream((9.5, 16., 'agent_9'), yield_one=True) == pytest.approx(free)
+
+
+def test_v15_keeps_its_slot_near_the_arrival_whatever_another_would_cost():
+    # 120 m out at 20 m/s, cars due at 4 s and 9 s: the slot between them is free of cost. The slot behind the
+    # second car, once held, is given up for it at v14's margin and at v15's, but not at the margin the driver sets
+    # within `commit_final_s` of the planned arrival
+    from traffic.ramp_driver import RAMP_V15
+    stream = [(4., 20., 5., 'a'), (9., 20., 5., 'b')]
+    assert choose(120., 20., 20., stream, 5., None, RAMP)[3] == ('a', 'b')
+    assert choose(120., 20., 20., stream, 5., ('b', None), RAMP)[3] == ('a', 'b')
+    assert choose(120., 20., 20., stream, 5., ('b', None), dict(RAMP, keep_margin=RAMP_V15['keep_margin']))[3] == ('a', 'b')
+    assert choose(120., 20., 20., stream, 5., ('b', None), dict(RAMP, keep_margin=math.inf))[3] == ('b', None)
+
+
+def test_a_main_road_car_makes_room_only_where_the_environment_allows_the_change(monkeypatch):
+    import types
+    from traffic import highway_flow_context
+    lanes = dict(main_0=400., shared_0=300., ramp_0=200.)
+
+    def distances(lane, position, route):
+        return {'main_0': {'main_0': -position, 'shared_0': 400. - position},
+                'ramp_0': {'ramp_0': -position, 'shared_0': 200. - position}}[lane]
+
+    def car(lane, position, speed):
+        return dict(lane_id=lane, lane_position=position, speed=speed, length=5., route=None)
+
+    neighbors = dict(left=dict(front=None, rear=None))
+    env = types.SimpleNamespace(time=10., graph=types.SimpleNamespace(distances=distances, lanes=lanes),
+                                states={'agent_1': car('main_0', 200., 20.), 'agent_2': car('ramp_0', 80., 15.)},
+                                _context=lambda agent: dict(lane_exists=dict(left=True), neighbors=neighbors))
+    reach = dict(reachable=True)
+    monkeypatch.setattr(highway_flow_context, 'flow_context', lambda graph, state, states: dict(
+        corridors=dict(left=dict(lane_id='main_1', route=reach))))
+
+    def room(record=None, **settings):
+        driver = _bare()
+        driver.ramp.update(conflict_m=0., **settings)
+        driver._dist_time = None
+        # the ramp car's plan: at the point 9 s from now, ahead of agent_1 (200 m away at 20 m/s: 10 s)
+        driver._ramp_plan = {'agent_2': dict(t=10., T=9., lane='shared_0', behind=('agent_1',))}
+        return driver._make_room(env, 'agent_1', dict(mask=[0, 1, 1]) if record is None else record)
+
+    assert room() is None                                                    # off for every driver so far
+    found = room(make_room=True)
+    assert found['for_car'] == 'agent_2' and found['to_conflict_m'] == 200. and found['after_s'] == 1.
+    assert room(dict(mask=[0, 1, 0]), make_room=True) is None                # the environment's mask refuses it
+    assert room(dict(mask=[0, 1, 1], lane=-1), make_room=True) is None       # already changing for its own reasons
+    assert room(dict(mask=[0, 1, 1], mandatory=0), make_room=True) is None
+    assert room(make_room=True, room_far_m=150.) is None                     # too early
+    assert room(make_room=True, room_near_m=250.) is None                    # too late
+    assert room(make_room=True, room_window_s=.5) is None                    # it arrives well after the ramp car
+    reach['reachable'] = False
+    assert room(make_room=True) is None                                      # the left lane does not go its way
+    reach['reachable'] = True
+    neighbors['left'] = dict(front=None, rear=dict(bumper_gap_m=3., relative_speed_m_s=8.))
+    assert room(make_room=True) is None                                      # v05's safety test on the car behind
+
+
+# giving way on the main road: back at the ramp car's speed at the merge point -----------------------------------
+def _ease(distance, v, arrive, vt):
+    """Drive `ease_in` to the point in 0.1 s steps: (time, speed there, lowest speed, hardest braking)."""
+    from traffic.ramp_driver import ease_in
+    t, low, hardest = 0., v, 0.
+    while distance > 0. and t < 60.:
+        a, _ = ease_in(distance, v, arrive - t, vt) if arrive - t > .1 else (None, None)
+        if a is None:
+            a = min(1.5, (max(v, vt) - v) / .1)              # nothing asked: back to its speed
+        elif a is False:
+            a = max(-3., 2. * (distance - v * (arrive - t)) / (arrive - t) ** 2)
+        hardest = min(hardest, a)
+        v = max(0., v + a * .1)
+        distance -= v * .1
+        t += .1
+        low = min(low, v)
+    return t, v, low, hardest
+
+
+def test_a_car_giving_way_is_back_at_speed_when_it_reaches_the_point():
+    from traffic.ramp_driver import ease_in
+    # 200 m out at 20 m/s (10 s away), asked to be there 2 s later: one steady braking would cross at
+    # 2 x 200 / 12 - 20 = 13.3 m/s, the slowest moment of its drive. Eased in, it dips and is back near 20 m/s
+    t, v, low, hardest = _ease(200., 20., 12., 20.)
+    assert 11.9 <= t <= 12.5 and v >= 18. and low >= 15. and hardest >= -1.5 - 1e-9
+    # it needs nothing when it would be late enough anyway, and holds its speed until it has to brake
+    assert ease_in(100., 20., 4.5, 20.) == (None, None)
+    assert ease_in(300., 25., 14., 20.)[0] == 0.
+    # slower than the car it gives way to, with time in hand: it holds, then gains speed
+    t, v, low, hardest = _ease(120., 15., 7., 20.)
+    assert t >= 6.9 and v >= 19. and hardest >= -1e-9
+    # asked for more than it can ease into (60 m out, 2 s to lose): no profile, and the steady braking stands
+    assert ease_in(60., 20., 5., 20.) == (False, None)
+    # in between, it arrives slower rather than braking harder: 86 m out at 19.2 m/s, 2.3 s to lose
+    t, v, low, hardest = _ease(86., 19.2, 6.8, 20.)
+    assert t >= 6.7 and v > 2. * 86. / 6.8 - 19.2 + 2.
+
+
+def test_the_yield_term_matches_the_ramp_car_only_when_asked_to():
+    import types
+    lanes = dict(main_0=400., shared_0=300., ramp_0=200.)
+
+    def distances(lane, position, route):
+        return {'main_0': {'main_0': -position, 'shared_0': 400. - position},
+                'ramp_0': {'ramp_0': -position, 'shared_0': 200. - position}}[lane]
+
+    state = dict(lane_id='main_0', lane_position=200., speed=20., length=5., route=None, allowed_speed=25.)
+    env = types.SimpleNamespace(time=10., graph=types.SimpleNamespace(distances=distances, lanes=lanes),
+                                states={'agent_1': state})
+
+    def term(**settings):
+        driver = _bare()
+        driver.ramp.update(conflict_m=0., **settings)
+        driver._dist_time = None
+        # the ramp car's plan: at the point 10.5 s from now at 20 m/s, ahead of agent_1 (200 m away at 20 m/s)
+        driver._ramp_plan = {'agent_2': dict(t=10., T=10.5, lane='shared_0', behind=('agent_1',), length=5.,
+                                             speed=18., vf=20.)}
+        return driver._yield_term(env, 'agent_1', state)
+
+    # the steady rule: at the point 10.5 + 5 / 18 + 1 s from now
+    arrive = 10.5 + 5. / 18. + 1.
+    assert term() == pytest.approx(2. * (200. - 20. * arrive) / arrive ** 2)
+    # matched: the environment's following gap behind the ramp car's rear at 20 m/s, 2.5 m + 1.5 s, so it is to be
+    # there later still, and it brakes sooner and harder now to be back at speed there
+    matched = term(yield_match=True)
+    assert -1.5 - 1e-9 <= matched < term()
+    # nothing asked of a car that is far enough behind anyway
+    state['lane_position'] = 100.
+    assert term(yield_match=True) is None and term() is not None and term() > 0.

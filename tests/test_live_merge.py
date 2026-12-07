@@ -165,8 +165,8 @@ def test_the_live_scene_picks_its_ramp_driver_by_the_merge_node():
     pytest.importorskip('gymnasium')
     live_loop = pytest.importorskip('traffic.live_loop')
     from traffic import merge_drive
-    from traffic.ramp_driver import NAME_V14
-    assert live_loop.DRIVER == 'rule:hivemind-v09-ramp' and live_loop.ZIPPER_DRIVER == NAME_V14
+    from traffic.ramp_driver import NAME_V15
+    assert live_loop.DRIVER == 'rule:hivemind-v09-ramp' and live_loop.ZIPPER_DRIVER == NAME_V15
     source = (ROOT / 'traffic/live_loop.py').read_text(encoding='utf-8')
     assert 'self.driver_name = ZIPPER_DRIVER if self.entries_reference is not None else DRIVER' in source
     assert 'la_live.declare_ramp_entries(env, self.entries_reference)' in source
@@ -197,3 +197,59 @@ def test_the_merge_check_counts_ramp_passes_slow_ones_and_hard_braking():
     assert total['hard_brake_steps_ours'] == 3 and total['hard_brake_steps_sumo'] == 1
     assert total['steps_at_3_m_s2_ours'] == 3 and total['steps_at_3_m_s2_sumo'] == 2
 
+
+def _drive(car, start_s, from_m, to_m, speed, ramp=False):
+    """Rows for one car at a steady speed along the ramp or the joined lane, by metres before the conflict point."""
+    from experiments import live_merge_check as C
+    rows, metres, time = [], from_m, start_s
+    while metres >= to_m:
+        way = metres + C.CONFLICT_M                     # metres before the shared lane's start (the junction's end)
+        if way > C.JUNCTION_M:
+            lane, position = (C.RAMP, C.RAMP_M) if ramp else (C.RIGHT_LANE, C.MAIN_M)
+            position -= way - C.JUNCTION_M
+        elif way > 0.:
+            lane, position = (C.JUNCTION if ramp else C.MAIN_JUNCTION) + '_0', C.JUNCTION_M - way
+        else:
+            edge = max((e for e in C.AFTER if C.AFTER[e] <= -way), key=C.AFTER.get)
+            lane, position = edge + '_0', -way - C.AFTER[edge]
+        rows.append((round(time, 1), car, lane, round(position, 2), speed, 0.))
+        metres, time = metres - speed * .1, time + .1
+    return rows
+
+
+def test_the_merge_check_places_cars_by_metres_before_the_conflict_point():
+    from experiments import live_merge_check as C
+    assert C.place(C.RAMP, C.RAMP_M) == (pytest.approx(C.JUNCTION_M - C.CONFLICT_M), 'ramp')
+    assert C.place(C.RIGHT_LANE, C.MAIN_M - 100.) == (pytest.approx(100. + C.JUNCTION_M - C.CONFLICT_M), 'main')
+    assert C.place(C.MAIN_JUNCTION + '_0', C.JUNCTION_M - C.CONFLICT_M) == (pytest.approx(0.), 'main')
+    assert C.place('sb3_0', 10.) == (pytest.approx(-C.CONFLICT_M - C.AFTER['sb3'] - 10.), None)
+    assert C.place('sb1_1', C.MAIN_M)[1] is None and C.place('sb1_1', C.MAIN_M)[0] is not None
+    assert C.place('sb1_1', C.MAIN_M, own_lane_only=True) == (None, None)
+    assert C.place('elsewhere_0', 5.) == (None, None)
+
+
+def test_the_merge_area_times_each_car_against_free_driving():
+    from experiments import live_merge_check as C
+    rows = _drive('sumo_1', 30., 305., -255., C.FREE_MAIN_M_S)                  # free: no delay
+    rows += _drive('sumo_2', 40., 305., -255., C.FREE_MAIN_M_S / 2.)            # half speed: twice the time
+    rows += _drive('agent_1', 50., 185., -255., C.FREE_RAMP_M_S, ramp=True)     # a ramp car at the ramp's free speed
+    rows += _drive('sumo_3', 5., 305., -255., C.FREE_MAIN_M_S)                  # enters before 20 s: left out
+    rows += _drive('sumo_4', 60., 305., -100., C.FREE_MAIN_M_S)                 # never leaves the area: left out
+    area = C.merge_area(sorted(rows))
+    free = (C.AREA_MAIN_M + C.AREA_AFTER_M) / C.FREE_MAIN_M_S
+    assert len(area['main']) == 2 and len(area['ramp']) == 1
+    assert sorted(area['main']) == pytest.approx([free, 2. * free], abs=.6)
+    slower = C.AREA_AFTER_M / C.FREE_RAMP_M_S - C.AREA_AFTER_M / C.FREE_MAIN_M_S   # the ramp car after the point
+    assert area['delay_s'] == pytest.approx(free + slower, abs=1.5)
+
+
+def test_a_queue_start_is_a_slow_main_road_car_behind_a_fast_crosser():
+    from experiments import live_merge_check as C
+    rows = _drive('agent_9', 20., 60., -80., 18., ramp=True)                    # a ramp car of ours crosses fast
+    rows += _drive('agent_3', 20., 150., -40., 9.)                              # our main-road car behind it, slow
+    rows += _drive('sumo_5', 24., 150., -40., 9.)                               # the next is slow too: no new start
+    rows += _drive('sumo_6', 60., 120., -40., 20.)                              # fast again
+    rows += _drive('sumo_7', 62., 120., -40., 20.)                              # fast behind fast
+    starts = C.queue_starts(sorted(rows))
+    assert [(s['car'], s['ours'], s['behind_ramp_car']) for s in starts] == [('agent_3', True, True)]
+    assert starts[0]['mph'] == pytest.approx(9. * C.MPH, abs=.1)

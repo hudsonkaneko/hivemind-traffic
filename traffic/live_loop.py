@@ -67,7 +67,11 @@ DRIVER = 'rule:hivemind-v09-ramp'
 # planning for SUMO's zipper rule. v09-ramp there slowed to 7 mph and braked hard in 26 of 48 staged merges; v14-ramp
 # in 5, lowest 20 mph (documentation/ramp-zipper-driver-v01.md; the user, December 6, 2026: "keep amking changes until you get
 # reasonable improvement in both visual and statistics"). The physics scene keeps its priority node and `DRIVER`.
-ZIPPER_DRIVER = 'rule:hivemind-v14-ramp'
+# v15-ramp since December 7 (the user: "ok let's go again. analyze what the issue is, find papers, then implement"):
+# on 16 seeds of this scene that no setting was chosen on, against v14-ramp, our hard-braking steps 168 to 65, ramp
+# passes under 11 mph 25 to 14, the merge area's delay 8% less, no collision; the 48 staged merges drive the same
+# (documentation/ramp-commit-driver-v01.md).
+ZIPPER_DRIVER = 'rule:hivemind-v15-ramp'
 CONTROL = dict(speed_mode=96, lane_change_mode=0)  # traffic/highway_flow_rl_v14_rewards.CONTROL, read at runtime
 
 
