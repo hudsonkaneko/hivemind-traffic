@@ -194,8 +194,25 @@ def test_the_attributes_written_are_ones_sumos_schema_declares(tmp_path):
     if schema is None:
         pytest.skip("SUMO's schema files are not installed here")
     xsd = '{http://www.w3.org/2001/XMLSchema}'
-    vtype_type = next(t for t in ET.parse(schema).getroot().iter(f'{xsd}complexType') if t.get('name') == 'vTypeType')
-    declared = {a.get('name') for a in vtype_type.iter(f'{xsd}attribute')}
+    root = ET.parse(schema).getroot()
+    types = {t.get('name'): t for t in root.iter(f'{xsd}complexType') if t.get('name')}
+    groups = {g.get('name'): g for g in root.iter(f'{xsd}attributeGroup') if g.get('name')}
+
+    def attributes(node, seen):
+        # SUMO 1.27 declares vTypeType's attributes on it; 1.29 has vTypeType extend vTypeBaseType, which declares them
+        names = {a.get('name') for a in node.iter(f'{xsd}attribute') if a.get('name')}
+        for ext in node.iter(f'{xsd}extension'):
+            base = ext.get('base')
+            if base in types and base not in seen:
+                names |= attributes(types[base], seen | {base})
+        for ref in node.iter(f'{xsd}attributeGroup'):
+            name = ref.get('ref')
+            if name in groups and name not in seen:
+                names |= attributes(groups[name], seen | {name})
+        return names
+
+    declared = attributes(types['vTypeType'], {'vTypeType'})
+    assert {'speedFactor', 'accel', 'decel', 'tau'} <= declared, sorted(declared)   # the schema was read
     path = write_routes(tmp_path / 'routes.xml', ROW)
     SP.apply(path, 7400001, SPREAD, LIMITS)
     for vtype in ET.parse(path).getroot().findall('vType'):
