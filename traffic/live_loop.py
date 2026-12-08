@@ -71,7 +71,11 @@ DRIVER = 'rule:hivemind-v09-ramp'
 # on 16 seeds of this scene that no setting was chosen on, against v14-ramp, our hard-braking steps 168 to 65, ramp
 # passes under 11 mph 25 to 14, the merge area's delay 8% less, no collision; the 48 staged merges drive the same
 # (documentation/ramp-commit-driver-v01.md).
-ZIPPER_DRIVER = 'rule:hivemind-v15-ramp'
+# v16-ramp since December 7 (the user: "also fix the ramp car after u make the videos"): at 1,500 cars a ramp car
+# of ours beside a line of our main-road cars lost gap after gap and stopped at the end of the ramp. On 16 seeds no
+# setting was chosen on, against v15-ramp: ramp passes under 20 mph 14 to 4, lowest pass 5 to 19 mph, our
+# hard-braking steps 172 to 148, no collision, no stop (documentation/ramp-stall-driver-v01.md).
+ZIPPER_DRIVER = 'rule:hivemind-v16-ramp'
 CONTROL = dict(speed_mode=96, lane_change_mode=0)  # traffic/highway_flow_rl_v14_rewards.CONTROL, read at runtime
 
 

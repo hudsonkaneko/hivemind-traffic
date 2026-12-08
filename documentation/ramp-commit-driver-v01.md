@@ -408,7 +408,8 @@ of the ramp.
 - **Mixed traffic.** Every paper in section 2 assumes all cars automated with known plans. Ours guess SUMO cars'
   arrival times from place and speed, and SUMO's own drivers give way by SUMO's zipper rule, late.
 - **Seeds 9 to 24 are used up** for this driver (its changes were worked out on them); 25 to 40 have been run
-  once, and 41 to 56 were run for the traffic level. The next change needs new seeds (57 on).
+  once, and 41 to 56 were run for the traffic level. The next change needs new seeds (57 on). (Seeds 57 to 72 were then used for
+  driver v16-ramp, `ramp-stall-driver-v01.md`: 73 on.)
 - Not run: the physics scene, any benchmark row, any held-out row. No person has driven the merge drive. The
   path diagrams are drawn from the SUMO runs' saved positions; a recording of v15-ramp in the 3D viewer at
   1,500 cars was made later (`live-traffic-level-v01.md` section 4).

@@ -251,7 +251,7 @@ def test_the_ramp_driver_ids_are_registered_with_the_pool():
     from experiments import hivemind_pool as H
     for name in ('rule:hivemind-v09-ramp', 'rule:hivemind-v10-ramp', 'rule:hivemind-v11-ramp',
                  'rule:hivemind-v12-ramp', 'rule:hivemind-v13-ramp', 'rule:hivemind-v14-ramp',
-                 'rule:hivemind-v15-ramp'):
+                 'rule:hivemind-v15-ramp', 'rule:hivemind-v16-ramp'):
         assert name in H.DRIVERS
 
 
@@ -655,3 +655,80 @@ def test_the_yield_term_matches_the_ramp_car_only_when_asked_to():
     # nothing asked of a car that is far enough behind anyway
     state['lane_position'] = 100.
     assert term(yield_match=True) is None and term() is not None and term() > 0.
+
+
+# v16-ramp: who counts as giving way, an eased approach, the last seconds of a kept slot --------------------------------
+def _marks(slot, position, **settings):
+    """Whether `_yield_term` marks agent_1 (on the main road, `position` m along it at 20 m/s) as giving way to
+    agent_2, a ramp car whose plan merges into `slot` with agent_1 somewhere behind it."""
+    import types
+    lanes = dict(main_0=400., shared_0=300., ramp_0=200.)
+
+    def distances(lane, position, route):
+        return {'main_0': {'main_0': -position, 'shared_0': 400. - position}}[lane]
+
+    state = dict(lane_id='main_0', lane_position=position, speed=20., length=5., route=None, allowed_speed=25.)
+    env = types.SimpleNamespace(time=10., graph=types.SimpleNamespace(distances=distances, lanes=lanes),
+                                states={'agent_1': state})
+    driver = _bare()
+    driver.ramp.update(conflict_m=0., yield_match=True, yield_one=True, **settings)
+    driver._dist_time = None
+    driver._ramp_plan = {'agent_2': dict(t=10., T=10.5, lane='shared_0', behind=('agent_3', 'agent_1'), length=5.,
+                                         speed=18., vf=20., slot=slot)}
+    term = driver._yield_term(env, 'agent_1', state)
+    return term, driver._yield_at.get('agent_1')
+
+
+def test_only_the_slots_rear_car_and_cars_asked_to_slow_count_as_giving_way():
+    assert RAMP['yield_rear_only'] is False
+    # 300 m out at 20 m/s: 15 s away, well behind a ramp car due in 10.5 s, and not the rear car of its slot. v15
+    # marks it all the same, and `_stream` then gives the next ramp car none of its 2 s
+    term, mark = _marks(('agent_0', 'agent_3'), 100.)
+    assert term is None and mark is not None and mark[2] == 'agent_2'
+    term, mark = _marks(('agent_0', 'agent_3'), 100., yield_rear_only=True)
+    assert term is None and mark is None
+    # the slot's own rear car is marked even when it need not slow yet
+    term, mark = _marks(('agent_0', 'agent_1'), 100., yield_rear_only=True)
+    assert term is None and mark is not None and mark[2] == 'agent_2'
+    # and a car further back while it is asked to slow
+    term, mark = _marks(('agent_0', 'agent_3'), 200., yield_rear_only=True)
+    assert term is not None and term < 0. and mark is not None
+
+
+def test_v16_is_v15_with_the_narrower_mark_and_nothing_else():
+    from traffic.ramp_driver import NAME_V16, RAMP_V15, RAMP_V16, RampMergeV16
+    assert NAME_V16 == 'rule:hivemind-v16-ramp' and RampMergeV16.__init__.__kwdefaults__['name'] == NAME_V16
+    assert {k for k in RAMP_V16 if RAMP_V16[k] != dict(RAMP, **RAMP_V15).get(k)} == {'yield_rear_only'}
+    assert RAMP_V16['yield_rear_only'] is True
+    # tried on the same seeds and not kept: both stay off, also in v16
+    for key in ('ease_m_s2', 'commit_closing_m_s2'):
+        assert RAMP[key] is None and key not in RAMP_V16
+
+
+def test_ease_to_line_solves_the_steady_speed_for_an_arrival_time():
+    from traffic.ramp_driver import after_line, ease_to_line
+    # 106.1 m from the merge point at 15.64 m/s, the line 96.8 m on, to arrive in 7.4 s (driving on: under 7 s)
+    u, t1, v = ease_to_line(106.1, 96.8, 15.64, 20.8, 1.4, 1.0, 7.4, 1.5)
+    assert u == pytest.approx(14.15, abs=.02) and v == pytest.approx(15.04, abs=.02)
+    slowing = (15.64 - u) / 1.0
+    used = 15.64 * slowing - .5 * slowing ** 2
+    assert t1 == pytest.approx(slowing + (96.8 - used) / u)
+    t2, v2 = after_line(u, 106.1 - 96.8, 1.4, 20.8)
+    assert t1 + t2 == pytest.approx(7.4, abs=1e-6) and v2 == pytest.approx(v)
+    # sooner than driving on allows, or later than the slowest speed it can reach before the line: no profile
+    assert ease_to_line(106.1, 96.8, 15.64, 20.8, 1.4, 1.0, 6.0, 1.5) is None
+    assert ease_to_line(106.1, 30., 15.64, 20.8, 1.4, 1.0, 20., 1.5) is None
+
+
+def test_the_eased_approach_is_tried_only_when_set():
+    from traffic.ramp_driver import RAMP_V15, choose_line
+    s = dict(RAMP, **RAMP_V15)
+    # a main-road car at the point in 7 s: behind it, the constant-jerk profile brakes at 1.5 m/s^2 now
+    stream = [(7.0, 26., 5., 'm1'), (30., 26., 5., 'm2')]
+    plain = choose_line(106.1, 96.8, 15.64, 20.8, stream, 5., None, s)
+    eased = choose_line(106.1, 96.8, 15.64, 20.8, stream, 5., None, dict(s, ease_m_s2=(1.0, 2.0)))
+    assert plain[3] == eased[3] == ('m1', 'm2') and plain[1] == pytest.approx(eased[1])
+    assert plain[2] < -1.5 and eased[2] == -1.0 and eased[0] < plain[0]          # the same slot, braking 1.0
+    # ahead of that car when it comes later: the eased approach changes nothing
+    stream[0] = (9.0, 26., 5., 'm1')
+    assert choose_line(106.1, 96.8, 15.64, 20.8, stream, 5., None, s) ==         choose_line(106.1, 96.8, 15.64, 20.8, stream, 5., None, dict(s, ease_m_s2=(1.0, 2.0)))

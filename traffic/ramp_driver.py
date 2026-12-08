@@ -241,6 +241,34 @@ RAMP = dict(
     yield_one=False,
     yield_tries=((1.5, 1.), (2., 1.), (1.5, .85), (2., .85), (2., .7), (3., .85), (3., .7), (3., .5)),
     floor_spare_s=5.,        # `ramp_order`'s earliest arrival (`_earliest`) is at most the planning horizon less this
+    # the line plan also tries easing off: these brakings to a steady speed, held to the line, the speed solved so
+    # that the car arrives when its slot opens (`ease_to_line`). None: the constant-jerk profile and the run-up
+    # alone, which have no plan for "a second later, a little slower": the first may not brake into the line and
+    # must not speed up at more than `accel_m_s2`, and the second only speeds up. At 1,500 cars (the main road at
+    # 50 to 60 mph beside the 45 mph ramp) a ramp car at 35 mph, 106 m out, held the slot behind a main-road car of
+    # ours that was itself slowing for the ramp car ahead; when that slot opened 0.3 s later than a profile could
+    # reach, the only plan left was two slots back at 12 mph, it braked for that, changed slot five more times as
+    # each was lost in turn, had none 24 m out and stopped at the end of the ramp for 18 s (live scene, seed 44,
+    # 131.8 to 168 s, December 7; documentation/ramp-stall-driver-v01.md). Tried at (1.0, 2.0) and not kept: it
+    # ends that stop, but over 16 seeds our hard-braking steps rose (251 to 306 alone, 157 to 280 on top of
+    # `yield_rear_only`), since a ramp car arriving at a steady lower speed asks more of the cars behind it
+    ease_m_s2=None,
+    # `yield_one` marks a main-road car of ours as giving way to a ramp car, so that no second ramp car asks it
+    # again. False (v15): every car behind that ramp car's slot is marked, also those that need not slow for it at
+    # all, and none of them gives to the next ramp car (seed 44, 137.0 s: the car behind the stalled car's slot,
+    # 4 s behind the first ramp car's, was marked for it, its 2 s of give went, and the slot closed). True: the
+    # slot's own rear car, and a car further back only while it is asked to slow (v16-ramp)
+    yield_rear_only=False,
+    # within `commit_final_s` of its planned arrival a kept slot counts the room its rear car needs to slow to this
+    # car's speed at this braking, not at `closing_m_s2` (None: at `closing_m_s2` always). The rear car is by then
+    # slowing for this car (a car of ours through `_yield_term`, a SUMO car by the zipper rule), and the room at
+    # 1.5 m/s^2 grows as this car loses speed behind a slot whose front car is itself slowing: a ramp car 32 m out
+    # at 29 mph, 2.5 s from its slot with the rear car 3.6 s out, lost the slot to that room by 0.1 s, had no plan,
+    # and with no plan the rear car stopped giving way; it stopped at the end of the ramp for 5.6 s and three
+    # main-road cars of ours braked at 4.5 m/s^2 (live scene, seed 42, 117.5 s, with `ease_m_s2` and
+    # `yield_rear_only` on, December 7). Tried at 3.0 and not kept: it ends that stop, but the stop came with
+    # `ease_m_s2`; with `yield_rear_only` alone no car stopped, and this added 17 hard-braking steps over 16 seeds
+    commit_closing_m_s2=None,
 )
 URGENT_TERMS = ('side', 'yield_ramp')
 
@@ -544,6 +572,30 @@ def after_line(v, length, a, vcap):
     return (vcap - v) / a + (length - run_up) / vcap, vcap
 
 
+def ease_to_line(distance, line, v0, cap, after, brake, T, floor=0.):
+    """The steady speed from which a car arrives at the conflict point, `distance` ahead, at time T (RAMP's
+    `ease_m_s2`): it brakes at `brake` from v0 to that speed, holds it to the stop line `line` metres ahead, then
+    accelerates at `after` up to `cap`. Returns (steady speed, time to the line, arrival speed), or None when no
+    speed between `floor` and the car's own (at most `cap`) does it: T is sooner than driving on allows, or later
+    than the slowest steady speed it can reach before the line."""
+    def times(u):
+        slowing = max(0., v0 - u) / brake
+        used = max(0., v0 * v0 - u * u) / (2. * brake)
+        t1 = slowing + max(0., line - used) / max(u, .1)
+        t2, v2 = after_line(u, distance - line, after, cap)
+        return t1 + t2, t1, v2
+
+    top = min(v0, cap)
+    low = max(floor, math.sqrt(max(0., v0 * v0 - 2. * brake * line)))      # all its slowing is done before the line
+    if low > top or times(top)[0] > T + 1e-9 or times(low)[0] < T - 1e-9:
+        return None
+    lo, hi = low, top
+    for _ in range(40):
+        mid = .5 * (lo + hi)
+        lo, hi = (mid, hi) if times(mid)[0] >= T else (lo, mid)
+    return (lo,) + times(lo)[1:]
+
+
 def keeps_up(v0, a0, a_end, T, start, keep, s=RAMP):
     """Whether the constant-jerk profile (v0, a0 -> a_end over T) stays within `keep_margin_m_s` of the merge
     gate's reference from time `start` on. `keep` is (reference now, road target now, rise rate): the reference
@@ -644,6 +696,50 @@ def choose_line(distance, line, v0, vcap, stream, length, kept=None, s=RAMP, kee
                 if order and s.get('zip_brake_weight') is not None:
                     cost += s['zip_brake_weight'] * rear_brake(place, pace, rear, order, length, s, T)
                 candidate = (cost, T, a, (front, rear), v4, vc)
+                if best is None or cost < best[0]:
+                    best = candidate
+                if kept is not None and (front, rear) == kept and (held is None or cost < held[0]):
+                    held = candidate
+        for b in s.get('ease_m_s2') or ():
+            # easing off: `b` down to a steady speed held to the line, arriving as the slot opens or a little after
+            first = math.ceil(max(lo0, s['step_s']) / s['step_s']) * s['step_s']
+            for T in (first, first + .5, first + 1.):
+                if T > min(hi0, s['horizon_s']) + 1e-9:
+                    break
+                eased = ease_to_line(distance, line, v0, cap, after, b, T, s['min_speed_m_s'])
+                if eased is None:
+                    continue
+                u, t1, v4 = eased
+                hi = hi0
+                if rear is not None and slot_speed is not None:
+                    dv = max(0., slot_speed - v4)
+                    hi -= dv * dv / (2. * s['closing_m_s2']) / max(slot_speed, 1.)
+                if T > min(hi, s['horizon_s']) + 1e-9:
+                    continue
+                if (rear in OURS and v4 < s['give_min_speed_m_s'] and slot_speed is not None
+                        and slot_speed > v4 + s['crawl_match_m_s']):
+                    continue
+                slowing = max(0., v0 - u) / b
+
+                def place(at, u=u, t1=t1, b=b, slowing=slowing):
+                    if at <= slowing:
+                        return distance - (v0 * at - .5 * b * at * at)
+                    if at <= t1:
+                        return distance - (v0 * slowing - .5 * b * slowing * slowing + u * (at - slowing))
+                    return distance - (line + run(u, after, cap, at - t1))
+
+                def pace(at, u=u, t1=t1, b=b):
+                    return max(u, v0 - b * max(0., at)) if at <= t1 else min(cap, u + after * (at - t1))
+
+                if not (keeps_up_at(pace, t1, T - s['keep_window_s'], keep, s)
+                        and in_order(place, front, rear, order, s, v4, (front, rear) == kept)):
+                    continue
+                now = -min(b, (v0 - u) / .5)             # the last 0.5 s of slowing eases off
+                cost = abs(now) + s['early_weight'] * T + s['slow_weight'] * (top - v4) \
+                    + s['give_weight'] * max(0., T - (unasked - (hi0 - hi)))
+                if order and s.get('zip_brake_weight') is not None:
+                    cost += s['zip_brake_weight'] * rear_brake(place, pace, rear, order, length, s, T)
+                candidate = (cost, T, now, (front, rear), v4, u)
                 if best is None or cost < best[0]:
                     best = candidate
                 if kept is not None and (front, rear) == kept and (held is None or cost < held[0]):
@@ -790,6 +886,8 @@ class RampMerge(H.RuleExpert):
             kept = successor(kept, slots(stream, state.get('length', 5.), s), due)
             if kept is not None and due <= s['commit_final_s']:
                 s = dict(s, keep_margin=math.inf)
+                if s.get('commit_closing_m_s2') is not None:
+                    s['closing_m_s2'] = max(s['closing_m_s2'], s['commit_closing_m_s2'])
         if s['line_plan'] and line is not None:
             if line > 0.:
                 keep = self._keep(env, agent, state) if s['keep_window_s'] else None
@@ -892,7 +990,9 @@ class RampMerge(H.RuleExpert):
                 match = min(self._cap(env, state, plan['lane']), pace)
                 arrive += (s['yield_gap_m'] + s['yield_gap_s'] * match) / pace - s['rear_s']
                 a, _ = ease_in(distance, state['speed'], arrive, match, s)
-            if latest is None or arrive > latest[0]:
+            marked = (not s['yield_rear_only'] or a is not None
+                      or (plan.get('slot') or (None, None))[1] == agent)
+            if marked and (latest is None or arrive > latest[0]):
                 latest = arrive, other
             if a is None:
                 continue
@@ -1413,3 +1513,19 @@ class RampMergeV15(RampMerge):
     def __init__(self, env_source, *, record=True, hive=None, name=NAME_V15, chooser=None, ramp=None):
         super().__init__(env_source, record=record, hive=hive, name=name, chooser=chooser,
                          ramp=dict(RAMP_V15, **(ramp or {})))
+
+
+NAME_V16 = 'rule:hivemind-v16-ramp'
+RAMP_V16 = dict(RAMP_V15, yield_rear_only=True)
+
+
+class RampMergeV16(RampMerge):
+    """Driver v16-ramp (development): v15-ramp, with a main-road car of ours counted as giving way to a ramp car
+    only when it is the rear car of that ramp car's slot or is asked to slow for it (RAMP's `yield_rear_only`).
+    v15-ramp counted every car of ours behind the slot, so the next ramp car found none of them willing to give
+    and, beside a line of our cars, lost slot after slot and stopped at the end of the ramp.
+    documentation/ramp-stall-driver-v01.md."""
+
+    def __init__(self, env_source, *, record=True, hive=None, name=NAME_V16, chooser=None, ramp=None):
+        super().__init__(env_source, record=record, hive=hive, name=name, chooser=chooser,
+                         ramp=dict(RAMP_V16, **(ramp or {})))

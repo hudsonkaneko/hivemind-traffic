@@ -21,7 +21,8 @@ model and simulation application".
 - **It costs hard braking by our cars: 251 steps against 77.** At 1,500 cars the main road runs at 50 to 60 mph
   beside a 45 mph ramp. On 2 of the 16 seeds a ramp car of ours loses its gap, brakes to a stop at the end of
   the ramp and waits there (18 s on seed 44) while main-road cars of ours brake at 4.5 m/s² for it. That is the
-  next thing to fix in the driver; it is not fixed here.
+  next thing to fix in the driver; it is not fixed here. (Fixed afterwards by driver v16-ramp:
+  `ramp-stall-driver-v01.md`.)
 - **A teammate's checkout can now start the app:** the viewer looked for the traffic environment's Python and the
   prepared car at the maintainer's paths only. It now looks in the checkout first (section 3).
 
