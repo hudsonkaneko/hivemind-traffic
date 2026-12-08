@@ -191,6 +191,7 @@ def test_a_car_of_ours_waits_for_room_before_going_back_on_the_ramp(monkeypatch)
     from traffic import live_loop as L
     assert L.SETTINGS['rejoin_wait_s'] is None                      # no limit since step 7 (December 8)
     share, wait = L.SETTINGS['rejoin_ramp_share'], 6.
+    monkeypatch.setitem(L.SETTINGS, 'rejoin_ramp_headway_s', None)   # the time between entries has its own test
     e, cars, _ = _ramp_env()
     assert not e._ramp_hold('agent_0')                              # an empty ramp: in at once
     # the car before it is still at the top of the ramp (5 m in, at the ramp's speed): the start speed there is a
@@ -259,6 +260,7 @@ def test_the_timed_entry_waits_while_the_merge_plan_would_cost_more_than_the_lim
     cost = dict(now=1.2)
     e.entry_check = lambda agent, speed: asked.append((agent, speed)) or cost['now']
     assert L.SETTINGS['rejoin_cost'] == .3                          # the live scene's setting since December 8
+    monkeypatch.setitem(L.SETTINGS, 'rejoin_ramp_headway_s', None)  # the time between entries has its own test
     assert (L.SETTINGS['rejoin_ramp_share'], L.SETTINGS['rejoin_cost_per_s'], L.SETTINGS['rejoin_cost_wait_s']) == (.97, 0., None)   # a strict meter since step 5, no time limit since step 7
     monkeypatch.setitem(L.SETTINGS, 'rejoin_cost', None)
     monkeypatch.setitem(L.SETTINGS, 'rejoin_cost_per_s', .15)
@@ -297,6 +299,7 @@ def test_the_meter_can_keep_a_time_between_one_ramp_entry_and_the_next(monkeypat
     e, cars, _ = _ramp_env()
     asked = []
     e.entry_check = lambda agent, speed: asked.append(agent) or 0.
+    assert L.SETTINGS['rejoin_ramp_headway_s'] == 4.                        # the live scene's setting since step 9
     monkeypatch.setitem(L.SETTINGS, 'rejoin_ramp_headway_s', None)
     assert not e._ramp_hold('agent_0') and not e._ramp_hold('agent_1')      # off: one after the other, same tick
     assert e._loop['ramp_released'] == e.time and 'rejoin_headway_ticks' not in e._loop

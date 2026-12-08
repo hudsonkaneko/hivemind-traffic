@@ -55,7 +55,11 @@ SETTINGS = dict(ramp_share=.12, ramp_cap=8, recycle_m=12., initial_speed_m_s=12.
                 rejoin_cost=.3, rejoin_cost_per_s=0., rejoin_cost_wait_s=None, rejoin_main_over_m_s=.5,
                 rejoin_native=True, rejoin_lane_by_pace=True,
                 rejoin_entry=dict(zip_front_s=1.1, rear_s=2.2, no_give=True, stream_back_m=420.),
-                rejoin_ramp_headway_s=None)
+                rejoin_ramp_headway_s=4.)
+# rejoin_ramp_headway_s (step 9 of that note, December 8): a car of ours also waits until this long after the last
+# one went back on the ramp (None: no such wait, as before). Ramp cars that entered 2 s apart slowed one behind the
+# other: the first to fit its hole, the next for the first, by more. Alone it changed little (ramp passes that lost
+# 5 mph or more 9 to 7 on 32 design seeds); with driver v19-ramp, see ZIPPER_DRIVER's note.
 # ramp_sumo: whether SUMO's own cars use the ramp. They do not (December 4, 2026): on the Adams corridor the ramp
 # joins the right lane through a 43 m junction lane it must yield at, and a SUMO car that stopped at the line waited
 # for a gap to cross all of it from standstill; the road's 2-3 s gaps never were one, so the first SUMO ramp car
@@ -145,7 +149,11 @@ DRIVER = 'rule:hivemind-v09-ramp'
 # ahead. On 64 seeds no setting was chosen on (297 to 360), against v17-ramp with the scene's settings as they are
 # now: passes that lost 5 mph or more 205 to 62, 10 mph or more 7 to 2, hard-braking passes 44 to 28, no collision;
 # mean speed through the area 53.0 to 51.7 mph and 7% fewer passes through the joined lane (the same document).
-ZIPPER_DRIVER = 'rule:hivemind-v18-ramp'
+# v19-ramp with 4 s between ramp entries (SETTINGS' rejoin_ramp_headway_s) since December 8, the same request:
+# v18-ramp reading the stream's pace 420 m ahead. On 64 seeds no setting was chosen on (361 to 424), against
+# v18-ramp: passes that lost 5 mph or more 51 to 25, none that lost 10 mph in either, no collision; 5% fewer ramp
+# entries, the wait before one 18.0 to 22.8 s on average (the same document, section 25).
+ZIPPER_DRIVER = 'rule:hivemind-v19-ramp'
 CONTROL = dict(speed_mode=96, lane_change_mode=0)  # traffic/highway_flow_rl_v14_rewards.CONTROL, read at runtime
 
 

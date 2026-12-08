@@ -252,7 +252,7 @@ def test_the_ramp_driver_ids_are_registered_with_the_pool():
     for name in ('rule:hivemind-v09-ramp', 'rule:hivemind-v10-ramp', 'rule:hivemind-v11-ramp',
                  'rule:hivemind-v12-ramp', 'rule:hivemind-v13-ramp', 'rule:hivemind-v14-ramp',
                  'rule:hivemind-v15-ramp', 'rule:hivemind-v16-ramp', 'rule:hivemind-v17-ramp',
-                 'rule:hivemind-v18-ramp'):
+                 'rule:hivemind-v18-ramp', 'rule:hivemind-v19-ramp'):
         assert name in H.DRIVERS
 
 
@@ -952,6 +952,14 @@ def test_v18_ramp_is_v17_ramp_keeping_to_the_pace_of_the_stream_and_nothing_else
     # off in the settings every earlier driver is built from, and its other values are the base ones
     assert RAMP['pace_over_m_s'] is None and 'pace_over_m_s' not in RAMP_V17
     assert (RAMP['pace_range_m'], RAMP['pace_gain_per_s'], RAMP['pace_ease_m_s2'], RAMP['pace_min_m_s']) ==         (250., .5, .3, 20.)
+
+
+def test_v19_ramp_is_v18_ramp_reading_the_pace_420_m_ahead_and_nothing_else():
+    from traffic.ramp_driver import NAME_V19, RAMP_V18, RAMP_V19, RampMergeV19
+    assert NAME_V19 == 'rule:hivemind-v19-ramp' and RampMergeV19.__init__.__kwdefaults__['name'] == NAME_V19
+    assert {k for k in RAMP_V19 if RAMP_V19[k] != dict(RAMP, **RAMP_V18).get(k)} == {'pace_range_m'}
+    assert RAMP_V19['pace_range_m'] == 420. and RAMP_V19['pace_over_m_s'] == RAMP_V18['pace_over_m_s'] == .5
+    assert dict(RAMP, **RAMP_V18)['pace_range_m'] == 250.             # v18-ramp keeps the view it was confirmed with
 
 
 def test_the_pace_term_holds_a_car_to_the_slowest_car_ahead_on_its_own_way():

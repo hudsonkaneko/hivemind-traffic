@@ -73,7 +73,7 @@ PEDAL = dict(accelerate_m_s2=2., brake_m_s2=-2.5, hard_brake_m_s2=-4.5, coast_m_
 MODES = ('drive', 'takeover', 'policy')
 ROLES = ('ramp', 'main')
 DRIVER = 'rule:hivemind-v09-ramp'        # the live scene's driver at a priority node (traffic/live_loop.DRIVER)
-ZIPPER_DRIVER = 'rule:hivemind-v18-ramp'  # and at a zipper node, the 'live' background (live_loop.ZIPPER_DRIVER)
+ZIPPER_DRIVER = 'rule:hivemind-v19-ramp'  # and at a zipper node, the 'live' background (live_loop.ZIPPER_DRIVER)
 HARD_BRAKE_M_S2 = -3.                    # a step at or under this counts as hard braking
 
 

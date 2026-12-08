@@ -1837,3 +1837,23 @@ class RampMergeV18(RampMerge):
     def __init__(self, env_source, *, record=True, hive=None, name=NAME_V18, chooser=None, ramp=None):
         super().__init__(env_source, record=record, hive=hive, name=name, chooser=chooser,
                          ramp=dict(RAMP_V18, **(ramp or {})))
+
+
+NAME_V19 = 'rule:hivemind-v19-ramp'
+RAMP_V19 = dict(RAMP_V18, pace_range_m=420.)
+
+
+class RampMergeV19(RampMerge):
+    """Driver v19-ramp (development): v18-ramp looking 420 m ahead for the stream's pace, not 250 m (RAMP's
+    `pace_range_m`). Under v18-ramp a car of ours with the nearest car 250 to 370 m ahead ran up to 60 mph, came
+    into view of it and eased 5 to 9 mph off at the merge: most of the 21 passes of our main-road cars that still
+    lost 5 mph or more on 64 seeds. 420 m is as far as the scene's entry check looks up the main road. The live
+    SUMO scene's driver at a zipper node, together with the scene's 4 s between ramp entries
+    (traffic/live_loop.SETTINGS' rejoin_ramp_headway_s). The two together, on 64 seeds of that scene no setting
+    was chosen on (361 to 424), against v18-ramp: passes through the merge area that lost 5 mph or more 51 to 25
+    (24 seeds lower, 11 higher), main-road cars of ours 19 to 4, ramp cars 15 to 5, none that lost 10 mph in
+    either, no collision. documentation/merge-slowdowns-v01.md. Not tested on benchmark rows or in physics."""
+
+    def __init__(self, env_source, *, record=True, hive=None, name=NAME_V19, chooser=None, ramp=None):
+        super().__init__(env_source, record=record, hive=hive, name=name, chooser=chooser,
+                         ramp=dict(RAMP_V19, **(ramp or {})))
