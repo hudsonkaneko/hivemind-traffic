@@ -140,7 +140,11 @@ DRIVER = 'rule:hivemind-v09-ramp'
 # on (89 to 104), against v16-ramp, passes through the merge area that lost 10 mph or more 370 to 243, 20 mph or
 # more 173 to 104, firm braking 178 to 73, hard braking 61 to 25, mean speed through the area 44.4 to 46.1 mph, no
 # collision; our cars wait 5 s on average before going back on the ramp (documentation/merge-slowdowns-v01.md).
-ZIPPER_DRIVER = 'rule:hivemind-v17-ramp'
+# v18-ramp since December 8, the same request: v17-ramp with our main-road cars keeping to the pace of the stream
+# ahead. On 64 seeds no setting was chosen on (297 to 360), against v17-ramp with the scene's settings as they are
+# now: passes that lost 5 mph or more 205 to 62, 10 mph or more 7 to 2, hard-braking passes 44 to 28, no collision;
+# mean speed through the area 53.0 to 51.7 mph and 7% fewer passes through the joined lane (the same document).
+ZIPPER_DRIVER = 'rule:hivemind-v18-ramp'
 CONTROL = dict(speed_mode=96, lane_change_mode=0)  # traffic/highway_flow_rl_v14_rewards.CONTROL, read at runtime
 
 

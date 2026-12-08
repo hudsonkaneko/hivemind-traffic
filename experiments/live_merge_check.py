@@ -56,7 +56,7 @@ QUEUE_SLOW_M_S, QUEUE_FAST_M_S = 27. / MPH, 35. / MPH      # a queue start: unde
 def ramp_passes(rows):
     """Each pass of a car of ours over the ramp's last `LAST_M` and the junction lane, after the warm-up: a list of
     (time, metres from the ramp's end, speed, acceleration)."""
-    length = max(r[3] for r in rows if r[2] == RAMP)
+    length = max((r[3] for r in rows if r[2] == RAMP), default=0.)
     by_car = {}
     for time, car, lane, position, speed, acceleration in rows:
         if time <= WARM_UP_S:
@@ -82,7 +82,7 @@ def totals(rows):
     late = [r for r in rows if r[0] > WARM_UP_S]
     ours = lambda car: car.startswith('agent_')
     main = max((r[3] for r in rows if r[2] == RIGHT_LANE), default=0.)
-    ramp = max(r[3] for r in rows if r[2] == RAMP)
+    ramp = max((r[3] for r in rows if r[2] == RAMP), default=0.)     # no ramp car: a run with none of our cars
 
     def median_mph(keep):
         speeds = [r[4] for r in late if keep(r)]

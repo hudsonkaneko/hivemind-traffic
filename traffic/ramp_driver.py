@@ -309,6 +309,16 @@ RAMP = dict(
     # scene with the timed entry, seed 88, agent_4, 81.4 s). With the timed entry, which lets a ramp car in when a
     # plan close behind a main-road car is cheap, this happened 32 to 44 times on 16 seeds (16 without it)
     front_bound_m_s=None,
+    # a car of ours not planning a merge goes no faster than the slowest car within `pace_range_m` ahead on its own
+    # way plus this many m/s (None: off, it runs at its free-road speed until its following terms bind). An upper
+    # bound on its acceleration, `pace_gain_per_s` times the speed still to gain, and never a braking harder than
+    # `pace_ease_m_s2`: the following terms still do the braking. At 60 mph in a lane whose SUMO cars run at 48 to
+    # 54 mph a car of ours came up on the car ahead and settled behind it 10 to 12 mph slower, up to 250 m past the
+    # merge: 5 of the 13 passes that still lost 10 mph or more on 96 seeds of the live scene with the hole check
+    # `pace_min_m_s`: only while that slowest car is at this speed or more, a stream near its free speed. Without
+    # it the scene's start from 12 m/s took longer and SUMO cars cut in ahead of the slower cars of ours: the
+    # environment braked a car of ours at the limit 57 times in the first 30 s of 32 runs, 6 without the term
+    pace_over_m_s=None, pace_range_m=250., pace_gain_per_s=.5, pace_ease_m_s2=.3, pace_min_m_s=20.,
 )
 URGENT_TERMS = ('side', 'yield_ramp')
 
@@ -1124,6 +1134,25 @@ class RampMerge(H.RuleExpert):
             allowed = state.get('allowed_speed', v3.SETTINGS['free_road_m_s'])
         return max(0., min(v3.SETTINGS['free_road_m_s'], allowed) - v3.SETTINGS['speed_margin_m_s'])
 
+    def _pace_term(self, env, agent, state):
+        """RAMP's `pace_over_m_s`: the acceleration that brings this car to the speed of the slowest car within
+        `pace_range_m` ahead on its own way, plus the margin, eased at `pace_ease_m_s2` at most. None: the setting
+        is off, no car is that near, or that car is under `pace_min_m_s` (no stream near its free speed)."""
+        s = self.ramp
+        over = s.get('pace_over_m_s')
+        if over is None:
+            return None
+        mine, slowest = self._distances(env, agent), None
+        for vehicle, other in env.states.items():
+            start = mine.get(other['lane_id']) if vehicle != agent else None
+            if start is None:
+                continue
+            if 0. < start + other['lane_position'] <= s['pace_range_m']:
+                slowest = other['speed'] if slowest is None else min(slowest, other['speed'])
+        if slowest is None or slowest < s['pace_min_m_s']:
+            return None
+        return max(-s['pace_ease_m_s2'], s['pace_gain_per_s'] * (slowest + over - state['speed']))
+
     def _current(self, env, agent):
         plan = self._ramp_plan.get(agent)
         return plan if plan is not None and env.time - plan['t'] < .15 else None
@@ -1214,6 +1243,9 @@ class RampMerge(H.RuleExpert):
             term = self._yield_term(env, agent, state)
             if term is not None:
                 self._add(yield_ramp=term)
+            pace = self._pace_term(env, agent, state)
+            if pace is not None:
+                self._add(pace=pace)
             return super()._junction(env, agent, state, entry, rears, in_maneuver)
         self._why.pop(agent, None)
         if distance > s['range_m']:
@@ -1783,3 +1815,25 @@ class RampMergeV17(RampMerge):
     def __init__(self, env_source, *, record=True, hive=None, name=NAME_V17, chooser=None, ramp=None):
         super().__init__(env_source, record=record, hive=hive, name=name, chooser=chooser,
                          ramp=dict(RAMP_V17, **(ramp or {})))
+
+
+NAME_V18 = 'rule:hivemind-v18-ramp'
+RAMP_V18 = dict(RAMP_V17, pace_over_m_s=.5)
+
+
+class RampMergeV18(RampMerge):
+    """Driver v18-ramp (development): v17-ramp, with a car of ours that is not planning a merge keeping to the pace
+    of the stream ahead of it (RAMP's `pace_over_m_s`): no faster than the slowest car within 250 m ahead on its own
+    way plus 0.5 m/s, while that car is at 45 mph or more. v17-ramp's main-road cars ran at 60 mph into a lane whose
+    SUMO cars run at 48 to 54 mph and settled behind them 10 mph or more slower, at the merge or just past it. The
+    idea is speed harmonisation, an equipped car taking the speed of the traffic ahead early instead of closing on
+    it and braking (Malikopoulos, Hong, Park, Lee and Ryu 2019; FHWA-HRT-16-023, 2016). The live SUMO scene's
+    driver at a zipper node. On 64 seeds of that scene no setting was chosen on (297 to 360), against v17-ramp with
+    the same scene settings: passes through the merge area that lost 5 mph or more 205 to 62 (44 seeds lower, 12
+    higher), 10 mph or more 7 to 2 (main-road cars of ours 5 to 0), hard-braking passes 44 to 28, no collision; the
+    cost is speed, 53.0 to 51.7 mph through the area, and 7% fewer passes through the joined lane.
+    documentation/merge-slowdowns-v01.md. Not tested on benchmark rows or in physics."""
+
+    def __init__(self, env_source, *, record=True, hive=None, name=NAME_V18, chooser=None, ramp=None):
+        super().__init__(env_source, record=record, hive=hive, name=name, chooser=chooser,
+                         ramp=dict(RAMP_V18, **(ramp or {})))

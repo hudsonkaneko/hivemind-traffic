@@ -251,7 +251,8 @@ def test_the_ramp_driver_ids_are_registered_with_the_pool():
     from experiments import hivemind_pool as H
     for name in ('rule:hivemind-v09-ramp', 'rule:hivemind-v10-ramp', 'rule:hivemind-v11-ramp',
                  'rule:hivemind-v12-ramp', 'rule:hivemind-v13-ramp', 'rule:hivemind-v14-ramp',
-                 'rule:hivemind-v15-ramp', 'rule:hivemind-v16-ramp', 'rule:hivemind-v17-ramp'):
+                 'rule:hivemind-v15-ramp', 'rule:hivemind-v16-ramp', 'rule:hivemind-v17-ramp',
+                 'rule:hivemind-v18-ramp'):
         assert name in H.DRIVERS
 
 
@@ -941,6 +942,44 @@ def test_v17_ramp_is_v16_ramp_with_the_plan_followed_early_and_nothing_else():
     # every one of them is off in the settings the earlier drivers are built from
     for key in changed:
         assert not RAMP[key] and key not in RAMP_V16
+
+
+def test_v18_ramp_is_v17_ramp_keeping_to_the_pace_of_the_stream_and_nothing_else():
+    from traffic.ramp_driver import NAME_V18, RAMP_V17, RAMP_V18, RampMergeV18
+    assert NAME_V18 == 'rule:hivemind-v18-ramp' and RampMergeV18.__init__.__kwdefaults__['name'] == NAME_V18
+    assert {k for k in RAMP_V18 if RAMP_V18[k] != dict(RAMP, **RAMP_V17).get(k)} == {'pace_over_m_s'}
+    assert RAMP_V18['pace_over_m_s'] == .5
+    # off in the settings every earlier driver is built from, and its other values are the base ones
+    assert RAMP['pace_over_m_s'] is None and 'pace_over_m_s' not in RAMP_V17
+    assert (RAMP['pace_range_m'], RAMP['pace_gain_per_s'], RAMP['pace_ease_m_s2'], RAMP['pace_min_m_s']) ==         (250., .5, .3, 20.)
+
+
+def test_the_pace_term_holds_a_car_to_the_slowest_car_ahead_on_its_own_way():
+    import types
+    driver = _bare()
+    driver._distances = lambda env, agent: {'main_0': -100., 'shared_0': 300.}   # 100 m along main_0, 400 m long
+    cars = dict(agent_1=dict(lane_id='main_0', lane_position=100., speed=26.8),
+                near=dict(lane_id='main_0', lane_position=250., speed=23.5),      # 150 m ahead
+                slow=dict(lane_id='shared_0', lane_position=20., speed=22.),      # 320 m ahead: out of range
+                behind=dict(lane_id='main_0', lane_position=40., speed=21.),      # behind it
+                beside=dict(lane_id='main_1', lane_position=150., speed=20.5))    # not on its way
+    env = types.SimpleNamespace(states=cars)
+    state = cars['agent_1']
+    assert driver.ramp['pace_over_m_s'] is None and driver._pace_term(env, 'agent_1', state) is None    # off
+    driver.ramp['pace_over_m_s'] = .5
+    # 26.8 m/s against 23.5 + 0.5: half the 2.8 m/s over a second would be -1.4, eased to -0.3
+    assert driver._pace_term(env, 'agent_1', state) == -driver.ramp['pace_ease_m_s2'] == -.3
+    # under that pace it is an upper bound on the acceleration: half the speed still to gain a second
+    assert driver._pace_term(env, 'agent_1', dict(state, speed=23.)) == pytest.approx(.5 * (23.5 + .5 - 23.))
+    # the slowest car in range counts, not the nearest
+    cars['slow']['lane_position'] = -60.                                           # 240 m ahead now
+    assert driver._pace_term(env, 'agent_1', dict(state, speed=22.)) == pytest.approx(.5 * (22. + .5 - 22.))
+    # a stream under pace_min_m_s (a start, a queue) is left to the following terms
+    cars['slow']['speed'] = 19.9
+    assert driver._pace_term(env, 'agent_1', state) is None
+    # and so is an empty road
+    env.states = dict(agent_1=state, behind=cars['behind'], beside=cars['beside'])
+    assert driver._pace_term(env, 'agent_1', state) is None
 
 
 def test_the_entry_check_can_ask_for_a_hole_nobody_has_to_open():
