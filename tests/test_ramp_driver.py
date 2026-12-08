@@ -941,3 +941,52 @@ def test_v17_ramp_is_v16_ramp_with_the_plan_followed_early_and_nothing_else():
     # every one of them is off in the settings the earlier drivers are built from
     for key in changed:
         assert not RAMP[key] and key not in RAMP_V16
+
+
+def test_the_entry_check_can_ask_for_a_hole_nobody_has_to_open():
+    import types
+    lanes = dict(ramp_0=200., main_0=400., shared_0=300.)
+
+    def distances(lane, position, route):
+        return {'ramp_0': {'ramp_0': -position, 'shared_0': 200. - position},
+                'main_0': {'main_0': -position, 'shared_0': 400. - position}}[lane]
+
+    def car(lane, position, speed):
+        return dict(lane_id=lane, lane_position=position, speed=speed, length=5., route=None)
+
+    env = types.SimpleNamespace(time=10., graph=types.SimpleNamespace(distances=distances, lanes=lanes), states={
+        'agent_1': car('ramp_0', 100., 15.), 'agent_5': car('main_0', 330., 20.)})
+
+    def give(**settings):
+        driver = _bare()
+        driver.ramp.update(conflict_m=0., **settings)
+        driver._dist_time, driver._ramp_plan = None, {}
+        (_, _, _, vehicle, seconds), = driver._stream(env, 'agent_1', 'shared_0')
+        return seconds
+
+    assert give() > 0.                                     # a car of ours on the main road can be asked for time
+    assert give(no_give=True) == 0.                        # the entry check's setting: it is not asked
+    # with no give, the hole ends `rear_s` and this car's length before the car behind arrives: 2.2 s, not 1.0 s
+    stream = [(2., 20., 5., 'a', 0.), (8., 20., 5., 'b', 0.)]
+    assert slots(stream, 5., dict(RAMP, rear_s=2.2))[1][3] == pytest.approx(8. - 2.2 - 5. / 20.)
+    assert slots(stream, 5., RAMP)[1][3] == pytest.approx(8. - 1.0 - 5. / 20.)
+
+
+def test_entry_settings_hold_for_the_entry_check_alone():
+    import types
+    driver = _bare()
+    driver.ramp.update(line_plan=True, conflict_m=0.)
+    driver._ramp_plan, seen = {}, []
+    driver._distances = lambda env, agent: {'shared_0': 150.}
+    driver._cap = lambda env, state, lane: 20.
+    driver._reach_cap = lambda env, state, distance: 20.
+    driver._plan = lambda env, agent, state, lane, distance, line=None: (
+        seen.append((driver.ramp['rear_s'], driver.ramp.get('no_give'), driver.ramp['keep_window_s'])) or (None, []))
+    env = types.SimpleNamespace(time=10., states={}, graph=types.SimpleNamespace(
+        lanes=dict(ramp_0=dict(length=200.)), yield_entries=dict(ramp_0=dict(target='shared_0'))))
+    before = dict(driver.ramp)
+    assert driver.entry_cost(env, 'agent_1', 'ramp_0', 5., 19., ('ramp', 'shared')) == math.inf      # no plan
+    assert driver.entry_cost(env, 'agent_1', 'ramp_0', 5., 19., ('ramp', 'shared'),
+                             settings=dict(rear_s=2.2, no_give=True)) == math.inf
+    assert seen == [(before['rear_s'], None, 0.), (2.2, True, 0.)]
+    assert driver.ramp == before and env.states == {}       # the driver's own settings are back, the car is not placed

@@ -51,9 +51,10 @@ DEAD_END_CLEAR_M = 40.
 START_MAX = 120                 # a new scene's fallback start size, when SUMO refuses a packed start
 # initial_speed_m_s: at most 0.9 of the MLK ramp's 13.41 m/s limit (SUMO aborts a start above a lane's limit)
 SETTINGS = dict(ramp_share=.12, ramp_cap=8, recycle_m=12., initial_speed_m_s=12., min_pitch_m=LENGTH + MIN_GAP + 1.,
-                ramp_sumo=False, rejoin_ramp_share=.97, rejoin_wait_s=6.,
-                rejoin_cost=.3, rejoin_cost_per_s=0., rejoin_cost_wait_s=120., rejoin_main_over_m_s=.5,
-                rejoin_native=True, rejoin_lane_by_pace=True)
+                ramp_sumo=False, rejoin_ramp_share=.97, rejoin_wait_s=None,
+                rejoin_cost=.3, rejoin_cost_per_s=0., rejoin_cost_wait_s=None, rejoin_main_over_m_s=.5,
+                rejoin_native=True, rejoin_lane_by_pace=True,
+                rejoin_entry=dict(zip_front_s=1.1, rear_s=2.2, no_give=True, stream_back_m=420.))
 # ramp_sumo: whether SUMO's own cars use the ramp. They do not (December 4, 2026): on the Adams corridor the ramp
 # joins the right lane through a 43 m junction lane it must yield at, and a SUMO car that stopped at the line waited
 # for a gap to cross all of it from standstill; the road's 2-3 s gaps never were one, so the first SUMO ramp car
@@ -85,6 +86,24 @@ SETTINGS = dict(ramp_share=.12, ramp_cap=8, recycle_m=12., initial_speed_m_s=12.
 # 184): passes that lost 10 mph or more 79 to 14, 20 mph or more 18 to 0, under 30 mph 17 to 0, no collision. The
 # cost: 17% fewer ramp entries (219 to 182), the wait before one 6.9 s to 14.9 s on average, 14 of 182 waits of a
 # minute or more, the longest 91 s. The waiting car is off the road; on a real ramp it is the meter's queue.
+# rejoin_entry (step 6 of that note, December 8): settings of the driver that hold for the entry check alone
+# (traffic/ramp_driver.RampMerge.entry_cost; None: the driver's own). The check asks for a hole the car fits by
+# the environment's following bound with nobody giving way: 1.1 s behind the hole's front car (the driver plans
+# 0.8 s), 2.2 s ahead of the car behind (1.0 s; a car at 60 mph behind one at 45 mph needs 56 m by the bound,
+# 2.1 s), no car asked to give (`no_give`), and the main road in view for 420 m, all of its first section (the
+# driver looks 300 m: a car 300 to 320 m back arrives inside the 2.2 s and was not seen, which is why the first
+# form of this check did not hold on seeds 89 to 104). Before it, 57 of 173 ramp cars came through the point
+# with under 5 m to spare behind them by that bound, and 6 of those 57 cost the car behind 10 mph or more (2 of
+# the other 116). Once on the ramp the car drives by the driver's own settings.
+# Step 7 of that note: no entry goes round the check. rejoin_wait_s and rejoin_cost_wait_s are None, no limit
+# (they were 6 s and 120 s): a car with no room to start at the ramp's speed used to go in slowly after 6 s
+# without the check, and a car that had waited 2 minutes went in whatever its plan cost; the runs of slowed cars
+# that were left followed those entries (seed 214 after four forced entries, seed 243 after three slow ones, seed
+# 291 six passes and 34 stopped steps). Steps 6 and 7 together on 32 seeds no setting was chosen on (265 to 296):
+# passes that lost 5 mph or more 269 to 93 (30 seeds lower, 2 higher), 10 mph or more 26 to 4 (11 lower, 1
+# higher), 20 mph or more 2 to 0, under 30 mph 2 to 0, no ramp car lost 10 mph, no collision, no stop. The cost:
+# 17% fewer ramp entries (392 to 324), the wait before one 13.9 s to 23.4 s on average, 27 of 324 a minute or
+# more, and 3.4 cars of ours a run still waiting off the road at 180 s (1.6 before).
 # rejoin_main_over_m_s, rejoin_native, rejoin_lane_by_pace (step 3 of that note, December 8): the start of the
 # main road. A car of ours goes back no faster than the mean speed of the cars on its lane plus this (None: SUMO's
 # 'max', as before); SUMO's own cars go back as ours do, on the lane `_rejoin_place` picks and no faster than their
@@ -401,7 +420,8 @@ class LiveLoopEnv(HivemindEnv):
         _, clear, speed = self._ramp_start()
         blocked = loop.setdefault('no_room', {})         # since when it has had no room to start, this time
         if share is not None and (unplaced or speed < share * clear - 1e-9):
-            if self.time - blocked.setdefault(agent, self.time) < SETTINGS['rejoin_wait_s']:
+            since, wait = blocked.setdefault(agent, self.time), SETTINGS['rejoin_wait_s']
+            if wait is None or self.time - since < wait:       # None: it waits for room however long
                 loop['rejoin_held_ticks'] = loop.get('rejoin_held_ticks', 0) + 1
                 return True
             del held[agent], blocked[agent]
@@ -413,7 +433,8 @@ class LiveLoopEnv(HivemindEnv):
         if limit is not None and check is not None and not unplaced:
             excess = check(agent, speed)
             if excess is not None:
-                if excess > limit + SETTINGS['rejoin_cost_per_s'] * waited and waited < SETTINGS['rejoin_cost_wait_s']:
+                over = SETTINGS['rejoin_cost_wait_s']         # None: never in over the limit
+                if excess > limit + SETTINGS['rejoin_cost_per_s'] * waited and (over is None or waited < over):
                     loop['rejoin_timed_ticks'] = loop.get('rejoin_timed_ticks', 0) + 1
                     return True
                 loop.setdefault('entry_excess', []).append(
@@ -817,7 +838,8 @@ class LiveLoop:
         cost = getattr(self.driver, 'entry_cost', None)
         if cost is None:
             return None
-        return cost(self.env, agent, f'{RAMP_ROUTE[0]}_0', float(LENGTH), float(speed), tuple(RAMP_ROUTE))
+        return cost(self.env, agent, f'{RAMP_ROUTE[0]}_0', float(LENGTH), float(speed), tuple(RAMP_ROUTE),
+                    settings=SETTINGS.get('rejoin_entry'))
 
     def step(self):
         """One decision for every car of ours on the road, one SUMO step, then the loop's recycling."""

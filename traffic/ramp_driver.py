@@ -964,6 +964,8 @@ class RampMerge(H.RuleExpert):
                     self._order_at[vehicle] = ((d - zone) / speed, zone, other['speed'])
                 elif mine is not None and theirs[lane] - junction <= reach and mine + ahead <= theirs[lane]:
                     give = max(give, s['zip_follow_s'])      # SUMO has it following this car
+            if s.get('no_give'):
+                give = 0.                                 # the entry check (`entry_cost`): a hole nobody has to open
             out.append((t, speed, other.get('length', 5.), vehicle, give))
         out.sort()
         return out
@@ -1042,14 +1044,17 @@ class RampMerge(H.RuleExpert):
                     distance=distance, lane=lane, length=state.get('length', 5.), speed=state['speed'], firm=firm,
                     vf=vf, vc=vc, line=line, front=front), stream
 
-    def entry_cost(self, env, agent, lane_id, position, speed, route, length=5.):
+    def entry_cost(self, env, agent, lane_id, position, speed, route, length=5., settings=None):
         """What entering the ramp now would cost: the cost of the best merge plan of a car of ours, were it at
         `position` m on the ramp lane `lane_id` at `speed` now, less the cost of the same car's plan on an empty
         road. The plan is this driver's own (`_plan`), so the cost counts the car's own speed changes, lateness,
         the seconds asked of cars of ours and the braking expected of the SUMO car behind the gap. math.inf: no
         plan within the ordinary limits. None: no opinion (the lane is no ramp entry, or this driver has no line
         plan). The live scene times a car's entry with it (traffic/live_loop.py, SETTINGS' rejoin_cost); nothing
-        here drives a car."""
+        here drives a car. `settings`: settings of this driver that hold for this check alone (the scene's
+        `rejoin_entry`), e.g. wider gaps at the conflict point and `no_give` (no car is asked to give way), so that
+        a car enters only for a hole it fits by the environment's following bound; once on the ramp it drives by
+        the driver's own settings."""
         entry = (getattr(getattr(env, 'graph', None), 'yield_entries', None) or {}).get(lane_id)
         if entry is None or not self.ramp['line_plan']:
             return None
@@ -1060,7 +1065,8 @@ class RampMerge(H.RuleExpert):
         self._ramp_plan.pop(agent, None)                     # its last trip's plan, if any
         env.states[agent] = state
         try:
-            self.ramp = dict(ramp, keep_window_s=0.)         # the follow gate has no reference for a car not on the road
+            # the follow gate has no reference for a car not on the road
+            self.ramp = dict(ramp, keep_window_s=0., **(settings or {}))
             distance = self._distances(env, agent).get(target)
             if distance is None:
                 return None

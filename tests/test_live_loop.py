@@ -187,9 +187,10 @@ def _ramp_env(cars=None, length=193., limit=20.1):
     return e, cars, added
 
 
-def test_a_car_of_ours_waits_for_room_before_going_back_on_the_ramp():
+def test_a_car_of_ours_waits_for_room_before_going_back_on_the_ramp(monkeypatch):
     from traffic import live_loop as L
-    share, wait = L.SETTINGS['rejoin_ramp_share'], L.SETTINGS['rejoin_wait_s']
+    assert L.SETTINGS['rejoin_wait_s'] is None                      # no limit since step 7 (December 8)
+    share, wait = L.SETTINGS['rejoin_ramp_share'], 6.
     e, cars, _ = _ramp_env()
     assert not e._ramp_hold('agent_0')                              # an empty ramp: in at once
     # the car before it is still at the top of the ramp (5 m in, at the ramp's speed): the start speed there is a
@@ -211,7 +212,13 @@ def test_a_car_of_ours_waits_for_room_before_going_back_on_the_ramp():
     assert not e._ramp_hold('agent_0')
     e._loop['rejoin'] = {'agent_2': 'main_0'}                      # one going back on the main road does not count
     assert not e._ramp_hold('agent_0')
-    # a ramp queued to its top: the wait ends after rejoin_wait_s and the car goes back as before, counted
+    # a ramp queued to its top: with no limit the car waits on
+    e, cars, _ = _ramp_env({'queued': (10., 0.)})
+    assert e._ramp_hold('agent_0')
+    e.time += 500.
+    assert e._ramp_hold('agent_0') and 'rejoin_slow' not in e._loop
+    # with a limit the wait ends after rejoin_wait_s and the car goes back as before, counted
+    monkeypatch.setitem(L.SETTINGS, 'rejoin_wait_s', wait)
     e, cars, _ = _ramp_env({'queued': (10., 0.)})
     assert e._ramp_hold('agent_0')
     e.time += wait - .1
@@ -252,7 +259,7 @@ def test_the_timed_entry_waits_while_the_merge_plan_would_cost_more_than_the_lim
     cost = dict(now=1.2)
     e.entry_check = lambda agent, speed: asked.append((agent, speed)) or cost['now']
     assert L.SETTINGS['rejoin_cost'] == .3                          # the live scene's setting since December 8
-    assert (L.SETTINGS['rejoin_ramp_share'], L.SETTINGS['rejoin_cost_per_s'], L.SETTINGS['rejoin_cost_wait_s']) == (.97, 0., 120.)   # a strict meter since step 5
+    assert (L.SETTINGS['rejoin_ramp_share'], L.SETTINGS['rejoin_cost_per_s'], L.SETTINGS['rejoin_cost_wait_s']) == (.97, 0., None)   # a strict meter since step 5, no time limit since step 7
     monkeypatch.setitem(L.SETTINGS, 'rejoin_cost', None)
     monkeypatch.setitem(L.SETTINGS, 'rejoin_cost_per_s', .15)
     monkeypatch.setitem(L.SETTINGS, 'rejoin_cost_wait_s', 10.)
@@ -272,6 +279,11 @@ def test_the_timed_entry_waits_while_the_merge_plan_would_cost_more_than_the_lim
     assert e._ramp_hold('agent_1')
     e.time += L.SETTINGS['rejoin_cost_wait_s']
     assert not e._ramp_hold('agent_1') and e._loop['entry_excess'][-1][1:] == ('agent_1', 99., 10.)
+    # with no time limit (the scene's setting) a car with no plan within the limit waits on
+    monkeypatch.setitem(L.SETTINGS, 'rejoin_cost_wait_s', None)
+    assert e._ramp_hold('agent_2')
+    e.time += 1000.
+    assert e._ramp_hold('agent_2')
     # a driver with no opinion (None) is not waited for, and a car with no room to start is not asked about its plan
     cost['now'] = None
     assert not e._ramp_hold('agent_2')
@@ -371,3 +383,19 @@ def test_a_sumo_car_goes_back_on_the_main_road_as_a_car_of_ours_does(monkeypatch
         monkeypatch.undo()
     assert e._native_back('sumo_11', 'ramp', 'native_attentive')[1] is None
 
+
+def test_the_entry_check_uses_the_scenes_entry_settings():
+    import types
+    from traffic import live_loop as L
+    seen = []
+
+    def cost(env, agent, lane, position, speed, route, settings=None):
+        seen.append((agent, lane, speed, settings))
+        return .2
+
+    # step 6 of documentation/merge-slowdowns-v01.md: a hole the car fits by the environment's following bound
+    assert L.SETTINGS['rejoin_entry'] == dict(zip_front_s=1.1, rear_s=2.2, no_give=True, stream_back_m=420.)
+    me = types.SimpleNamespace(driver=types.SimpleNamespace(entry_cost=cost), env=None)
+    assert L.LiveLoop._entry_check(me, 'agent_1', 19.5) == .2
+    assert seen == [('agent_1', f'{L.RAMP_ROUTE[0]}_0', 19.5, L.SETTINGS['rejoin_entry'])]
+    assert L.LiveLoop._entry_check(types.SimpleNamespace(driver=object(), env=None), 'agent_1', 19.5) is None
