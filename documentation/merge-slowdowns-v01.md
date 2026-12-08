@@ -664,6 +664,13 @@ before the point (seed 269, 54 to 40 mph), two SUMO cars one behind the other 15
 (seed 296, 60 to 49 mph). None of the four is a ramp car. By the tally of what each slowing started with: two
 behind a slower SUMO car, one a ramp car of ours, one a main-road car of ours giving way.
 
+**The check does what it was built for** (seeds 265 to 296, from the saved traces: the ramp car's soonest
+arrival at the point against each joined-lane car's arrival at its speed at the moment of entry): entries with
+a car due under 2.0 s behind the ramp car 123 of 392 under step 5, 1 of 323 now; entries under 0.9 s behind the
+car in front 55 and 0. The one that is left (seed 273, 148.5 s, 1.9 s) is the entry behind that seed's two slowed
+SUMO cars: the SUMO car sped up 3 mph after the entry and the ramp car's own plan then slowed it to 36 mph on
+the ramp. A prediction that did not hold, not an entry round the check.
+
 **v16-ramp to now on seeds 89 to 104** (`confirm1/base-s*`, `final7/s7-s*`; a description: these seeds were
 used on the way):
 
