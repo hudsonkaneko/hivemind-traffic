@@ -17,3 +17,17 @@ LIVE_PROFILES = {
     'native_balanced': dict(tau=1.1, accel=2.6, decel=4.5, speedFactor=.97),
     'native_attentive': dict(tau=1.0, accel=3.0, decel=4.5, speedFactor=1.0),
 }
+
+# The merge scene's SUMO drivers (traffic/live_loop.LiveLoop): the live profiles, without SUMO's lane changes for
+# speed (`lcSpeedGain` 0; SUMO's default is 1). Step 11 of documentation/merge-slowdowns-v01.md, December 8, 2026.
+#
+# With the default, a SUMO car that wants the next lane for speed and finds it taken brakes at its full 4.5 m/s^2,
+# a step at a time, to drop behind the car beside it. On the Adams corridor at 1,500 cars with none of our cars and
+# an empty ramp that was 83 passes losing 3 mph or more in 16 runs, for 13 lane changes made; with 0 it is 1 pass and
+# no lane change (0.5 and 0.2 leave 72 and 56; lcCooperative, lcCooperativeSpeed, lcKeepRight and lcSpeedGainUrgency
+# change nothing). With our cars, unused seeds 489 to 552: passes that lost 5 mph or more 34 to 1 of about 2,300,
+# hard braking by any car 25 passes to 0, the environment's limit braking of our cars 18 to 0, 14% fewer ramp
+# entries (the joined lane keeps the cars that used to move left). SUMO's cars still change lane where their route
+# needs it. The whole-model background (traffic/la_live.vehicle_types_file) and the staged merge drive keep
+# LIVE_PROFILES: not tested there.
+LIVE_MERGE_PROFILES = {name: dict(profile, lcSpeedGain=0) for name, profile in LIVE_PROFILES.items()}

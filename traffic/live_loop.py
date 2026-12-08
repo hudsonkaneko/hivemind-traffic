@@ -43,7 +43,7 @@ from pathlib import Path
 
 from environments.hivemind_env import HivemindEnv
 from traffic.highway_v05_demand import CAP, LENGTH, MAIN_ROUTE, MIN_GAP, PROFILES, RAMP_ROUTE, DemandManifest
-from traffic.live_profiles import LIVE_PROFILES
+from traffic.live_profiles import LIVE_MERGE_PROFILES
 
 SCHEMA = 'live_loop_v01'
 MAX_OURS = 24
@@ -54,8 +54,13 @@ SETTINGS = dict(ramp_share=.12, ramp_cap=8, recycle_m=12., initial_speed_m_s=12.
                 ramp_sumo=False, rejoin_ramp_share=.97, rejoin_wait_s=None,
                 rejoin_cost=.3, rejoin_cost_per_s=0., rejoin_cost_wait_s=None, rejoin_main_over_m_s=.5,
                 rejoin_native=True, rejoin_lane_by_pace=True,
-                rejoin_entry=dict(zip_front_s=1.1, rear_s=2.2, no_give=True, stream_back_m=420.),
+                rejoin_entry=dict(zip_front_s=1.3, rear_s=2.2, no_give=True, stream_back_m=420.),
                 rejoin_ramp_headway_s=4.)
+# rejoin_entry.zip_front_s 1.3 s (step 10 of documentation/merge-slowdowns-v01.md, December 8; 1.1 s before): the gap
+# the hole check asks behind the car in front of the hole. A ramp car that entered 10 to 20 m behind that car trimmed
+# 5 to 6 mph when it gave up 3 mph on the approach. Unused seeds 425 to 488: our cars' passes that lost 3 mph or more
+# 40 to 27 (11 seeds lower, 2 higher), ramp cars' that lost 5 mph or more 6 to 2, 7.5% fewer ramp entries. 1.6 s
+# bought one more such pass for 17% fewer entries on the design seeds.
 # rejoin_ramp_headway_s (step 9 of that note, December 8): a car of ours also waits until this long after the last
 # one went back on the ramp (None: no such wait, as before). Ramp cars that entered 2 s apart slowed one behind the
 # other: the first to fit its hole, the next for the first, by more. Alone it changed little (ramp passes that lost
@@ -336,7 +341,7 @@ class LiveLoopEnv(HivemindEnv):
 
     live_total = live_ours = None
     live_seed = 0
-    human_profiles = None        # the SUMO drivers' settings (LiveLoop sets LIVE_PROFILES); None: the benchmark's
+    human_profiles = None        # the SUMO drivers' settings (LiveLoop sets LIVE_MERGE_PROFILES); None: the benchmark's
 
     def _write_demand(self, path, seed):
         self.population_manifest = write(path, self.graph, self.live_total, self.live_ours, self.live_seed or seed,
@@ -764,7 +769,7 @@ def forget(driver, agent):
 class LiveLoop:
     """The live scene: environment, driver, and one decision every 0.1 s of simulated time."""
 
-    human_profiles = LIVE_PROFILES   # the SUMO drivers of the scene (LivePhysicsLoop keeps the benchmark's)
+    human_profiles = LIVE_MERGE_PROFILES   # the SUMO drivers of the scene (LivePhysicsLoop keeps the benchmark's)
 
     def __init__(self, out, total=60, ours=8, seed=1, backend='libsumo', row=ROW, network=None, entries_from=None):
         """`network`: (path from the project root, sha256) of a live-only copy of the row's network, or None.

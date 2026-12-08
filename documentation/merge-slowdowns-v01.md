@@ -519,7 +519,7 @@ and out of the picture; on a real ramp it would stand in the meter's queue. `rej
 **Adopted** as the live SUMO scene's setting; the defaults reproduce the confirmation runs exactly on the four
 seeds checked (169 to 172). The driver is unchanged (v17-ramp), and so is the physics scene.
 
-## 17. Where it stood after step 5 (section 26: where it stands now)
+## 17. Where it stood after step 5 (section 31: where it stands now)
 
 **Seeds 169 to 184, nothing chosen on them, the settings now:** 14 of 618 passes (2.3%) lose 10 mph or more, none
 loses 20 mph or more, none goes under 30 mph; 10 of the 16 runs have no pass that loses 10 mph; the median pass
@@ -637,7 +637,7 @@ gone round the check. Half of it alone (no forced entry) on seeds 233 to 264: 8 
 seeds lower, none higher. Too rare for a test on its own; no seed was worse in either set. Ramp entries are
 unchanged (320 and 324).
 
-## 21. Where it stood after step 7 (section 26: where it stands now)
+## 21. Where it stood after step 7 (section 31: where it stands now)
 
 **Steps 6 and 7 together against step 5, on 32 seeds no setting was chosen on (265 to 296):**
 
@@ -854,7 +854,7 @@ Both together were taken to the confirmation; 6 s bought 2 passes for another 10
 Confirmed on the measure it was chosen on. The cost is on the ramp: 5% fewer entries and 5 s more wait. The
 scene's defaults reproduce the confirmation runs step for step (seeds 361, 385, 402 and 424: identical traces).
 
-## 26. Where it stands now
+## 26. Where it stood after step 9 (section 31: where it stands now)
 
 **Two sets of 64 seeds no setting was chosen on, and the same seeds with none of our cars** (1,500 SUMO cars,
 nothing on the ramp, section 24):
@@ -917,3 +917,248 @@ window 7 cars go under 30 mph before and none now; on that seed over the whole r
 more before, and now no pass of 30 loses more than 2.6 mph. **The chart:**
 `outputs/live-loop/slowdown-clips/paths-seed93-5.png`, every car's path through the merge on that seed, before
 and now, 20 to 180 s.
+
+## 27. What is left under v19-ramp, looked into
+
+**The first minute.** Small losses (4 mph or more, 96 used seeds with the settings of section 25) bunch
+between 40 and 60 s of a run: 12 of our cars' 24 and 14 of SUMO's 47 fall in those 20 s of the 150 s counted.
+The same road with none of our cars has a bump too (31 passes between 50 and 60 s against 3 to 21 in the other
+10 s stretches, seeds 361 to 424): the scene's traffic settling after every car starts at 27 mph, with no merge
+at all. From 40 s on, every 10 s stretch has fewer such losses with the merge than without.
+
+- Our main-road cars in that minute: the pace rule is off while the slowest car ahead is under 45 mph
+  (`pace_min_m_s`), so in the start a car of ours runs to 60 mph and eases off when the stream gets there; and a
+  car put back on an empty first lane starts at 60 mph (seed 424).
+- Our ramp cars in that minute are the run's first entries (31 to 36 s). The joined lane's stream is then losing
+  2 to 4 mph (mean acceleration -0.1 to -0.2 m/s^2 between 34 and 50 s on the seeds looked at); the car the ramp
+  car planned to follow slows, and the ramp car slows behind it. A first guess, that the stream was still
+  speeding up, was wrong and the check built on it was taken out again before any run.
+
+**After the first minute**, the passes of ours that lose 5 to 7 mph are ramp cars with one pattern (two traced,
+seeds 398 and 400): the car the ramp car is to follow through the merge is 10 to 20 m ahead of it and gives up
+3 mph on the approach (a SUMO car at SUMO's zipper rule, or a car of ours easing to the pace ahead); the ramp
+car trims 5 to 6 mph at 1 to 2 m/s^2 between 80 and 40 m before the point to keep its gap, then speeds up.
+
+**The environment's limit braking of our cars** (14 in the 64 runs of section 25): 8 are in a run's first 23 s,
+before anything is counted (6 of them the same car in the same junction lane at 4 s: where the scene first
+puts it). Of the 6 after 30 s, 1 is a ramp car in the junction lane (seed 402, a first entry), 1 a car just put
+back at the start of the main road, and 4 are in the other two lanes with no car within 60 m ahead in their own
+lane; in the one followed further a SUMO car 32 m ahead in the next lane moved into the lane 1.5 s later
+(seed 423). None is in the joined lane's stream and none cost a car 10 mph.
+
+**A first step 10 was tried and rejected in the design runs** (seeds 361 to 424, used in section 25): three
+changes at once, the pace rule holding our cars to 46 mph while the stream ahead is under 45 mph
+(`pace_floor_cap`), put-backs on an empty lane at the pace further down the road (`rejoin_empty_pace`), and the
+ramp shut for a run's first 60 s (`rejoin_ramp_open_s`).
+
+| Seeds 361 to 424 | v19-ramp | The three together |
+|---|---|---|
+| Passes that lost 5 mph or more | 25 | 19 (14 seeds lower, 12 higher) |
+| of those, cars of ours | 9 | 5 (none in the first minute) |
+| Steps with a car of ours braking at 4.5 m/s^2 or more | 35 | 76 (5 seeds lower, 16 higher, p 0.03) |
+| The environment's limit braking of a car of ours | 14 | 30 |
+| Ramp entries | 661 | 563 |
+| Wait before a ramp entry, mean | 22.8 s | 42.6 s |
+
+Four fewer small losses of ours for twice the hard braking and almost twice the wait: not taken further. The
+mistake in method was to try three changes in one variant, which cannot say which of them did the harm. None of
+the three options is in the code: the first and third were not tried alone and were taken out with the second.
+
+**Then one change at a time** on the same used seeds (361 to 424; the second column is section 25's run):
+
+| Seeds 361 to 424 | v19-ramp | Put-backs at the pace further down | Entry gap 1.3 s | Entry gap 1.6 s |
+|---|---|---|---|---|
+| Ramp cars' passes that lost 3 mph or more | 12 | 11 | 2 | 1 |
+| Ramp cars' passes that lost 5 mph or more | 5 | 5 | 1 | 0 |
+| Our main-road cars' passes that lost 3 mph or more | 22 | 19 | 17 | 22 |
+| All passes that lost 5 mph or more | 25 | 28 | 19 | 18 |
+| Steps with a car of ours braking at 4.5 m/s^2 or more | 35 | 37 | 42 | 40 |
+| Ramp entries | 661 | 664 | 637 | 547 |
+| Wait before a ramp entry, mean | 22.8 s | 22.6 s | 25.5 s | 29.5 s |
+
+- Put-backs on an empty lane at the pace further down the road (`rejoin_empty_pace`): 61 of the 64 runs are
+  the same run to the step. The case is too rare to matter; the setting was taken out again.
+- The gap the meter asks behind the car in front of the hole (`rejoin_entry.zip_front_s`, 1.1 s until now):
+  with 1.3 s the ramp cars' trims of the pattern above are nearly gone for 4% fewer ramp entries; 1.6 s buys
+  one more for 17% fewer. 1.3 s is step 10's candidate (section 28).
+
+## 28. Step 10, validated: 1.3 s behind the car in front of the hole
+
+**The cause** (section 27): a ramp car let in 10 to 20 m behind the car in front of its hole trims 5 to 6 mph when
+that car gives up 3 mph on the approach. **The change:** the meter's hole check asks 1.3 s behind that car
+(`live_loop.SETTINGS['rejoin_entry']['zip_front_s']`, 1.1 s before). Nothing else changes; the driver is still
+v19-ramp. Guo's release-to-gap rule (section 5) is the source for sizing the release to the hole.
+
+**Confirmation, one run on unused seeds 425 to 488** (64 runs an arm, SUMO, kinematic, 1,500 cars, 180 s):
+
+| Seeds 425 to 488 | 1.1 s (v19-ramp as it was) | 1.3 s | Seeds lower / higher | p |
+|---|---|---|---|---|
+| Our cars' passes that lost 3 mph or more | 40 of 1,323 | 27 of 1,256 | 11 / 2 | 0.022 |
+| Our cars' passes that lost 2 mph or more | 94 | 47 | 26 / 6 | 0.001 |
+| Ramp cars' passes that lost 5 mph or more | 6 of 302 | 2 of 275 | 4 / 0 | 0.125 |
+| Ramp cars' passes that lost 3 mph or more | 9 | 5 | 6 / 2 | 0.29 |
+| All passes that lost 5 mph or more | 43 of 2,378 | 36 of 2,349 | 9 / 3 | 0.15 |
+| All passes that lost 10 mph or more | 2 | 2 (the same two) | 0 / 0 | |
+| Steps with a car of ours braking at 4.5 m/s^2 or more | 19 | 19 | 2 / 2 | |
+| The environment's limit braking of a car of ours | 11 | 10 | | |
+| Collisions | 0 | 0 | | |
+| Ramp entries | 544 | 503 (7.5% fewer) | 24 / 13 | 0.10 |
+| Wait before a ramp entry, mean | 25.7 s | 27.8 s | | |
+| Mean speed in the merge area | 51.5 mph | 51.6 mph | | |
+
+Read plainly: our cars' small losses fall by a third to a half, which the count over both kinds of our cars
+shows beyond chance; the ramp cars' own counts move the same way (6 to 2, 9 to 5) but are too few to test alone.
+No measure of harm moved. Adopted as the default.
+
+**These fresh seeds also show two passes that lost 10 mph or more under either setting**, so section 26's "none"
+was a statement about seeds 361 to 424 and not a property of the scene:
+
+- A car of ours in the joined lane (seed 469, 52 s): 60 to 48 mph over 14 s at 0.3 to 0.5 m/s^2, 240 m after the
+  point. It ran on an empty lane at 60 mph in the run's first half minute and eased off as it caught the stream
+  at 49 mph: the first-minute case of section 27 (two more of the kind lose 8 to 10 mph, seeds 459 and 472).
+- A SUMO car (seed 444, 89 s): 57 to 47 mph, braking at 4.5 m/s^2 167 m before the point (section 29).
+
+## 29. Why SUMO's own cars brake hard with nothing ahead of them
+
+Under v19-ramp most of what was left was SUMO's: 16 of the 25 passes that lost 5 mph or more on seeds 361 to
+424, 11 of them with a step at 4.5 m/s^2, the SUMO cars' full braking; and the same road with none of our cars
+has more of it (section 24). Sections 22 and 24 had left these as "no cause around them". Looked into on
+December 8:
+
+- **The traces.** 97 SUMO cars start such braking in the merge area in those 64 runs. In 94 neither the car
+  changes lane in the next 8 s nor does a car move in ahead of it. The braking is a single step at 4.5 m/s^2
+  (40 cases), often repeated every 0.9 s as the car speeds up again and is cut back 1 mph, or a run of 2 to 6
+  steps that takes off 5 mph and is then held.
+- **What SUMO says at those steps** (three runs replayed with SUMO asked for each braking car's lane-change
+  state, 22 steps): every car is in a blocked lane-change state, 7 of them with its own wish to move left for
+  speed and 15 with no wish of its own shown. That alone proves little, since a car in dense traffic may be
+  "blocked" most of the time; the next test is the evidence.
+- **The settings, one at a time**, on the road with none of our cars and an empty ramp (16 runs, seeds 361 to
+  376, 1,500 SUMO cars, scratch runs that add one attribute to the SUMO car types):
+
+| SUMO lane-change setting | Passes | Lost 3 mph or more | Lost 5 mph or more | Lane changes made in the merge area |
+|---|---|---|---|---|
+| SUMO's defaults (the scene until now) | 580 | 83 | 26 | 13 |
+| `lcSpeedGain` 0.5 | 593 | 72 | 26 | 15 |
+| `lcSpeedGain` 0.2 | 571 | 56 | 9 | 17 |
+| `lcSpeedGain` 0 | 619 | 1 | 0 | 0 |
+| `lcCooperative` 0, `lcCooperativeSpeed` 0, `lcKeepRight` 0 or `lcSpeedGainUrgency` 1,000,000 | 580 | 83 | 26 | 13 |
+| `lcSpeedGainLookahead` 5 | 593 | 78 | 23 | 25 |
+
+**The cause** is SUMO's lane change for speed. Measured: with that wish switched off the braking is gone, and
+no other setting tried touches it; with it on, 83 passes are slowed by 3 mph or more for 13 lane changes made.
+My reading of the mechanism, not checked in SUMO's source: a car that wants the next lane and finds a car beside
+it brakes at its full rate to drop behind that car. It has nothing to do with the merge: the runs above have
+none. Only switching the wish off removes it; SUMO's
+documentation (the vehicle type page's lane-changing table, read December 8) describes `lcSpeedGain` as "the
+eagerness for performing lane changing to gain speed" and says nothing about the braking. No paper is the source
+for this step: it is a property of SUMO's driver model, found by tracing.
+
+## 30. Step 11, validated: the merge scene's SUMO drivers do not change lane for speed
+
+**The change:** the merge scene's SUMO car types carry `lcSpeedGain="0"`
+(`traffic/live_profiles.LIVE_MERGE_PROFILES`, used by `traffic/live_loop.LiveLoop`). Our cars' type is
+untouched: their lane changes are the policy's. SUMO's cars still change lane where their route needs it. The
+whole-model background and the staged merge drive keep the live profiles as they were (not tested there).
+Live SUMO scene only: the benchmark and the physics scene keep their own drivers.
+
+**Design** (used seeds 361 to 424, against the same runs with step 10's 1.3 s): passes that lost 5 mph or more
+19 to 1 (14 seeds lower, none higher), 3 mph or more 73 to 17, hard-braking passes 31 to 0, steps with a car of
+ours braking at 4.5 m/s^2 or more 42 to 0, the environment's limit braking of a car of ours 16 to 0; ramp
+entries 637 to 565; one run of the 64 let no car onto the ramp at all (seed 385).
+
+**Confirmation, one run on unused seeds 489 to 552** (64 runs an arm, SUMO, kinematic, 1,500 cars, 180 s; the
+first column is the scene after step 10):
+
+| Seeds 489 to 552 | After step 10 | Step 11 | Seeds lower / higher | p |
+|---|---|---|---|---|
+| All passes that lost 5 mph or more | 34 of 2,346 | 1 of 2,281 | 21 / 0 | under 0.001 |
+| All passes that lost 3 mph or more | 90 | 27 | 34 / 7 | under 0.001 |
+| All passes that lost 10 mph or more | 1 | 0 | 1 / 0 | |
+| Our cars' passes that lost 5 mph or more | 12 | 0 | 8 / 0 | 0.008 |
+| Our cars' passes that lost 3 mph or more | 28 | 9 | 17 / 5 | 0.017 |
+| Ramp cars' passes that lost 3 mph or more | 8 of 314 | 0 of 288 | 8 / 0 | 0.008 |
+| SUMO cars' passes that lost 5 mph or more | 22 | 1 | 17 / 1 | under 0.001 |
+| Worst loss by any pass | 13.6 mph | 6.9 mph | | |
+| Passes with braking at 4.5 m/s^2 or more | 25 | 0 | 22 / 0 | under 0.001 |
+| Passes with braking at 3 m/s^2 or more | 40 | 0 | 29 / 0 | under 0.001 |
+| Steps with a car of ours braking at 4.5 m/s^2 or more | 54 | 0 | 16 / 0 | under 0.001 |
+| The environment's limit braking of a car of ours | 18 | 0 | | |
+| Collisions | 0 | 0 | | |
+| Mean speed in the merge area | 51.9 mph | 52.4 mph | 17 / 47 | under 0.001 |
+| Ramp entries | 571 | 493 (14% fewer) | 42 / 15 | under 0.001 |
+| Wait before a ramp entry, mean | 24.3 s | 28.1 s | | |
+| Cars of ours on the corridor, mean | 21.5 of 24 | 20.8 of 24 | | |
+
+Adopted. The defaults reproduce the confirmation arm (identical traces on seeds 489, 510, 531 and 552).
+
+**The cost is the ramp's throughput.** SUMO's cars no longer move left out of the joined lane, so it carries
+more of them (1,087 passes against 1,016) and has fewer holes the meter accepts: 14% fewer ramp entries, on top
+of step 10's 7.5%, and a ramp car waits 4 s longer on average, off the road. The wait still has no upper limit:
+in one of the 64 runs (seed 534) no car was let onto the ramp at all.
+
+**Two things went with it.** Our cars' own hard braking (54 steps to 0) and every one of the environment's
+limit brakings of our cars (18 to 0), among them the kind section 27 found in the other lanes "with no car
+within 60 m ahead". Those were not traced one by one; they stop when SUMO's cars stop braking this way.
+
+## 31. Where it stands after step 11
+
+All SUMO, kinematic, 1,500 cars, 24 of them ours, 180 s a run, the first 30 s left out.
+
+**Unused seeds 489 to 552, and the same seeds with none of our cars** (the no-merge runs now carry step 11's
+SUMO setting too):
+
+| Joined lane, seeds 489 to 552 | No merge | With the merge, as the scene now is |
+|---|---|---|
+| Passes through the merge area | 2,434 | 2,281 |
+| Lost 3 mph or more | 10 | 27 |
+| Lost 5 mph or more | 0 | 1 (6.9 mph, a SUMO car at 47 s) |
+| Lost 10 mph or more | 0 | 0 |
+| Largest loss | 4.5 mph | 6.9 mph |
+| Braking of 3 m/s^2 or more by any car (passes) | 0 | 0 |
+| The environment's limit braking of a car of ours | | 0 |
+| Collisions | 0 | 0 |
+
+**The 27 that are left**, every one listed and sorted:
+
+- 10 are between 36 and 54 s of a run, 5 of ours and 5 of SUMO's, 3 to 7 mph at up to 1.1 m/s^2: the scene
+  settling after every car starts at 27 mph (section 27). The no-merge runs have 7 of their 10 in the same
+  stretch.
+- 12 are SUMO cars within 20 m of the point after the first minute, 3.0 to 4.3 mph at 1.0 to 1.9 m/s^2. The two
+  traced (seeds 500 and 545) are the car behind a ramp car: the ramp ends 9 m before the point, so the ramp car
+  passes the point at the ramp's 45 mph into a lane at 54 to 55 mph, 2.2 to 2.5 s ahead of the next car, and that car
+  eases off while the ramp car gets up to speed. The other 10 were not traced.
+- 4 are cars of ours after the first minute, 3.1 to 4.1 mph at 0.3 to 0.5 m/s^2, 8 m after to 70 m before the
+  point.
+- 1 is a SUMO car 247 m after the point.
+
+**The reference seeds 89 to 104, from the start of this note to now** (description; these seeds were used):
+
+| Seeds 89 to 104 | v16-ramp (start) | v19-ramp (section 26) | Now |
+|---|---|---|---|
+| Passes | 669 | 569 | 574 |
+| Lost 10 mph or more | 370 | 0 | 0 |
+| Lost 5 mph or more | 513 | 14 | 4 |
+| Braking of 4.5 m/s^2 or more (passes) | | 10 | 0 |
+| Ramp cars through the merge | 129 | 76 | 60 |
+| Wait before a ramp entry, mean | | 24.0 s | 34.1 s |
+
+Seed 93, the one recorded: no pass of 32 loses more than 2.9 mph. Recording (kinematic replay of the SUMO run,
+72 to 102 s, v16-ramp above and the scene as it now is below, each with the speeds of the cars in the merge
+area): `outputs/live-loop/slowdown-clips/merge-before-after-seed93-6.mp4`, stills `sheet-6.jpg` and
+`strip-6.jpg` (looked at before sending: spaced cars, no queue, flat speed lines).
+
+**What it cost.** The smoothness was bought with the ramp's throughput: 60 ramp cars through the merge on the
+reference seeds against 129 at the start, a mean wait off the road of 28 to 34 s with no upper limit, and one
+run in 64 in which no car is let onto the ramp in 180 s (seed 534 of the confirmation, seed 385 of the design
+runs; none before step 11). And step 11 changes SUMO's drivers, not ours:
+they no longer change lane for speed in the merge scene.
+
+**What is left, and whose decision it is.**
+
+- The 3 to 4 mph the car behind a ramp car gives up. The ramp car reaches the point at the ramp's 45 mph limit.
+  A larger hole behind it would cost more ramp entries; a ramp limit nearer the lane's speed is the user's
+  decision; a ramp car speeding up harder after the point is a driver change not tried.
+- The first minute: the scene's start at 27 mph, the same with no merge.
+- The throughput above: the meter's hole size and the 4 s between entries can be traded back for small
+  slowdowns.

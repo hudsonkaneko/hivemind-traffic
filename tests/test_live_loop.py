@@ -418,8 +418,9 @@ def test_the_entry_check_uses_the_scenes_entry_settings():
         seen.append((agent, lane, speed, settings))
         return .2
 
-    # step 6 of documentation/merge-slowdowns-v01.md: a hole the car fits by the environment's following bound
-    assert L.SETTINGS['rejoin_entry'] == dict(zip_front_s=1.1, rear_s=2.2, no_give=True, stream_back_m=420.)
+    # step 6 of documentation/merge-slowdowns-v01.md: a hole the car fits by the environment's following bound;
+    # step 10: 1.3 s behind the car in front of the hole (1.1 s before)
+    assert L.SETTINGS['rejoin_entry'] == dict(zip_front_s=1.3, rear_s=2.2, no_give=True, stream_back_m=420.)
     me = types.SimpleNamespace(driver=types.SimpleNamespace(entry_cost=cost), env=None)
     assert L.LiveLoop._entry_check(me, 'agent_1', 19.5) == .2
     assert seen == [('agent_1', f'{L.RAMP_ROUTE[0]}_0', 19.5, L.SETTINGS['rejoin_entry'])]

@@ -45,10 +45,26 @@ def test_live_loop_writes_the_profiles_it_is_given():
     assert {n: (float(types[n].get('tau')), float(types[n].get('accel'))) for n in LIVE_PROFILES} == \
         {n: (p['tau'], p['accel']) for n, p in LIVE_PROFILES.items()}
     assert types['controlled'].get('tau') == '1.5' and types['controlled'].get('accel') == '2'   # our cars' type: unchanged
-    # the SUMO scene's loop uses the live profiles, the physics scene's the benchmark's
-    assert live_loop.LiveLoop.human_profiles is LIVE_PROFILES and live_loop.LiveLoopEnv.human_profiles is None
+    # the SUMO scene's loop uses the merge scene's profiles, the physics scene's the benchmark's
+    from traffic.live_profiles import LIVE_MERGE_PROFILES
+    assert live_loop.LiveLoop.human_profiles is LIVE_MERGE_PROFILES and live_loop.LiveLoopEnv.human_profiles is None
     source = (ROOT / 'traffic/live_physics.py').read_text(encoding='utf-8')
     assert 'human_profiles = None' in source and "merge_node = 'priority'" in source
+
+
+def test_the_merge_scenes_sumo_drivers_do_not_change_lane_for_speed():
+    # step 11 of documentation/merge-slowdowns-v01.md: the live profiles with lcSpeedGain 0, for SUMO's cars only
+    live_loop = pytest.importorskip('traffic.live_loop')
+    from traffic.live_profiles import LIVE_MERGE_PROFILES, LIVE_PROFILES
+    assert LIVE_MERGE_PROFILES == {name: dict(profile, lcSpeedGain=0) for name, profile in LIVE_PROFILES.items()}
+    assert all('lcSpeedGain' not in profile for profile in LIVE_PROFILES.values())
+    root = ET.Element('routes')
+    live_loop.vehicle_types(root, profiles=live_loop.LiveLoop.human_profiles)
+    types = _types(root)
+    assert {name: types[name].get('lcSpeedGain') for name in LIVE_PROFILES} == {name: '0' for name in LIVE_PROFILES}
+    assert types['controlled'].get('lcSpeedGain') is None            # our cars' lane changes are the policy's
+    for name, profile in LIVE_PROFILES.items():                     # following and pulling away: as before
+        assert float(types[name].get('tau')) == profile['tau'] and float(types[name].get('accel')) == profile['accel']
 
 
 def test_background_types_use_the_live_profiles(tmp_path):
@@ -59,6 +75,7 @@ def test_background_types_use_the_live_profiles(tmp_path):
     for name, profile in LIVE_PROFILES.items():
         assert float(types[name].get('tau')) == profile['tau'] and float(types[name].get('accel')) == profile['accel']
         assert types[name].get('lcStrategic') == '4' and types[name].get('lcAssertive') == '1.5'
+        assert types[name].get('lcSpeedGain') is None               # the whole-model background: SUMO's default
 
 
 def _netconvert():
