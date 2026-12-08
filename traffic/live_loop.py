@@ -18,7 +18,8 @@ by the subclass `LiveLoopEnv`:
    start: on sb1 (any lane SUMO finds free), or with probability `ramp_share` at the start of the MLK ramp, so the
    ramp merge keeps happening. A SUMO car comes back under a new id (`<id>.<lap>`); a car of ours comes back under
    its own id one step later (SUMO will not take an id back in the step it was removed) and is handed back to the
-   policy once SUMO has placed it. SUMO places a returning car only where its own insertion rules find room, so
+   policy once SUMO has placed it. A car of ours going back on the ramp first waits off the road until it has room
+   to start at speed (`_ramp_hold`; it still counts toward the total). SUMO places a returning car only where its own insertion rules find room, so
    the loop never creates an overlap; while the start is full a car waits in SUMO's insertion queue and still counts
    toward the total. The network is not changed: a closed SUMO ring would need a return edge, and the environment's
    lane graph measures every route to its last edge, which a cyclic route does not have.
@@ -50,12 +51,17 @@ DEAD_END_CLEAR_M = 40.
 START_MAX = 120                 # a new scene's fallback start size, when SUMO refuses a packed start
 # initial_speed_m_s: at most 0.9 of the MLK ramp's 13.41 m/s limit (SUMO aborts a start above a lane's limit)
 SETTINGS = dict(ramp_share=.12, ramp_cap=8, recycle_m=12., initial_speed_m_s=12., min_pitch_m=LENGTH + MIN_GAP + 1.,
-                ramp_sumo=False)
+                ramp_sumo=False, rejoin_ramp_share=.75, rejoin_wait_s=6.)
 # ramp_sumo: whether SUMO's own cars use the ramp. They do not (December 4, 2026): on the Adams corridor the ramp
 # joins the right lane through a 43 m junction lane it must yield at, and a SUMO car that stopped at the line waited
 # for a gap to cross all of it from standstill; the road's 2-3 s gaps never were one, so the first SUMO ramp car
 # stood there for the whole 620 s run and the ramp's cars of ours queued behind it. The benchmark row the scene
 # borrows (A1-adams-16of16) has only cars of ours, which the policy merges; so does the live ramp now.
+# rejoin_ramp_share, rejoin_wait_s: a car of ours goes back on the ramp only when it can start at this share of the
+# ramp's clear-road start speed or more, and waits off the road for that for at most this long (None: no wait, as
+# before December 8, 2026). Without the wait a car put back while the one before it was still at the top of the ramp
+# started at a standstill, and so did the cars behind it: 8 of 220 ramp entries on live seeds 41 to 56, in three
+# chains (documentation/ramp-put-back-v01.md).
 RAMP_ENTRY_BRAKE_M_S2 = 2.5                  # see LiveLoopEnv._rejoin_speed (the ramp driver's plan braking limit)
 ROW_SET, ROW = 'hivemind-train', 181         # the I-110 case the scene borrows: network, limits, radio settings
 LA_ROW = 20                                   # hivemind-train row 20, A1-adams-16of16: the LA model's Adams on-ramp
@@ -317,9 +323,15 @@ class LiveLoopEnv(HivemindEnv):
         ramp's end at RAMP_ENTRY_BRAKE_M_S2 (a car joining a short street on-ramp comes in slowly: on the 55 m NW-loop
         ramp, cars put back at 17-19 m/s met cars of ours in the junction twice in four SUMO runs, December 5). On
         the Adams and Pasadena ramps this is above the ramp's limit."""
-        from traffic import v15_rule_expert as v3
         if route != 'ramp':
             return 'max'
+        limit, _, speed = self._ramp_start()
+        return 'max' if speed >= limit else f'{speed:.2f}'
+
+    def _ramp_start(self):
+        """(the ramp's limit, the start speed on a clear ramp, the start speed now) for a car of ours going back on
+        the ramp. The last is the clear-road speed, or less behind the ramp's last car (`_rejoin_behind`)."""
+        from traffic import v15_rule_expert as v3
         lane = f'{RAMP_ROUTE[0]}_0'
         limit = self.conn.lane.getMaxSpeed(lane)
         stop = math.sqrt(2. * RAMP_ENTRY_BRAKE_M_S2 * self.conn.lane.getLength(lane))
@@ -327,8 +339,30 @@ class LiveLoopEnv(HivemindEnv):
         # Pasadena cars put back at SUMO's 'max' braked for it at once, 359 of the physics run's 1,503 flags in the ramp's
         # first 100 m, xfer-pas-01, December 5). The rule gives 12.9 m/s there; Adams, centre and NW loop are unchanged.
         curve = v3.curve_cap(list(v3.lane_curvatures(self.conn.lane.getShape(lane))))
-        speed = min(stop, curve, self._rejoin_behind(lane, limit))
-        return 'max' if speed >= limit else f'{speed:.2f}'
+        clear = min(limit, stop, curve)
+        return limit, clear, min(clear, self._rejoin_behind(lane, limit))
+
+    def _ramp_hold(self, agent):
+        """True while a car of ours waiting to go back on the ramp should wait another tick: another car of ours has
+        been sent to the ramp and SUMO has not placed it yet (the lane's list does not show it), or the car could
+        only start under `rejoin_ramp_share` of the ramp's clear-road start speed. After `rejoin_wait_s` it goes back
+        at whatever speed the ramp allows (a ramp queued to its top), counted in `rejoin_slow`."""
+        loop, share = self._loop, SETTINGS['rejoin_ramp_share']
+        if share is None:
+            return False
+        held = loop.setdefault('held', {})
+        since = held.setdefault(agent, self.time)
+        unplaced = any(route == 'ramp' and other not in self.states for other, route in loop['rejoin'].items())
+        _, clear, speed = self._ramp_start()
+        if not unplaced and speed >= share * clear - 1e-9:
+            del held[agent]
+            return False
+        if self.time - since >= SETTINGS['rejoin_wait_s']:
+            del held[agent]
+            loop['rejoin_slow'] = loop.get('rejoin_slow', 0) + 1
+            return False
+        loop['rejoin_held_ticks'] = loop.get('rejoin_held_ticks', 0) + 1
+        return True
 
     def _rejoin_place(self, route, avoid=()):
         """(departLane, departSpeed) for a car of ours going back. The ramp: SUMO's best lane at `_rejoin_speed`. The
@@ -385,8 +419,8 @@ class LiveLoopEnv(HivemindEnv):
         return max(0., min(hi, bound))
 
     def loop_tick(self):
-        """After a step: recycle cars at the end of the road, put waiting cars of ours back, hand returned cars of
-        ours back to the policy. Returns {car of ours that rejoined this tick: its policy observation}."""
+        """After a step: recycle cars at the end of the road, put waiting cars of ours back (a ramp car once it has
+        room to start at speed, `_ramp_hold`), hand returned cars of ours back to the policy. Returns {car of ours that rejoined this tick: its policy observation}."""
         loop, v = self._loop, self.conn.vehicle
         # 1. cars of ours removed last tick go back in now (their id is free again)
         # A lane given to a car of ours not yet placed is not given to another: SUMO's lane lists do not show a car
@@ -396,6 +430,8 @@ class LiveLoopEnv(HivemindEnv):
         for agent in [a for a in pending if a not in loop['rejoin']]:
             del pending[agent]
         for agent, route in list(loop['waiting'].items()):
+            if route == 'ramp' and self._ramp_hold(agent):
+                continue
             lane, speed = self._rejoin_place(route, avoid=set(pending.values()))
             v.add(agent, route, typeID='controlled', depart='now', departLane=lane, departPos='base',
                   departSpeed=speed)

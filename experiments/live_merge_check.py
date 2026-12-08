@@ -197,6 +197,34 @@ def queue_starts(rows):
     return out
 
 
+def _why_log(driver, path):
+    """Write, for every decision of a car of ours, the driver's request and the term that set it (the lowest of its
+    acceleration terms) to `path` (JSON lines, gzip). Returns the function that closes the file."""
+    import gzip
+    handle = gzip.open(path, 'wt', encoding='utf-8')
+    decide = driver.decide
+    notes = ('reason', 'ramp_why', 'smoothed_from', 'coast_from', 'held_from', 'start_from', 'urgent_from',
+             'creep_from', 'stopped_from', 'capped_from')
+
+    def logged(env, agent, ceiling):
+        request, lane, record = decide(env, agent, ceiling)
+        record = record or {}
+        terms = {k: v for k, v in (record.get('terms') or {}).items() if isinstance(v, (int, float))}
+        low = min(terms, key=terms.get) if terms else None
+        state = env.states.get(agent) or {}
+        row = dict(t=round(env.time, 1), car=agent, lane=state.get('lane_id'), v=round(state.get('speed', 0.), 2),
+                   req=round(float(request), 3), term=low, value=None if low is None else round(terms[low], 3),
+                   lane_request=lane or 0)
+        row.update({k: record[k] for k in notes if k in record})
+        if 'yield_ramp' in terms:
+            row['yield_ramp'] = round(terms['yield_ramp'], 3)
+        handle.write(json.dumps(row) + chr(10))
+        return request, lane, record
+
+    driver.decide = logged
+    return handle.close
+
+
 def run(args):
     os.chdir(ROOT)
     sys.path.insert(0, str(ROOT))
@@ -206,6 +234,8 @@ def run(args):
         la_live.declare_ramp_entries = lambda env, reference: None
     elif args.driver:
         live_loop.ZIPPER_DRIVER = args.driver
+    if args.loop:
+        live_loop.SETTINGS.update(json.loads(args.loop))
     out = _folder(args) / args.name
     out.mkdir(parents=True, exist_ok=True)
     scene = la_live.LaPolicyLoop(out / 'run', total=args.total, ours=args.ours, seed=args.seed)
@@ -214,6 +244,7 @@ def run(args):
         scene.policy.driver.ramp.update(json.loads(args.settings))
     if args.lane_gap:
         _lane_gap(scene.policy, args.lane_gap, args.time_gap_only, not args.no_driver_test)
+    close_why = _why_log(scene.policy.driver, out / 'why.jsonl.gz') if args.why else (lambda: None)
     try:
         driver = scene.policy.driver_name
         for _ in range(int(args.seconds * 10)):
@@ -223,12 +254,16 @@ def run(args):
                 rows.append((round(env.time, 1), car, state['lane_id'], round(state['lane_position'], 1),
                              round(state['speed'], 2), round(state.get('acceleration', 0.), 2)))
         health = {k: v for k, v in dict(scene.policy.health).items() if isinstance(v, (int, float))}
+        loop = scene.policy.env._loop
+        put_back = {k: loop.get(k, 0) for k in ('recycled_ours', 'rejoined', 'rejoin_held_ticks', 'rejoin_slow')}
     finally:
+        close_why()
         scene.close()
     (out / 'trace.json').write_text(json.dumps(rows), encoding='utf-8')
     result = dict(name=args.name, seed=args.seed, before=bool(args.before), driver=driver, total=args.total,
                   lane_gap_s=args.lane_gap, time_gap_only=args.time_gap_only, no_driver_test=args.no_driver_test,
                   settings=json.loads(args.settings) if args.settings else None,
+                  loop=json.loads(args.loop) if args.loop else None, put_back=put_back,
                   ours=args.ours, seconds=args.seconds, collisions=health.get('collisions'), **totals(rows),
                   health=health)
     (out / 'totals.json').write_text(json.dumps(result, indent=1), encoding='utf-8')
@@ -634,6 +669,10 @@ def main(argv=None):
     r.add_argument('--no-driver-test', action='store_true', help='with --lane-gap: make-room moves skip the '
                    'own test of the driver')
     r.add_argument('--settings', help='JSON of ramp driver settings to change for this run')
+    r.add_argument('--why', action='store_true', help='also write why.jsonl.gz: each decision of a car of ours '
+                                                      'with the driver term that set it')
+    r.add_argument('--loop', help='JSON of traffic/live_loop.SETTINGS to change for this run, for example '
+                                  '{"rejoin_ramp_share": null} for put-backs with no wait for room')
     r.set_defaults(call=run)
     t = sub.add_parser('totals')
     t.add_argument('names', nargs='+')

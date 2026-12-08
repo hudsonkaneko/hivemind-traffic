@@ -160,3 +160,79 @@ def test_main_road_rejoin_picks_the_freest_lane_at_the_curve_rule_speed():
     e.conn.lane.getShape = lambda _: [(0., 0.), (400., 0.)]
     assert e._rejoin_place('main_0', avoid={f'{edge}_0'})[0] == '1'
     assert e._rejoin_place('main_0', avoid={f'{edge}_{i}' for i in range(3)}) == ('best', 'max')
+
+
+def _ramp_env(cars=None, length=193., limit=20.1):
+    """A LiveLoopEnv with a straight ramp and `cars` on it as {id: (front position, speed)}; no SUMO."""
+    from types import SimpleNamespace
+    from traffic import live_loop as L
+    cars = {} if cars is None else cars
+    added = []
+    e = L.LiveLoopEnv.__new__(L.LiveLoopEnv)
+    e.conn = SimpleNamespace(
+        lane=SimpleNamespace(getMaxSpeed=lambda _: limit, getLength=lambda _: length,
+                             getShape=lambda _: [(0., 0.), (length, 0.)], getLastStepVehicleIDs=lambda _: list(cars)),
+        vehicle=SimpleNamespace(getLanePosition=lambda c: cars[c][0], getLength=lambda _: 5.,
+                                getSpeed=lambda c: cars[c][1],
+                                add=lambda vid, route, **kw: added.append((vid, route, kw))))
+    e._loop = dict(waiting={}, rejoin={}, placed={}, deficit=0, rejoined=0)
+    e.states, e.time = {}, 10.03
+    return e, cars, added
+
+
+def test_a_car_of_ours_waits_for_room_before_going_back_on_the_ramp():
+    from traffic import live_loop as L
+    share, wait = L.SETTINGS['rejoin_ramp_share'], L.SETTINGS['rejoin_wait_s']
+    e, cars, _ = _ramp_env()
+    assert not e._ramp_hold('agent_0')                              # an empty ramp: in at once
+    # the car before it is still at the top of the ramp (5 m in, at the ramp's speed): the start speed there is a
+    # standstill, which is what the put-back used before December 8, 2026
+    cars['first'] = (10., 20.1)
+    assert float(e._rejoin_speed('ramp')) == 0.
+    assert e._ramp_hold('agent_0') and e._loop['held'] == {'agent_0': 10.03}
+    # 1.5 s later the first car is 30 m further: room to start at three quarters of the ramp's speed or more
+    cars['first'], e.time = (40., 20.1), 11.53
+    _, clear, speed = e._ramp_start()
+    assert clear == 20.1 and speed >= share * clear
+    assert not e._ramp_hold('agent_0') and e._loop['held'] == {}
+    assert e._loop['rejoin_held_ticks'] == 1 and 'rejoin_slow' not in e._loop
+    # a car of ours sent to the ramp that SUMO has not placed yet is not in the lane's list: wait for it too
+    e, cars, _ = _ramp_env()
+    e._loop['rejoin']['agent_1'] = 'ramp'
+    assert e._ramp_hold('agent_0')
+    e.states['agent_1'] = {}
+    assert not e._ramp_hold('agent_0')
+    e._loop['rejoin'] = {'agent_2': 'main_0'}                      # one going back on the main road does not count
+    assert not e._ramp_hold('agent_0')
+    # a ramp queued to its top: the wait ends after rejoin_wait_s and the car goes back as before, counted
+    e, cars, _ = _ramp_env({'queued': (10., 0.)})
+    assert e._ramp_hold('agent_0')
+    e.time += wait - .1
+    assert e._ramp_hold('agent_0')
+    e.time += .1
+    assert not e._ramp_hold('agent_0') and e._loop['rejoin_slow'] == 1 and e._loop['held'] == {}
+    # the setting off: never a wait
+    e, cars, _ = _ramp_env({'first': (10., 20.1)})
+    old = L.SETTINGS['rejoin_ramp_share']
+    L.SETTINGS['rejoin_ramp_share'] = None
+    try:
+        assert not e._ramp_hold('agent_0') and 'held' not in e._loop
+    finally:
+        L.SETTINGS['rejoin_ramp_share'] = old
+
+
+def test_the_loop_keeps_a_ramp_car_waiting_and_puts_it_back_at_speed():
+    from types import SimpleNamespace
+    from traffic import live_loop as L
+    e, cars, added = _ramp_env({'first': (10., 20.1)})
+    e.graph = SimpleNamespace(lanes={})
+    e._loop['waiting'] = {'agent_0': 'ramp', 'agent_3': 'ramp'}
+    assert e.loop_tick() == {} and added == []                      # both wait off the road, still counted
+    assert e._loop['waiting'] == {'agent_0': 'ramp', 'agent_3': 'ramp'} and e._loop['rejoin'] == {}
+    cars['first'], e.time = (60., 20.1), 12.53
+    assert e.loop_tick() == {}
+    # one goes back, at the ramp's speed; the other waits for SUMO to place it, then for room behind it
+    assert [(vid, route) for vid, route, _ in added] == [('agent_0', 'ramp')]
+    speed = added[0][2]['departSpeed']
+    assert speed == 'max' or float(speed) >= L.SETTINGS['rejoin_ramp_share'] * 20.1
+    assert e._loop['waiting'] == {'agent_3': 'ramp'} and e._loop['rejoin'] == {'agent_0': 'ramp'}
