@@ -52,7 +52,8 @@ START_MAX = 120                 # a new scene's fallback start size, when SUMO r
 # initial_speed_m_s: at most 0.9 of the MLK ramp's 13.41 m/s limit (SUMO aborts a start above a lane's limit)
 SETTINGS = dict(ramp_share=.12, ramp_cap=8, recycle_m=12., initial_speed_m_s=12., min_pitch_m=LENGTH + MIN_GAP + 1.,
                 ramp_sumo=False, rejoin_ramp_share=.97, rejoin_wait_s=6.,
-                rejoin_cost=.3, rejoin_cost_per_s=.05, rejoin_cost_wait_s=20.)
+                rejoin_cost=.3, rejoin_cost_per_s=.05, rejoin_cost_wait_s=20., rejoin_main_over_m_s=.5,
+                rejoin_native=True, rejoin_lane_by_pace=True)
 # ramp_sumo: whether SUMO's own cars use the ramp. They do not (December 4, 2026): on the Adams corridor the ramp
 # joins the right lane through a 43 m junction lane it must yield at, and a SUMO car that stopped at the line waited
 # for a gap to cross all of it from standstill; the road's 2-3 s gaps never were one, so the first SUMO ramp car
@@ -77,6 +78,18 @@ SETTINGS = dict(ramp_share=.12, ramp_cap=8, recycle_m=12., initial_speed_m_s=12.
 # 40 mph with the faster traffic behind dropping to their speed. On 16 seeds no setting was chosen on (105 to 120):
 # passes that lost 10 mph or more 179 to 116, passes under 30 mph 71 to 16, ramp cars at the merge point under
 # 40 mph 45 to 19, as many put-backs (224, 221), no collision; the wait before a put-back 3.6 s to 7.1 s.
+# rejoin_main_over_m_s, rejoin_native, rejoin_lane_by_pace (step 3 of that note, December 8): the start of the
+# main road. A car of ours goes back no faster than the mean speed of the cars on its lane plus this (None: SUMO's
+# 'max', as before); SUMO's own cars go back as ours do, on the lane `_rejoin_place` picks and no faster than their
+# IDM takes gently behind that lane's last car (False: SUMO's best lane at 'max', as before); and the lane picked is
+# the one with the highest such start speed (False: the lane's speed is left out of the choice). At 'max' our cars
+# went back at 59 mph in lanes moving at 54 to 55, and SUMO's cars braked at 3 m/s^2 or more in their first 0.3 s
+# behind the car ahead (845 such steps in the road's first 50 m on seeds 73 to 88, three quarters of all their
+# hard braking on the corridor). On 16 seeds no setting was chosen on (137 to 152): that braking 625 to 105 steps,
+# passes that lost 10 mph or more in the merge area 101 to 48, no collision, the road's flow unchanged (4,305 and
+# 4,287 cars an hour). The merge-area gain comes with the lane choice and not with the speed: 7% fewer cars start
+# in the lane the ramp joins (1,340 to 1,245 an hour), the other two lanes take them and run 1 mph slower; with
+# the lane choice as before (rejoin_lane_by_pace False) the passes that lost 10 mph or more were 101 and 101.
 RAMP_ENTRY_BRAKE_M_S2 = 2.5                  # see LiveLoopEnv._rejoin_speed (the ramp driver's plan braking limit)
 ROW_SET, ROW = 'hivemind-train', 181         # the I-110 case the scene borrows: network, limits, radio settings
 LA_ROW = 20                                   # hivemind-train row 20, A1-adams-16of16: the LA model's Adams on-ramp
@@ -416,19 +429,47 @@ class LiveLoopEnv(HivemindEnv):
             lane = f'{edge}_{index}'
             limit = self.conn.lane.getMaxSpeed(lane)
             curve = v3.curve_cap(list(v3.lane_curvatures(self.conn.lane.getShape(lane))))
-            speed = min(limit, curve, self._rejoin_behind(lane, limit))
+            clear = min(limit, curve, self._rejoin_behind(lane, limit))
+            speed = min(clear, self._lane_pace(lane, limit))
             ids = self.conn.lane.getLastStepVehicleIDs(lane)
             room = min((self.conn.vehicle.getLanePosition(c) - self.conn.vehicle.getLength(c) for c in ids),
                        default=math.inf)
             if lane in avoid:
                 continue
-            key = (round(speed, 1), room)
+            key = (round(speed if SETTINGS['rejoin_lane_by_pace'] else clear, 1), room)
             if best is None or key > best[0]:
                 best = (key, index, speed, limit)
         if best is None:
             return 'best', 'max'
         _, index, speed, limit = best
         return str(index), 'max' if speed >= limit else f'{speed:.2f}'
+
+    def _native_back(self, vid, route, type_id, avoid=()):
+        """Put SUMO's car `vid`, taken off the end of the road, back at the start: (its new id, the lane it was given
+        or None when SUMO picks). With `rejoin_native` it starts as a car of ours does (`_rejoin_place`: the lane
+        with the highest start speed, at no more than the speed an IDM takes gently behind that lane's last car);
+        SUMO's 'max' is the highest safe speed, not a comfortable one, and a car started at it braked at once. On
+        the ramp, with the setting off and in the physics scene: SUMO's best lane at 'max', as before."""
+        base = vid.split('.')[0]
+        if not SETTINGS['rejoin_native'] or not self.put_back_wait or route == 'ramp':
+            return self._add_native(route, type_id=type_id, base=base), None
+        lane, speed = self._rejoin_place(route, avoid=avoid)
+        lane_id = None if lane == 'best' else f"{MAIN_ROUTE[int(route.split('_')[1])]}_{lane}"
+        # SUMO refuses a start above the type's own top speed on the lane (its speedFactor): 'max' there
+        if speed != 'max' and float(speed) >= (self.conn.lane.getMaxSpeed(lane_id)
+                                               * self.conn.vehicletype.getSpeedFactor(type_id)):
+            speed = 'max'
+        return self._add_native(route, lane=lane, speed=speed, type_id=type_id, base=base), lane_id
+
+    def _lane_pace(self, lane, limit):
+        """The mean speed of the cars on `lane` plus `rejoin_main_over_m_s` (up to `limit`): the fastest a car goes
+        back on a main-road lane that has cars on it. `limit` on an empty lane, with the setting off, and in the
+        physics scene. SUMO's 'max' put our cars back at 59 mph in lanes moving at 54 to 55 mph (live seeds 105 to
+        120): they shed that 5 mph behind the lane's traffic before any merge."""
+        over = SETTINGS['rejoin_main_over_m_s']
+        if over is None or not self.put_back_wait or not self.conn.lane.getLastStepVehicleNumber(lane):
+            return limit
+        return min(limit, self.conn.lane.getLastStepMeanSpeed(lane) + over)
 
     def _rejoin_behind(self, lane, limit):
         """The fastest start speed (up to `limit`) behind the last car on `lane` at which the driver's IDM asks no more
@@ -466,10 +507,13 @@ class LiveLoopEnv(HivemindEnv):
         pending = loop.setdefault('rejoin_lane', {})
         for agent in [a for a in pending if a not in loop['rejoin']]:
             del pending[agent]
+        held = loop.setdefault('native_lane', {})
+        for vid in [n for n in held if n in self.states or self.time - held[n][1] > 2.]:
+            del held[vid]
         for agent, route in list(loop['waiting'].items()):
             if route == 'ramp' and self._ramp_hold(agent):
                 continue
-            lane, speed = self._rejoin_place(route, avoid=set(pending.values()))
+            lane, speed = self._rejoin_place(route, avoid=set(pending.values()) | {l for l, _ in held.values()})
             v.add(agent, route, typeID='controlled', depart='now', departLane=lane, departPos='base',
                   departSpeed=speed)
             loop['rejoin'][agent] = route
@@ -523,7 +567,10 @@ class LiveLoopEnv(HivemindEnv):
             else:
                 type_id = self._native_type(vid)
                 v.remove(vid)
-                self._add_native(route, type_id=type_id, base=vid.split('.')[0])
+                new, lane_id = self._native_back(vid, route, type_id,
+                                                 set(pending.values()) | {l for l, _ in held.values()})
+                if lane_id:
+                    held[new] = (lane_id, self.time)
                 loop['recycled'] += 1
         # 4. once a second of simulated time: a car put in a gap that SUMO has not placed within 2 s is taken back
         # (the gap closed), and cars the total asked for that had no room yet are tried again

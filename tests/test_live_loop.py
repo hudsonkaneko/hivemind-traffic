@@ -83,12 +83,18 @@ def test_caches_give_the_original_answers(loop):
 
 def test_scene_loops_and_total_changes(loop):
     from traffic.live_loop import section_density
+    seen = {}
     for _ in range(450):                      # 45 s: a car at 16 m/s covers the ~750 m road and comes back
         loop.step()
+        for name, section in section_density(loop.env).items():
+            seen[name] = max(seen.get(name, 0), section['cars'])
     env = loop.env
     assert loop.health['collisions'] == 0
     assert env._loop['recycled'] > 0
-    assert all(v['cars'] > 0 for v in section_density(env).values())
+    # every main-road section holds cars now; the ramp, which only the 8 cars of ours use, held one during the run
+    # (it can be empty for a moment)
+    assert all(v['cars'] > 0 for name, v in section_density(env).items() if name != 'mlk_on')
+    assert all(count > 0 for count in seen.values())
     assert len(env.agents) + len(env._loop['waiting']) + len(env._loop['rejoin']) == 8
     env.set_total(90)
     for _ in range(30):
@@ -130,10 +136,11 @@ def test_ramp_rejoin_speed_lets_a_car_stop_by_the_ramp_end():
     assert v3.idm_interaction(queued, 0., 12. - L.LENGTH) >= -v3.SETTINGS['gentle_brake_m_s2'] - 1e-6 or queued == 0.
 
 
-def test_main_road_rejoin_picks_the_freest_lane_at_the_curve_rule_speed():
+def test_main_road_rejoin_picks_the_freest_lane_at_the_curve_rule_speed(monkeypatch):
     import math
     from types import SimpleNamespace
     from traffic import live_loop as L
+    monkeypatch.setitem(L.SETTINGS, 'rejoin_main_over_m_s', None)   # the lane's own speed: its own test below
     arc = [(50. * math.sin(k / 50.), 50. * (1. - math.cos(k / 50.))) for k in range(0, 101, 2)]
     cars = {'sb1_0': ['q0'], 'sb1_1': [], 'sb1_2': ['q2']}
     where = {'q0': 17., 'q2': 120.}
@@ -281,3 +288,86 @@ def test_the_physics_scene_keeps_its_put_backs_as_they_were():
     assert e._ramp_hold('agent_0')
     e.put_back_wait = False
     assert not e._ramp_hold('agent_0')
+
+
+def test_a_main_road_put_back_goes_no_faster_than_the_lanes_traffic(monkeypatch):
+    from traffic import live_loop as L
+    from traffic import live_physics as P
+    e, cars, _ = _ramp_env()
+    on_lane = dict(n=4, mean=24.)
+    e.conn.lane.getLastStepVehicleNumber = lambda _: on_lane['n']
+    e.conn.lane.getLastStepMeanSpeed = lambda _: on_lane['mean']
+    assert L.SETTINGS['rejoin_main_over_m_s'] == .5
+    assert e._lane_pace('sb1_0', 29.) == 24.5                       # the lane's mean speed and half a m/s
+    monkeypatch.setitem(L.SETTINGS, 'rejoin_main_over_m_s', None)
+    assert e._lane_pace('sb1_0', 29.) == 29.                        # off: the limit
+    monkeypatch.setitem(L.SETTINGS, 'rejoin_main_over_m_s', .5)
+    on_lane['mean'] = 31.
+    assert e._lane_pace('sb1_0', 29.) == 29.                        # never over the limit
+    on_lane.update(n=0, mean=0.)
+    assert e._lane_pace('sb1_0', 29.) == 29.                        # an empty lane: the limit
+    on_lane.update(n=4, mean=24.)
+    monkeypatch.setattr(e, 'put_back_wait', P.LivePhysicsEnv.put_back_wait)
+    assert e._lane_pace('sb1_0', 29.) == 29.                        # the physics scene: as before
+
+
+def _main_env(pace):
+    """A LiveLoopEnv on a straight three-lane main road whose lanes move at `pace` (by lane index), their last cars
+    far ahead; no SUMO. Returns (env, the vehicles added as (id, route, keywords))."""
+    from types import SimpleNamespace
+    from traffic import live_loop as L
+    edge, added = L.MAIN_ROUTE[0], []
+    e = L.LiveLoopEnv.__new__(L.LiveLoopEnv)
+    e.conn = SimpleNamespace(
+        edge=SimpleNamespace(getLaneNumber=lambda _: 3),
+        lane=SimpleNamespace(getMaxSpeed=lambda _: 29., getShape=lambda _: [(0., 0.), (400., 0.)],
+                             getLength=lambda _: 400., getLastStepVehicleIDs=lambda lane: ['far' + lane[-1]],
+                             getLastStepVehicleNumber=lambda _: 1,
+                             getLastStepMeanSpeed=lambda lane: pace[int(lane[-1])]),
+        vehicle=SimpleNamespace(getLanePosition=lambda c: 300. + 10. * int(c[-1]), getLength=lambda _: 5.,
+                                getSpeed=lambda c: pace[int(c[-1])],
+                                add=lambda vid, route, **kw: added.append((vid, route, kw))),
+        vehicletype=SimpleNamespace(getSpeedFactor=lambda t: {'native_cautious': .94}.get(t, 1.)))
+    e._loop = dict(serial=0)
+    assert f'{edge}_0' and e.put_back_wait
+    return e, added
+
+
+def test_a_main_road_put_back_picks_the_lane_that_moves_fastest(monkeypatch):
+    from traffic import live_loop as L
+    e, _ = _main_env([24., 26., 25.])
+    assert e._rejoin_place('main_0') == ('1', '26.50')              # the fastest lane, at its speed and half a m/s
+    assert e._rejoin_place('main_0', avoid={f'{L.MAIN_ROUTE[0]}_1'}) == ('2', '25.50')
+    # the lane's speed left out of the choice: every lane is clear, so the one with the most room, at its own speed
+    monkeypatch.setitem(L.SETTINGS, 'rejoin_lane_by_pace', False)
+    assert e._rejoin_place('main_0') == ('2', '25.50')
+
+
+def test_a_sumo_car_goes_back_on_the_main_road_as_a_car_of_ours_does(monkeypatch):
+    from traffic import live_loop as L
+    from traffic import live_physics as P
+    edge = L.MAIN_ROUTE[0]
+    e, added = _main_env([24., 26., 25.])
+    assert L.SETTINGS['rejoin_native']
+    new, lane = e._native_back('sumo_7.3', 'main_0', 'native_attentive')
+    assert new.startswith('sumo_7.') and lane == f'{edge}_1'
+    assert added[-1][2]['departLane'] == '1' and added[-1][2]['departSpeed'] == '26.50'
+    assert added[-1][2]['typeID'] == 'native_attentive'
+    # a lane already given to a car not yet placed is skipped
+    assert e._native_back('sumo_8', 'main_0', 'native_attentive', avoid={f'{edge}_1'})[1] == f'{edge}_2'
+    # a type whose own top speed on the lane (0.94 of 29 m/s) is under that start speed: SUMO's 'max', which it takes
+    fast, _ = _main_env([28., 28., 28.])
+    assert fast._native_back('sumo_9', 'main_0', 'native_attentive')[1] is not None
+    assert added[-1][2]['departLane'] == '2'
+    fast, added = _main_env([28., 28., 28.])
+    fast._native_back('sumo_9', 'main_0', 'native_cautious')
+    assert added[-1][2]['departSpeed'] == 'max'
+    # the ramp, the setting off and the physics scene: SUMO's best lane at 'max', as before
+    for change in (lambda: monkeypatch.setitem(L.SETTINGS, 'rejoin_native', False),
+                   lambda: monkeypatch.setattr(e, 'put_back_wait', P.LivePhysicsEnv.put_back_wait)):
+        change()
+        _, added_ = e, added
+        assert e._native_back('sumo_10', 'main_0', 'native_attentive')[1] is None
+        monkeypatch.undo()
+    assert e._native_back('sumo_11', 'ramp', 'native_attentive')[1] is None
+

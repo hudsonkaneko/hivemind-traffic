@@ -51,14 +51,14 @@ limit is 45 mph; the main road's is 65) and reach 53 mph 200 m after the point.
 
 | Share | The car the slowing started with |
 |---|---|
-| 35.5% (91) | A ramp car of ours braking on the ramp for its gap (the plan's own term) |
+| 34.4% (88) | A ramp car of ours braking on the ramp for its gap (the plan's own term) |
 | 17.2% (44) | A SUMO car with no slower car ahead of it in its lane (it slows for a ramp car at the zipper) |
 | 13.7% (35) | A main-road car of ours giving way to a ramp car (`yield_ramp`) |
 | 10.9% (28) | A car behind a slower SUMO car that had not itself slowed (a speed difference) |
 | 9.8% (25) | A car behind a slower car of ours that had not itself slowed |
 | 4.3% (11) | A ramp car of ours held by the environment's following bound |
 | 3.5% (9) | A car behind a car of ours just off the ramp that had not slowed |
-| 5.1% (13) | Other terms of a main-road car of ours (following, side, bound) and one unexplained |
+| 6.3% (16) | Other: a car of ours braked by the environment's ceiling (7), a main-road car of ours following or at its bound (8), one unexplained |
 
 Only 67 of the 256 are the car that started it: 126 are one to five cars behind the start, and 63 are six or
 more behind (a braking wave running back up the lane).
@@ -198,3 +198,220 @@ the physics scene keeps its driver and its put-backs.
 | 9% (21) | A SUMO car with no slower car ahead (it slows for a ramp car at the zipper) |
 | 9% (22) | A car behind a slower car that had not itself slowed |
 | 4% (9) | Other |
+
+## 6. Step 2, validated: ramp cars start at the ramp's speed and wait longer for a cheap gap
+
+**Cause.** After step 1 half the ramp cars still reached the merge point under 40 mph (60 of 116 on seeds 89
+to 104; a quarter under 35 mph), on a ramp whose limit is 45 mph, into traffic at 50 to 58 mph. The cars behind
+then drop to the ramp car's speed, and in a dense lane the drop runs back through 10 or more cars. Two things
+in the put-back made ramp cars slow:
+
+- A car could go back on the ramp at three quarters of the ramp's speed when the car before it was still
+  near the top. 31 of 116 started under 40 mph, and 30 of those reached the merge point under 40 mph. The
+  timed entry measured its cost at that start speed, so a slow start looked cheap (27 entries at a cost of
+  0.3 or less started at 34 mph on the median).
+- The timed entry let a car in after 10 s whatever its plan cost. Cars that had waited 5 s or more reached
+  the point at 38 mph on the median.
+
+**Change** (`traffic/live_loop.SETTINGS`, the driver is unchanged): `rejoin_ramp_share` 0.97, not 0.75; the
+timed entry's limit rises 0.05 a second for up to 20 s, not 0.15 for up to 10 s.
+
+**Design seeds 73 to 88** (against step 1): passes that lost 10 mph or more 206 to 172, under 30 mph 65 to 49,
+ramp cars at the merge point under 40 mph 40 to 33, mean speed 48.5 to 49.3 mph. Not kept: full-speed starts
+alone (201; ramp passes that lost 20 mph or more 2 to 11); 11 arrival speeds in a plan instead of 6 (218 with
+the old patience, 168 with the new: no gain).
+
+**Confirmation on seeds 105 to 120, run once**, paired with step 1 (`outputs/live-loop/confirm2/v17-s*`,
+`s2-s*`):
+
+| | Step 1 | Step 2 | Seeds better / worse | p |
+|---|---|---|---|---|
+| Passes through the merge area | 657 | 684 | | |
+| Lost 10 mph or more | 179 | 116 | 15 / 1 | 0.001 |
+| Lost 20 mph or more | 62 | 27 | 8 / 0 | 0.008 |
+| Under 30 mph | 71 | 16 | 7 / 0 | 0.016 |
+| Braking of 3 m/s² or more | 44 | 35 | 9 / 3 | 0.15 |
+| Braking of 4.5 m/s² or more | 23 | 17 | 7 / 4 | 0.55 |
+| Ramp cars at the merge point under 40 mph | 45 | 19 | 11 / 0 | 0.001 |
+| Ramp cars' mean speed at the merge point, mph | 41.2 | 43.5 | 15 / 1 | 0.001 |
+| Mean speed through the area, mph | 50.0 | 51.3 | 15 / 1 | 0.001 |
+| Put-backs on the ramp | 224 | 221 | | |
+| Collisions; stopped cars of ours | 0; 0 | 0; 0 | | |
+
+No measure is worse beyond noise (ramp passes with braking of 4.5 m/s² or more: 0 and 2). **The cost:** a car
+of ours waits 7.1 s on average before it goes back on the ramp, against 3.6 s (1,567 s against 815 s over the
+16 runs); 14 of 221 entries waited the full 20 s. The cars wait off the road, so the picture shows fewer cars
+at the top of the ramp, not a queue. On a real ramp this is a ramp meter's queue.
+
+**Adopted** as the live SUMO scene's put-back settings.
+
+### 6.1 What is left sits on the busy seeds
+
+On the confirmation seeds, the cars arriving in the lane the ramp joins (counted 300 m before the merge point)
+against the passes that lost 10 mph or more:
+
+| Arrivals in the joined lane, cars an hour | Seeds | Passes that lost 10 mph or more, per seed | Mean wait at the ramp top |
+|---|---|---|---|
+| 1,160 to 1,280 | 12 | 0, 0, 0, 2, 2, 2, 3, 3, 4, 4, 5, 5 | 2 to 7 s |
+| 1,440 to 1,590 | 4 | 12, 14, 27, 33 | 13 to 18 s |
+
+The correlation over the 16 seeds is 0.85. The ramp adds about 250 cars an hour to that lane. With the
+environment's 1.5 s following rule a lane of our cars at 50 mph carries about 1,950 cars an hour, so the four
+busy seeds run the lane past the merge at 87 to 94% of that, and a merge there has no hole to go into: every
+entry waits 14 to 20 s and still pushes the cars behind it back by about 1.5 s each.
+
+## 7. Tried between steps 2 and 3, not confirmed: waiting up to 40 s at the ramp top
+
+For the busy seeds: let a ramp car wait up to 40 s for a cheap gap before it is let in whatever the cost
+(`rejoin_cost_wait_s` 40, not 20).
+
+- **Design seeds 73 to 88** (against step 2): passes that lost 20 mph or more 58 to 24, under 30 mph 49 to 14,
+  lost 10 mph or more 172 to 156, put-backs 196 and 194, our hard-braking steps 32 to 43. A slower rise of the
+  limit as well (0.025 a second) gave 131 passes that lost 10 mph or more but 9% fewer put-backs (179).
+- **Confirmation, seeds 121 to 136, run once** (`outputs/live-loop/confirm3/s2-s*`, `s3-s*`): lost 10 mph or
+  more 153 and 153; 20 mph or more 21 and 20; under 30 mph 13 and 12; braking of 4.5 m/s² or more 33 and 27
+  (4 seeds better, none worse, p 0.13); mean speed 50.2 and 50.1 mph; wait 2,016 s and 2,244 s.
+
+The gain on the design seeds did not repeat. **Not adopted**; the 20 s limit stays.
+
+## 8. Step 3, validated: cars start at the speed of the lane they go back on
+
+**Cause looked for.** After step 2 the commonest slowdown was a main-road car of ours losing about 10 mph. Per
+merge (seeds 105 to 120): our main-road cars with no ramp car ahead of them still lost 4.9 mph at the median and
+12% lost 10 mph or more; with a ramp car up to 8 s ahead, 8.3 mph and 35%. SUMO's cars in the same places: 2.7 mph
+and 10%, 5.1 mph and 27%. Our cars were put back at the start of the road at SUMO's 'max', 59 mph, in lanes
+moving at 54 to 55 mph, and shed that 5 mph behind the lane's traffic before any merge.
+
+**What was tried, on the design seeds 73 to 88, against step 2** (passes that lost 10 mph or more: 172):
+
+| Variant | Lost 10 mph+ | Braking of 3 m/s²+ by SUMO cars in the road's first 50 m, steps | Kept |
+|---|---|---|---|
+| Step 2 | 172 | 845 | |
+| Our cars start at their lane's speed (+0.5 m/s) | 81 | 1,652 | No: see below |
+| The same, and the driver holds the speed of the car ahead near a merge | 90 | not counted | No: nothing over the row above; the driver code is removed |
+| SUMO's cars start gently too, ours as in step 2 | 170 | 281 | No |
+| Both start at the lane's speed, the lane chosen as before | 137 | 67 | See the confirmation |
+| **Both start at the lane's speed, the lane with the highest such speed** | **67** | **116** | **Yes** |
+
+- **The braking at the start of the road** was there before this step: SUMO's own recycled cars went back at
+  SUMO's 'max', the highest speed that is safe behind the car ahead, which is closer than their own
+  car-following model accepts, so they braked at 3 m/s² or more for their first 0.3 s (a 1 to 2 mph dab, 845
+  steps on 16 seeds, three quarters of all SUMO hard braking on the corridor). Slowing only our cars doubled it.
+  SUMO's cars now go back as ours do: on the lane `_rejoin_place` picks, no faster than an IDM takes gently behind
+  that lane's last car (`LiveLoopEnv._native_back`).
+- A first run of that failed on 24 of 32 runs: SUMO refuses a start speed above a car type's own top speed on the
+  lane (the cautious and balanced types' 0.94 and 0.97 speed factors). Such a car now starts at SUMO's 'max'.
+
+**Confirmation, seeds 137 to 152, run once**, against the step-2 defaults (`outputs/live-loop/confirm4/s2-s*`,
+`g1-s*`, `g3-s*`):
+
+| | Step 2 | Lane's speed, lane as before | Lane's speed, fastest lane |
+|---|---|---|---|
+| Passes through the merge area | 664 | 666 | 645 |
+| Lost 10 mph or more | 101 | 101 | **48** (11 seeds lower, 2 higher, p 0.02) |
+| Lost 20 mph or more | 15 | 13 | 5 |
+| Lost 5 mph or more | 297 | 299 | 190 (15 lower, 0 higher) |
+| Went under 30 mph | 11 | 12 | 3 |
+| Braking 3 m/s²+ / 4.5 m/s²+ (passes) | 32 / 18 | 29 / 12 | 24 / 14 |
+| Mean speed in the merge area, mph | 51.1 | 51.0 | 51.3 |
+| SUMO braking of 3 m/s²+ in the road's first 50 m, steps | 625 | 85 | 105 |
+| SUMO braking of 3 m/s²+ on the whole corridor, steps | 766 | 306 | 325 |
+| Cars an hour starting in the lane the ramp joins | 1,340 | 1,317 | 1,245 |
+| Cars an hour through the merge, all lanes | 4,305 | 4,304 | 4,287 |
+| Ramp put-backs / mean wait, s | 198 / 7.5 | 208 / 6.3 | 204 / 5.7 |
+| Collisions | 0 | 0 | 0 |
+
+**What this does and does not show.**
+
+- The braking at the start of the road is fixed by the gentle start, with either lane rule (625 to 85 or 105).
+- **The merge-area gain is not from the speed match.** With the lane chosen as before, the passes that lost 10 mph
+  or more are 101 and 101; the design seeds' 172 to 137 did not repeat. The gain comes with the lane choice: cars
+  now go back on the lane that is moving fastest, which is rarely the lane the ramp joins, so 7% fewer cars start
+  in that lane (1,340 to 1,245 an hour) and the other two lanes take them. The road carries the same traffic
+  (4,305 and 4,287 an hour). This is a change in where the scene puts its cars, not in how any car drives, and it
+  agrees with section 6.1: what is left depends on how full the joined lane is.
+- The other two lanes pay about 1 mph (our cars 55.6 to 54.7 and 56.5 to 55.4 mph; SUMO's 53.1 to 52.2 and 54.0
+  to 53.2), mostly the lower start speed. No car in either went under 30 mph in any run.
+
+**Adopted** as the live SUMO scene's put-back settings (`rejoin_main_over_m_s` 0.5, `rejoin_native`,
+`rejoin_lane_by_pace`; the defaults reproduce the confirmation runs exactly on the four seeds checked, 137 to
+140). `rejoin_lane_by_pace=False` gives the lane choice back as it was and keeps the gentle start. The physics
+scene is unchanged.
+
+## 9. From the start to the settings now, on the same 16 seeds
+
+Driver v16-ramp with the put-back as it was (`confirm1/base-s*`) against the defaults now (`final3/s3-s*`), seeds
+89 to 104. These seeds were step 1's confirmation set; steps 2 and 3 were confirmed on other seeds (sections 6
+and 8), so this table describes, it does not test.
+
+| | v16-ramp | Now | Seeds lower / higher |
+|---|---|---|---|
+| Passes through the merge area | 669 | 653 | |
+| Lost 10 mph or more | 370 (55%) | 67 (10%) | 16 / 0 |
+| Lost 20 mph or more | 173 | 3 | 16 / 0 |
+| Went under 30 mph | 164 | 4 | 13 / 0 |
+| Braking of 3 m/s² or more | 178 | 35 | 16 / 0 |
+| Braking of 4.5 m/s² or more | 61 | 20 | 15 / 1 |
+| Mean speed in the merge area, mph | 45.3 | 50.3 | 0 / 16 |
+| Ramp cars: lost 10 mph or more | 60 of 129 | 1 of 106 | 16 / 0 |
+| Ramp cars: mean speed at the merge point, mph | 35.9 | 43.9 | 0 / 16 |
+| Ramp cars under 40 mph at the merge point | 78 | 19 | 14 / 0 |
+| Our main-road cars: lost 10 mph or more | 152 of 250 | 48 of 273 | 15 / 0 |
+| SUMO's main-road cars: lost 10 mph or more | 158 of 290 | 18 of 274 | 16 / 0 |
+| Steps with a car of ours braking at 4.5 m/s² or more | 263 | 19 | 14 / 2 |
+| Steps with a car of ours stopped | 36 | 0 | |
+| Collisions | 0 | 0 | |
+| Wait before a ramp put-back, mean | none | 9.6 s | |
+
+What it cost: a ramp car of ours waits off the road, 9.6 s on average here, before it is put back (a ramp
+meter's wait), 18% fewer ramp cars pass in the 150 s counted (129 to 106), and 7% fewer cars start in the lane
+the ramp joins.
+
+## 10. What-ifs run and not adopted (the user's decisions)
+
+Design seeds 73 to 88, against step 2 (172 passes lost 10 mph or more, 58 lost 20, 49 under 30 mph, mean 49.3 mph).
+
+- **1,350 cars, not 1,500:** 184 lost 10 mph or more, 37 lost 20, 16 went under 30 mph, mean 50.8 mph, ramp
+  passes 143 against 107. Fewer cars remove the deep slowdowns, not the 10 mph ones.
+- **The ramp's limit at 55 mph, not 45** (the SUMO lane's limit and the environment's, nothing retuned): 236 lost
+  10 mph or more (15 seeds worse), ramp cars 47.9 mph at the merge point against 42.5, mean speed 50.3 mph, our
+  hard-braking steps 71 against 32. Faster ramp cars alone do not help: the timed entry and the plan are tuned
+  to 45 mph.
+- **Waiting up to 40 s at the ramp top:** section 7.
+
+## 11. Where it stands, and what is not solved
+
+On the last seeds nothing was chosen on (137 to 152, the settings now): **48 of 645 passes (7%) still lose
+10 mph or more**, 5 lose 20 or more, 3 go under 30 mph, the median pass loses 2.7 mph; 6 of the 16 runs have no
+pass that loses 10 mph, and four runs have 7 to 9 each (three of them among the five with the fullest joined
+lane). With the settings now (these seeds and 89 to 104) no car of ours stops and there is no collision. So the
+goal "no slowdowns" is **not reached**; the slowdowns that are left are short and shallow.
+
+What the 48 started with: 28 a main-road car of ours giving way to a ramp car (the cooperation itself: to let a
+car in at a 1.5 s following rule, the car behind the gap gives up speed), 7 a main-road car of ours braked by
+the environment's ceiling, 6 a ramp car braking for its gap, 6 a speed difference with the car ahead, 1 a SUMO
+car slowing at the zipper.
+
+What would take more, each one the user's decision and none tried beyond the what-ifs above:
+
+1. **The environment's 1.5 s following rule and its ceiling.** A merge into a lane of our cars at 1.5 s needs the
+   car behind to open about 3 s; a shorter rule for cars of ours that agree by radio would shrink that. It is an
+   environment rule.
+2. **How full the merge lane is.** The car count (1,500) and where cars start. Step 3 already moved 7% of the
+   starts out of the joined lane.
+3. **The lane-change gap rule,** so that a main-road car of ours could move left for a ramp car. A loose rule
+   alone did not help on December 7 (the next lane's holes were 44 m against about 80 m needed).
+4. **The ramp:** its 45 mph limit against the road's 65, and its length (an acceleration lane is a 3D-model
+   change; the lane track was stopped on December 1).
+
+Not checked: physics (everything here is the SUMO scene, kinematic), other ramps than Adams, other car counts
+than 1,500 and 1,350, runs longer than 180 s.
+
+## 12. The clip
+
+`outputs/live-loop/slowdown-clips/merge-before-after-seed93-2.mp4` (30 s, sent December 8; not in the
+repository): the SUMO scene in the 3D viewer, a kinematic replay, not physics. Seed 93 (the median seed of the
+16 by v16-ramp's slowdown count), simulated time 72 to 102 s, v16-ramp's worst stretch on that seed. Top: v16-ramp
+with the put-back as it was. Bottom: the settings now. Under each view, every car's speed through the merge area.
+On that seed over the whole run: 22 of 35 passes lost 10 mph or more and 11 went under 30 mph before; 3 of 41
+(the worst 12.7 mph) and none now. Both recordings end with no collision; hard brakes by cars of ours, 16 and 0.
