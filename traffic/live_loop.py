@@ -52,7 +52,7 @@ START_MAX = 120                 # a new scene's fallback start size, when SUMO r
 # initial_speed_m_s: at most 0.9 of the MLK ramp's 13.41 m/s limit (SUMO aborts a start above a lane's limit)
 SETTINGS = dict(ramp_share=.12, ramp_cap=8, recycle_m=12., initial_speed_m_s=12., min_pitch_m=LENGTH + MIN_GAP + 1.,
                 ramp_sumo=False, rejoin_ramp_share=.97, rejoin_wait_s=6.,
-                rejoin_cost=.3, rejoin_cost_per_s=.05, rejoin_cost_wait_s=20., rejoin_main_over_m_s=.5,
+                rejoin_cost=.3, rejoin_cost_per_s=0., rejoin_cost_wait_s=120., rejoin_main_over_m_s=.5,
                 rejoin_native=True, rejoin_lane_by_pace=True)
 # ramp_sumo: whether SUMO's own cars use the ramp. They do not (December 4, 2026): on the Adams corridor the ramp
 # joins the right lane through a 43 m junction lane it must yield at, and a SUMO car that stopped at the line waited
@@ -78,6 +78,13 @@ SETTINGS = dict(ramp_share=.12, ramp_cap=8, recycle_m=12., initial_speed_m_s=12.
 # 40 mph with the faster traffic behind dropping to their speed. On 16 seeds no setting was chosen on (105 to 120):
 # passes that lost 10 mph or more 179 to 116, passes under 30 mph 71 to 16, ramp cars at the merge point under
 # 40 mph 45 to 19, as many put-backs (224, 221), no collision; the wait before a put-back 3.6 s to 7.1 s.
+# Since step 5 of that note (December 8), a strict meter: rejoin_cost_per_s 0 and rejoin_cost_wait_s 120, so a car
+# goes back only when its plan costs at most `rejoin_cost` over an empty road's, however long it has waited up to
+# 2 minutes. With the limit rising 0.05 a second for 20 s a car that found no hole went in anyway and a main-road
+# car gave way at speed: those entries were most of what was left. On 16 seeds no setting was chosen on (169 to
+# 184): passes that lost 10 mph or more 79 to 14, 20 mph or more 18 to 0, under 30 mph 17 to 0, no collision. The
+# cost: 17% fewer ramp entries (219 to 182), the wait before one 6.9 s to 14.9 s on average, 14 of 182 waits of a
+# minute or more, the longest 91 s. The waiting car is off the road; on a real ramp it is the meter's queue.
 # rejoin_main_over_m_s, rejoin_native, rejoin_lane_by_pace (step 3 of that note, December 8): the start of the
 # main road. A car of ours goes back no faster than the mean speed of the cars on its lane plus this (None: SUMO's
 # 'max', as before); SUMO's own cars go back as ours do, on the lane `_rejoin_place` picks and no faster than their

@@ -252,7 +252,7 @@ def test_the_timed_entry_waits_while_the_merge_plan_would_cost_more_than_the_lim
     cost = dict(now=1.2)
     e.entry_check = lambda agent, speed: asked.append((agent, speed)) or cost['now']
     assert L.SETTINGS['rejoin_cost'] == .3                          # the live scene's setting since December 8
-    assert (L.SETTINGS['rejoin_ramp_share'], L.SETTINGS['rejoin_cost_per_s'], L.SETTINGS['rejoin_cost_wait_s']) == (.97, .05, 20.)
+    assert (L.SETTINGS['rejoin_ramp_share'], L.SETTINGS['rejoin_cost_per_s'], L.SETTINGS['rejoin_cost_wait_s']) == (.97, 0., 120.)   # a strict meter since step 5
     monkeypatch.setitem(L.SETTINGS, 'rejoin_cost', None)
     monkeypatch.setitem(L.SETTINGS, 'rejoin_cost_per_s', .15)
     monkeypatch.setitem(L.SETTINGS, 'rejoin_cost_wait_s', 10.)
