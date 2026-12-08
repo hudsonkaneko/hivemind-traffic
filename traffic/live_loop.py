@@ -54,7 +54,8 @@ SETTINGS = dict(ramp_share=.12, ramp_cap=8, recycle_m=12., initial_speed_m_s=12.
                 ramp_sumo=False, rejoin_ramp_share=.97, rejoin_wait_s=None,
                 rejoin_cost=.3, rejoin_cost_per_s=0., rejoin_cost_wait_s=None, rejoin_main_over_m_s=.5,
                 rejoin_native=True, rejoin_lane_by_pace=True,
-                rejoin_entry=dict(zip_front_s=1.1, rear_s=2.2, no_give=True, stream_back_m=420.))
+                rejoin_entry=dict(zip_front_s=1.1, rear_s=2.2, no_give=True, stream_back_m=420.),
+                rejoin_ramp_headway_s=None)
 # ramp_sumo: whether SUMO's own cars use the ramp. They do not (December 4, 2026): on the Adams corridor the ramp
 # joins the right lane through a 43 m junction lane it must yield at, and a SUMO car that stopped at the line waited
 # for a gap to cross all of it from standstill; the road's 2-3 s gaps never were one, so the first SUMO ramp car
@@ -430,8 +431,13 @@ class LiveLoopEnv(HivemindEnv):
                 return True
             del held[agent], blocked[agent]
             loop['rejoin_slow'] = loop.get('rejoin_slow', 0) + 1
+            loop['ramp_released'] = self.time
             return False
         blocked.pop(agent, None)
+        headway, last = SETTINGS['rejoin_ramp_headway_s'], loop.get('ramp_released')
+        if headway is not None and last is not None and self.time - last < headway - 1e-9:
+            loop['rejoin_headway_ticks'] = loop.get('rejoin_headway_ticks', 0) + 1
+            return True                                       # one car a meter cycle: the last one went too lately
         # room to start: the timed entry (SETTINGS' rejoin_cost)
         check = getattr(self, 'entry_check', None)
         if limit is not None and check is not None and not unplaced:
@@ -444,6 +450,7 @@ class LiveLoopEnv(HivemindEnv):
                 loop.setdefault('entry_excess', []).append(
                     (round(self.time, 1), agent, round(min(excess, 99.), 3), round(waited, 1)))
         del held[agent]
+        loop['ramp_released'] = self.time
         return False
 
     def _rejoin_place(self, route, avoid=()):

@@ -292,6 +292,28 @@ def test_the_timed_entry_waits_while_the_merge_plan_would_cost_more_than_the_lim
     assert e._ramp_hold('agent_3') and not asked and e._loop['rejoin_held_ticks'] == 1
 
 
+def test_the_meter_can_keep_a_time_between_one_ramp_entry_and_the_next(monkeypatch):
+    from traffic import live_loop as L
+    e, cars, _ = _ramp_env()
+    asked = []
+    e.entry_check = lambda agent, speed: asked.append(agent) or 0.
+    monkeypatch.setitem(L.SETTINGS, 'rejoin_ramp_headway_s', None)
+    assert not e._ramp_hold('agent_0') and not e._ramp_hold('agent_1')      # off: one after the other, same tick
+    assert e._loop['ramp_released'] == e.time and 'rejoin_headway_ticks' not in e._loop
+    monkeypatch.setitem(L.SETTINGS, 'rejoin_ramp_headway_s', 4.)
+    asked.clear()
+    assert e._ramp_hold('agent_2') and not asked                            # 0 s after the last one: waits, not asked
+    e.time += 3.9
+    assert e._ramp_hold('agent_2') and e._loop['rejoin_headway_ticks'] == 2
+    e.time += .1
+    assert not e._ramp_hold('agent_2') and asked == ['agent_2']             # 4.0 s after it: the usual checks, then in
+    assert e._ramp_hold('agent_3')                                          # and the next one waits for this one
+    # a car with no room to start is held for that, whatever the time since the last entry
+    e.time += 10.
+    cars['first'] = (10., 20.1)
+    assert e._ramp_hold('agent_3') and e._loop['rejoin_headway_ticks'] == 3 and e._loop['rejoin_held_ticks'] == 1
+
+
 def test_the_physics_scene_keeps_its_put_backs_as_they_were():
     from traffic import live_loop as L
     from traffic.live_physics import LivePhysicsEnv
