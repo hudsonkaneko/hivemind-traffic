@@ -873,9 +873,9 @@ main-road car, ours or SUMO's, and the lane has fewer small slowdowns with the m
 no ramp traffic at all.** The no-merge runs are a level to compare against, not a paired test.
 
 **The 25 passes that still lose 5 to 7.5 mph on those 64 runs:** 16 are SUMO cars, 11 of them with one of
-SUMO's own 4.5 m/s^2 steps (section 24). 9 are cars of ours, 6 of them in a run's first minute, while the scene
-is still getting up to speed from its 27 mph start; after that, 3 passes of ours in 64 runs (ramp cars, 5.3 to
-6.9 mph, braking of 0.9 to 1.8 m/s^2).
+SUMO's own 4.5 m/s^2 steps (section 24). 9 are cars of ours, 6 of them in a run's first minute (every car
+starts at 27 mph and the first 30 s are not counted; why the next 30 s hold more of these was not looked into);
+after that, 3 passes of ours in 64 runs (ramp cars, 5.3 to 6.9 mph, braking of 0.9 to 1.8 m/s^2).
 
 **From v16-ramp to now, seeds 89 to 104** (the 16 seeds the first clip came from; used many times since, so a
 description, not a test):
