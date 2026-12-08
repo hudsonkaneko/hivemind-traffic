@@ -51,8 +51,8 @@ DEAD_END_CLEAR_M = 40.
 START_MAX = 120                 # a new scene's fallback start size, when SUMO refuses a packed start
 # initial_speed_m_s: at most 0.9 of the MLK ramp's 13.41 m/s limit (SUMO aborts a start above a lane's limit)
 SETTINGS = dict(ramp_share=.12, ramp_cap=8, recycle_m=12., initial_speed_m_s=12., min_pitch_m=LENGTH + MIN_GAP + 1.,
-                ramp_sumo=False, rejoin_ramp_share=.75, rejoin_wait_s=6.,
-                rejoin_cost=.3, rejoin_cost_per_s=.15, rejoin_cost_wait_s=10.)
+                ramp_sumo=False, rejoin_ramp_share=.97, rejoin_wait_s=6.,
+                rejoin_cost=.3, rejoin_cost_per_s=.05, rejoin_cost_wait_s=20.)
 # ramp_sumo: whether SUMO's own cars use the ramp. They do not (December 4, 2026): on the Adams corridor the ramp
 # joins the right lane through a 43 m junction lane it must yield at, and a SUMO car that stopped at the line waited
 # for a gap to cross all of it from standstill; the road's 2-3 s gaps never were one, so the first SUMO ramp car
@@ -71,6 +71,12 @@ SETTINGS = dict(ramp_share=.12, ramp_cap=8, recycle_m=12., initial_speed_m_s=12.
 # room. A car enters the ramp at the ramp's top speed, so on the ramp it can only slow to meet a gap: on live
 # seeds 73 to 88, 91 of the 256 passes that lost 10 mph or more in the merge area trace back to a ramp car braking
 # for its gap (documentation/merge-slowdowns-v01.md).
+# Since December 8 (step 2 of that note): rejoin_ramp_share 0.97, not 0.75, and the timed entry more patient, 0.05
+# a second for up to 20 s, not 0.15 for up to 10 s. A quarter of the ramp cars had started under 36 mph behind the
+# car before them, the entry's cost being measured at that start speed, and half reached the merge point under
+# 40 mph with the faster traffic behind dropping to their speed. On 16 seeds no setting was chosen on (105 to 120):
+# passes that lost 10 mph or more 179 to 116, passes under 30 mph 71 to 16, ramp cars at the merge point under
+# 40 mph 45 to 19, as many put-backs (224, 221), no collision; the wait before a put-back 3.6 s to 7.1 s.
 RAMP_ENTRY_BRAKE_M_S2 = 2.5                  # see LiveLoopEnv._rejoin_speed (the ramp driver's plan braking limit)
 ROW_SET, ROW = 'hivemind-train', 181         # the I-110 case the scene borrows: network, limits, radio settings
 LA_ROW = 20                                   # hivemind-train row 20, A1-adams-16of16: the LA model's Adams on-ramp

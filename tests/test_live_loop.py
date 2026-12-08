@@ -190,8 +190,8 @@ def test_a_car_of_ours_waits_for_room_before_going_back_on_the_ramp():
     cars['first'] = (10., 20.1)
     assert float(e._rejoin_speed('ramp')) == 0.
     assert e._ramp_hold('agent_0') and e._loop['held'] == {'agent_0': 10.03}
-    # 1.5 s later the first car is 30 m further: room to start at three quarters of the ramp's speed or more
-    cars['first'], e.time = (40., 20.1), 11.53
+    # 1.8 s later the first car is 36 m further: room to start at the ramp's speed, near enough (0.97 of it)
+    cars['first'], e.time = (46., 20.1), 11.83
     _, clear, speed = e._ramp_start()
     assert clear == 20.1 and speed >= share * clear
     assert not e._ramp_hold('agent_0') and e._loop['held'] == {}
@@ -245,7 +245,10 @@ def test_the_timed_entry_waits_while_the_merge_plan_would_cost_more_than_the_lim
     cost = dict(now=1.2)
     e.entry_check = lambda agent, speed: asked.append((agent, speed)) or cost['now']
     assert L.SETTINGS['rejoin_cost'] == .3                          # the live scene's setting since December 8
+    assert (L.SETTINGS['rejoin_ramp_share'], L.SETTINGS['rejoin_cost_per_s'], L.SETTINGS['rejoin_cost_wait_s']) == (.97, .05, 20.)
     monkeypatch.setitem(L.SETTINGS, 'rejoin_cost', None)
+    monkeypatch.setitem(L.SETTINGS, 'rejoin_cost_per_s', .15)
+    monkeypatch.setitem(L.SETTINGS, 'rejoin_cost_wait_s', 10.)
     assert not e._ramp_hold('agent_0') and not asked                # off: in at once, the driver not asked
     monkeypatch.setitem(L.SETTINGS, 'rejoin_cost', .3)
     e._loop.pop('held', None)
