@@ -1,0 +1,200 @@
+# Slowdowns at the merge: causes, what the papers say, and the fixes tried
+
+December 8, 2026. Live SUMO scene (kinematic; nothing here is physics), Adams on-ramp of the LA model, 1,500
+cars, 24 of them ours. Development runs outside the study ledger. No benchmark row, held-out row, gate, grade,
+environment rule or training is touched, and no 3D model.
+
+## What the user asked
+
+"keep working until there aren't any more slowdowns boht statistically and visually on the merge ramps. make
+sure to analyze the causes for those reasons then look at research papers for both human drivers and autonomous
+vehicles then find a solution and iterate through it without moving to the next step until the previous is
+validated and confirmedf to have improved results" (December 8).
+
+## 1. How a slowdown is measured
+
+`experiments/live_slowdowns.py`, from the trace every check run saves (all cars, every 0.1 s).
+
+- **Merge area:** a ramp car from 180 m before the conflict point (the top of the ramp), a main-road car that
+  starts in the lane the ramp joins from 300 m before it, both to 250 m after it. The first 30 s of a run are
+  left out.
+- **A pass** is one car's trip through that area. Its **slowdown** is the most speed the car gave up from the
+  fastest it had been earlier in the pass. A car that never gives up speed scores 0 whatever its speed.
+- Counted per set of runs: passes that lost 5, 10 and 20 mph or more; passes that went under 30 mph anywhere;
+  passes with braking of 3 m/s² or more and of 4.5 m/s² or more.
+- **Where a slowdown started** (`--roots`): from each pass that lost 10 mph or more the car ahead is followed,
+  car by car, to the one that slowed first, and its reason is read from the driver's own log
+  (`live_merge_check.py run --why`): the term that set its braking.
+
+## 2. Where things stood (baseline)
+
+Driver v16-ramp with the put-back wait (`documentation/ramp-put-back-v01.md`), seeds 73 to 88
+(`outputs/live-loop/put-back/cwait-s*`).
+
+| | Passes | Lost 5 mph+ | Lost 10 mph+ | Lost 20 mph+ | Under 30 mph | Braking 3 m/s²+ | Braking 4.5 m/s²+ | Median lost, mph |
+|---|---|---|---|---|---|---|---|---|
+| Ramp cars (ours) | 98 | 57 | 30 | 9 | 22 | 21 | 9 | 6.6 |
+| Main-road cars, ours | 264 | 168 | 124 | 37 | 18 | 35 | 16 | 8.3 |
+| Main-road cars, SUMO | 279 | 162 | 102 | 40 | 34 | 49 | 18 | 7.1 |
+| All | 641 | 387 | 256 | 86 | 74 | 105 | 43 | 7.3 |
+
+So 40% of all passes lost 10 mph or more, on every one of the 16 seeds.
+
+**The speed along the road** (seeds 57 to 72, v16-ramp, median of all steps in each 50 m): main-road cars of
+ours run 58 mph from 250 m before the conflict point, 52 mph at 100 m, 44 mph at the point, and are back at
+52 mph 200 m after it. SUMO's main-road cars go 53, 50, 44, 49. Ramp cars hold 42 to 45 mph down the ramp (its
+limit is 45 mph; the main road's is 65) and reach 53 mph 200 m after the point.
+
+## 3. Causes
+
+### 3.1 Where the 256 slowdowns started
+
+| Share | The car the slowing started with |
+|---|---|
+| 35.5% (91) | A ramp car of ours braking on the ramp for its gap (the plan's own term) |
+| 17.2% (44) | A SUMO car with no slower car ahead of it in its lane (it slows for a ramp car at the zipper) |
+| 13.7% (35) | A main-road car of ours giving way to a ramp car (`yield_ramp`) |
+| 10.9% (28) | A car behind a slower SUMO car that had not itself slowed (a speed difference) |
+| 9.8% (25) | A car behind a slower car of ours that had not itself slowed |
+| 4.3% (11) | A ramp car of ours held by the environment's following bound |
+| 3.5% (9) | A car behind a car of ours just off the ramp that had not slowed |
+| 5.1% (13) | Other terms of a main-road car of ours (following, side, bound) and one unexplained |
+
+Only 67 of the 256 are the car that started it: 126 are one to five cars behind the start, and 63 are six or
+more behind (a braking wave running back up the lane).
+
+### 3.2 Why a merge costs speed here at all
+
+- **The ramp car is 13 to 16 mph slower than the lane it joins, and there is no acceleration lane.** The ramp
+  meets the right lane through a 43 m junction lane; the two paths cross 34 m before the shared lane starts.
+- **A ramp car enters the ramp at the ramp's top speed, so on the ramp it can only slow to meet a gap.** It
+  cannot make up time. Any gap that is not there when it would arrive costs it speed (the largest group above).
+- **The lane has few gaps big enough.** The right lane carries 1,338 cars an hour past the point, the ramp 252.
+  Headways are 2.3 s at the median; 21% are 3.3 s or more. A 42 mph car in front of a 55 mph car needs about
+  2.3 s ahead of that car for it not to brake (SUMO's own following model: 2.5 m + 1.1 s x speed + a term for
+  the speed difference, 52 m here), and 0.8 s behind the car in front: a hole of about 3.4 s.
+- **One example** (seed 74, 138 to 143 s): a ramp car at 41 mph was 22 m nearer the point than a SUMO car at
+  55 mph, in the middle of a 3.4 s hole. SUMO's zipper rule made that car follow it from about 100 m out: it
+  braked at 2.2 m/s² to 37 mph, under the ramp car's own speed, and two cars of ours behind it went from 60 to
+  45 mph. Had the ramp car been 1 s earlier in the same hole, the room was there.
+- **Our own main-road car, giving way, is told to be at the ramp car's speed at the point**
+  (`yield_match`, v15-ramp): that is a drop to about 42 mph by design.
+
+## 4. What the papers say
+
+Read on December 8 by a search helper; "how read" says how much of each source was actually read. Figures
+marked "arithmetic" are worked out here from a paper's formula, not quoted from it.
+
+### 4.1 Human drivers and road design
+
+| Finding | Source | How read |
+|---|---|---|
+| Design target: a merging car within 5 mph of the freeway's running speed where the ramp joins | 2004 Green Book, quoted in Nebraska DOT report P582 | Review chapters in full |
+| Each 1 mph of merge speed is worth about 0.32 mph of right-lane speed (uncongested field model, V85 right lane = 91.0 - 0.015 Q + 0.324 V85 merge, km/h) | Ahammed et al., quoted in the same report | Review chapters in full |
+| Short lanes: half the ramp cars merged at least 3.5 mph faster than the car behind them; at a long lane 80% merged within 5 mph | Kou and Machemehl 1997, SWUTC/98/472840-00064-1 | Parts, from a scan |
+| Through-lane drivers prefer moving over to slowing; the disturbance reaches 110 m before to 260 m after the gore | Kondyli and Elefteriadou, quoted in P582 and in van Beinum et al. 2018 | Quoted only |
+| A follower's desired gap grows with the speed difference: s0 + vT + v dv / (2 sqrt(ab)) | Treiber, Hennecke and Helbing 2000 | Equation read |
+| The plain following model over-brakes "in cut-in situations with ensuing small gaps"; the ACC model eases it towards the braking that just avoids the car ahead if both keep their accelerations | Kesting, Treiber and Helbing 2010, Phil. Trans. R. Soc. A 368, 4585-4605 (arXiv 0912.3613, equations 3 and 4) | Equations read |
+
+Here the ramp car is 13 to 16 mph under the lane it joins, against the 5 mph design value, and the ramp has no
+acceleration lane. By Ahammed's slope the ramp's 45 mph limit costs the right lane about 4 mph (arithmetic).
+The limit is the network's; raising it is the user's decision and is not done here.
+
+### 4.2 Automated cars
+
+| Finding | Source | How read |
+|---|---|---|
+| With 10% of highway cars automated, a learned policy and a hand-written rule both hold cars back far before the merge "so that vehicles at the merge point do not slow down" | Yan, Kreidieh, Vinitsky, Bayen and Wu 2023, IEEE T-ASE | Ramp sections in full |
+| At 10%, waves from the merge are nearly gone and throughput is +13%; the cars slow near the start of the road, like a ramp meter | Kreidieh, Wu and Bayen 2018, ITSC | Full text |
+| One car in 21 or 22 on a ring road: hard braking 8.58 to 0.12 events per car-km | Stern et al. 2018, TR-C 89 | Full text |
+| One main-lane car opens the gap 0.7 to 1.6 km before the merge for the ramp cars: delay 78.8 s to 10.7 s; other cars must be kept from moving into the gap | Zhu, Tasic and Qu 2022, arXiv 2202.09454 | Full text |
+| A ramp car is released when a gap of 1.6 s or more is found upstream, then follows a virtual leader: delay -80.9% with every car equipped; with human followers the gaps "cannot be maintained" | Guo, Ma, Leslie and Huang 2020, IEEE T-ITS | Skimmed in full |
+| Optimal coordination over a 200 to 300 m control zone pays only above 40 to 60% of cars equipped | Rios-Torres and Malikopoulos 2018; Valencia, Mahbub and Malikopoulos 2022; Le, Wang, Orosz and Malikopoulos 2023 | Full text; abstract and conclusion; skimmed |
+
+The first three are single-lane roads: nobody can fill the gap from the next lane. Here cars can.
+
+### 4.3 What follows for this scene
+
+1. **A main-road car of ours opens the gap early and at speed**, not late and hard (Yan, Kreidieh, Zhu).
+2. **The ramp car's arrival is timed to a gap** (Guo's release-to-gap; a ramp meter in effect).
+3. **The gap is sized by the speed difference** (the following model's own term, and the environment's bound).
+4. **Following a car that is speeding up, brake for what is needed** (Kesting's ACC model), since the merged
+   car gains speed after the point.
+5. **Do not expect control-zone optimisation to pay** at 24 of about 250 cars in the corridor.
+
+Not found: a field figure for how much through-lane speed a merge costs in mph; any merge-speed study of the
+Arroyo Seco ramps; NCHRP 730's observed merge speeds (the site refused the fetch).
+
+## 5. Step 1, validated: driver v17-ramp and the timed entry
+
+Five changes, each aimed at one cause found in section 3, each behind a setting that is off in the earlier
+drivers (v16-ramp drives exactly as before: seed 73 reproduces step for step).
+
+| Change (setting) | The cause it answers | Where it comes from |
+|---|---|---|
+| A main-road car of ours takes its place behind a ramp car from that car's plan, starting when the plan is made, at the least braking that gets it there (`yield_follow`, `yield_early`) | The base driver only saw the ramp car through a constant-speed projection 150 m from the shared lane, and then braked late and hard | Cooperative merging with a virtual leader (4.2) |
+| Its following term behind a car of ours is eased as the ACC model eases it (`follow_cah='ours'`) | IDM over-brakes for a gap that is short but opening, as behind a ramp car that is speeding up | Kesting, Treiber and Helbing 2010 (4.2) |
+| A plan counts what it really asks of a car of ours behind its slot (`own_need`) | Plans looked cheap that needed the following bound's whole gap from our car | The environment's following bound |
+| A line plan leaves the gap the following bound needs behind its front car (`front_bound_m_s=0`) | The plan left 0.8 s behind the front car; the environment's ceiling then braked the ramp car at 4.5 m/s² in the junction | The environment's following bound |
+| Timed entry: a car of ours goes back on the ramp when its merge plan costs little, waiting up to 10 s (`rejoin_cost=0.3`, live scene only) | A ramp car that starts beside a platoon has no cheap gap to drive to | Ramp metering (4.1) |
+
+### 5.1 On the seeds the settings were chosen on (73 to 88)
+
+| | v16-ramp | v17-ramp + timed entry |
+|---|---|---|
+| Passes that lost 10 mph or more | 256 | 206 |
+| Passes that lost 20 mph or more | 86 | 66 |
+| Passes under 30 mph | 74 | 65 |
+| Passes with braking of 3 m/s² or more | 105 | 56 |
+| Passes with braking of 4.5 m/s² or more | 43 | 33 |
+| Ramp passes with braking of 4.5 m/s² or more | 9 | 1 |
+| Our steps at 4.5 m/s² | 145 | 29 |
+| Collisions | 0 | 0 |
+
+Variants tried on these seeds and not kept: the timed entry alone (limits 0.3, 0.6, 1.0: fewer slow passes but
+146 firm-braking passes against 105, so not validated alone); following the plan without the timed entry (276
+passes lost 10 mph or more); the front gap with a 1 m/s margin (ramp cars slowed more on the ramp: 14 ramp
+passes lost 20 mph or more against 2); the plan's weight on our own car's braking at 1.0 (worse on every count).
+
+### 5.2 Confirmation on seeds nothing was chosen on (89 to 104), run once
+
+Paired: the same 16 seeds with v16-ramp and with the package (`outputs/live-loop/confirm1/base-s*`, `v17-s*`).
+"Seeds better / worse" counts the seeds on which the package was lower or higher; p is a two-sided sign test.
+
+| | v16-ramp | v17-ramp + timed entry | Seeds better / worse | p |
+|---|---|---|---|---|
+| Passes through the merge area | 669 | 670 | | |
+| Lost 10 mph or more | 370 | 243 | 14 / 1 | 0.001 |
+| Lost 20 mph or more | 173 | 104 | 12 / 3 | 0.035 |
+| Under 30 mph | 164 | 107 | 9 / 4 | 0.27 |
+| Braking of 3 m/s² or more | 178 | 73 | 16 / 0 | under 0.001 |
+| Braking of 4.5 m/s² or more | 61 | 25 | 14 / 2 | 0.004 |
+| Ramp passes with braking of 4.5 m/s² or more | 15 | 0 | 8 / 0 | 0.008 |
+| SUMO's main-road cars that lost 10 mph or more | 158 | 101 | 15 / 0 | under 0.001 |
+| Our steps at 4.5 m/s² | 263 | 28 | 12 / 3 | 0.035 |
+| Mean speed through the area, mph | 44.4 | 46.1 | 11 / 5 | 0.21 |
+| Collisions | 0 | 0 | | |
+
+No measure is worse. The costs, which the slowdown counts do not show:
+
+- **Our cars wait before going back on the ramp:** 1,102 s over the 16 runs, 5.2 s a put-back on average (off
+  the road, as the put-back wait already works). Ramp passes are 116 against 129.
+- **Seed 100 jams with either driver** (a stopped car of ours with a free road ahead for 3.6 s with v16-ramp
+  and 10.5 s with the package; no other seed has one).
+
+**Adopted for the live SUMO scene** (`traffic/live_loop.ZIPPER_DRIVER`, `SETTINGS['rejoin_cost']`); the scene's
+defaults reproduce the confirmed runs exactly (seeds 89 and 96). Not tested on benchmark rows or in physics;
+the physics scene keeps its driver and its put-backs.
+
+### 5.3 What is left after step 1
+
+36% of passes still lose 10 mph or more (243 of 670). Where they start, on the confirmation seeds:
+
+| Share | The car the slowing started with |
+|---|---|
+| 45% (110) | A main-road car of ours giving way to a ramp car |
+| 23% (57) | A ramp car of ours braking on the ramp for its gap |
+| 10% (24) | A main-road car of ours braked by the environment's ceiling |
+| 9% (21) | A SUMO car with no slower car ahead (it slows for a ramp car at the zipper) |
+| 9% (22) | A car behind a slower car that had not itself slowed |
+| 4% (9) | Other |

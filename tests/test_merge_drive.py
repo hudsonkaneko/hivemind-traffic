@@ -90,7 +90,7 @@ def test_a_fast_lane_starts_no_faster_than_its_slowest_sumo_driver_may():
 
 
 def test_a_scene_is_driven_by_the_live_scenes_driver_for_its_merge_node():
-    assert M.live_driver('live') == M.ZIPPER_DRIVER == 'rule:hivemind-v16-ramp'
+    assert M.live_driver('live') == M.ZIPPER_DRIVER == 'rule:hivemind-v17-ramp'
     assert M.live_driver('benchmark') == M.DRIVER == 'rule:hivemind-v09-ramp'
     assert {b['node'] for b in M.BACKGROUNDS.values()} == {'zipper', 'priority'}
 

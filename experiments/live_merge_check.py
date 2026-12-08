@@ -255,7 +255,9 @@ def run(args):
                              round(state['speed'], 2), round(state.get('acceleration', 0.), 2)))
         health = {k: v for k, v in dict(scene.policy.health).items() if isinstance(v, (int, float))}
         loop = scene.policy.env._loop
-        put_back = {k: loop.get(k, 0) for k in ('recycled_ours', 'rejoined', 'rejoin_held_ticks', 'rejoin_slow')}
+        put_back = {k: loop.get(k, 0) for k in ('recycled_ours', 'rejoined', 'rejoin_held_ticks', 'rejoin_slow',
+                                                 'rejoin_timed_ticks')}
+        put_back['entries'] = loop.get('entry_excess', [])      # (time, car, plan cost over an empty road's, waited)
     finally:
         close_why()
         scene.close()

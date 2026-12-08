@@ -211,14 +211,14 @@ def test_a_car_of_ours_waits_for_room_before_going_back_on_the_ramp():
     assert e._ramp_hold('agent_0')
     e.time += .1
     assert not e._ramp_hold('agent_0') and e._loop['rejoin_slow'] == 1 and e._loop['held'] == {}
-    # the setting off: never a wait
+    # both settings off: never a wait
     e, cars, _ = _ramp_env({'first': (10., 20.1)})
-    old = L.SETTINGS['rejoin_ramp_share']
-    L.SETTINGS['rejoin_ramp_share'] = None
+    old = L.SETTINGS['rejoin_ramp_share'], L.SETTINGS['rejoin_cost']
+    L.SETTINGS['rejoin_ramp_share'] = L.SETTINGS['rejoin_cost'] = None
     try:
         assert not e._ramp_hold('agent_0') and 'held' not in e._loop
     finally:
-        L.SETTINGS['rejoin_ramp_share'] = old
+        L.SETTINGS['rejoin_ramp_share'], L.SETTINGS['rejoin_cost'] = old
 
 
 def test_the_loop_keeps_a_ramp_car_waiting_and_puts_it_back_at_speed():
@@ -236,3 +236,45 @@ def test_the_loop_keeps_a_ramp_car_waiting_and_puts_it_back_at_speed():
     speed = added[0][2]['departSpeed']
     assert speed == 'max' or float(speed) >= L.SETTINGS['rejoin_ramp_share'] * 20.1
     assert e._loop['waiting'] == {'agent_3': 'ramp'} and e._loop['rejoin'] == {'agent_0': 'ramp'}
+
+
+def test_the_timed_entry_waits_while_the_merge_plan_would_cost_more_than_the_limit(monkeypatch):
+    from traffic import live_loop as L
+    e, cars, _ = _ramp_env()
+    asked = []
+    cost = dict(now=1.2)
+    e.entry_check = lambda agent, speed: asked.append((agent, speed)) or cost['now']
+    assert L.SETTINGS['rejoin_cost'] == .3                          # the live scene's setting since December 8
+    monkeypatch.setitem(L.SETTINGS, 'rejoin_cost', None)
+    assert not e._ramp_hold('agent_0') and not asked                # off: in at once, the driver not asked
+    monkeypatch.setitem(L.SETTINGS, 'rejoin_cost', .3)
+    e._loop.pop('held', None)
+    # the plan would cost 1.2 more than on an empty road: it waits, and the limit rises 0.15 for every second waited
+    assert e._ramp_hold('agent_0') and asked == [('agent_0', 20.1)]
+    e.time += 4.
+    assert e._ramp_hold('agent_0')                                  # 0.3 + 0.6 after 4 s: still under 1.2
+    cost['now'] = .8
+    assert not e._ramp_hold('agent_0')                              # 0.8 is within it now: in
+    assert e._loop['rejoin_timed_ticks'] == 2 and e._loop['held'] == {}
+    assert e._loop['entry_excess'] == [(14.0, 'agent_0', .8, 4.)]
+    # no plan at all counts as a cost without limit, and after `rejoin_cost_wait_s` it goes in whatever the cost
+    cost['now'] = float('inf')
+    assert e._ramp_hold('agent_1')
+    e.time += L.SETTINGS['rejoin_cost_wait_s']
+    assert not e._ramp_hold('agent_1') and e._loop['entry_excess'][-1][1:] == ('agent_1', 99., 10.)
+    # a driver with no opinion (None) is not waited for, and a car with no room to start is not asked about its plan
+    cost['now'] = None
+    assert not e._ramp_hold('agent_2')
+    cost['now'], cars['first'] = 5., (10., 20.1)
+    asked.clear()
+    assert e._ramp_hold('agent_3') and not asked and e._loop['rejoin_held_ticks'] == 1
+
+
+def test_the_physics_scene_keeps_its_put_backs_as_they_were():
+    from traffic import live_loop as L
+    from traffic.live_physics import LivePhysicsEnv
+    assert L.LiveLoopEnv.put_back_wait and not LivePhysicsEnv.put_back_wait
+    e, cars, _ = _ramp_env({'first': (10., 20.1)})
+    assert e._ramp_hold('agent_0')
+    e.put_back_wait = False
+    assert not e._ramp_hold('agent_0')

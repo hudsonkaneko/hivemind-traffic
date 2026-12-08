@@ -84,6 +84,7 @@ SENSE_TRUTH = 'rule:hivemind-v05-sense-truth'
 # v05 with a ramp merge that picks its gap early and never waits at the line (traffic/ramp_driver.py; the user: "yes
 # build the ramp driver", December 4, 2026). Built for the live scene; not scored.
 RAMP = 'rule:hivemind-v09-ramp'
+RAMP17 = 'rule:hivemind-v17-ramp'     # v16-ramp, our main-road car follows the ramp car's plan early (development)
 RAMP16 = 'rule:hivemind-v16-ramp'     # v15-ramp, only the slot's rear car and cars asked to slow give way (development)
 RAMP15 = 'rule:hivemind-v15-ramp'     # v14-ramp, the ramp's order and slot kept, giving way at speed (development)
 RAMP14 = 'rule:hivemind-v14-ramp'     # v09-ramp, planning for SUMO's zipper rule at a zipper merge node (development)
@@ -166,6 +167,7 @@ DRIVERS = {
     RAMP14: dict(_V05),
     RAMP15: dict(_V05),
     RAMP16: dict(_V05),
+    RAMP17: dict(_V05),
     ENVGAP: dict(calls=False),
     SLOT: dict(calls=False),
     REFPROBE: dict(calls=False),
@@ -355,6 +357,8 @@ def _driver(driver, task=None, key=None):
             from traffic.ramp_driver import RampMergeV15 as make
         elif driver == RAMP16:
             from traffic.ramp_driver import RampMergeV16 as make
+        elif driver == RAMP17:
+            from traffic.ramp_driver import RampMergeV17 as make
         elif driver == ENVGAP:
             from traffic.envgap_driver import RuleExpert as make
         elif driver == SLOT:

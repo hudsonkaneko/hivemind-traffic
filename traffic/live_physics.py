@@ -223,6 +223,8 @@ class IdealFleet:
 class LivePhysicsEnv(HighwayFlowRLV14PhysicalEnv, LiveLoopEnv):
     """LiveLoopEnv whose first `physics_count` cars of ours are driven by PhysX through `driver` (a FleetDriver)."""
 
+    put_back_wait = False         # put-backs as before December 8, 2026: the wait for room is not run in physics
+
     def __init__(self, *args, driver, physics_count, ego_occupancy='body', **kwargs):
         agents = tuple(f'agent_{i}' for i in range(int(physics_count)))
         super().__init__(*args, driver=driver, physical_agents=agents, **kwargs)

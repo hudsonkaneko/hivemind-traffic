@@ -51,7 +51,8 @@ DEAD_END_CLEAR_M = 40.
 START_MAX = 120                 # a new scene's fallback start size, when SUMO refuses a packed start
 # initial_speed_m_s: at most 0.9 of the MLK ramp's 13.41 m/s limit (SUMO aborts a start above a lane's limit)
 SETTINGS = dict(ramp_share=.12, ramp_cap=8, recycle_m=12., initial_speed_m_s=12., min_pitch_m=LENGTH + MIN_GAP + 1.,
-                ramp_sumo=False, rejoin_ramp_share=.75, rejoin_wait_s=6.)
+                ramp_sumo=False, rejoin_ramp_share=.75, rejoin_wait_s=6.,
+                rejoin_cost=.3, rejoin_cost_per_s=.15, rejoin_cost_wait_s=10.)
 # ramp_sumo: whether SUMO's own cars use the ramp. They do not (December 4, 2026): on the Adams corridor the ramp
 # joins the right lane through a 43 m junction lane it must yield at, and a SUMO car that stopped at the line waited
 # for a gap to cross all of it from standstill; the road's 2-3 s gaps never were one, so the first SUMO ramp car
@@ -62,6 +63,14 @@ SETTINGS = dict(ramp_share=.12, ramp_cap=8, recycle_m=12., initial_speed_m_s=12.
 # before December 8, 2026). Without the wait a car put back while the one before it was still at the top of the ramp
 # started at a standstill, and so did the cars behind it: 8 of 220 ramp entries on live seeds 41 to 56, in three
 # chains (documentation/ramp-put-back-v01.md).
+# rejoin_cost: the timed entry. A car of ours with room to start goes back on the ramp only when the driver's own
+# merge plan for a car entering now costs at most this much more than on an empty road (`LiveLoop._entry_check`,
+# traffic/ramp_driver.RampMerge.entry_cost: the plan's cost counts the car's own slowing, the seconds it asks cars
+# of ours to give, and the braking it expects of the SUMO car behind its gap), plus `rejoin_cost_per_s` for every
+# second it has waited, and at the latest after `rejoin_cost_wait_s`. None: off, it goes back as soon as it has
+# room. A car enters the ramp at the ramp's top speed, so on the ramp it can only slow to meet a gap: on live
+# seeds 73 to 88, 91 of the 256 passes that lost 10 mph or more in the merge area trace back to a ramp car braking
+# for its gap (documentation/merge-slowdowns-v01.md).
 RAMP_ENTRY_BRAKE_M_S2 = 2.5                  # see LiveLoopEnv._rejoin_speed (the ramp driver's plan braking limit)
 ROW_SET, ROW = 'hivemind-train', 181         # the I-110 case the scene borrows: network, limits, radio settings
 LA_ROW = 20                                   # hivemind-train row 20, A1-adams-16of16: the LA model's Adams on-ramp
@@ -81,7 +90,12 @@ DRIVER = 'rule:hivemind-v09-ramp'
 # of ours beside a line of our main-road cars lost gap after gap and stopped at the end of the ramp. On 16 seeds no
 # setting was chosen on, against v15-ramp: ramp passes under 20 mph 14 to 4, lowest pass 5 to 19 mph, our
 # hard-braking steps 172 to 148, no collision, no stop (documentation/ramp-stall-driver-v01.md).
-ZIPPER_DRIVER = 'rule:hivemind-v16-ramp'
+# v17-ramp with the timed entry (SETTINGS' rejoin_cost 0.3) since December 8 (the user: "keep working until there
+# aren't any more slowdowns boht statistically and visually on the merge ramps"): on 16 seeds no setting was chosen
+# on (89 to 104), against v16-ramp, passes through the merge area that lost 10 mph or more 370 to 243, 20 mph or
+# more 173 to 104, firm braking 178 to 73, hard braking 61 to 25, mean speed through the area 44.4 to 46.1 mph, no
+# collision; our cars wait 5 s on average before going back on the ramp (documentation/merge-slowdowns-v01.md).
+ZIPPER_DRIVER = 'rule:hivemind-v17-ramp'
 CONTROL = dict(speed_mode=96, lane_change_mode=0)  # traffic/highway_flow_rl_v14_rewards.CONTROL, read at runtime
 
 
@@ -342,27 +356,44 @@ class LiveLoopEnv(HivemindEnv):
         clear = min(limit, stop, curve)
         return limit, clear, min(clear, self._rejoin_behind(lane, limit))
 
+    put_back_wait = True          # the physics scene keeps its put-backs as they were (traffic/live_physics.py)
+
     def _ramp_hold(self, agent):
         """True while a car of ours waiting to go back on the ramp should wait another tick: another car of ours has
         been sent to the ramp and SUMO has not placed it yet (the lane's list does not show it), or the car could
         only start under `rejoin_ramp_share` of the ramp's clear-road start speed. After `rejoin_wait_s` it goes back
-        at whatever speed the ramp allows (a ramp queued to its top), counted in `rejoin_slow`."""
-        loop, share = self._loop, SETTINGS['rejoin_ramp_share']
-        if share is None:
+        at whatever speed the ramp allows (a ramp queued to its top), counted in `rejoin_slow`. With room to start,
+        the timed entry: it waits while entering now would cost its merge plan more than `rejoin_cost` over an
+        empty road's (`entry_check`, set by the scene; see SETTINGS)."""
+        loop, share, limit = self._loop, SETTINGS['rejoin_ramp_share'], SETTINGS['rejoin_cost']
+        if not self.put_back_wait or (share is None and limit is None):
             return False
         held = loop.setdefault('held', {})
         since = held.setdefault(agent, self.time)
+        waited = self.time - since
         unplaced = any(route == 'ramp' and other not in self.states for other, route in loop['rejoin'].items())
         _, clear, speed = self._ramp_start()
-        if not unplaced and speed >= share * clear - 1e-9:
-            del held[agent]
-            return False
-        if self.time - since >= SETTINGS['rejoin_wait_s']:
-            del held[agent]
+        blocked = loop.setdefault('no_room', {})         # since when it has had no room to start, this time
+        if share is not None and (unplaced or speed < share * clear - 1e-9):
+            if self.time - blocked.setdefault(agent, self.time) < SETTINGS['rejoin_wait_s']:
+                loop['rejoin_held_ticks'] = loop.get('rejoin_held_ticks', 0) + 1
+                return True
+            del held[agent], blocked[agent]
             loop['rejoin_slow'] = loop.get('rejoin_slow', 0) + 1
             return False
-        loop['rejoin_held_ticks'] = loop.get('rejoin_held_ticks', 0) + 1
-        return True
+        blocked.pop(agent, None)
+        # room to start: the timed entry (SETTINGS' rejoin_cost)
+        check = getattr(self, 'entry_check', None)
+        if limit is not None and check is not None and not unplaced:
+            excess = check(agent, speed)
+            if excess is not None:
+                if excess > limit + SETTINGS['rejoin_cost_per_s'] * waited and waited < SETTINGS['rejoin_cost_wait_s']:
+                    loop['rejoin_timed_ticks'] = loop.get('rejoin_timed_ticks', 0) + 1
+                    return True
+                loop.setdefault('entry_excess', []).append(
+                    (round(self.time, 1), agent, round(min(excess, 99.), 3), round(waited, 1)))
+        del held[agent]
+        return False
 
     def _rejoin_place(self, route, avoid=()):
         """(departLane, departSpeed) for a car of ours going back. The ramp: SUMO's best lane at `_rejoin_speed`. The
@@ -701,6 +732,7 @@ class LiveLoop:
             env.set_total(total)
         self.driver_name = ZIPPER_DRIVER if self.entries_reference is not None else DRIVER
         self.driver = self.P._driver(self.driver_name)
+        env.entry_check = self._entry_check
         self.agents_all = list(env._controlled_agents())
         from experiments.run_highway_flow_rl_v12 import OBSERVATION_SIZE
         self.observation_size = OBSERVATION_SIZE
@@ -718,6 +750,14 @@ class LiveLoop:
                 return 'physx' if driven else 'sumo'
             self.carlog.motion = motion
         return self
+
+    def _entry_check(self, agent, speed):
+        """What going back on the ramp now at `speed` would cost the car's merge plan over an empty road's, by the
+        driver's own planner (None: this driver has none). See SETTINGS' rejoin_cost."""
+        cost = getattr(self.driver, 'entry_cost', None)
+        if cost is None:
+            return None
+        return cost(self.env, agent, f'{RAMP_ROUTE[0]}_0', float(LENGTH), float(speed), tuple(RAMP_ROUTE))
 
     def step(self):
         """One decision for every car of ours on the road, one SUMO step, then the loop's recycling."""

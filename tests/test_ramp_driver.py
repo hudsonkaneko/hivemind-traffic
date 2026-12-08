@@ -251,7 +251,7 @@ def test_the_ramp_driver_ids_are_registered_with_the_pool():
     from experiments import hivemind_pool as H
     for name in ('rule:hivemind-v09-ramp', 'rule:hivemind-v10-ramp', 'rule:hivemind-v11-ramp',
                  'rule:hivemind-v12-ramp', 'rule:hivemind-v13-ramp', 'rule:hivemind-v14-ramp',
-                 'rule:hivemind-v15-ramp', 'rule:hivemind-v16-ramp'):
+                 'rule:hivemind-v15-ramp', 'rule:hivemind-v16-ramp', 'rule:hivemind-v17-ramp'):
         assert name in H.DRIVERS
 
 
@@ -732,3 +732,212 @@ def test_the_eased_approach_is_tried_only_when_set():
     # ahead of that car when it comes later: the eased approach changes nothing
     stream[0] = (9.0, 26., 5., 'm1')
     assert choose_line(106.1, 96.8, 15.64, 20.8, stream, 5., None, s) ==         choose_line(106.1, 96.8, 15.64, 20.8, stream, 5., None, dict(s, ease_m_s2=(1.0, 2.0)))
+
+
+def _follow(**changes):
+    from traffic.ramp_driver import RAMP_V16
+    return dict(RAMP, **dict(RAMP_V16, yield_follow=True, yield_early=True, **changes))
+
+
+def test_follow_room_is_the_gap_the_following_bound_needs_while_the_car_ahead_speeds_up():
+    from traffic.ramp_driver import follow_room
+    s = _follow()
+    # at the same speed: the bound's own gap, 2.5 m + 1.5 s, and the spare room
+    assert follow_room(20.1, 20.1, s) == pytest.approx(2.5 + 1.5 * 20.1 + s['yield_room_m'])
+    # 60 mph behind 45 mph: drive it. The car ahead gains 1.0 m/s^2, this car holds its speed, and the bound's
+    # headroom 0.5 (gap - 2.5 - 1.5 v) - (v - vL) never goes under zero, and comes within the spare room of it
+    v, pace, lead = 26.8, 20.1, s['yield_lead_m_s2']
+    gap, ahead, least = follow_room(v, pace, s), pace, math.inf
+    for _ in range(100):
+        least = min(least, .5 * (gap - 2.5 - 1.5 * v) - (v - ahead))
+        gap += (ahead - v) * .1 + .5 * lead * .01 if ahead < v else 0.
+        ahead = min(v, ahead + lead * .1)
+    assert 0. <= least <= .5 * s['yield_room_m'] + .05
+    assert follow_room(v, pace, s) == pytest.approx(69.1, abs=.1)        # 2.6 s at 60 mph
+    # the car ahead is not expected to speed up: 2 s of the whole speed difference
+    assert follow_room(v, pace, dict(s, yield_lead_m_s2=0.)) == pytest.approx(2.5 + 1.5 * v + 2. * (v - pace) + 2.)
+
+
+def test_a_car_with_time_in_hand_slows_now_at_the_least_braking():
+    from traffic.ramp_driver import RAMP_V16, ease_in
+    old, new = dict(RAMP, **RAMP_V16), _follow()
+    # 288 m out at 60 mph, to be at 45 mph no sooner than 11.5 s from now (seed 73, agent_4, 139.0 s)
+    assert ease_in(288., 26.8, 11.47, 20.1, old) == (0., 20.1)           # v16: it brakes later
+    a, low = ease_in(288., 26.8, 11.47, 20.1, new)
+    assert low == 20.1 and a == pytest.approx(-(26.8 ** 2 - 20.1 ** 2) / (2. * 288.))     # steadily, all the way
+    assert 2. * 288. / (26.8 + 20.1) > 11.47                             # which is late enough
+    # with less road it slows to 45 mph and holds it: there at 11.47 s exactly
+    a, low = ease_in(250., 26.8, 11.47, 20.1, new)
+    slowing = (26.8 - 20.1) / -a
+    assert low == 20.1 and slowing < 11.47
+    assert (26.8 ** 2 - 20.1 ** 2) / (2. * -a) + 20.1 * (11.47 - slowing) == pytest.approx(250.)
+    # v16 let a faster car that arrives late enough drive on at its speed; now it is to be at the speed asked
+    assert ease_in(350., 26.8, 11.47, 20.1, old) == (None, None)
+    a, low = ease_in(350., 26.8, 11.47, 20.1, new)
+    assert low == 20.1 and -0.5 < a < 0.
+    # and a car no faster than asked is treated as before
+    assert ease_in(350., 20.3, 11.47, 20.1, new) == ease_in(350., 20.3, 11.47, 20.1, old) == (None, None)
+
+
+def test_a_car_of_ours_takes_its_place_behind_a_ramp_car_at_the_speed_that_costs_it_least():
+    from traffic.ramp_driver import ease_in, follow_room, yield_aim
+    s = _follow()
+    # the ramp car's rear passes the point in 10.25 s at 45 mph; our car is 288 m out at 60 mph
+    a, when, vt = yield_aim(288., 26.8, 10.25, 20.1, 26.5, s)
+    assert a < 0. and 20.1 < vt < 26.5                                   # it slows now and arrives faster than 45 mph
+    assert when == pytest.approx(10.25 + follow_room(vt, 20.1, s) / vt)  # the bound's room behind the ramp car
+    _, low = ease_in(288., 26.8, when, vt, s)
+    assert low > 22.4                                                    # it never goes under 50 mph (v16: 42 mph)
+    # far enough back already: nothing asked
+    assert yield_aim(350., 26.8, 10.25, 20.1, 26.5, s)[0] is None
+    # no faster than the ramp car: v15's rule, `yield_gap_s` behind it at its speed
+    a, when, vt = yield_aim(150., 19., 6., 20.1, 26.5, s)
+    assert vt == 20.1 and when == pytest.approx(6. + (2.5 + s['yield_gap_s'] * 20.1) / 20.1)
+    assert a == ease_in(150., 19., when, 20.1, s)[0]
+    # the ramp car will not speed up (its slot's front car is close): the cap keeps our car to that speed
+    assert yield_aim(288., 26.8, 10.25, 20.1, 22.1, s)[2] <= 22.1
+
+
+def test_the_acc_model_eases_the_following_term_behind_a_car_that_is_speeding_up():
+    from traffic import v15_rule_expert as v3
+    from traffic.ramp_driver import acc_term
+    s = _follow(follow_cah='ours')
+    idm = v3.idm_interaction(26.8, 20.1, 62.)
+    assert idm == pytest.approx(-2.84, abs=.01)                          # 62 m behind a car 15 mph slower
+    # that car gains 1.4 m/s^2: the heuristic's braking is none (1.4 - 6.7^2 / (2 x 62) = +1.04), the term -0.9
+    cah = 1.4 - 6.7 ** 2 / (2. * 62.)
+    assert acc_term(idm, 26.8, 20.1, 1.4, 62., s) == pytest.approx(
+        .01 * idm + .99 * (cah + 2. * math.tanh((idm - cah) / 2.)))
+    assert acc_term(idm, 26.8, 20.1, 1.4, 62., s) == pytest.approx(-0.90, abs=.02)
+    # at a steady speed it eases less, and never above the heuristic itself
+    steady = acc_term(idm, 26.8, 20.1, 0., 62., s)
+    assert idm < steady < -(6.7 ** 2) / (2. * 62.)
+    # the car ahead brakes: the heuristic is the harder of the two, IDM's own term stands
+    assert acc_term(-.5, 26.8, 26.8, -3., 30., s) == -.5
+    # where IDM is the milder it stands; a stopped car ahead divides by nothing
+    assert acc_term(1.5, 20., 25., 1., 80., s) == 1.5
+    assert math.isfinite(acc_term(-9., 10., 0., 0., 20., s))
+
+
+def test_only_the_idm_term_is_eased_and_only_where_it_set_the_request():
+    import types
+    from traffic import v15_rule_expert as v3
+    from traffic.ramp_driver import RampMerge, acc_term
+    driver = _bare()
+    env = types.SimpleNamespace(states={'agent_1': dict(speed=26.8),
+                                        'agent_2': dict(speed=20.1, acceleration=1.4),
+                                        'sumo_1': dict(speed=20.1, acceleration=1.4)})
+    idm = round(v3.idm_interaction(26.8, 20.1, 62.), 4)
+    eased = acc_term(idm, 26.8, 20.1, 1.4, 62., dict(driver.ramp, follow_cah='ours'))
+    def decided(leader, terms=None, request=-1.3, a=-1.0):
+        record = dict(terms=dict(dict(free=.01, idm=idm, bound=.4), **(terms or {})), a=a, ceiling=2.,
+                      pull_away=False, leaders=[('own', leader, 62.)])
+        return driver._relaxed(env, 'agent_1', request, record)
+    assert decided('agent_2')[0] == -1.3                                 # off: v16 as it was
+    driver.ramp['follow_cah'] = 'ours'
+    request, record = decided('agent_2')
+    assert request == pytest.approx(eased, abs=1e-3) and record['terms']['idm'] == pytest.approx(eased, abs=1e-3)
+    assert record['idm_plain'] == idm and record['relaxed_from'] == -1.3 and record['terms']['bound'] == .4
+    # the bound still holds: with its term at -2 the request stays under it (the rate band from -1.0: -1.3)
+    assert decided('agent_2', dict(bound=-2.))[0] == -1.3
+    # behind a SUMO car only with 'all'
+    assert decided('sumo_1')[0] == -1.3
+    driver.ramp['follow_cah'] = 'all'
+    assert decided('sumo_1')[0] == pytest.approx(eased, abs=1e-3)
+    # a request that something after compose set is left alone, and so is a record whose leaders do not give its term
+    assert decided('agent_2', request=-4.5)[0] == -4.5
+    env.states['agent_2']['speed'] = 26.
+    assert decided('agent_2')[0] == -1.3
+    assert RampMerge._relaxed is not None
+
+
+def test_a_plan_counts_what_it_really_asks_of_a_car_of_ours_behind_its_slot():
+    from traffic.ramp_driver import asked_of, follow_room
+    s = _follow()
+    # the rear car at 60 mph would pass the point 2 s after a 45 mph arrival at T = 8: `rear_s` (1 s) asks nothing
+    unasked = 8. + 2. - s['rear_s']
+    assert asked_of(8., unasked, .5, 'agent_3', 26.8, 20.1, s) == 0.
+    assert asked_of(8., unasked, .5, 'sumo_9', 26.8, 20.1, dict(s, own_need=True)) == 0.
+    # `own_need`: it needs 2.6 s behind to keep its speed, and has 2 s: 0.58 s asked
+    need = follow_room(26.8, 20.1, s) / 26.8
+    assert asked_of(8., unasked, .5, 'agent_3', 26.8, 20.1, dict(s, own_need=True)) == pytest.approx(need - 2.)
+
+
+def test_a_car_of_ours_takes_its_place_from_the_ramp_cars_plan_and_not_from_the_projection(monkeypatch):
+    import types
+    from traffic import hivemind_driver as H
+    lanes = dict(main_0=400., shared_0=300., ramp_0=200.)
+
+    def distances(lane, position, route):
+        return {'main_0': {'main_0': -position, 'shared_0': 400. - position},
+                'ramp_0': {'ramp_0': -position, 'shared_0': 200. - position}}[lane]
+
+    # 288 m before the point at 60 mph; the ramp car's plan: at the point in 10 s at 45 mph, ahead of agent_1
+    state = dict(lane_id='main_0', lane_position=112., speed=26.8, length=5., route=None, allowed_speed=27.1)
+    env = types.SimpleNamespace(time=10., graph=types.SimpleNamespace(distances=distances, lanes=lanes),
+                                states={'agent_1': state})
+    plan = dict(t=10., T=10., lane='shared_0', behind=('agent_1',), slot=(None, 'agent_1'), length=5., speed=20.1,
+                vf=20.1, front=None)
+    leaders = [(40., 20.1, 0., 'agent_2', 'shared_0', 90.), (30., 25., 0., 'sumo_1', 'shared_0', 50.)]
+    monkeypatch.setattr(H.RuleExpert, 'projections', lambda self, env, agent: (list(leaders), []))
+
+    def driver(**settings):
+        d = _bare()
+        d.ramp.update(conflict_m=0., yield_match=True, yield_one=True, **settings)
+        d._dist_time, d._ramp_plan = None, {'agent_2': dict(plan)}
+        d._alongside = lambda env, agent: None
+        return d
+
+    old, new = driver(), driver(yield_follow=True, yield_early=True)
+    # v16: time in hand, nothing asked yet (0.0), and v3's projection of the ramp car stays among its leaders
+    assert old._yield_calc(env, 'agent_1', state)[0] == 0. and old._yield_calc(env, 'agent_1', state)[2] == set()
+    assert [leader[3] for leader in old.projections(env, 'agent_1')[0]] == ['agent_2', 'sumo_1']
+    # now: it slows at once, gently, to arrive faster than the ramp car with the bound's room, and the projection of
+    # that car is left out (the SUMO car's stays)
+    term, latest, followed = new._yield_calc(env, 'agent_1', state)
+    assert -1.5 <= term < 0. and followed == {'agent_2'} and latest[1] == 'agent_2'
+    assert latest[0] > 10. + 5. / 20.1 + (2.5 + 1.5 * 20.1) / 20.1
+    assert new._yield_at == {}                                           # working it out changes nothing
+    assert [leader[3] for leader in new.projections(env, 'agent_1')[0]] == ['sumo_1']
+    assert new._yield_term(env, 'agent_1', state) == term and new._yield_at['agent_1'][2] == 'agent_2'
+    # the ramp car arrives 1 s behind its slot's front car, which does 47 mph: it will not speed up past that car,
+    # so our car is to come down to its speed (at most `over_front_m_s` over the front car's)
+    new._ramp_plan['agent_2']['front'] = (1., 21.)
+    assert new._yield_calc(env, 'agent_1', state)[1][0] < latest[0]
+    # a car with a ramp plan of its own keeps v15's rule for its leaders
+    new._ramp_plan['agent_1'] = dict(plan, behind=('sumo_1',))
+    assert [leader[3] for leader in new.projections(env, 'agent_1')[0]] == ['agent_2']
+
+
+def test_a_line_plan_leaves_the_following_bounds_gap_behind_its_front_car():
+    from traffic.ramp_driver import RAMP_V16, choose_line, front_wait
+    old = dict(RAMP, **RAMP_V16)
+    old = dict(old, front_s=old['zip_front_s'])                          # 0.8 s at a zipper
+    new = dict(old, front_bound_m_s=1.)
+    assert front_wait(23.2, 19.85, old) == 0.
+    # 44 mph behind a car at 52 mph (seed 88, agent_4): the bound asks 2.5 + 1.5 v + 2 (v - vL) = 25.6 m, and with
+    # 1 m/s to spare 27.6 m, which is 1.19 s behind that car; 0.8 s was 18.6 m
+    assert new['front_s'] + front_wait(23.2, 19.85, new) == pytest.approx(27.6 / 23.2, abs=.01)
+    # a front car 15 mph faster pulls away: `front_s` is enough; one at the same speed needs the full 1.5 s and more
+    assert front_wait(26.8, 20.1, new) == 0.
+    assert new['front_s'] + front_wait(20.1, 20.1, new) == pytest.approx((2.5 + 1.5 * 20.1 + 2.) / 20.1)
+    assert front_wait(None, 20.1, new) == 0.                             # an open road ahead
+    # the plan: a main-road car passes the point in 9 s at 52 mph, the next one long after. Arriving at 45 mph the
+    # old plan is 0.8 s and a car length behind it; the new one waits for the bound's gap
+    stream = [(9., 23.2, 5., 'm1'), (40., 23.2, 5., 'm2')]
+    before = choose_line(202., 193., 20.1, 20.4, stream, 5., None, old)
+    after = choose_line(202., 193., 20.1, 20.4, stream, 5., None, new)
+    assert before[3] == after[3] == ('m1', 'm2')
+    assert before[1] == pytest.approx(9. + 5. / 23.2 + .8, abs=.11)
+    assert after[1] >= 9. + 5. / 23.2 + .8 + front_wait(23.2, after[4], new) - 1e-9 and after[1] > before[1] + .2
+
+
+def test_v17_ramp_is_v16_ramp_with_the_plan_followed_early_and_nothing_else():
+    from traffic.ramp_driver import NAME_V17, RAMP_V16, RAMP_V17, RampMergeV17
+    assert NAME_V17 == 'rule:hivemind-v17-ramp' and RampMergeV17.__init__.__kwdefaults__['name'] == NAME_V17
+    changed = {k for k in RAMP_V17 if RAMP_V17[k] != dict(RAMP, **RAMP_V16).get(k)}
+    assert changed == {'yield_follow', 'yield_early', 'follow_cah', 'own_need', 'front_bound_m_s'}
+    assert RAMP_V17['follow_cah'] == 'ours' and RAMP_V17['front_bound_m_s'] == 0.
+    # every one of them is off in the settings the earlier drivers are built from
+    for key in changed:
+        assert not RAMP[key] and key not in RAMP_V16
