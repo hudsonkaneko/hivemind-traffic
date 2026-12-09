@@ -184,6 +184,27 @@ Policy cars keep about twice the time gap of SUMO's cars. Their mean speed is 1.
 - **The scene runs at a third to a half of real time.**
 - Runs longer than 20 minutes were not made.
 
+**More cars than 2,000** (the user, after the first clip: "we might a little more cars, as the scene looks a
+little sparse at the moment. analyze feasability"). Measured, seed 1, 8 minutes each, SUMO, 80 policy cars:
+
+| Cars | Per km of lane | Contacts | Cars that stood over 30 s (policy / SUMO) | Mean speed, minute 1 to minute 8 | Share of real time |
+| --- | --- | --- | --- | --- | --- |
+| 2,000 | 18.6 | 0 | 0 / 0 | 43.6 to 42.9 mph | 0.37 |
+| 2,250 | 20.9 | 0 | 2 / 1 | 42.4 to 40.5 mph | 0.34 |
+| 2,500 | 23.2 | 0 | 7 / 11 | 40.7 to 38.1 mph | 0.33 |
+
+- The policy cars that stood were all waiting at one give-way lane (`w148356720_0`), up to 83 s.
+- At 2,500 slow lines stand in three places by minute 8, not only before the funnel.
+- The start places fit 2,553 cars at most (30 m between cars at the start), and the viewer's slider ends at 2,500.
+- Two thirds of the lane length (71.5 of 107.8 km) is the plain return loops. Of 2,000 cars about 600 are on the
+  model's own roads at a time and about 1,400 on the loops.
+- A free-flowing freeway lane holds about 24 cars a km at capacity, so 2,500 is near the most that can keep moving.
+  Fuller than that is stop-and-go traffic.
+- These are 8-minute runs on one seed. The 2,000-car scene went on slowing to minute 20, and the fuller scenes were
+  not run that long.
+
+The level was left at 2,000. `--total 2250` or the slider gives the fuller scene.
+
 **Pictures of a run** (in its folder under `outputs/live-loop/sandbox-check/`, not in the repository): a map of
 every car at each minute coloured by speed, standing cars in red and policy cars ringed; six charts of every car's
 values, policy cars against SUMO's; and the speed over time of the cars that did worst.
