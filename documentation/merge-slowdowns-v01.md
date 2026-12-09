@@ -1619,7 +1619,7 @@ equal to the stream's speed, which are the user's decisions and outside this not
 **The visual pass.** Looked at before anything was sent, all SUMO runs drawn in Isaac (kinematic):
 
 - `speeds-all-runs-7.png`: every pass's speed against distance to the merge point, three panels: the driver
-  this note started with (16 runs, speeds down to 0), the scene now on the 64 unused seeds (a band from 44 to
+  this note started with (16 runs, speeds down to 0), the scene now on the 64 unused seeds (a band from 43 to
   60 mph, ramp cars joining at 45), the same road with no merge (46 to 55 mph).
 - `run-sheet-s93-7.jpg`, `run-sheet-s751-7.jpg`: a still every 10 s of the whole run on seeds 93 and 751, 0:50
   to 3:00. No queue on the ramp or in the joined lane in any still.
@@ -1651,7 +1651,7 @@ count):
 | Passes that lost 3 mph or more, merge / no merge | 4 / 11 | 1 / 8 | 1 / 5 | 27 / 17 |
 | Passes that lost 5 mph or more, merge / no merge | 0 / 0 | 0 / 1 | 1 / 0 | 9 / 2 |
 | Largest loss with the merge | 3.8 mph | 3.1 | 5.3 | 8.4 |
-| Lowest speed in the area with the merge | 44 mph | 42 | 41 | 35 |
+| Lowest speed in the area with the merge | 43 mph | 42 | 41 | 35 |
 | Collisions | 0 | 0 | 0 | 0 |
 | Ramp entries a run; mean wait before one | 10.6; 25 s | 10.0; 32 s | 8.8; 34 s | 6.3; 49 s |
 | Main-road cars waiting off the road for a start, car-seconds a run | 31 | 61 | 196 | 524 |
