@@ -8,6 +8,7 @@ Needs the model's lane graph, netconvert and libsumo; the run also needs the ben
 of Git), which the policy's row refers to. Skipped without them.
 """
 import json
+import math
 import random
 import shutil
 import tempfile
@@ -248,6 +249,157 @@ def test_start_places_are_apart_and_the_policys_share_is_as_asked(graph):
     assert place(g, set(manifest['circulating_edges']), 400, 90, seed=5) == rows
 
 
+def test_with_a_road_share_some_roads_start_fuller_and_the_rest_of_the_start_holds(graph):
+    from traffic.la_sandbox import DRIVERS, place
+    g, manifest = graph
+    keep = set(manifest['circulating_edges'])
+    even = place(g, keep, 400, 90, seed=5)
+    uneven = place(g, keep, 400, 90, seed=5, road_share=DRIVERS['road_share'])
+    assert uneven == place(g, keep, 400, 90, seed=5, road_share=DRIVERS['road_share'])
+    assert len(uneven) == 400 and sum(r['controlled'] for r in uneven) == 90
+    assert [r['lane_id'] for r in uneven] != [r['lane_id'] for r in even]
+    on = g.going_on(keep)
+    assert all(r['lane_id'] in on for r in uneven if r['controlled'])
+
+    def per_km(rows):
+        cars, metres = {}, {}
+        for row in rows:
+            cars[row['edge']] = cars.get(row['edge'], 0) + 1
+        for edge in keep:
+            metres[edge] = sum(g.lanes[lane]['length'] for lane in g.edges[edge])
+        long = [edge for edge in keep if metres[edge] > 1500.]           # lane-metres: a road with room for dozens
+        return [cars.get(edge, 0) / metres[edge] * 1000. for edge in sorted(long)]
+    spread = lambda values: max(values) / max(min(values), 1e-9)
+    assert spread(per_km(uneven)) > spread(per_km(even))               # fuller and emptier roads than an even start
+
+
+def test_each_sumo_car_gets_its_own_driver_and_the_draw_is_repeatable():
+    from traffic.highway_v05_demand import CAP
+    from traffic.la_sandbox import DRIVERS, sumo_driver
+    from traffic.live_profiles import LIVE_MERGE_PROFILES
+    profile = LIVE_MERGE_PROFILES['native_balanced']
+    cars = [sumo_driver(profile, 1, f'sandbox_{k}') for k in range(3000)]
+    draws = [car['draw'] for car in cars]
+    low, high = DRIVERS['speed_cut']
+    assert low <= min(draws) and max(draws) <= high
+    mean = sum(draws) / len(draws)
+    deviation = (sum((d - mean) ** 2 for d in draws) / len(draws)) ** .5
+    assert abs(mean - 1.) < .01 and .085 < deviation < .10          # normal, deviation 0.10, cut at 0.8 and 1.2
+    assert sum(1 for d in draws if d > 1.) > 1200 and sum(1 for d in draws if d < 1.) > 1200
+    for car in cars:
+        assert car['speedFactor'] == round(profile['speedFactor'] * car['draw'], 3) or \
+            abs(car['speedFactor'] - profile['speedFactor'] * car['draw']) < 1e-3
+        assert abs(car['maxSpeed'] - CAP * car['draw']) < 1e-2        # a fast driver does go over 60 mph
+        for key in ('tau', 'accel', 'decel'):
+            assert profile[key] * DRIVERS[key][0] - 1e-3 <= car[key] <= profile[key] * DRIVERS[key][1] + 1e-3
+        assert DRIVERS['lc_speed_gain'][0] <= car['lcSpeedGain'] <= DRIVERS['lc_speed_gain'][1]
+    assert len({car['tau'] for car in cars}) > 300 and len({car['lcSpeedGain'] for car in cars}) > 300
+    assert sumo_driver(profile, 1, 'sandbox_7') == cars[7]
+    assert sumo_driver(profile, 2, 'sandbox_7') != cars[7]            # another scene, another driver
+    assert profile == LIVE_MERGE_PROFILES['native_balanced']          # the type itself is not written to
+    none = sumo_driver(profile, 1, 'sandbox_7', dict(DRIVERS, lc_speed_gain=(0., 0.)))
+    assert none['lcSpeedGain'] == 0. and none['draw'] == cars[7]['draw']
+
+
+def test_the_routes_file_has_a_type_for_each_sumo_car_and_the_policys_cars_keep_theirs(tmp_path):
+    import xml.etree.ElementTree as ET
+    from traffic.la_sandbox import DRIVERS, write_demand
+    from traffic.live_profiles import LIVE_MERGE_PROFILES
+
+    def rows():
+        return [dict(slot=f'sandbox_{k}', route='main', edge='w1', lane=0, lane_id='w1_0', position=40. + 35. * k,
+                     speed=12., depart=0., initial_cohort=True, controlled=k == 1,
+                     driver_profile=None if k == 1 else ('native_cautious', 'native_attentive')[k % 2],
+                     vehicle_id='agent_0' if k == 1 else f'sumo_{k}', ways=['w1', 'w2']) for k in range(4)]
+    spread = rows()
+    write_demand(tmp_path / 'spread.rou.xml', spread, 3, profiles=LIVE_MERGE_PROFILES, drivers=DRIVERS)
+    root = ET.parse(tmp_path / 'spread.rou.xml').getroot()
+    types = {t.get('id'): t.attrib for t in root.iter('vType')}
+    cars = {c.get('id'): c.get('type') for c in root.iter('vehicle')}
+    assert cars == {'agent_0': 'controlled', 'sumo_0': 'native_cautious.sumo_0', 'sumo_2': 'native_cautious.sumo_2',
+                    'sumo_3': 'native_attentive.sumo_3'}
+    for row in spread:
+        if row['controlled']:
+            assert 'driver' not in row
+            continue
+        written = types[row['driver']['type']]
+        for key in ('speedFactor', 'maxSpeed', 'tau', 'accel', 'decel', 'lcSpeedGain'):
+            assert float(written[key]) == row['driver'][key]
+        base = types[row['driver_profile']]
+        for key in ('carFollowModel', 'length', 'minGap', 'emergencyDecel', 'speedDev', 'sigma'):
+            assert written[key] == base[key]                       # the rest is the type's
+        assert 'draw' not in written
+    assert types['controlled'] == {t.get('id'): t.attrib for t in ET.parse(
+        _plain(tmp_path, rows())).getroot().iter('vType')}['controlled']
+    plain = rows()
+    root = ET.parse(_plain(tmp_path, plain)).getroot()
+    assert {t.get('id') for t in root.iter('vType')} == {'controlled', *LIVE_MERGE_PROFILES}
+    assert {c.get('id'): c.get('type') for c in root.iter('vehicle')}['sumo_3'] == 'native_attentive'
+    assert all('driver' not in row for row in plain)
+
+
+def _plain(folder, rows):
+    from traffic.la_sandbox import write_demand
+    from traffic.live_profiles import LIVE_MERGE_PROFILES
+    write_demand(folder / 'plain.rou.xml', rows, 3, profiles=LIVE_MERGE_PROFILES)
+    return folder / 'plain.rou.xml'
+
+
+def test_a_car_in_the_next_lane_is_in_the_merge_stream_though_its_route_comes_round_again(graph):
+    """The case found at 600 cars, seed 2, 100.2 s: a policy car on the lane that gives way at n65, a faster SUMO
+    car 10 m behind it in the lane beside, whose route passes the policy car's lane again a lap later."""
+    import types
+    from traffic import la_sandbox, ramp_driver
+    g, _ = graph
+    lap = ('w519318485', 'w1021866881', 'w148356783', 'w148356718', 'w399273685', 'w119963153', 'w519489598',
+           'w1343737681', 'w148356766', 'w9000000006', 'w9000000004', 'w866536431', 'w148356688', 'w970050655',
+           'w519318485', 'w1021866881')
+    whole = g.distances('w519318485_1', 42.3, lap)
+    assert whole['w148356783_0'] < 100. and whole['w519318485_0'] > 2. * la_sandbox.LAP_M
+    car = dict(length=4.8, acceleration=0., x=0., y=0.)
+    env = types.SimpleNamespace(graph=g, time=0., states={
+        'agent_0': dict(car, id='agent_0', lane_id='w519318485_0', lane_position=52.9, speed=19.1, route=lap[:4]),
+        'sumo_1': dict(car, id='sumo_1', lane_id='w519318485_1', lane_position=42.3, speed=22.9, route=lap)})
+    driver = la_sandbox._driver(types.SimpleNamespace(_W={'env': env}), la_sandbox.ZIPPER_DRIVER)
+    driver.ramp['conflict_m'] = g.conflict_m['w148356783_0']
+    assert 'w519318485_0' not in driver._distances(env, 'sumo_1')
+    assert max(driver._distances(env, 'sumo_1').values()) <= la_sandbox.LAP_M
+    stream = driver._stream(env, 'agent_0', 'w148356783_0')
+    assert [item[3] for item in stream] == ['sumo_1'] and 3. < stream[0][0] < 4.5      # there in about 3.8 s
+    # the corridor driver's table, on this road: the car beside is taken for one behind on the same way
+    cut = type(driver)._distances
+    type(driver)._distances, driver._dist_time = ramp_driver.RampMergeV20._distances, None
+    try:
+        assert driver._stream(env, 'agent_0', 'w148356783_0') == []
+    finally:
+        type(driver)._distances = cut
+
+
+def test_no_way_round_the_model_is_as_short_as_twice_the_cut_of_a_drivers_table(graph):
+    import heapq
+    from traffic.la_sandbox import FOCUS_M, LAP_M
+    g, _ = graph
+    length = {name: lane['length'] for name, lane in g.lanes.items()}
+    shortest = math.inf
+    for start in g.links:
+        seen, heap = set(), [(length[start], after) for after in g.successors[start]]
+        heapq.heapify(heap)
+        while heap:
+            d, lane = heapq.heappop(heap)
+            if lane == start:
+                shortest = min(shortest, d)
+                break
+            if lane in seen or d >= shortest:
+                continue
+            seen.add(lane)
+            for after in g.successors[lane]:
+                heapq.heappush(heap, (d + length[lane], after))
+    assert 4600. < shortest < 4800.                      # 4,697 m
+    # a car within view whose table holds this car's lane is behind it on the same lap, never a lap away
+    assert shortest - FOCUS_M - max(length[name] for name in g.ramp_lanes) > LAP_M
+    assert LAP_M > 4 * 420.                              # the drivers look 420 m ahead at most (pace_range_m)
+
+
 def test_the_records_of_a_scene_without_end_are_cut_back():
     from types import SimpleNamespace
     from traffic.la_sandbox import SandboxEnv, TRIP_END_S
@@ -332,11 +484,25 @@ def _run(directory, steps, fast):
         scene = la_sandbox.Sandbox(directory, total=70, ours=16, seed=2, workers=2)
         assert (scene.env.helpers is not None) == fast
         start = set(scene.env.conn.vehicle.getIDList())
+        api = scene.env.conn.vehicle
+        for row in scene.env.sandbox_rows:                       # SUMO drives each of its cars with the car's own values
+            if not row['controlled']:
+                name, own = row['vehicle_id'], row['driver']
+                assert api.getTypeID(name) == own['type']
+                read = (api.getSpeedFactor(name), api.getMaxSpeed(name), api.getTau(name), api.getAccel(name),
+                        api.getDecel(name))
+                wrote = (own['speedFactor'], own['maxSpeed'], own['tau'], own['accel'], own['decel'])
+                assert all(abs(a - b) < 1e-6 for a, b in zip(read, wrote)), (name, read, wrote)
+            else:
+                assert api.getTypeID(row['vehicle_id']) == 'controlled'
+        assert scene.health['sumo_drivers'] == la_sandbox.DRIVERS['name']
         rows = []
         for _ in range(steps):
             scene.step()
             rows.append({name: (s['lane_id'], round(s['lane_position'], 6), round(s['speed'], 6))
                          for name, s in scene.env.states.items()})
+        assert all(max(scene.driver._distances(scene.env, name).values()) <= la_sandbox.LAP_M
+                   for name in scene.env.states)
         frame = scene.frame()
         out = dict(start=start, end=set(scene.env.conn.vehicle.getIDList()), rows=rows, frame=frame,
                    health=dict(scene.health), loop=dict(scene.env._loop), placed=dict(scene.placed))

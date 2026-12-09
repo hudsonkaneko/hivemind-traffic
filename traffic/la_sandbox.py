@@ -106,7 +106,34 @@ SANDBOX_DIR = 'outputs/live-loop/la-sandbox-net-01'      # the live network with
 # 9000000012 that each lane of the two roads leads to.
 FUNNEL = {'w9000000013': (0, 1, 1, 2), 'w9000000014': (2, 3, 3, 4)}
 FUNNEL_INTO = 'w9000000012'
+# SUMO's drivers, one by one (`sumo_driver`). Each of SUMO's cars keeps its driver type and gets its own values:
+#   speed       the car's desired speed, as a share of its type's: normal, mean 1, deviation 0.10, drawn again outside
+#               0.8 to 1.2. SUMO's own default for passenger cars is this spread ("normc(1,0.1,0.2,2)": about 95% of
+#               cars between 80% and 120% of the limit; sumo.dlr.de/docs, Definition of Vehicles, Vehicle Types, and
+#               Routes). The scene's types had it switched off (speedDev 0).
+#   tau, accel, decel   the time gap the car keeps, its acceleration and its comfortable braking, as shares of its
+#               type's, uniform. The widths are a choice, not a measurement: no table of the spread among drivers
+#               was found that could be read in full.
+#   lc_speed_gain   how readily the car changes lane to go faster (SUMO's lcSpeedGain; its default is 1, the merge
+#               scene's types have 0), uniform. With 0 for every car a fast driver cannot pass a slow one and stays
+#               behind it; with any spread above 0 the policy's cars brake hard about twice as often (measured at
+#               600 cars, 80 of them the policy's, 5 minutes, one seed: 35 hard-braking events with the three types,
+#               30 with the spread and no passing, 76 with 0 to 0.5, and 244 and 303 car-steps of hard braking with
+#               0 to 0.25 and 0 to 1 against 232 with 0 to 0.5). In 9 of the 76 the car ahead had changed lane in
+#               the 5 s before; the cause of the rest was not measured.
+#   road_share  how full a road starts, as a share of an even spread (a choice).
+DRIVERS = dict(name='sandbox-drivers-v1', speed_dev=.10, speed_cut=(.8, 1.2), tau=(.8, 1.2), accel=(.8, 1.2),
+               decel=(.85, 1.15), lc_speed_gain=(0., .5), road_share=(.5, 1.5))
+DRIVER_SALT = 20261209
+DRIVER_DIGITS = 3
 ROUTE_EDGES = 14               # a policy car's route is planned this many ways ahead, along its own lane
+# A driver's table of the lanes ahead of a car ends this far ahead (`_driver`). The drivers take "this car's lane is
+# in that car's table" to mean "that car is behind this one on its own way", which holds on a corridor. Here routes
+# go round: the table of a car in the next lane held this car's lane too, a lap later (4,655 m on in the case
+# found), and the merge plan left that car out of the stream: a policy car on a lane that gives way did not see a
+# faster SUMO car drawing level in the lane beside it and they met in the junction (n65, 600 cars, seed 2, 100.2 s).
+# The shortest way round in the lane graph is 4,697 m and the drivers look 420 m ahead at most.
+LAP_M = 2000.
 ROUTE_MIN_AHEAD = 4            # ...and planned again when fewer are left
 NAMES = 4096                   # policy cars are agent_0 ... (the driver tells ours from SUMO's by name)
 
@@ -928,8 +955,34 @@ class SandboxGraph(ContinuousMotionLaneGraph):
         return count, True
 
 
-def place(graph, keep, total, ours, seed):
-    """Start places for `total` cars over every circulating lane, `ours` of them the policy's, spread evenly.
+def sumo_driver(profile, seed, slot, drivers=None):
+    """One SUMO car's own settings: its type's (`profile`: tau, accel, decel, speedFactor and whatever else the
+    type sets) with the car's draws (DRIVERS). The draw depends on the scene's seed and the car's place number only,
+    so a car drives the same way whichever cars are the policy's.
+
+    The car's top speed is the benchmark's 60 mph times its speed draw, so a fast driver does go faster than 60 mph
+    on a main lane and a slow one slower: with the one top speed every type has, a draw over 1 changed nothing there
+    (the environment sets every lane's limit to 60 mph at most)."""
+    d = DRIVERS if drivers is None else drivers
+    rng = random.Random(f'{DRIVER_SALT}:{d["name"]}:{int(seed)}:{slot}')
+    while True:
+        f = rng.gauss(1., d['speed_dev'])
+        if d['speed_cut'][0] <= f <= d['speed_cut'][1]:
+            break
+    out = dict(profile)
+    out.update(speedFactor=round(profile['speedFactor'] * f, DRIVER_DIGITS), maxSpeed=round(CAP * f, DRIVER_DIGITS),
+               tau=round(profile['tau'] * rng.uniform(*d['tau']), DRIVER_DIGITS),
+               accel=round(profile['accel'] * rng.uniform(*d['accel']), DRIVER_DIGITS),
+               decel=round(profile['decel'] * rng.uniform(*d['decel']), DRIVER_DIGITS),
+               lcSpeedGain=round(rng.uniform(*d['lc_speed_gain']), DRIVER_DIGITS))
+    out['draw'] = round(f, 4)
+    return out
+
+
+def place(graph, keep, total, ours, seed, road_share=None):
+    """Start places for `total` cars over every circulating lane, `ours` of them the policy's, spread evenly, or,
+    with `road_share` (low, high), each way's places taken with its own weight drawn between the two, so some roads
+    start fuller than others.
 
     As the SUMO-only scene places them (traffic/la_live.LaLive._place): places START_GAP_M apart bumper to bumper,
     in random order, each at least START_END_M before its lane's end, with START_AHEAD_M of road ahead along the
@@ -948,6 +1001,14 @@ def place(graph, keep, total, ours, seed):
             for k in range(int(usable // pitch) + 1):
                 spots.append((lane, pitch + k * pitch + LENGTH))
     rng.shuffle(spots)
+    if road_share is not None:
+        weights = random.Random(f'{DRIVER_SALT}:roads:{int(seed)}')
+        weight = {edge: weights.uniform(*road_share) for edge in sorted(keep)}
+        # weighted order without replacement: the place with the smallest -log(u) / weight comes first
+        order = random.Random(f'{DRIVER_SALT}:order:{int(seed)}')
+        spots = [spot for _, spot in sorted(
+            ((-math.log(1. - order.random()) / weight[graph.lanes[spot[0]]['edge']], spot) for spot in spots),
+            key=lambda pair: pair[0])]
     chosen = []
     for lane, position in spots:
         if len(chosen) == total:
@@ -988,18 +1049,29 @@ def place(graph, keep, total, ours, seed):
     return rows
 
 
-def write_demand(path, rows, seed, *, controlled_car_follow_model='ACC', profiles=None, manifest=None):
+def write_demand(path, rows, seed, *, controlled_car_follow_model='ACC', profiles=None, manifest=None,
+                 drivers=None):
     """The routes file of a sandbox scene: the benchmark's vehicle types and every car with its own route. SUMO's
     cars get a random route over the circulating ways (they change lanes by SUMO's model); the policy's keep the
-    route along their lane that `place` gave them."""
+    route along their lane that `place` gave them. With `drivers` (DRIVERS) each of SUMO's cars has a type of its
+    own, named `<its driver type>.<its id>`, with the values `sumo_driver` drew; the row keeps them as `driver`."""
     rng = random.Random(seed + 7919)
     root = ET.Element('routes')
     vehicle_types(root, controlled_car_follow_model, profiles)
+    by_name = PROFILES if profiles is None else profiles
+    common = {key: value for key, value in root.find("vType[@id='native_balanced']").attrib.items()
+              if key not in ('id', *by_name['native_balanced'])}
+    for row in sorted(rows, key=lambda r: (r['edge'], -r['position'], r['lane'])):
+        if drivers is not None and not row['controlled']:
+            own = sumo_driver(by_name[row['driver_profile']], seed, row['slot'], drivers)
+            row['driver'] = dict(own, type=f"{row['driver_profile']}.{row['vehicle_id']}")
+            ET.SubElement(root, 'vType', id=row['driver']['type'],
+                          **dict(common, **{key: str(value) for key, value in own.items() if key != 'draw'}))
     for row in sorted(rows, key=lambda r: (r['edge'], -r['position'], r['lane'])):
         ways = row['ways'] if row['controlled'] or manifest is None else \
             extend_route(manifest, row['ways'][:2], rng)
-        vehicle = ET.SubElement(root, 'vehicle', id=row['vehicle_id'],
-                                type='controlled' if row['controlled'] else row['driver_profile'],
+        kind = 'controlled' if row['controlled'] else row.get('driver', {}).get('type', row['driver_profile'])
+        vehicle = ET.SubElement(root, 'vehicle', id=row['vehicle_id'], type=kind,
                                 depart='0.0', departLane=str(row['lane']), departPos=f'{row["position"]:.2f}',
                                 departSpeed=f'{row["speed"]:.2f}')
         ET.SubElement(vehicle, 'route', edges=' '.join(ways))
@@ -1018,6 +1090,7 @@ class SandboxEnv(LiveLoopEnv):
 
     sandbox_rows = ()            # the scene's cars (`place`), set before reset
     sandbox_manifest = None      # the network's manifest (its circulating ways)
+    sandbox_drivers = None       # SUMO's drivers one by one (DRIVERS), or None: three types, every car of a type alike
 
     def _controlled_agents(self):
         return tuple(r['vehicle_id'] for r in self.sandbox_rows if r['controlled'])
@@ -1026,7 +1099,7 @@ class SandboxEnv(LiveLoopEnv):
         self.population_manifest = write_demand(
             path, self.sandbox_rows, self.live_seed or seed,
             controlled_car_follow_model=getattr(self, 'controlled_car_follow_model', 'ACC'),
-            profiles=self.human_profiles, manifest=self.sandbox_manifest)
+            profiles=self.human_profiles, manifest=self.sandbox_manifest, drivers=self.sandbox_drivers)
         self.merge_agents = ()
 
     def _advance(self):
@@ -1232,8 +1305,9 @@ class Sandbox(LiveLoop):
 
     human_profiles = LIVE_MERGE_PROFILES
 
-    def __init__(self, out, total=600, ours=120, seed=1, backend='libsumo', workers=None):
+    def __init__(self, out, total=600, ours=120, seed=1, backend='libsumo', workers=None, drivers=DRIVERS):
         from traffic.live_runtime import ROOT
+        self.drivers = drivers           # None: the three driver types, every car of a type alike
         self.workers = WORKERS if workers is None else int(workers)
         self.helpers = None
         root = Path(ROOT)
@@ -1273,8 +1347,9 @@ class Sandbox(LiveLoop):
                 v14_env.RoadGrade = standard
             env.graph = SandboxGraph(env.network, env.graph.through_lanes, reference=self.reference)
             if rows is None:
-                rows = place(env.graph, set(self.manifest['circulating_edges']), total, ours, seed)
-            env.sandbox_rows, env.sandbox_manifest = rows, self.manifest
+                rows = place(env.graph, set(self.manifest['circulating_edges']), total, ours, seed,
+                             road_share=None if self.drivers is None else self.drivers.get('road_share'))
+            env.sandbox_rows, env.sandbox_manifest, env.sandbox_drivers = rows, self.manifest, self.drivers
             env.helpers = self._helpers(env, ours)
             env.possible_agents = [f'agent_{i}' for i in range(NAMES)]
             env.live_total, env.live_ours, env.live_seed = len(rows), ours, seed
@@ -1298,6 +1373,7 @@ class Sandbox(LiveLoop):
         self.np = np
         self.placed = dict(asked=total, placed=len(rows), ours=len(self.agents_all))
         self.health = dict(scene=self.scene, total=len(rows), ours=len(self.agents_all), steps=0, decisions=0,
+                           sumo_drivers='three types' if self.drivers is None else self.drivers['name'],
                            collisions=0, hard_brakes_ours=0, teleports=0, policy=f'{self.driver_name} (whole model)',
                            cars_at_start=len(rows))
         from traffic.live_carlog import CarLog
@@ -1438,6 +1514,16 @@ def _driver(P, name):
     from traffic import ramp_driver
 
     class WholeModel(ramp_driver.RampMergeV20):
+        def _distances(self, env, vehicle):
+            """The lanes ahead on a vehicle's route and the distance to each lane's start, LAP_M ahead at most."""
+            if self._dist_time is None or abs(self._dist_time - env.time) > 1e-9:
+                self._dist, self._dist_time = {}, env.time
+            if vehicle not in self._dist:
+                s = env.states[vehicle]
+                self._dist[vehicle] = {lane: d for lane, d in env.graph.distances(
+                    s['lane_id'], s['lane_position'], s['route']).items() if d <= LAP_M}
+            return self._dist[vehicle]
+
         def decide(self, env, agent, ceiling):
             table = getattr(env.graph, 'conflict_m', None)
             if table:
