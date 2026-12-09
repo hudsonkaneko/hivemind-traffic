@@ -834,6 +834,22 @@ def test_in_a_fresh_clone_the_viewer_builds_the_lanes_it_reads(tmp_path):
     assert 'if ensure_network(NETWORK):' in source
 
 
+def test_close_following_between_policy_cars_is_the_gap_tables_settings():
+    """Policy cars that hear each other may follow closely: the hive-mind track's gap table, switched on through
+    the driver's settings (the environment then uses the table's bound for a pair of policy cars)."""
+    from experiments import hivemind_pool as pool
+    from traffic import hivemind_gaps, la_sandbox
+    table = la_sandbox.CLOSE_FOLLOWING
+    assert table['off'] is None and la_sandbox.Sandbox.close_following in table
+    assert table['gap06'] == dict(pool._GAP, short_gap_s=.6) and table['gap02'] == pool._CLOSE
+    for name in ('gap06', 'gap02'):
+        assert table[name]['enabled'] and set(table[name]) <= set(hivemind_gaps.SETTINGS) | {
+            'stale_ease_m_s2', 'stale_ramp_s', 'line_easing', 'line_ahead'}
+    assert callable(la_sandbox.Sandbox.close)            # the scene's own close() is not the setting
+    source = (ROOT / 'traffic/la_sandbox.py').read_text(encoding='utf-8')
+    assert "hive['gaps'] = dict(close)" in source and 'CLOSE_FOLLOWING[self.close_following]' in source
+
+
 def test_the_server_and_the_viewer_name_the_same_sandbox_level():
     """The viewer runs in Isaac's Python and cannot import the server, so it names the level itself."""
     from experiments import live_traffic_server as S

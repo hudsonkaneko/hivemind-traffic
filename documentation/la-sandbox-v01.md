@@ -110,6 +110,39 @@ What differs from a benchmark run:
 - No merge results are claimed from this run. The merge measurements are the corridor runs'
   (`documentation/merge-slowdowns-v01.md`).
 
+## Policy cars that talk to each other follow closely
+
+The user: "are they basically bumper to bumper with each other so we can demonstrate the benefits of communication
+between cars? they should be able to stay very close to other policy cars because they should instantly get
+feedback if the surrounding vehicles are accelerating, braking, or switching lanes", then "focus on the policy
+cars utilizing the benefits we can get from vehicles communicating".
+
+Until this change they were not: a policy car kept about 3.5 s behind the car ahead, twice the gap of SUMO's cars,
+whoever was ahead.
+
+Now (`Sandbox.close_following = 'gap06'`, `CLOSE_FOLLOWING` in `traffic/la_sandbox.py`): behind a policy car whose
+status message is fresh, a policy car keeps 0.6 s (16 m at 60 mph) and uses that car's planned acceleration, so a
+line brakes together. Behind one of SUMO's cars, or a policy car that has gone quiet, it keeps the 1.5 s rule as
+before. This is the hive-mind track's gap table (`traffic/hivemind_gaps.py`), switched on for the sandbox only.
+`gap02` is the close line's 0.2 s (7.9 m at 60 mph) and `off` the old behaviour;
+`experiments/la_sandbox_check.py --close gap02` runs a scene with it.
+
+Measured (SUMO, seed 1, short runs):
+
+| Scene | Close following | Contacts | Policy cars driving under 1 s behind the car ahead (median gap) | Shortest such gap |
+| --- | --- | --- | --- | --- |
+| 300 cars, 150 policy, 3 min | off | 0 | 0 of 150 | 2.03 s |
+| 300 cars, 150 policy, 3 min | 0.6 s | 0 | 7 | 0.75 s |
+| 300 cars, 150 policy, 3 min | 0.2 s | 0 | 12 | 0.35 s |
+| 2,000 cars, 200 policy, 2 min | 0.6 s | 0 | 2 of 200 | 0.77 s |
+| 2,000 cars, 200 policy, 2 min | 0.2 s | 0 | 5 of 200 | 0.38 s |
+
+- **It needs policy cars behind policy cars.** At the starting share (80 of 2,000, 4%) two policy cars are seldom
+  in line, so little of it shows. Raise the share with the slider to see lines form (a few hundred cars at 50%).
+- **It is checked in runs of 2 and 3 minutes only**, one seed, with no brake test in this scene. The 2,000-car
+  figures above (20 minutes, seeds 1 to 3) were measured with close following off.
+- Not checked: a policy car that SUMO drives through a junction while another follows it closely.
+
 ## SUMO's drivers and routes
 
 **Drivers** (`DRIVERS`, named `sandbox-drivers-v2`). Each SUMO car keeps its type (the live scene's three) and
@@ -156,8 +189,14 @@ said. `experiments/la_sandbox_check.py` runs the scene without the viewer and ch
 The seven checks of a run: the cars at every minute are the cars of the start; no two cars touched; no teleport;
 no car had stood over 30 s at a minute mark; every car averaged 10 mph or more; the driver decided for every policy
 car at every step (960,000 of 960,000); policy cars averaged no less than 5 mph under SUMO's. **The run as it is
-now holds all seven. It is one seed.** Seeds 2 and 3 were not run with the final settings (seed 2 was run with the
-settings two rows up: no contact, 15 minutes).
+now holds all seven on seed 1.** Seeds 2 and 3 with the final settings (12 minutes each): no contact, 6 of 7
+checks. On each, one policy car waited over 30 s once (59 s and 96 s); mean speed 43.9 mph in the first minute
+and 41.6 and 41.2 mph in the twelfth.
+
+**The slow line is SUMO's traffic, not the policy cars.** The same scene with no policy car (seed 1, 20
+minutes) slows the same way: 44.6 mph in the first minute, 40.1 in the twentieth, against 43.6 and 40.1 with 80
+policy cars. It is a bottleneck: eight lanes of the return roads join into five, and more cars arrive than SUMO's
+junction passes.
 
 **Each car, as it is now** (seed 1, 20 minutes; `cars.csv` in a run's folder has one line per car, 27 values):
 

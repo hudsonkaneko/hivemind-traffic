@@ -1891,7 +1891,7 @@ class Sandbox(LiveLoop):
         self.obs, _ = env.reset(seed=seed)
         env.loop_setup(random.Random(seed))
         self.driver_name = ZIPPER_DRIVER
-        self.driver = _driver(self.P, self.driver_name)
+        self.driver = _driver(self.P, self.driver_name, CLOSE_FOLLOWING[self.close_following])
         self.obs.update(env.trips())
         self.agents_all = list(env._controlled_agents())
         self.np = np
@@ -1941,6 +1941,10 @@ class Sandbox(LiveLoop):
             libsumo.close()
         return {r['vehicle_id'] for r in env.sandbox_rows} - present
 
+    # how policy cars follow each other: a name of CLOSE_FOLLOWING. 'gap06' since December 9, 2026 (the user: "focus
+    # on the policy cars utilizing the benefits we can get from vehicles communicating"); checked in runs of 2 and 3
+    # minutes only (documentation/la-sandbox-v01.md)
+    close_following = 'gap06'
     last_infos, last_records = {}, {}        # of the last step that had a policy car (none: a scene of SUMO's cars)
 
     def step(self):
@@ -2032,7 +2036,24 @@ class Sandbox(LiveLoop):
                     loop={k: v for k, v in env._loop.items() if isinstance(v, int)})
 
 
-def _driver(P, name):
+# Close following between two policy cars that hear each other (the user, December 9, 2026: "they should be able
+# to stay very close to other policy cars because they should instantly get feedback if the surrounding vehicles are
+# accelerating, braking, or switching lanes"). It is the hive-mind track's gap table (traffic/hivemind_gaps.py, the
+# environment's own switch environments/hivemind_env.HivemindEnv.hive_gaps): behind a policy car whose status
+# message is fresh the follower keeps the short gap, uses that car's planned acceleration, and the environment's
+# following bound for the pair is the table's braking arithmetic. Behind one of SUMO's cars, or a policy car that
+# has gone quiet, the gap is the environment's 1.5 s as before. 'gap06': 0.6 s, with 0.3 s allowed for the message
+# and the brakes (experiments/hivemind_pool's `-gap06` settings). 'gap02': the close line's 0.2 s with 0.1 s
+# (its `-close02` settings; 7.9 m at 60 mph).
+CLOSE_FOLLOWING = dict(
+    off=None,
+    gap06=dict(enabled=True, join_slow_m_s=2., short_gap_s=.6),
+    gap02=dict(enabled=True, join_slow_m_s=2., short_gap_s=.2, delay_s=.1, stale_ease_m_s2=1.5, stale_ramp_s=.5,
+               line_easing='head', line_ahead=True, k_gap=.5, k_speed=3.),
+)
+
+
+def _driver(P, name, close=None):
     """The live corridor scene's driver (experiments/hivemind_pool._driver's settings), with the merge's conflict
     point taken per merge: on a corridor the driver measures it once from the corridor's one ramp
     (traffic/ramp_driver._conflict_for); here every merge has its own (SandboxGraph.conflict_m), and at each
@@ -2061,7 +2082,10 @@ def _driver(P, name):
                 self.ramp['conflict_m'] = ramp_driver.CONFLICT_FALLBACK_M if best is None else best[1]
             return super().decide(env, agent, ceiling)
 
-    return WholeModel(lambda: P._W.get('env'), hive=hive_settings(name, {}), name=name)
+    hive = dict(hive_settings(name, {}))
+    if close:
+        hive['gaps'] = dict(close)
+    return WholeModel(lambda: P._W.get('env'), hive=hive, name=name)
 
 
 def _renumber(rows):

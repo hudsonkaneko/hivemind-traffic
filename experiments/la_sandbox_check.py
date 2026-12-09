@@ -348,6 +348,8 @@ def main():
     parser.add_argument('--no-pictures', action='store_true')
     parser.add_argument('--drivers', default=None,
                         help='JSON of SUMO driver settings to try in place of the scene\'s own, e.g. {"tau": [0.55, 0.95]}')
+    parser.add_argument('--close', default=None,
+                        help="how policy cars follow each other: a name of traffic/la_sandbox.CLOSE_FOLLOWING")
     parser.add_argument('--even-routes', action='store_true',
                         help="SUMO's cars pick their next way with equal odds and start evenly spread")
     args = parser.parse_args()
@@ -356,6 +358,11 @@ def main():
         import traffic.la_sandbox as M
         changed = {key: tuple(value) if isinstance(value, list) else value for key, value in json.loads(args.drivers).items()}
         drivers = dict(M.DRIVERS, name=f"{M.DRIVERS['name']}+{'+'.join(sorted(changed))}", **changed)
+    if args.close:
+        import traffic.la_sandbox as M
+        if args.close not in M.CLOSE_FOLLOWING:
+            parser.error(f'--close is one of {sorted(M.CLOSE_FOLLOWING)}')
+        M.Sandbox.close_following = args.close
     summary = check(args.out, args.total, args.ours, args.seed, args.minutes, args.workers,
                     drivers, not args.no_pictures,
                     routes='even' if args.even_routes else 'balanced')
