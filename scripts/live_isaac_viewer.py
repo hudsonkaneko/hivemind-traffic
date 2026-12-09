@@ -93,6 +93,22 @@ def simready_vehicle(root=ROOT, maintainer=MAINTAINER):
     return root / relative if (root / relative).is_file() else maintainer / relative
 
 
+def ensure_network(network, python=None, run=None):
+    """The LA lanes this viewer reads (outputs/ is not in the repository): where the file is missing, as in a fresh
+    clone, traffic/la_loop_network.py builds it from the tracked road model with the traffic environment's Python
+    (netconvert comes with that environment's SUMO). True when it was built."""
+    network = Path(network)
+    if network.is_file():
+        return False
+    import subprocess
+    (run or subprocess.run)([str(python or TRAFFIC_PYTHON), '-c',
+                             'import sys; from traffic.la_loop_network import build; build(sys.argv[1])',
+                             str(network.parent)], cwd=str(ROOT), check=True)
+    if not network.is_file():
+        raise FileNotFoundError(f'{network} was not built; see {network.parent / "netconvert.log"}')
+    return True
+
+
 TRAFFIC_PYTHON = traffic_python()
 SIMREADY = simready_vehicle()
 PORT = 47110
@@ -1135,6 +1151,8 @@ def main():
     global NETWORK
     if args.scene.startswith('la'):
         NETWORK = LA_NETWORK
+        if ensure_network(NETWORK):
+            print(f'built {NETWORK} from the road model (first start in this checkout)', flush=True)
         if args.max_total == 250:
             args.max_total = 2500                     # the LA loops hold about 2,000 cars at 15 per km per lane
     args.capacity = max(args.capacity, args.max_total + 100)

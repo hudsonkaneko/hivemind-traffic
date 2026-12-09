@@ -806,6 +806,34 @@ def test_the_policys_share_goes_from_none_of_the_cars_to_all_of_them(graph):
     assert [scope['share_step'](v) for v in (0, 4, 5.1, 14, 50, 96, 100, 130, -3)] == [0, 0, 10, 10, 50, 100, 100, 100, 0]
 
 
+def test_in_a_fresh_clone_the_viewer_builds_the_lanes_it_reads(tmp_path):
+    """outputs/ is not in the repository. The viewer (Isaac's Python) has the traffic environment's Python build
+    the LA network from the tracked road model when the file is not there."""
+    import ast
+    source = (ROOT / 'scripts/live_isaac_viewer.py').read_text(encoding='utf-8')
+    tree = ast.parse(source)
+    function = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == 'ensure_network')
+    scope = {'Path': Path, 'ROOT': ROOT, 'TRAFFIC_PYTHON': 'python'}
+    exec(compile(ast.Module([function], []), 'ensure_network', 'exec'), scope)
+    ensure = scope['ensure_network']
+    there = tmp_path / 'there/network.net.xml'
+    there.parent.mkdir()
+    there.write_text('<net/>', encoding='utf-8')
+    calls = []
+    assert ensure(there, run=lambda *a, **k: calls.append((a, k))) is False and not calls
+
+    def build(command, cwd, check):
+        calls.append(command)
+        (Path(command[-1]) / 'network.net.xml').write_text('<net/>', encoding='utf-8')
+    missing = tmp_path / 'missing/network.net.xml'
+    missing.parent.mkdir()
+    assert ensure(missing, run=build) is True and missing.is_file()
+    assert calls[0][0] == 'python' and 'la_loop_network import build' in calls[0][2] and calls[0][3] == str(missing.parent)
+    with pytest.raises(FileNotFoundError):
+        ensure(tmp_path / 'never/network.net.xml', run=lambda *a, **k: None)
+    assert 'if ensure_network(NETWORK):' in source
+
+
 def test_the_server_and_the_viewer_name_the_same_sandbox_level():
     """The viewer runs in Isaac's Python and cannot import the server, so it names the level itself."""
     from experiments import live_traffic_server as S
