@@ -1662,7 +1662,11 @@ count):
 - **At 2,500 it does not:** the merge is above the no-merge road (53 against 40 passes at 2 mph or more, 9
   against 2 at 5), down to 35 mph. Still no pass loses 10 mph and none goes under 30.
 - **How it holds, and what gives first.** More cars in the model put only a few more on this road (50 to 60 at
-  2 minutes): the rest wait off the road for a start at the lane's pace, and for the ramp. That waiting is what
+  2 minutes). **Corrected December 8:** this first said "the rest wait off the road". They do not: the scene is two
+  SUMO runs that exchange no cars (`traffic/la_live.LaPolicyLoop`), and the corridor run gets only its share of
+  the total by lane length; the other cars drive in the background run on the rest of the model. So this test
+  raised the load on the merge stretch by about 12% (2,000) and 20% (2,500), not by a third and two thirds. Some
+  of the corridor's own cars do wait off the road for a start at the lane's pace, and for the ramp. That waiting is what
   rises (31 to 524 car-seconds a run, the ramp wait 25 to 49 s, ramp entries down 40%), and from 2,000 cars the
   8 s limit lets cars in at a slower start (87, then 423): those slower starts are where the slowdowns at 2,500
   come from (inferred from the counts, not traced). In a real road that queue would stand on the road upstream
