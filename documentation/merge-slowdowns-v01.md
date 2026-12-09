@@ -1509,3 +1509,122 @@ found it above, today's scene below, each over a chart of every car's speed thro
 same run's trace. In that window seven cars go under 30 mph above and none below; below, every trace stays
 between 44 and 56 mph. The stills were looked at before it was sent. Later in the same run (1:41 to 1:50) four
 cars ease 2 to 3 mph; the window does not show them.
+
+## 38. The papers again, this time from their full texts
+
+Section 36 rested on two abstracts. The papers below were then read from their full texts (PDF text extracted;
+figures not seen, some table labels lost). "Full" means the whole text was read, "part" that the passages on
+merging were. The lines marked *checked* were compared with the extracted text a second time; the others are
+one reading. Not opened, so not used: Laval and Leclercq (2008), Daamen, Loot and Hoogendoorn (2010), Marczak,
+Daamen and Buisson (2013), Ntousakis, Nikolos and Papageorgiou (2016), Scarinci, Hegyi and Heydecker (2017);
+Bham and Ancha (2006) remains abstract only.
+
+**Human drivers**
+
+- van Beinum, Farah, Wegman and Hoogendoorn, "Driving behaviour at motorway ramps and weaving segments based
+  on empirical trajectory data", Transportation Research Part C 92 (2018), accepted manuscript, TU Delft
+  repository (full). Helicopter video of Dutch ramps with acceleration lanes of 300 to 340 m in free flow.
+  Merging cars enter at about the stream's speed. The speed and headway of the main-road car behind a merging
+  car do not differ significantly between 10 s before the merge and the merge itself (Table 6; *checked*: "no
+  cooperative behaviour" is the paper's reading). Accepted gaps average about 4 s at the busier site. The
+  merging car's own headway grows over the next 10 s (relaxation).
+- Kou and Machemehl, "Modeling Driver Behavior During Merge Maneuvers", SWUTC/98/472840-00064-1 (1997)
+  (part). A site with a short acceleration lane (about 300 ft): the mean lag gap accepted is 2.2 s, few ramp
+  cars merge more than 5 mph off their neighbours' speed, and the main-road car behind slows more than the
+  ramp car does.
+- Schakel, Knoop and van Arem, "LMRS: an Integrated Lane Change Model with Relaxation and Synchronization"
+  (TRB 2012 version, TU Delft repository) (part), and Keane and Gao, arXiv 1904.08395 (part): after a merge
+  the short headway relaxes back over 20 to 30 s (*checked* in LMRS: other studies' estimates of 20 to 30 s).
+
+**Ramp metering**
+
+- Cassidy and Rudjanakanoknad, "Increasing Capacity of an Isolated Merge by Metering its On-Ramp" (UCTC
+  working paper, 2004; Transportation Research Part B 39, 2005) (full). I-805, San Diego: a queue forms in the
+  shoulder lane at the merge, lane changes away from it rise, and outflow drops about 12%. Holding the ramp
+  back restored the higher outflow, never for more than 13 minutes, and holding it back too far starved the
+  merge (outflow down to 8,400 veh/h); the authors warn against over-controlling a merge (*checked*).
+- Cambridge Systematics, "Twin Cities Ramp Meter Evaluation", executive summary (2001) (part): with the
+  meters on, the average wait at a metered ramp was 2.3 minutes in the peak; with them off, peak throughput
+  fell 14% and freeway speeds about 7 mph.
+
+**Automated vehicles**
+
+- Zhu, Tasic and Qu, arXiv 2108.01875 (full). All vehicles automated and connected, one main lane, a 240 m
+  acceleration lane, VISSIM. A main-line car slows early to open one large gap; ramp cars wait, form a platoon
+  and arrive at the merge at the main line's speed. With the scheme the main line still carries 0.8 to 5.3 s
+  of delay a vehicle (1.0 to 236 s without), and at low volumes the ramp's delay rises (15.7 to 21.5 s at
+  1,600 and 300 veh/h), so the authors would switch it on only above a volume (Table VI; *checked*).
+- Rios-Torres and Malikopoulos, "Automated and Cooperative Vehicle Merging at Highway On-Ramps", IEEE T-ITS
+  18(4), 2017 (full), and their survey of the same year (part). A central controller gives every car on both
+  roads an acceleration profile over a 400 m zone at 13.4 m/s (30 mph); main-road cars are sped up and slowed
+  in every case shown, and at 29 m/s the zone had to be 1,200 m. Ramp cars that arrive slower are brought to
+  the main road's speed before the merge.
+
+**What this says about the scene.**
+
+1. No paper read shows a merge with no adjustment at all on the main road. The human data show changes too
+   small to tell from none when the ramp car enters at the stream's speed off a 300 m lane; the automated
+   schemes remove the speed difference with distance (240 m of lane, or a 400 to 1,200 m control zone) and
+   still leave the main line a second or more of delay. The no-merge road is therefore the level to compare
+   with, not zero (section 37).
+2. This scene's ramp car enters 9 to 10 mph under the stream with 9 m between the ramp's end and the merge
+   point. Both the human data (few merges more than 5 mph off) and the automated schemes treat that as
+   something to remove before the merge. Here it cannot be removed by driving: the ramp's 45 mph limit and
+   its length are the model's and the user's (the acceleration-lane track was stopped on December 1). The
+   steps above work round it with a longer hole (2.6 s) behind the ramp car.
+3. The meter's cost has the sign the papers give it, and less of it: a mean wait of about 25 s against the
+   Twin Cities' 2.3 minutes, with the same warning from Cassidy and Rudjanakanoknad that a merge held back
+   too far is starved (this scene's ramp carries about a third fewer cars than at the start of this note).
+   No paper read tests a meter that releases a car only into a hole that already exists, so there is no
+   direct figure to compare the wait with.
+
+## 39. Step 16: what is left, traced, and two more fixes that did not work
+
+**Every pass that still loses 2 mph or more, traced** (unused seeds 745 to 808; for each, the car ahead of it
+in its lane when it began to ease):
+
+| What was ahead when the car began to ease | With the merge (17 passes) | No merge (38 passes) |
+|---|---|---|
+| The same car as 3 s earlier, 50 to 135 m ahead, slower | 11 | 32 |
+| The same car as 3 s earlier, not slower | 5 | 2 |
+| No car within 200 m | 1 | 3 |
+| A car that had just come in ahead (ramp, lane change, put back) | 0 | 1 |
+
+By time, with the merge: 7 in the first minute, 5 between 60 and 90 s, 5 later; without it 20, 4 and 14. By
+car, with the merge: 6 of our main-road cars, 1 ramp car, 10 of SUMO's (3 of them behind a car of ours). None
+began with a car coming in ahead from the ramp. What is left is cars closing slowly on a slower car in their
+own lane, at 0.1 to 0.3 m/s^2 over 10 to 20 s, with or without a merge.
+
+**Why the first minute has more.** Every car starts at 25 mph (the start speed the cars' spacing makes safe);
+the stream is at 49.5 mph at 30 s, when counting starts, and 52 mph by 60 to 90 s (16 runs measured).
+
+**Two fixes tried on the used seeds 745 to 808, neither taken:**
+
+- *Re-entry no faster than the lane's last car* (a car goes back no faster than the last car of its lane when
+  that car is within 150 m, not at the lane's mean speed): passes that lost 2 mph or more 17 to 14 with the
+  merge (10 seeds lower, 8 higher) and 38 to 44 with no merge (14 and 14); 2% fewer ramp entries. No effect.
+  The easing is not the speed a car goes back at; SUMO's cars differ in the speed and gap they want, and the
+  faster one closes on the slower.
+- *A faster, evenly spaced start* (every place used, so the smallest gap and the start speed are larger):
+  SUMO refused the start at every speed tried, 14 to 22 m/s ("Controlled spawn timeout"). Not pursued: the
+  road holds about 50 cars at 45 to 51 m apart, so by arithmetic (not run) the fastest safe start would be
+  about 40 mph, not the stream's 52.
+
+Both were removed from the code. **Where that leaves it:** on these seeds 0.75% of passes ease 2 mph or more
+with the merge and 1.5% without; none eases 5. The papers of section 38 give no case of a merge with none.
+Taking the count to nothing would mean making SUMO's own drivers identical (one speed, one gap), which would
+remove the traffic's variety and is not a property of the merge; or an acceleration lane and a ramp limit
+equal to the stream's speed, which are the user's decisions and outside this note.
+
+**The visual pass.** Looked at before anything was sent, all SUMO runs drawn in Isaac (kinematic):
+
+- `speeds-all-runs-7.png`: every pass's speed against distance to the merge point, three panels: the driver
+  this note started with (16 runs, speeds down to 0), the scene now on the 64 unused seeds (a band from 44 to
+  60 mph, ramp cars joining at 45), the same road with no merge (46 to 55 mph).
+- `run-sheet-s93-7.jpg`, `run-sheet-s751-7.jpg`: a still every 10 s of the whole run on seeds 93 and 751, 0:50
+  to 3:00. No queue on the ramp or in the joined lane in any still.
+- `merge-largest-left-seed751-7.mp4`: 30 s round the largest slowdown left (three of our cars ease 2 to 4 mph,
+  57 to 53, at 0:32 to 0:39 on seed 751).
+- `merge-before-after-seed93-7.mp4` (section 37).
+
+All in `outputs/live-loop/slowdown-clips/` (untracked).
