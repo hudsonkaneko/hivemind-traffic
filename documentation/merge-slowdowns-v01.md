@@ -1669,3 +1669,53 @@ count):
   and on the ramp.
 
 Seeds 809 to 824 are now used.
+
+## 41. The other three ramps: the result is not general yet
+
+The user: "make sure to check other ramps too. make sure the policy isn't just adapting to one merge". Every step
+of this note was designed and confirmed on the Adams on-ramp alone. The LA model has three more on-ramp corridors
+in the live scene (`traffic/la_live.CORRIDORS`): the centre ramp onto I-10 westbound, the Pasadena ramp onto CA-110
+northbound, and the NW loop onto I-10 eastbound. None had been run in this work.
+
+**Runs.** Unused seeds 825 to 840, 16 runs a ramp, 1,500 cars, 24 ours, 180 s, SUMO (kinematic). Three arms: the
+code before this work (`ce1d279`, driver v16-ramp; its eight changed source files loaded over today's tree, which
+reproduces the saved run `confirm1:base-s93` row for row), today's build (`c64b6db`, nothing tuned), and today's
+build with none of our cars (no merge). `LaPolicyLoop(corridor=...)` picks the ramp; the measure's lane lengths and
+conflict point are read from each corridor's network. The NW loop is short (132 m of main road and a 37 m ramp
+before the merge), so its area is 130 m of main road and 40 m of ramp before the point, not 300 and 180.
+
+| | Adams | Centre | Pasadena | NW loop |
+|---|---|---|---|---|
+| Ramp length; conflict point before the shared lane | 193 m; 34 m | 177 m; 35 m | 359 m; 16 m | 37 m; 17 m |
+| Passes losing 2 mph or more: before / now / no merge | 596 of 680 / 10 of 546 / 8 of 627 | 554 of 727 / 16 of 576 / 5 of 502 | 560 of 636 / 322 of 499 / 4 of 497 | 673 of 746 / 397 of 663 / 0 of 696 |
+| 5 mph or more | 506 / 0 / 0 | 404 / 0 / 0 | 415 / 168 / 0 | 499 / 17 / 0 |
+| 10 mph or more | 372 / 0 / 0 | 212 / 0 / 0 | 284 / 102 / 0 | 375 / 1 / 0 |
+| Largest loss, mph | 58.9 / 3.5 / 3.2 | 60.0 / 4.0 / 2.8 | 49.6 / 48.2 / 3.7 | 43.8 / 10.9 / 1.6 |
+| Lowest speed in the area, mph | 0 / 43 / 46 | 0 / 44 / 49 | 7 / 5 / 48 | 0 / 26 / 45 |
+| Steps braking 3 m/s² or more | 2,769 / 0 / 0 | 1,851 / 0 / 0 | 2,645 / 526 / 0 | 4,582 / 18 / 0 |
+| Collisions | 0 / 0 / 0 | 0 / 0 / 0 | 0 / 0 / 0 | 10 / 0 / 0 |
+| Ramp car's speed at the point, mph: before / now | 38 / 45 | 42 / 46 | 38 / 40 | 22 / 32 |
+| Runs where the merge has more 2 mph passes than no merge (of 16) | 5 (lower on 4) | 8 (lower on 2) | 16 | 16 |
+
+- **Every ramp is better than before the work** (lower on all 16 seeds at each ramp), and the NW loop's 10
+  collisions are gone.
+- **Adams and the centre ramp hold.** Centre, never tuned, has no pass losing 5 mph and no braking of 3 m/s²;
+  it is a little above its no-merge road (16 against 5 at 2 mph, 3 against 0 at 3 mph, worst 4.0).
+- **Pasadena and the NW loop do not.** Pasadena still has queues (102 passes lose 10 mph or more, down to
+  5 mph). On the NW loop 6 passes in 10 lose 2 mph or more, almost all 3 to 5 mph.
+
+**Causes, measured on these runs.**
+
+- **Pasadena: the ramp meter cannot see the cars the ramp car will meet.** The ramp trip takes 25.2 s (9.9 s at
+  Adams). In that time the joined lane's cars cover 547 m, and the corridor has 439 m of main road before the
+  point: the car a ramp car will meet is not on the road yet when the meter decides. The meter priced 234 of 240
+  entries at 0, the mean wait was 0.6 s (24 s at Adams), and no hole was made (130 at Adams). Ramp cars went out
+  4 s apart and sorted the merge out at the point: 224 of the 322 slowing passes are at the point; 21 of 131
+  ramp cars went under 30 mph on the ramp. The ramp car also starts at 29 mph there (45 at Adams).
+- **NW loop: our own main-road cars ease before the point.** 395 of the 397 slowing passes are our main-road
+  cars, 376 of them before the point, and the driver term in force was the free-road term (185 of 194 on the
+  eight runs read), not the car ahead or the ramp. Which speed target it is easing to was not pinned down. The
+  ramp car there starts at 30 mph and is at 32 mph at the point, 13 mph under the joined lane, on a 37 m ramp.
+- **Centre:** 16 passes, 11 of them after the point, SUMO's and ours about equally; not traced further.
+
+Nothing was changed. Seeds 825 to 840 are now used on all four ramps.
