@@ -1628,3 +1628,44 @@ equal to the stream's speed, which are the user's decisions and outside this not
 - `merge-before-after-seed93-7.mp4` (section 37).
 
 All in `outputs/live-loop/slowdown-clips/` (untracked).
+
+## 40. Step 17 (not taken), and the same scene with more cars
+
+**Step 17, not taken.** Our cars leave the open end of the road at 60 mph (median 59.8 over 1,299 laps, 16
+runs: nothing is in view ahead there) and go back at the joined lane's mean speed, 52 mph in the median but
+56 mph or more one time in ten, when their own pace rule then eases them to the slowest car in view. A variant
+put a car of ours back no faster than that rule would hold it (the lane's slowest car plus the margin). On the
+used seeds 745 to 808: passes that lost 2 mph or more 17 to 16 (11 seeds lower, 10 higher), our cars' 7 to 6.
+No effect; removed. Three different re-entry rules (section 39's and this one) leave the same 14 to 17 small
+easings in 64 runs, each time on different cars: that count is the scene's noise, not one cause left to fix.
+
+**More cars** (the user: "does this still hold up with higher voluem of vehicles on the simulation?"). The
+committed build, nothing tuned, on unused seeds 809 to 824 (16 runs a level, with the merge and with none of
+our cars), against the 1,500-car level of section 37 (64 runs, seeds 745 to 808, so not like for like in run
+count):
+
+| Cars in the whole model | 1,500 (64 runs) | 1,750 | 2,000 | 2,500 |
+|---|---|---|---|---|
+| Cars on this road at 120 s, merge / no merge | 43 / 50 | 45 / 53 | 50 / 56 | 57 / 60 |
+| Passes that lost 2 mph or more, merge / no merge | 17 / 38 | 1 / 23 | 6 / 23 | 53 / 40 |
+| Passes that lost 3 mph or more, merge / no merge | 4 / 11 | 1 / 8 | 1 / 5 | 27 / 17 |
+| Passes that lost 5 mph or more, merge / no merge | 0 / 0 | 0 / 1 | 1 / 0 | 9 / 2 |
+| Largest loss with the merge | 3.8 mph | 3.1 | 5.3 | 8.4 |
+| Lowest speed in the area with the merge | 44 mph | 42 | 41 | 35 |
+| Collisions | 0 | 0 | 0 | 0 |
+| Ramp entries a run; mean wait before one | 10.6; 25 s | 10.0; 32 s | 8.8; 34 s | 6.3; 49 s |
+| Main-road cars waiting off the road for a start, car-seconds a run | 31 | 61 | 196 | 524 |
+| Main-road cars let in after the 8 s limit | 0 | 0 | 87 | 423 |
+
+- **To 2,000 cars it holds:** the merge stays under the no-merge road's count, nothing under 41 mph, no
+  collision. One SUMO car lost 5.3 mph, 230 m after the point, at 2,000.
+- **At 2,500 it does not:** the merge is above the no-merge road (53 against 40 passes at 2 mph or more, 9
+  against 2 at 5), down to 35 mph. Still no pass loses 10 mph and none goes under 30.
+- **How it holds, and what gives first.** More cars in the model put only a few more on this road (50 to 60 at
+  2 minutes): the rest wait off the road for a start at the lane's pace, and for the ramp. That waiting is what
+  rises (31 to 524 car-seconds a run, the ramp wait 25 to 49 s, ramp entries down 40%), and from 2,000 cars the
+  8 s limit lets cars in at a slower start (87, then 423): those slower starts are where the slowdowns at 2,500
+  come from (inferred from the counts, not traced). In a real road that queue would stand on the road upstream
+  and on the ramp.
+
+Seeds 809 to 824 are now used.
