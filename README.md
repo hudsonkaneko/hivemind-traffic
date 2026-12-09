@@ -5,6 +5,18 @@ directly on GitHub. All Google guide tabs are mirrored in one searchable Markdow
 file, including tables and copyable commands. Guide updates from the project chat
 refresh both copies through the [documented sync workflow](documentation/learning-guide-sync.md#chat-managed-markdown-mirror).
 
+## Demo: the LA sandbox (December 9, 2026)
+
+2,000 cars circulating on the whole LA I-10/I-110 model in one SUMO run, drawn in Isaac Sim, with a free camera
+and a slider for the share of cars the cooperative policy drives (0 to 100% in steps of 10). Kinematic SUMO
+traffic, not physics. On branch `2026-12-03-isaac-live-test`:
+
+    py -3.11 -m venv .venv
+    .venv\Scripts\python.exe -m pip install -r requirements-ci.txt
+    C:\isaacsim\python.bat scripts/live_isaac_viewer.py --scene la-sandbox --launch-server --view free --vehicle proxy --out outputs/live-loop/sandbox
+
+Controls, what was measured and what does not hold yet: [LA sandbox demo](documentation/la-sandbox-v01.md).
+
 ## Current work: a multi-car highway merge policy on the LA I-10/I-110 roads
 
 The main line of work is a shared driving policy for highway merging, trained with

@@ -1,39 +1,85 @@
-# LA sandbox v01: one run of the whole model, policy cars all over it, a camera to fly through it
+# LA sandbox demo: 2,000 cars on the whole model, policy cars all over it, a camera to fly through it
 
-December 9, 2026. Branch `2026-12-03-isaac-live-test`. Everything here is a kinematic SUMO simulation, not physics.
+December 9, 2026. Branch `2026-12-03-isaac-live-test`. Everything here is a kinematic SUMO simulation drawn in
+Isaac Sim, not physics.
 
-The user: "work until we have a whole singular simulation that acts like a sandbox where users can fly around to
-view. there should be policy cars all around the scene and they shouldn't despawn. since it's a large loop the
-vehicles should just be circulating without being removed/added".
+## Run the demo
 
-## What it is
+You need Windows, Python 3.11, and NVIDIA Isaac Sim installed separately (tested with 6.0.1-rc.7 on an RTX 5070).
+Nothing is installed into Isaac Sim's Python.
 
-- **One SUMO run of the whole LA model** (`highway_usd/la_10_110`, 149 ways, its four loops included). Before, the
-  live scene was two runs drawn as one: the policy drove 24 cars on one 880 m corridor, where cars were taken off at
-  the end and put back at the start.
-- **Every car is placed once and stays.** No car is added or removed after the first step. A car whose route is
-  about to run out is given more road.
-- **600 cars, 80 of them policy cars**, spread over the model. Other levels can be asked for.
-- **A free camera**: fly anywhere with the mouse and keyboard.
+    git clone https://github.com/hudsonkaneko/hivemind-traffic.git
+    cd hivemind-traffic
+    git checkout 2026-12-03-isaac-live-test
+    py -3.11 -m venv .venv
+    .venv\Scripts\python.exe -m pip install -r requirements-ci.txt
+    C:\isaacsim\python.bat scripts/live_isaac_viewer.py --scene la-sandbox --launch-server --view free --vehicle proxy --out outputs/live-loop/sandbox
 
-Code: `traffic/la_sandbox.py` (the run), `scripts/free_camera.py` (the camera), scene `la-sandbox` in
-`experiments/live_traffic_server.py` and `scripts/live_isaac_viewer.py`.
+Replace `C:\isaacsim` with your Isaac Sim folder. The first start builds the SUMO networks from the road model in
+the repository (under a minute), then places the cars (about half a minute at 2,000 cars). A desktop window opens
+with the rendered scene and the controls.
 
-## How to start it
+- `--vehicle proxy` draws block cars. The detailed car model is a local asset and is not in the repository.
+- `--markers 2.5` puts a yellow pin over every policy car.
+- `--total 600` starts with fewer cars. 2,000 cars run at about a third of real time on the test machine, 600 at
+  about real time.
 
-    C:\isaacsim\python.bat scripts/live_isaac_viewer.py --scene la-sandbox --launch-server --view free --out outputs/live-loop/sandbox
+**Without Isaac Sim** you can still run the traffic and get pictures of it (maps of every car, charts of every
+car's values):
 
-Add `--markers 2.5` to put a yellow pin over every policy car. `--total` and `--ours` change the car counts.
+    .venv\Scripts\python.exe experiments/la_sandbox_check.py --out outputs/live-loop/sandbox-check/try --minutes 5
 
-The scene starts in the free view (the button "Free camera" returns to it):
+### Controls
 
 | Control | What it does |
 | --- | --- |
+| Slider "Cars in the scene" | 10 to 2,500 cars. A change starts a new scene. |
+| Slider "Policy cars: share of all cars (%)" | 0 to 100% in steps of 10. A change starts a new scene. |
+| Slider "Cars the policy drives" | The same setting as a number of cars. |
 | Drag with the left mouse button over the image | Look around |
 | W / A / S / D | Move forward, left, back, right |
 | Q or Ctrl, E or Space | Down, up |
 | Shift | Four times as fast |
-| Mouse wheel over the image | Change the speed |
+| Mouse wheel over the image | Change the flying speed |
+| Buttons | New scene, pause, car detail, the model's fixed views, free camera |
+
+**The share slider and speed.** The policy decides for each of its cars every 0.1 s, and that is what the scene's
+speed depends on. Measured without the viewer on the test machine (16 cores):
+
+| Cars | Policy cars | Time for one 0.1 s step | Share of real time |
+| --- | --- | --- | --- |
+| 2,000 | 80 (4%, the start) | about 205 ms | 0.5 (0.34 with the viewer drawing) |
+| 2,000 | 200 (10%) | 409 ms | 0.24 |
+| 300 | 150 (50%) | not timed alone | 0.57 with the viewer |
+| 300 | 300 (100%) | not timed alone | 0.27 with the viewer |
+| 150 | 150 (100%) | 179 ms (4 helper processes) | 0.56 |
+| 150 | 0 (0%) | 3 ms | paced to real time |
+
+Each further policy car costs about 1.7 ms a step. At 2,000 cars a share above 10% runs very slowly (100% was
+not run: by this rate it would take over 3 s a step). **To try high shares, lower the number of cars first**
+(a few hundred).
+
+## What it is
+
+The user: "work until we have a whole singular simulation that acts like a sandbox where users can fly around to
+view. there should be policy cars all around the scene and they shouldn't despawn. since it's a large loop the
+vehicles should just be circulating without being removed/added". Then: "the sumo cars and scenario should have
+realistic variations to things like speed and driving sentences". Then: "keep workign until we have around 2000
+cars total running on the sandbox simulation. make sure to do visual and statistical checks on performance as well
+as individual car performance." Then: "the demo should also have a slider that allows adjustment from 0% to 100%
+policy cars in maybe like 10% increments".
+
+- **One SUMO run of the whole LA model** (`highway_usd/la_10_110`, 149 ways, its four loops included).
+- **Every car is placed once and stays.** No car is added or removed after the first step. A car whose route is
+  about to run out is given more road.
+- **2,000 cars, 80 of them policy cars** at the start (18.6 cars per km of lane).
+- **Each of SUMO's cars has its own driver**: its own desired speed, following gap, acceleration, braking and
+  readiness to change lane.
+- **A free camera**, and sliders for the number of cars and the policy's share.
+
+Code: `traffic/la_sandbox.py` (the run), `scripts/free_camera.py` (the camera), scene `la-sandbox` in
+`experiments/live_traffic_server.py`, `scripts/live_isaac_viewer.py` and `scripts/live_window.py`,
+`experiments/la_sandbox_check.py` (the checks of a run) and `experiments/la_sandbox_pictures.py` (its pictures).
 
 ## What "policy car" means here
 
@@ -41,7 +87,7 @@ The scene starts in the free view (the button "Free camera" returns to it):
   car: the acceleration guard, the lane-change rule and the lane-change manoeuvres are the ones the corridor runs
   use. Neither the environment nor the driver is edited.
 - The driver is `rule:hivemind-v20-ramp`, the live corridor scene's. It decides for each policy car every 0.1 s.
-- SUMO moves every car (kinematic). The other 520 cars are SUMO's own drivers, routed at random.
+- SUMO moves every car (kinematic). The other cars are SUMO's own drivers.
 
 What differs from a benchmark run:
 
@@ -49,49 +95,130 @@ What differs from a benchmark run:
   cars: 2 cars' commands differed by 0.1 m/s² within 0.3 s against a run that goes through every car. With every
   car in view the two runs match car for car (a test checks this).
 - Policy cars keep off 47 of the 296 circulating lanes. Those lanes lead only to an exit off the model, some within
-  110 m of an on-ramp, where the environment's lane-change rule cannot be met. Before this rule a policy car stopped
-  at such a lane's end for the rest of a run. Four give-way ramps lie on those lanes and see no policy car. SUMO's
-  cars use every lane.
+  110 m of an on-ramp, where the environment's lane-change rule cannot be met. SUMO's cars use every lane. At a
+  share near 100% every car starts on the policy's lanes.
 - The funnel onto the south-west loop (two 4-lane roads into 5 lanes) is connected in lane order on the sandbox's
   own copy of the network. In the model's lane links three pairs of paths cross there, and SUMO's junction locked
-  up. The live scene's network and the 3D model are not changed.
+  up. The 3D model is not changed.
+- **SUMO drives a policy car where two paths cross or part inside a junction** (50 lanes, 1.15% of the circulating
+  lane length). The driver is not told about a car on the other path there. At 2,000 cars, before this rule,
+  policy cars ran into slower SUMO cars 5 times in 15 minutes at one such junction. With the rule: no contact in
+  any run since. SUMO drives a policy car on about 1.4% of its steps.
+- A car's route is handed to the driver from 600 m behind the car on. SUMO keeps every way a car has passed, the
+  lists grew all run, and the time for a step doubled in 12 minutes. With the cut the step time stays level.
 - Two cars touching does not end the scene. The contact is counted.
 - No merge results are claimed from this run. The merge measurements are the corridor runs'
   (`documentation/merge-slowdowns-v01.md`).
 
-## What was measured
+## SUMO's drivers and routes
 
-All runs are SUMO, uncharged development runs.
+**Drivers** (`DRIVERS`, named `sandbox-drivers-v2`). Each SUMO car keeps its type (the live scene's three) and
+draws its own values:
 
-| Run | Same cars throughout | Added / removed | Contacts | Teleports | Cars standing over 30 s (at each minute mark) | Shortest distance any car drove | Policy / SUMO mean speed at the end |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| 600 cars, 80 policy, seed 1, 10 min | Yes | 0 / 0 | 0 | 0 | 0 | 10.1 km | 48.8 / 49.1 mph |
-| 600 cars, 80 policy, seed 3, 5 min | Yes | 0 / 0 | 0 | 0 | 0 | 4.8 km | 49.2 / 50.3 mph |
-| 1,200 cars, 100 policy, seed 2, 5 min | Yes | 0 / 0 | 0 | 0 | 1 at the last mark | 2.7 km | 42.0 / 44.3 mph |
+| Value | Spread | Where it comes from |
+| --- | --- | --- |
+| Desired speed | Normal around the type's, deviation 10%, cut at 80% and 120% | SUMO's own default for passenger cars |
+| Following time gap | 0.8 to 1.2 of the type's 1.0 to 1.3 s: 0.80 to 1.56 s, 1.14 s on average | The width is a choice |
+| Acceleration, comfortable braking | 0.8 to 1.2 and 0.85 to 1.15 of the type's | A choice |
+| Readiness to change lane for speed | 0 to 1 (SUMO's default is 1) | A choice, compared on one seed |
+| Passing on the right | Allowed | California allows it; the user allowed it for the merge background on December 2 |
+| How full a road starts | 0.5 to 1.5 of its long-run share | A choice |
 
-- **Where the policy cars went (10-minute run):** 109 of the model's 149 ways, every 500 m square of the model that
-  had a car, and all 12 of the give-way lanes they can reach.
-- **The one standing car at 1,200 cars** was a policy car at the end of a 31 m ramp. It waited about a minute for a
-  gap, merged and drove on (measured by replaying the run).
-- **Before the funnel was reconnected** (same seed 1, 600 cars): a queue stood at the funnel from the third minute,
-  and by the tenth 86 cars had stood for more than 30 s, 11 of them policy cars.
-- **Speed of the simulation:** a step of 0.1 s of traffic takes about 0.10 to 0.12 s at 600 cars with 80 policy
-  cars. With the viewer rendering on the same machine the traffic ran at 0.8 of real time.
-- **Memory:** the environment keeps a row per car per step for an end-of-episode report. The scene has no end, so
-  the rows are cut back every 5 s. Before, the run grew 0.7 MB a step.
+A lane of such drivers carries about 2,550 cars an hour at 60 mph. The Highway Capacity Manual gives a freeway lane
+2,300 at that free speed (7th edition, as quoted in the Texas DOT traffic manual, section 3.2.8).
 
-## The flight that was recorded
+**Routes.** A SUMO car's route is drawn way by way. Where a road leads to two (13 places):
 
-`outputs/live-loop/sandbox-01/` (not in the repository): the viewer ran without a window, a script flew the free
-camera over the model, past three merge areas and three places on the loops, and 5,089 frames were recorded. 600 cars were present in
-every health record, 80 of them policy cars, none added or removed, no contact. The scripted flight goes through the
-same code as the keys and the mouse.
+1. **Shares instead of equal odds** (`route_shares`). With equal odds half of a 5-lane road's cars go down a 2-lane
+   branch, and at 2,000 cars a line of cars stood on the south-west loop from the fourth minute. The shares are
+   searched so that no lane is asked for much more than the others, each lane's load taken as a share of what a
+   lane carries at its speed, a lane two lanes feed counted 1.5 times.
+2. **A car takes the branch its lane leads to** (`approaches`), the lanes dealt out from the right so that the
+   shares still hold.
+3. **Cars start where they will be in the long run** (`place`).
+4. **A car standing at the end of a lane that leads the other way takes that way** (`late_way`). Before, two to
+   six SUMO cars a run stood 30 to 130 s there with a line behind each.
+
+## What was measured at 2,000 cars
+
+All runs are SUMO, uncharged development runs: 2,000 cars, 80 of them policy cars, 0.1 s steps, seed 1 unless
+said. `experiments/la_sandbox_check.py` runs the scene without the viewer and checks it.
+
+| Run | Minutes | Contacts | Most cars standing over 30 s at a minute mark | Longest stand of any car | Hard-braking car-steps a minute | Mean speed, first to last minute |
+| --- | --- | --- | --- | --- | --- | --- |
+| Equal odds at splits | 10 | 0 | 19, from minute 4 | 64 s | not counted | 39.9 to 33.4 mph |
+| Shares, lanes, SUMO at partings | 15 | 0 | 26, from minute 10 | 95 s | not counted | 41.9 to 36.8 mph |
+| Shares by lane capacity | 20 | 0 | 1 | 50 s | 2,965 to 8,257 | 41.2 to 34.5 mph |
+| + passing on the right | 20 | 0 | 1 | 61 s | 229 to 634 | 43.4 to 37.2 mph |
+| + route cut, late-lane rule | 20 | 0 | 0 | 77 s | 237 to 652 | 43.6 to 39.0 mph |
+| **+ lane changing 0 to 1 (as it is now)** | 20 | 0 | 0 | 10 s | 224 to 623 | 43.6 to 40.1 mph |
+
+The seven checks of a run: the cars at every minute are the cars of the start; no two cars touched; no teleport;
+no car had stood over 30 s at a minute mark; every car averaged 10 mph or more; the driver decided for every policy
+car at every step (960,000 of 960,000); policy cars averaged no less than 5 mph under SUMO's. **The run as it is
+now holds all seven. It is one seed.** Seeds 2 and 3 were not run with the final settings (seed 2 was run with the
+settings two rows up: no contact, 15 minutes).
+
+**Each car, as it is now** (seed 1, 20 minutes; `cars.csv` in a run's folder has one line per car, 27 values):
+
+| Per car | Policy cars (80) | SUMO's cars (1,920) |
+| --- | --- | --- |
+| Mean speed: lowest / median / highest | 27.1 / 42.2 / 46.0 mph | 25.1 / 43.4 / 50.6 mph |
+| Cruising speed on main lanes: median, highest | 49.7, 57.1 mph | 51.9, 62.9 mph |
+| Distance driven: least / median | 14.5 / 22.6 km | 13.5 / 23.3 km |
+| Longest single stand: 95th percentile, longest | 1.5 s, 10.3 s | 2.2 s, 8.7 s |
+| Cars that never stood | 72 | 1,728 |
+| Hard-braking events (4.5 m/s² or harder): mean, 95th percentile, most | 4.6, 10, 17 | 1.6, 11, 37 |
+| Median time gap above 22 mph: median car, shortest | 3.5 s, 2.1 s | 1.7 s, 1.1 s |
+| Speed at a merge: median, slowest | 33 mph, 10 mph (73 cars) | 38 mph, 11 mph |
+| Contacts | 0 | 0 |
+
+Policy cars keep about twice the time gap of SUMO's cars. Their mean speed is 1.0 mph under SUMO's.
+
+**What does not hold at 2,000 cars**
+
+- **A line of slow cars stands before the funnel onto the south-west loop** from about minute 4, and the scene's
+  mean speed falls through the run (43.6 mph in the first minute, 40.1 in the twentieth; 249 cars under 15 mph in
+  the last minute). The junction passes 12 cars a minute from each of two lanes that share a lane, whatever was
+  tried. At 2,000 cars the model's roads are asked for about what that junction can pass.
+- **The scene runs at a third to a half of real time.**
+- Runs longer than 20 minutes were not made.
+
+**Pictures of a run** (in its folder under `outputs/live-loop/sandbox-check/`, not in the repository): a map of
+every car at each minute coloured by speed, standing cars in red and policy cars ringed; six charts of every car's
+values, policy cars against SUMO's; and the speed over time of the cars that did worst.
+
+## What was checked in the viewer
+
+- **2,000 cars, 6 minutes, headless, scripted flight** (the detailed car): 2,000 cars drawn in every record, 80 of
+  them policy cars, no contact, 40 frames a second, traffic at 0.34 of real time. Six stills were saved and looked
+  at: cars on the roads, a pin over each policy car.
+- **From a fresh clone** (a scratch copy of this branch with no `outputs/` folder, headless, block cars, 300 cars,
+  3.5 minutes): the first start failed on a network file the viewer reads, which is now built on first start. The
+  second start built its networks and ran. A scripted move of the share to 50%, 100% and 0% gave scenes of 150, 300
+  and 0 policy cars, 300 cars drawn in each, no contact. Traffic ran at real time at 10% and 0%, at 0.57 of real
+  time at 50% and at 0.27 at 100%. One still of each was saved and looked at. That copy had no Python environment
+  of its own and used the test machine's, so the install step (`pip install -r requirements-ci.txt`) was not run
+  there. The packages the sandbox loads (numpy, gymnasium, pettingzoo, traci, sumolib, Pillow) are all in that
+  list.
+- **The window's slider** was built without showing it and its logic exercised: steps of 10, the slider stands on
+  the step nearest the scene's share, a move sends the new share. It was not opened on the desktop and not moved by
+  hand.
+
+## What was measured at 600 cars (first version, December 9)
+
+| Run | Same cars throughout | Contacts | Teleports | Cars standing over 30 s (at each minute mark) | Policy / SUMO mean speed at the end |
+| --- | --- | --- | --- | --- | --- |
+| 600 cars, 80 policy, seed 1, 10 min | Yes | 0 | 0 | 0 | 48.8 / 49.1 mph |
+| 600 cars, 80 policy, seed 3, 5 min | Yes | 0 | 0 | 0 | 49.2 / 50.3 mph |
+| 1,200 cars, 100 policy, seed 2, 5 min | Yes | 0 | 0 | 1 at the last mark | 42.0 / 44.3 mph |
+
+These runs had SUMO's three driver types without the per-car spread, and routes with equal odds.
 
 ## Not done, and limits
 
-- The window was not opened on the desktop for this record. The key, drag and wheel handlers are covered by tests,
-  and the flight above used the same camera code.
+- One seed at the final settings. The merge weight of 1.5 rests on one merge in one run.
+- The share slider above 10% at 2,000 cars was not run. 100% and 0% were run at 150 cars for one minute.
+- The window was not opened on the desktop.
 - From high above, cars are too small to see at 1280 x 720. Fly down to a road to see them.
-- 80 policy cars is about what runs in real time. More run slower than real time.
-- At 1,200 cars SUMO's own cars brake hard on the loop roads. That was not looked into.
-- Nothing here is merged to `main`.
+- Nothing after `6687641` is merged to `main`.
