@@ -40,7 +40,7 @@ PORT = 47110
 # (cars in the scene, cars the policy drives) when not given. The LA model: 1,500, not the 2,000 the merge was
 # measured at until December 7, 2026 (the user: "Yes, 1,500 cars"): with driver v15-ramp on 16 unused seeds the
 # lane the Adams ramp joins is under 30 mph on 2 seeds, not 9 (documentation/live-traffic-level-v01.md).
-DEFAULTS = dict(la=(1500, 24), i110=(80, 8))
+DEFAULTS = {'la': (1500, 24), 'i110': (80, 8), 'la-sandbox': (600, 80)}
 RATE_LIMITS = (.25, 4.)
 OVERFLOW = 10                   # cars without room after a raise before the scene starts again packed
 
@@ -70,7 +70,7 @@ def _exact(sock, size):
 
 def defaults(scene, total=None, ours=None):
     """(total, ours) for `scene`, each as given or the scene's default."""
-    level = DEFAULTS['la' if scene.startswith('la') else 'i110']
+    level = DEFAULTS[scene if scene in DEFAULTS else 'la' if scene.startswith('la') else 'i110']
     return (level[0] if total is None else total, level[1] if ours is None else ours)
 
 
@@ -91,6 +91,10 @@ class Server:
         elif args.scene == 'la':
             from traffic.la_live import LaPolicyLoop
             self.loop = LaPolicyLoop(self.out, total=args.total, ours=args.ours, seed=args.seed)
+        elif args.scene == 'la-sandbox':
+            # one SUMO run on the whole model, the policy's cars all over it, no car taken off or put back
+            from traffic.la_sandbox import Sandbox
+            self.loop = Sandbox(self.out, total=args.total, ours=args.ours, seed=args.seed)
         elif args.scene == 'la-sumo':
             from traffic.la_live import LaLoop
             self.loop = LaLoop(self.out, total=args.total, ours=args.ours, seed=args.seed)
@@ -155,6 +159,10 @@ class Server:
     def _apply(self, message):
         cmd, value = message.get('cmd'), message.get('value')
         loop = self.loop
+        if hasattr(loop, 'command'):                # a scene with its own meaning of total, ours and share
+            event = loop.command(cmd, value, self.args.max_total)
+            if event is not None:
+                return event
         if cmd == 'total':
             total = max(1, min(int(value), self.args.max_total))
             if total < len(loop.env.agents):
@@ -252,6 +260,8 @@ class Server:
                 continue
             ms = (time.perf_counter() - tick) * 1000.
             self.step_ms.append(ms)
+            if len(self.step_ms) > 1000:      # a scene without end: only the last ten are read
+                del self.step_ms[:-100]
             simulated += .1
             wall = time.perf_counter() - started
             frame = self.loop.frame()
@@ -280,10 +290,12 @@ class Server:
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    parser.add_argument('--scene', choices=('la', 'la-sumo', 'i110'), default='la',
+    parser.add_argument('--scene', choices=('la', 'la-sandbox', 'la-sumo', 'i110'), default='la',
                         help='la: the LA I-10/I-110 model (the primary road model), the policy on its Adams on-ramp '
-                             'corridor inside SUMO traffic on the whole model and its loops; la-sumo: the same model '
-                             'with SUMO driving every car; i110: the older I-110 MLK corridor with the policy driving')
+                             'corridor inside SUMO traffic on the whole model and its loops; la-sandbox: one SUMO run '
+                             'on the whole model, the policy driving cars all over it, no car taken off or put back '
+                             '(traffic/la_sandbox.py); la-sumo: the same model with SUMO driving every car; i110: the '
+                             'older I-110 MLK corridor with the policy driving')
     parser.add_argument('--total', type=int, help='cars in the scene (default: DEFAULTS, by scene)')
     parser.add_argument('--ours', type=int, help='cars the policy drives (default: DEFAULTS, by scene)')
     parser.add_argument('--seed', type=int, default=1)

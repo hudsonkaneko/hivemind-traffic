@@ -9,6 +9,11 @@ RTX render of the USD stage; nothing is drawn here but the controls.
 
 Messages from the viewer: 4-byte length + JSON header (stats text, share text, values), 4-byte length + JPEG.
 Messages to the viewer: 4-byte length + JSON, dict(cmd=..., value=...).
+
+Free camera (the button "Free camera"): drag with the left mouse button over the image to look around, W/A/S/D to
+move along the view, Q/E (or Ctrl/Space) down and up, Shift four times as fast, the mouse wheel over the image to
+change the speed. This window only reports what is held and dragged (scripts/free_camera.py, `FlyInput`); the viewer
+moves the camera. The line "Window: N frames/s" is the rate at which frames are shown here.
 """
 from __future__ import annotations
 
@@ -18,11 +23,21 @@ import json
 import queue
 import socket
 import struct
+import sys
 import threading
 import time
 import tkinter as tk
+from pathlib import Path
 
 from PIL import Image, ImageTk
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from scripts.free_camera import FlyInput, FrameRate  # noqa: E402
+
+FLY_HINT = ('Free camera: drag on the image to look, W A S D to move, Q / E down / up, Shift fast, '
+            'mouse wheel for speed')
 
 
 def _exact(sock, size):
@@ -39,6 +54,7 @@ class Window:
     def __init__(self, args):
         self.args, self.frames, self.sock, self.alive = args, queue.Queue(maxsize=2), None, True
         self.pending_shot, self.touched, self.synced = None, 0., {}
+        self.fly, self.rate, self.view = FlyInput(), FrameRate(), None
         root = self.root = tk.Tk()
         root.title('Live loop test - Isaac Sim render (I-110, SUMO + hive-mind policy)')
         root.configure(bg='#1d1f22')
@@ -81,13 +97,83 @@ class Window:
                                           ('Follow policy car', 'follow'), ('Chase', 'chase'))):
             tk.Button(views, text=text, width=14, command=lambda n=name: self.send(cmd='view', value=n)).grid(
                 row=i // 2, column=i % 2, padx=1, pady=1)
+        tk.Button(views, text='Free camera', width=30, command=self._free).grid(row=2, column=0, columnspan=2,
+                                                                                padx=1, pady=1)
+        tk.Label(side, text=FLY_HINT, fg='#9aa0a6', bg='#1d1f22', font=font, justify='left',
+                 wraplength=300).pack(anchor='w', pady=(4, 0))
+        self.rate_label = tk.Label(side, text='Window: - frames/s', fg='#9aa0a6', bg='#1d1f22', font=('Consolas', 9))
+        self.rate_label.pack(anchor='w', pady=(4, 0))
         self.stats = tk.Label(side, text='waiting for Isaac Sim...', fg=fg, bg='#1d1f22', font=('Consolas', 9),
                               justify='left', wraplength=320)
         self.stats.pack(anchor='w', pady=(10, 0))
         root.protocol('WM_DELETE_WINDOW', self.close)
+        # the free camera's input: keys anywhere in the window, the mouse over the image
+        root.bind('<KeyPress>', lambda e: self._key(e.keysym, True))
+        root.bind('<KeyRelease>', lambda e: self._key(e.keysym, False))
+        root.bind('<FocusOut>', lambda e: root.after(50, self._focus_check))
+        root.bind('<MouseWheel>', self._wheel)
+        self.image.bind('<ButtonPress-1>', self._press)
+        self.image.bind('<B1-Motion>', lambda e: self.fly.drag(e.x, e.y))
+        self.image.bind('<ButtonRelease-1>', lambda e: self.fly.drag_end())
         threading.Thread(target=self._receive, daemon=True).start()
         self.shown, self.started, self.photo = 0, time.perf_counter(), None
         root.after(15, self._draw)
+        root.after(15, self._fly_tick)
+        root.after(500, self._rate_tick)
+
+    # --- the free camera: what is held and dragged goes to the viewer, which moves the camera ---
+    def _free(self):
+        self.send(cmd='view', value='free')
+        self.image.focus_set()
+
+    def _key(self, keysym, down):
+        if self.fly.key(keysym, down):
+            self._fly_send()
+
+    def _focus_check(self):
+        """Keys are let go when the window loses the keyboard (their release would never arrive here), not when
+        the focus only moves between the image and a slider."""
+        if not self.alive:
+            return
+        try:
+            away = self.root.focus_displayof() is None
+        except (KeyError, tk.TclError):
+            away = True
+        if away:
+            self._let_go()
+
+    def _let_go(self):
+        self.fly.release_all()
+        self._fly_send()
+
+    def _press(self, event):
+        self.image.focus_set()
+        self.fly.drag_start(event.x, event.y)
+
+    def _wheel(self, event):
+        if self.root.winfo_containing(event.x_root, event.y_root) is self.image:
+            self.fly.wheel(event.delta)
+
+    def _fly_send(self):
+        message = self.fly.message(time.perf_counter())
+        if message is not None:
+            self.send(**message)
+
+    def _fly_tick(self):
+        """Mouse moves are sent at most every 15 ms; held keys are repeated (FlyInput's heartbeat)."""
+        if not self.alive:
+            return
+        self._fly_send()
+        self.root.after(15, self._fly_tick)
+
+    def _rate_tick(self):
+        if not self.alive:
+            return
+        self.rate_label.configure(text=self.rate_text(time.perf_counter()))
+        self.root.after(500, self._rate_tick)
+
+    def rate_text(self, now):
+        return f'Window: {self.rate.value(now):.1f} frames/s'
 
     def _slid(self, key, value):
         if getattr(self, 'syncing', False) or self.synced.get(key) == int(float(value)):
@@ -153,6 +239,8 @@ class Window:
             self.stats.configure(text=header.get('stats', ''))
             self.share.configure(text=header.get('share', ''))
             self.shown += 1
+            self.rate.tick(time.perf_counter())
+            self.view = header.get('view', self.view)
             # the sliders follow the viewer's settings (a scripted move) unless a person moved one in the last 2 s
             if time.perf_counter() - self.touched > 2.:
                 for scale, key in ((self.total, 'total'), (self.ours, 'ours'), (self.share_pct, 'share_pct')):
@@ -169,7 +257,6 @@ class Window:
 
     def _grab(self, name):
         """Save the whole window as it is on screen: the record that the window shows the render and the controls."""
-        from pathlib import Path
         from PIL import ImageGrab
         root = self.root
         box = (root.winfo_rootx(), root.winfo_rooty(), root.winfo_rootx() + root.winfo_width(),

@@ -29,6 +29,12 @@ that window works.
 The window "Live loop test" holds the sliders: cars in the scene (SUMO cars added or taken off at once) and cars the
 policy drives (0-24, which starts a new scene), the camera views, and the scene's numbers as the server reports
 them.
+
+The view `free` is a camera the person flies (scripts/free_camera.py holds the maths): in the desktop window, drag
+with the left mouse button over the image to look around, W/A/S/D to move along the view, Q/E (or Ctrl/Space) down
+and up, Shift four times as fast, the mouse wheel to change the speed. It starts from the pose of the camera shown
+before. The window sends only what is held and dragged; this script moves the pose once per rendered frame by the
+wall-clock time since the frame before. A scripted test (`--test`) flies it with the steps `free` and `fly`.
 """
 from __future__ import annotations
 
@@ -46,11 +52,16 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from scripts import free_camera as F  # noqa: E402  (pure Python: no Isaac Sim imports)
+
 NETWORK = ROOT / 'outputs/highway-flow-rl/v02/network-screen-01/candidate/network.net.xml'
 LA_NETWORK = ROOT / 'outputs/live-loop/la-net-01/network.net.xml'     # traffic/la_loop_network.py builds it
 LA_CORRIDOR_NETWORK = ROOT / 'outputs/highway-flow-rl/v12/la-corridors-exact-01/la-110-sb-adams-onramp/network.net.xml'
 LA_MODEL = ROOT / 'highway_usd/la_10_110/la_10_110.usda'
 LA_VIEWS = dict(overview='Overview_FromSouth', merge='Interchange_FromSE', loops='TopDown_WithLoops')
+SANDBOX_LEVEL = (600, 80)           # experiments/live_traffic_server.DEFAULTS['la-sandbox']
 MAINTAINER = Path(r'C:\Users\hudso\Documents\highwaysim')       # the maintainer's checkout (worktrees share its venvs)
 
 
@@ -87,6 +98,7 @@ SIMREADY = simready_vehicle()
 PORT = 47110
 SUMO_COLOR, POLICY_COLOR = (.55, .6, .66), (1., .42, .05)
 FLEET_MODES = ('points', 'instanceable', 'plain')
+VIEWS = ('overview', 'merge', 'follow', 'chase', 'free')
 
 
 # --- the link to the traffic server --------------------------------------------------------------------------
@@ -431,6 +443,9 @@ class Panel:
                     ui.Button('Merge', clicked_fn=lambda: viewer.set_view('merge'))
                     ui.Button('Follow policy car', clicked_fn=lambda: viewer.set_view('follow'))
                     ui.Button('Chase', clicked_fn=lambda: viewer.set_view('chase'))
+                    # in this window Isaac Sim's own viewport navigation moves the camera (not run: the window
+                    # crashes on this workstation); the keys of scripts/free_camera.py are the desktop window's
+                    ui.Button('Free camera', clicked_fn=lambda: viewer.set_view('free'))
                 ui.Spacer(height=4)
                 self.stats = ui.Label('waiting for the traffic server...', word_wrap=True)
         self.total.add_value_changed_fn(lambda m: self._changed('total', m.get_value_as_int()))
@@ -514,8 +529,10 @@ class RemotePanel:
             self.viewer.log('command', cmd='pause', value=self.paused)
         elif cmd == 'detail':
             self.viewer.toggle_detail()
-        elif cmd == 'view' and message.get('value') in ('overview', 'merge', 'follow', 'chase'):
+        elif cmd == 'view' and message.get('value') in VIEWS:
             self.viewer.set_view(message['value'])
+        elif cmd == 'fly':                      # keys held, mouse drag, wheel: the free camera's input
+            self.viewer.fly_input(message)
         elif cmd == 'quit':
             self.viewer.quit = True
 
@@ -533,6 +550,9 @@ class FrameOut:
         self.commands, self.busy, self.sent = collections.deque(), False, 0
         self.outbox = collections.deque(maxlen=1)
         self.ready = threading.Event()
+        # seconds per frame at each stage, the last 120: asking the renderer until the pixels arrive, the copy out of
+        # the renderer's buffer, the JPEG, the socket
+        self.timing = {k: collections.deque(maxlen=120) for k in ('capture', 'copy', 'encode', 'send')}
         server = self.server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         server.bind(('127.0.0.1', port))
@@ -575,16 +595,20 @@ class FrameOut:
             return
         from omni.kit.viewport.utility import capture_viewport_to_buffer, get_active_viewport
         self.busy = True
+        asked = time.perf_counter()
 
         def done(buffer, size, width, height, fmt):
             import ctypes
             import numpy as np
             try:
+                arrived = time.perf_counter()
                 ctypes.pythonapi.PyCapsule_GetPointer.restype = ctypes.c_void_p
                 ctypes.pythonapi.PyCapsule_GetPointer.argtypes = [ctypes.py_object, ctypes.c_char_p]
                 pointer = ctypes.pythonapi.PyCapsule_GetPointer(buffer, None)
                 pixels = np.ctypeslib.as_array((ctypes.c_ubyte * size).from_address(pointer))
                 self.outbox.append((header, pixels.reshape(height, width, 4)[:, :, :3].copy()))
+                self.timing['capture'].append(arrived - asked)
+                self.timing['copy'].append(time.perf_counter() - arrived)
                 self.ready.set()
             finally:
                 self.busy = False
@@ -600,9 +624,10 @@ class FrameOut:
                 header, pixels = self.outbox.popleft()
             except IndexError:
                 continue
-            data = io.BytesIO()
+            data, t0 = io.BytesIO(), time.perf_counter()
             Image.fromarray(pixels).save(data, format='JPEG', quality=85)
             head, jpeg = json.dumps(header).encode(), data.getvalue()
+            t1 = time.perf_counter()
             with self.lock:
                 conn = self.conn
             if conn is None:
@@ -610,8 +635,14 @@ class FrameOut:
             try:
                 conn.sendall(struct.pack('>I', len(head)) + head + struct.pack('>I', len(jpeg)) + jpeg)
                 self.sent += 1
+                self.timing['encode'].append(t1 - t0)
+                self.timing['send'].append(time.perf_counter() - t1)
             except OSError:
                 pass
+
+    def timing_ms(self):
+        """Mean milliseconds per frame at each stage over the last frames sent."""
+        return {k: round(1000. * sum(v) / len(v), 1) for k, v in ((k, list(v)) for k, v in self.timing.items()) if v}
 
     def close(self):
         try:
@@ -655,6 +686,7 @@ class Viewer:
         self.vehicles_layer = str(self.out / 'layers/vehicles.usda')
         self.fleet = Fleet(stage, args.fleet_mode, args.capacity, self.vehicles_layer)
         self.detail = 'full' if full else 'proxy'
+        self.free = F.FreeCamera(limits=F.limits_from_bounds(self.bounds))
         self._cameras()
         self.link = Link(args.port)
         self.quit = False
@@ -684,7 +716,7 @@ class Viewer:
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
         span = max(x1 - x0, y1 - y0)
         self.cameras = {}
-        for name in ('overview', 'merge', 'follow', 'chase'):
+        for name in VIEWS:
             camera = UsdGeom.Camera.Define(self.stage, f'/World/Cameras/{name}')
             camera.CreateFocalLengthAttr(18. if name == 'overview' else 24.)
             camera.CreateHorizontalApertureAttr(36.)
@@ -733,8 +765,48 @@ class Viewer:
         ops = xform.GetOrderedXformOps()
         (ops[0] if ops else xform.AddTransformOp()).Set(matrix)
 
+    def _enter_free(self):
+        """The free camera takes the pose and the lens of the camera shown now, so the picture does not jump."""
+        from omni.kit.viewport.utility import get_active_viewport
+        from pxr import Usd, UsdGeom
+        prim = self.stage.GetPrimAtPath(str(get_active_viewport().camera_path))
+        if prim and prim.IsA(UsdGeom.Camera) and str(prim.GetPath()) != '/World/Cameras/free':
+            matrix = UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(Usd.TimeCode.Default())
+            self.free.set_pose(F.pose_from_matrix([[matrix[i][j] for j in range(4)] for i in range(4)]))
+            shown, mine = UsdGeom.Camera(prim), self.cameras['free']
+            for get, put in ((shown.GetFocalLengthAttr, mine.GetFocalLengthAttr),
+                             (shown.GetHorizontalApertureAttr, mine.GetHorizontalApertureAttr)):
+                value = get().Get()
+                if value:
+                    put().Set(value)
+        self.free.release()
+        self.free.last = None
+        self._place_free()
+
+    def _place_free(self):
+        self._look('free', *F.eye_target(self.free.pose))
+
+    def set_free_pose(self, pose):
+        """Put the free camera at (x, y, z, yaw, pitch) and show it (a scripted step)."""
+        if self.view != 'free':
+            self.set_view('free')
+        self.free.set_pose(pose)
+        self._place_free()
+        self.log('free', pose=[round(v, 3) for v in self.free.pose])
+
+    def fly_input(self, message):
+        """The free camera's input (scripts/free_camera.py); it only moves while it is the view shown."""
+        if self.view == 'free':
+            self.free.handle(message, time.perf_counter())
+
+    def _fly(self):
+        if self.view == 'free' and self.free.advance(time.perf_counter()):
+            self._place_free()
+
     def set_view(self, name):
         from omni.kit.viewport.utility import get_active_viewport
+        if name == 'free' and self.view != 'free':
+            self._enter_free()
         self.view = name
         if name in ('follow', 'chase'):
             self.follow_id = None
@@ -793,6 +865,7 @@ class Viewer:
             + (f"{mean[False]:.0f}" if speeds[False] else "-") + ")",
             'Cars per km per lane: ' + '  '.join(f'{k} {v["per_km_lane"]:.0f}' for k, v in density.items()),
             f"Fleet: {self.args.fleet_mode}   detail: {self.detail}   view: {self.view}"
+            + (f' ({self.free.speed:.0f} m/s, Shift x{F.FAST:.0f})' if self.view == 'free' else '')
             + ('   PAUSED' if frame.get('paused') else ''),
         ]
         for event in frame.get('events') or ():
@@ -830,9 +903,30 @@ class Viewer:
 
     def run(self, script):
         """The main loop: render, take frames, blend, draw, poll the sliders; `script` drives a scripted test."""
-        last_record = 0.
+        last_record, last_sent = 0., (time.perf_counter(), 0)
+        spent = dict(render=[], python=[])      # seconds per loop: Isaac Sim's update (the render), and the rest
+        loop_end = None
+        import gc
+        pauses, began = [], [0.]                # Python's garbage collections: (seconds, generation)
+
+        def collected(phase, info):
+            if phase == 'start':
+                began[0] = time.perf_counter()
+            else:
+                pauses.append((time.perf_counter() - began[0], info['generation']))
+        gc.callbacks.append(collected)
+        # Isaac Sim's Python holds a great many long-lived objects, and a full collection walked all of them: about
+        # 0.22 s with nothing drawn, every 5 s or so (measured December 8, 2026, 1,500 cars). What is alive now is
+        # set aside for good, so a full collection only looks at what the loop itself makes.
+        gc.collect()
+        gc.freeze()
         while self.app.is_running():
+            loop_start = time.perf_counter()
+            if loop_end is not None:
+                spent['python'].append(loop_start - loop_end)
             self.app.update()
+            loop_end = time.perf_counter()
+            spent['render'].append(loop_end - loop_start)
             frame, drawn = self.frame_tick()
             if self.window_out is not None:
                 while self.window_out.commands:
@@ -843,7 +937,7 @@ class Viewer:
                         self.panel.handle(message)
                 header = dict(stats=self.panel.stats.text, share=self.panel.share_text(),
                               total=self.panel.values['total'], ours=self.panel.values['ours'],
-                              share_pct=self.panel.share_pct())
+                              share_pct=self.panel.share_pct(), view=self.view, fly_speed=round(self.free.speed, 1))
                 if self.window_shot and not self.window_out.busy and self.window_out.connected():
                     header['shot'], self.window_shot = self.window_shot, None
                 self.window_out.capture(header)
@@ -856,19 +950,42 @@ class Viewer:
                 fps = self._stats(frame, drawn)
                 self.last_stats = time.perf_counter()
                 if time.perf_counter() - last_record > 1.:
-                    last_record = time.perf_counter()
+                    last_record, extra = time.perf_counter(), {}
+                    if self.window_out is not None:         # frames that reached the window's socket, per second
+                        sent = self.window_out.sent
+                        extra['window_fps'] = round((sent - last_sent[1]) / max(last_record - last_sent[0], 1e-6), 1)
+                        extra['window_ms'] = self.window_out.timing_ms()
+                        last_sent = (last_record, sent)
+                    if self.view == 'free':
+                        extra['free'] = [round(v, 2) for v in self.free.pose]
+                    extra['loop_ms'] = {f'{k}_{name}': round(1000. * f(v), 1) for k, v in spent.items() if v
+                                        for name, f in (('mean', lambda v: sum(v) / len(v)), ('max', max))}
+                    spent = dict(render=[], python=[])
+                    if pauses:
+                        longest = max(pauses)
+                        extra['loop_ms'].update(gc_max=round(1000. * longest[0], 1), gc_generation=longest[1],
+                                                gc_count=len(pauses))
+                        del pauses[:]
                     self.log('frame', sim_t=frame['t'], present=frame['present'], on_road=len(frame['cars']),
-                             drawn=drawn, ours=frame['ours_on_road'], viewer_fps=round(fps, 1),
-                             realtime_factor=frame.get('realtime_factor'), health=frame.get('health'))
+                             drawn=drawn, ours=frame['ours_on_road'], viewer_fps=round(fps, 1), view=self.view,
+                             realtime_factor=frame.get('realtime_factor'), health=frame.get('health'), **extra)
             if script is not None and not script(self, elapsed, frame):
                 break
+            self._fly()                         # after this frame's input, so the next render shows the new pose
             if self.args.exit_after and elapsed > self.args.exit_after:
                 break
 
 
 # --- scripted test and bench ---------------------------------------------------------------------------------------
 def scripted_test(steps):
-    """steps: [(seconds, action, value)], action in total, ours, share, view, look, shot, detail, restart."""
+    """steps: [(seconds, action, value)], action in total, ours, share, view, look, free, fly, shot, detail,
+    restart, end.
+
+    `free`: show the free camera; value None keeps the pose of the camera shown before, [x, y, z, yaw, pitch] (model
+    metres, degrees; scripts/free_camera.py) or dict(eye=[x, y, z], target=[x, y, z]) puts it there.
+    `fly`: the input a person would give, as scripts/free_camera.py takes it: dict(keys=['forward', ...],
+    seconds=s) holds those keys for s seconds, `look` is a mouse drag in pixels, `turn` [yaw, pitch] degrees, `wheel`
+    notches, `speed` metres per second."""
     pending = list(sorted(steps, key=lambda s: s[0]))
 
     def script(viewer, elapsed, frame):
@@ -884,6 +1001,19 @@ def scripted_test(steps):
                 viewer.view = 'overview'
                 get_active_viewport().camera_path = '/World/Cameras/overview'
                 viewer.log('look', eye=value[0], target=value[1])
+            elif action == 'free':
+                if value is None:
+                    viewer.set_view('free')
+                    viewer.log('free', pose=[round(v, 3) for v in viewer.free.pose])
+                else:
+                    viewer.set_free_pose(F.pose_from_look(value['eye'], value['target'])
+                                         if isinstance(value, dict) else value)
+            elif action == 'fly':
+                if viewer.view != 'free':
+                    viewer.set_view('free')
+                before = viewer.free.pose
+                viewer.fly_input(dict(value))
+                viewer.log('fly', value=value, pose=[round(v, 3) for v in before], speed=viewer.free.speed)
             elif action == 'shot':
                 viewer.screenshot(value)
             elif action == 'detail':
@@ -962,9 +1092,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--out', required=True)
     parser.add_argument('--port', type=int, default=PORT)
-    parser.add_argument('--scene', choices=('la', 'la-sumo', 'i110'), default='la',
+    parser.add_argument('--scene', choices=('la', 'la-sandbox', 'la-sumo', 'i110'), default='la',
                         help='la: the LA I-10/I-110 model and its loops, the policy on its Adams on-ramp corridor '
-                             '(default); la-sumo: the same with SUMO driving every car; i110: the older MLK corridor')
+                             '(default); la-sandbox: one run of the whole model with policy cars all over it, '
+                             'no car added or removed (traffic/la_sandbox.py); la-sumo: the whole model with SUMO '
+                             'driving every car; i110: the older MLK corridor')
     parser.add_argument('--total', type=int, help='cars in the scene (default: 1500 on the LA model, 80 on i110)')
     parser.add_argument('--ours', type=int, help='cars the policy drives (default: 24 on the LA model, 8 on i110)')
     parser.add_argument('--max-total', type=int, default=250)
@@ -980,8 +1112,8 @@ def main():
                         help='desktop: headless Isaac Sim shown in scripts/live_window.py (default; Isaac Sim\'s own '
                              'window crashes on this workstation); isaac: Isaac Sim\'s own window')
     parser.add_argument('--window-port', type=int, default=47111)
-    parser.add_argument('--view', choices=('merge', 'overview', 'follow', 'chase'), default='merge',
-                        help='the camera at the start')
+    parser.add_argument('--view', choices=VIEWS, default='merge',
+                        help='the camera at the start (free: the camera the person flies, scripts/free_camera.py)')
     parser.add_argument('--no-window-process', action='store_true', help='do not start scripts/live_window.py')
     parser.add_argument('--width', type=int, default=1280)
     parser.add_argument('--height', type=int, default=720)
@@ -996,6 +1128,8 @@ def main():
     # the LA scene's level: 1,500 cars, 24 of them the policy's (experiments/live_traffic_server.DEFAULTS; the
     # user, December 7, 2026: "Yes, 1,500 cars"; documentation/live-traffic-level-v01.md)
     total, ours = (1500, 24) if args.scene.startswith('la') else (80, 8)
+    if args.scene == 'la-sandbox':
+        total, ours = SANDBOX_LEVEL
     args.total = total if args.total is None else args.total
     args.ours = ours if args.ours is None else args.ours
     global NETWORK

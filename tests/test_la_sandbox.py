@@ -1,0 +1,383 @@
+"""The whole LA model as one run with the policy's cars all over it (traffic/la_sandbox.py).
+
+Checks the pieces that make the benchmark's environment and driver usable on the whole model (the views of the cars
+near a car, the lane graph's ramps and merge points, routes along a car's own lane, the start places), then a short
+SUMO run: every car placed once is still there, none added, the policy decided for each of its cars at every step,
+and the run with the local searches is car for car the run without them.
+Needs the model's lane graph, netconvert and libsumo; the run also needs the benchmark's LA corridor files (kept out
+of Git), which the policy's row refers to. Skipped without them.
+"""
+import json
+import random
+import shutil
+import tempfile
+from copy import deepcopy
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+LANEGRAPH = ROOT / 'highway_usd/la_10_110/lanegraph.json'
+CORRIDOR = ROOT / 'outputs/highway-flow-rl/v12/la-corridors-exact-01/la-110-sb-adams-onramp/network.net.xml'
+pytestmark = pytest.mark.skipif(not LANEGRAPH.exists(), reason='the LA model is not in this checkout')
+
+
+def _states(points):
+    return {name: dict(id=name, x=float(x), y=float(y), lane_id='a_0', lane_position=0.) for name, (x, y) in points.items()}
+
+
+def test_a_view_holds_the_cars_near_one_car_and_still_finds_any_car_by_name():
+    from traffic.la_sandbox import _Kept, _States, _View
+    root = _States(_states(dict(a=(0, 0), b=(100, 0), c=(0, 149), d=(151, 0), e=(900, 900), f=(-140, -40))))
+    near = root.near('a', 150.)
+    assert isinstance(near, _View) and set(near) == {'a', 'b', 'c', 'f'}
+    assert {name for name, _ in near.items()} == {'a', 'b', 'c', 'f'} and len(near) == 4
+    assert near['e'] is root['e'] and 'e' in near and near.get('e') is root['e'] and near.get('zz') is None
+    assert root.near('a', 150.) is near                      # built once for a step's states
+    assert set(root.near('e', 150.)) == {'e'}
+    assert all(isinstance(state, _Kept) for state in root.values())
+    assert deepcopy(root) is root and deepcopy(near) is near and deepcopy(root['a']) is root['a']
+    assert len(root) == 6 and set(root.near('a', 2000.)) == set(root)
+
+
+def test_a_radius_wider_than_the_scene_finds_every_car():
+    from traffic.la_sandbox import _States
+    states = _States({f'c{i}': dict(id=f'c{i}', x=1000. * i, y=-300. * i) for i in range(6)})
+    assert list(states.near('c2', 1e9)) == [f'c{i}' for i in range(6)]
+    assert list(states.near('c2', 1100.)) == ['c1', 'c2', 'c3']
+
+
+def test_a_flow_context_copy_has_its_own_entry_and_no_remembered_plans():
+    """The environment's merge-speed target deep-copies a flow context and clears the copy's merge neighbours."""
+    from traffic.la_sandbox import _Flow
+    flow = _Flow(entry=dict(front=dict(id='x'), rear=None), corridors=dict(own=dict(lane_id='a_0')))
+    flow.plans = {('key', .1): 'a plan'}
+    copy = deepcopy(flow)
+    assert copy == flow and copy is not flow and copy.plans is None
+    copy['entry'].update(front=None, rear=None)
+    assert flow['entry']['front'] == dict(id='x') and flow.plans
+    again = deepcopy(copy)                                   # a copy of a copy (the car's report)
+    assert again['entry'] == dict(front=None, rear=None) and again['entry'] is not copy['entry']
+
+
+def test_the_remembered_flow_context_and_gap_plan_are_the_originals_with_other_states():
+    """With states that are not a sandbox step's, the replaced functions are the originals."""
+    import traffic.highway_flow_context as context_module
+    import traffic.highway_flow_rl_v14_rewards as v14
+    from traffic import la_sandbox
+    la_sandbox._install()
+    la_sandbox._install()                                    # once only
+    assert context_module.flow_context.sandbox and v14.gap_plan.sandbox
+    state = dict(speed=10., allowed_speed=20.)
+    context = dict(entry=dict(entry_active=True, known=False), corridors=dict(own=dict(route=dict(distance_m=100.))))
+    assert v14.gap_plan(state, context) == dict(known=False, required=True, potential=0.,
+                                                reason='unknown_merge_target')
+    remembered = la_sandbox._Flow(context)
+    remembered.plans = {}
+    kept = la_sandbox._Kept(state)
+    first = v14.gap_plan(kept, remembered)
+    assert first == v14.gap_plan(state, context) and len(remembered.plans) == 1
+    first['known'] = 'changed by the caller'
+    assert v14.gap_plan(kept, remembered)['known'] is False and len(remembered.plans) == 1
+    assert v14.gap_plan(kept, deepcopy(remembered)) == v14.gap_plan(state, context)      # a copy: worked out afresh
+    assert len(remembered.plans) == 1
+
+
+def test_the_journal_line_is_left_out_only_while_the_scene_has_no_journal():
+    import json
+    import environments.highway_environment_v05 as core
+    import environments.highway_flow_rl_v04_env as v04_env
+    from traffic import la_sandbox
+    la_sandbox._install()
+    line = dict(time=1., control_mode='policy', agents=dict(agent_0=dict(x=1)))
+    quiet = la_sandbox._Json.quiet
+    try:
+        la_sandbox._Json.quiet = False
+        assert core.json.dumps(line) == json.dumps(line)
+        la_sandbox._Json.quiet = True
+        assert core.json.dumps(line) == ''
+        assert core.json.dumps(dict(a=1, b=2, c=3), sort_keys=True) == '{"a": 1, "b": 2, "c": 3}'
+        assert core.json.loads('{"a": 1}') == dict(a=1)
+    finally:
+        la_sandbox._Json.quiet = quiet
+    # a decision's record is handed to the report as it is only with a step's own states; else a full copy
+    record = dict(observation117=[0.] * 3, ego_state=dict(speed=1.), context=dict(entry=dict(front=None)))
+    copy = v04_env.deepcopy(record)
+    assert copy == record and copy is not record and copy['context'] is not record['context']
+    record['ego_state'] = la_sandbox._Kept(speed=1.)
+    assert v04_env.deepcopy(record) is record
+    assert v04_env.deepcopy([1, [2]]) == [1, [2]]
+
+
+@pytest.fixture(scope='module')
+def graph():
+    pytest.importorskip('libsumo')
+    from traffic.la_sandbox import SandboxGraph, priority_reference, sandbox_network
+    import json
+    directory = sandbox_network(ROOT)
+    manifest = json.loads((directory / 'manifest.json').read_text(encoding='utf-8'))
+    return SandboxGraph(str(directory / 'network.net.xml'), 3, reference=priority_reference(ROOT)), manifest
+
+
+@pytest.fixture(scope='module')
+def live_graph():
+    """The live scene's network as it is, where the funnel's paths cross."""
+    pytest.importorskip('libsumo')
+    from traffic.la_live import NETWORK_DIR
+    from traffic.la_loop_network import build
+    from traffic.la_sandbox import SandboxGraph, priority_reference
+    directory = ROOT / NETWORK_DIR
+    if not (directory / 'manifest.json').exists():
+        build(directory)
+    return SandboxGraph(str(directory / 'network.net.xml'), 3, reference=priority_reference(ROOT, NETWORK_DIR))
+
+
+def test_the_sandbox_network_is_the_live_one_with_the_funnel_in_lane_order(graph, live_graph):
+    """Two 4-lane roads into 5 lanes: the eight lanes keep their order from right to left, so no path crosses
+    another (the live network's links cross there, and with 600 cars SUMO's junction locked up for minutes)."""
+    from traffic.la_sandbox import FUNNEL, FUNNEL_INTO
+    g, manifest = graph
+    assert manifest['funnel'] == {edge: list(lanes) for edge, lanes in FUNNEL.items()}
+    order = [g.links[f'{edge}_{k}'] for edge in ('w9000000013', 'w9000000014') for k in range(4)]
+    assert all(len(links) == 1 for links in order)
+    into = [int(next(iter(links)).rsplit('_', 1)[1]) for links in order]
+    assert into == sorted(into) == [0, 1, 1, 2, 2, 3, 3, 4]
+    assert all(next(iter(links)).rsplit('_', 1)[0] == FUNNEL_INTO for links in order)
+    assert g.guarded == {} and live_graph.guarded                  # no crossing left for SUMO to drive
+    ours = {lane: row['length'] for lane, row in g.lanes.items() if not row['internal']}
+    live = {lane: row['length'] for lane, row in live_graph.lanes.items() if not row['internal']}
+    assert ours == live                                             # every road lane, at the live network's length
+    changed = {lane for lane in live if g.links[lane] != live_graph.links[lane]}
+    assert changed == {'w9000000013_2', 'w9000000013_3', 'w9000000014_0', 'w9000000014_1'}
+
+
+def test_every_lane_has_a_name_and_every_merge_a_ramp_and_a_point(graph):
+    from traffic.la_sandbox import RAMP_TRIP_M
+    g, manifest = graph
+    normal = [lane for lane, row in g.lanes.items() if not row['internal']]
+    assert len(normal) == 341
+    kinds = {g.identity(lane)['kind'] for lane in normal}
+    assert kinds == {'through', 'ramp'}
+    assert len(g.yield_entries) == 23 and sum(1 for e in g.yield_entries.values() if e['zipper']) == 13
+    assert set(g.yield_entries) <= set(g.ramp_lanes) and set(g.ramp_lanes.values()) == set(g.yield_entries)
+    for source in g.yield_entries:
+        chain = [lane for lane, entry in g.ramp_lanes.items() if entry == source]
+        assert all(g.identity(lane)['kind'] == 'ramp' for lane in chain if not g.lanes[lane]['internal'])
+        longest = max(g.lanes[lane]['length'] for lane in chain)
+        assert sum(g.lanes[lane]['length'] for lane in chain) < RAMP_TRIP_M + longest
+    targets = {entry['target'] for entry in g.yield_entries.values()}
+    assert set(g.conflict_m) <= targets and len(g.conflict_m) >= 20
+    assert all(1. <= metres <= 80. for metres in g.conflict_m.values())
+    lane = normal[0]
+    name = g.identity(lane)
+    name['kind'] = 'changed by the caller'
+    assert g.identity(lane)['kind'] in ('through', 'ramp')
+
+
+def test_sumo_drives_at_a_junction_where_paths_cross(live_graph):
+    """The live network has one such junction; the sandbox's own network has none (the test above)."""
+    from traffic.la_sandbox import GUARD_M
+    g = live_graph
+    inside = {lane for lane in g.guarded if g.lanes[lane]['internal']}
+    assert {lane for lane in inside if lane.startswith(':n129_')} and len(g.guarded) < 60
+    lead = [lane for lane in g.guarded if g.lanes[lane]['edge'] in ('w9000000013', 'w9000000014')]
+    assert len(lead) == 8 and all(g.guarded[lane] == 0. for lane in lead)        # the lead roads, whole
+    reach = {}
+    for lane, start in g.guarded.items():
+        assert 0. <= start < g.lanes[lane]['length'] or g.lanes[lane]['length'] == 0.
+        if lane not in inside or not lane.startswith(':n129_'):
+            reach[lane] = g.lanes[lane]['length'] - start
+    assert max(reach.values()) <= GUARD_M + 1e-6
+    # no lane of the loop after the junction, and none on the other side of the model
+    assert not any(g.lanes[lane]['edge'] == 'w9000000012' for lane in g.guarded)
+
+
+def test_a_route_keeps_to_lanes_that_go_on_around_the_model(graph):
+    """A policy car is never sent where it would have to change lane: 47 of the 296 circulating lanes lead, by
+    their own links, only to an exit off the model, some within 110 m of an on-ramp (the environment's lane-change
+    rule cannot be met there, and a policy car stopped at such a lane's end for good in the first long run)."""
+    from traffic.la_sandbox import ROUTE_EDGES
+    g, manifest = graph
+    keep, rng = set(manifest['circulating_edges']), random.Random(3)
+    on = g.going_on(keep)
+    every = {lane for edge in keep for lane in g.edges[edge]}
+    assert len(every) == 296 and len(on) == 249 and on < every
+    assert all(any(nxt in on for nxt in g.links[lane]) for lane in on)
+    assert {'w519308884_0', 'w1035902840_0', 'w25448272_0', 'w9000000001_0'} <= every - on
+    tried = beside = 0
+    for edge in manifest['circulating_edges'][::2]:
+        for lane in g.edges[edge]:
+            ways, lanes = g.lane_route(lane, rng, keep)
+            assert ways[0] == edge and lanes[0] == lane and set(ways) <= keep
+            assert [g.lanes[x]['edge'] for x in lanes] == ways
+            if lane in on:
+                tried += 1
+                assert len(ways) >= ROUTE_EDGES and ways[-1] not in g.entry_edges
+                assert all(b in g.links[a] and b in on for a, b in zip(lanes, lanes[1:]))
+                again, _ = g.lane_route(lane, rng, keep, planned=ways)
+                assert again == ways                                  # the planned ways are kept
+            elif len(lanes) > 1 and lanes[1] in on:
+                beside += 1                                           # goes on from a lane beside it, at once
+                assert lanes[1] not in g.links[lane] and all(b in g.links[a] for a, b in zip(lanes[1:], lanes[2:]))
+    assert tried > 80 and beside > 10
+
+
+def test_start_places_are_apart_and_the_policys_share_is_as_asked(graph):
+    from traffic.highway_v05_demand import LENGTH
+    from traffic.la_live import START_GAP_M
+    from traffic.la_sandbox import place
+    g, manifest = graph
+    rows = place(g, set(manifest['circulating_edges']), 400, 90, seed=5)
+    assert len(rows) == 400 and sum(r['controlled'] for r in rows) == 90
+    assert len({r['vehicle_id'] for r in rows}) == 400
+    assert sorted(r['vehicle_id'] for r in rows if r['controlled']) == sorted(f'agent_{i}' for i in range(90))
+    by_lane = {}
+    for row in rows:
+        by_lane.setdefault(row['lane_id'], []).append(row['position'])
+    for positions in by_lane.values():
+        positions.sort()
+        assert all(b - a >= LENGTH + START_GAP_M - 1e-6 for a, b in zip(positions, positions[1:]))
+    # the four loops are two thirds of the model's lane length (68 of 108 lane-km), so most cars start on them;
+    # the policy's cars start on all four and on the model's own roads as well
+    ours = {g.lanes[r['lane_id']]['edge'] for r in rows if r['controlled']}
+    loops = {'w9000000001', 'w9000000004', 'w9000000007', 'w9000000012'}
+    assert loops <= ours and len(ours - loops) >= 12
+    on = g.going_on(set(manifest['circulating_edges']))
+    assert all(r['lane_id'] in on for r in rows if r['controlled'])
+    assert any(r['lane_id'] not in on for r in rows)                  # SUMO's cars start on the other lanes too
+    assert place(g, set(manifest['circulating_edges']), 400, 90, seed=5) == rows
+
+
+def test_the_records_of_a_scene_without_end_are_cut_back():
+    from types import SimpleNamespace
+    from traffic.la_sandbox import SandboxEnv, TRIP_END_S
+    env = object.__new__(SandboxEnv)
+    rows = [dict(time_s=.1 * k) for k in range(500)]
+    env.flow_metrics = SimpleNamespace(traces=dict(a=list(rows), gone=list(rows)), previous_commands=dict(a=1, gone=2),
+                                       native_intervals=dict(a=3, gone=4))
+    env.occupancy_samples = list(rows)
+    env.states = dict(a={})
+    env.fixture_event_log = list(range(900))
+    env.v14_cut_in_metrics = dict(decisions=5, events=list(range(900)))
+    env.trim()
+    assert env.flow_metrics.traces == dict(a=rows[-1:])               # the next step compares with the last row
+    assert env.flow_metrics.previous_commands == dict(a=1) and env.flow_metrics.native_intervals == dict(a=3)
+    assert env.occupancy_samples == rows[-1:]
+    assert len(env.fixture_event_log) == len(env.v14_cut_in_metrics['events']) == 200
+    assert env.v14_cut_in_metrics['decisions'] == 5
+    # a merge trip's record is closed TRIP_END_S after the merge is complete
+    env.time = 100.
+    env.merge_trackers = dict(merged=SimpleNamespace(merge_complete_time_s=60.),
+                              merging=SimpleNamespace(merge_complete_time_s=None))
+    assert env._merged_for('merged') == 40. > TRIP_END_S
+    assert env._merged_for('merging') == env._merged_for('through') == 0.
+
+
+def test_the_car_log_of_a_scene_without_end_is_bounded(tmp_path):
+    import gzip
+    from traffic.live_carlog import CarLog
+
+    class Cars:
+        def getIDList(self): return ['agent_0', 'agent_1']
+        def getSpeed(self, car): return 20.
+        def getAcceleration(self, car): return .5
+        def getPosition3D(self, car): return (1., 2., 3.)
+        def getLeader(self, car, reach): return None
+        def getMinGap(self, car): return 2.5
+        def getRoadID(self, car): return 'w1'
+        def getLaneID(self, car): return 'w1_0'
+        def getLanePosition(self, car): return 5.
+    conn = type('Conn', (), dict(vehicle=Cars()))()
+    log = CarLog(tmp_path, summary_every=40, keep_samples=30, lines=50)
+    for step in range(100):
+        log.record(.1 * step, conn, {}, ['agent_0', 'agent_1'])
+    assert log.count['car_steps'] == 200 and log.written == 50
+    assert all(30 <= len(values) < 60 for values in log.samples.values())
+    log.close()
+    with gzip.open(tmp_path / 'policy-cars.jsonl.gz', 'rt', encoding='utf-8') as lines:
+        assert sum(1 for _ in lines) == 50
+    summary = json.loads((tmp_path / 'policy-cars-summary.json').read_text(encoding='utf-8'))
+    assert summary['car_steps'] == 200 and summary['lines_written'] == 50
+    everything = CarLog(tmp_path / 'all')                             # the defaults keep everything, as before
+    for step in range(100):
+        everything.record(.1 * step, conn, {}, ['agent_0', 'agent_1'])
+    assert everything.written == 200 and len(everything.samples['speed']) == 200
+    everything.close()
+
+
+def test_settings_that_change_the_cars_start_a_new_scene():
+    from traffic.la_sandbox import Sandbox
+    scene = object.__new__(Sandbox)
+    scene.health = dict(total=200, ours=40)
+    asked = []
+    scene.restart = lambda total, ours: (asked.append((total, ours)), scene.health.update(total=total, ours=ours))
+    assert scene.command('pause', True) is None and scene.command('rate', 2.) is None and not asked
+    assert scene.command('share', 25)['event'] == 'new scene' and asked[-1] == (200, 50)
+    scene.command('ours', 500)
+    assert asked[-1] == (200, 200)
+    scene.command('total', 5000, 300)
+    assert asked[-1] == (300, 200)
+    scene.command('total', 100)
+    assert asked[-1] == (100, 100)
+
+
+def _run(directory, steps, fast):
+    """A short run. `fast`: with the local searches and two helper processes; else through every car, as the
+    environment does on a corridor. A policy car is told about every car of the scene in both (FOCUS_M), which is
+    what makes the two the same run; the scene's own 600 m is a setting, not a speed-up."""
+    from traffic import la_sandbox
+    keep = la_sandbox.FAST, la_sandbox.FOCUS_M, la_sandbox.WORKERS_FROM
+    la_sandbox.FAST, la_sandbox.FOCUS_M, la_sandbox.WORKERS_FROM = fast, 1e9, 1
+    try:
+        scene = la_sandbox.Sandbox(directory, total=70, ours=16, seed=2, workers=2)
+        assert (scene.env.helpers is not None) == fast
+        start = set(scene.env.conn.vehicle.getIDList())
+        rows = []
+        for _ in range(steps):
+            scene.step()
+            rows.append({name: (s['lane_id'], round(s['lane_position'], 6), round(s['speed'], 6))
+                         for name, s in scene.env.states.items()})
+        frame = scene.frame()
+        out = dict(start=start, end=set(scene.env.conn.vehicle.getIDList()), rows=rows, frame=frame,
+                   health=dict(scene.health), loop=dict(scene.env._loop), placed=dict(scene.placed))
+        scene.close()
+        return out
+    finally:
+        la_sandbox.FAST, la_sandbox.FOCUS_M, la_sandbox.WORKERS_FROM = keep
+
+
+@pytest.mark.skipif(not CORRIDOR.exists(), reason='the LA corridor networks are not in this checkout')
+def test_one_run_keeps_every_car_and_the_local_searches_change_nothing():
+    pytest.importorskip('libsumo')
+    out = ROOT / 'outputs/live-loop/tests'
+    out.mkdir(parents=True, exist_ok=True)
+    directory = Path(tempfile.mkdtemp(dir=out))
+    try:
+        steps = 80
+        fast = _run(directory / 'fast', steps, True)
+        assert fast['placed'] == dict(asked=70, placed=70, ours=16)
+        assert fast['start'] == fast['end'] and len(fast['start']) == 70          # no car taken off or put back
+        assert fast['loop']['added'] == fast['loop']['removed'] == fast['loop']['recycled'] == 0
+        assert fast['health']['decisions'] == 16 * steps and fast['health']['collisions'] == 0
+        assert fast['health']['policy'].startswith('rule:hivemind-v20-ramp')
+        frame = fast['frame']
+        assert len(frame['cars']) == 70 and sum(car[6] for car in frame['cars']) == 16
+        assert frame['present'] == 70 and frame['ours_on_road'] == 16
+        moved = [name for name in fast['rows'][0] if fast['rows'][-1][name][:2] != fast['rows'][0][name][:2]]
+        assert len(moved) == 70
+        plain = _run(directory / 'plain', steps, False)
+        assert plain['rows'] == fast['rows']
+    finally:
+        shutil.rmtree(directory, ignore_errors=True)
+
+
+def test_the_server_and_the_viewer_name_the_same_sandbox_level():
+    """The viewer runs in Isaac's Python and cannot import the server, so it names the level itself."""
+    from experiments import live_traffic_server as S
+    assert S.defaults('la-sandbox') == (600, 80)
+    assert S.defaults('la-sandbox', 300, None) == (300, 80) and S.defaults('la-sandbox', None, 40) == (600, 40)
+    viewer = (ROOT / 'scripts/live_isaac_viewer.py').read_text(encoding='utf-8')
+    assert 'SANDBOX_LEVEL = (600, 80)' in viewer
+    lines = [line.strip() for line in viewer.splitlines()]
+    at = lines.index("if args.scene == 'la-sandbox':")
+    assert lines[at + 1] == 'total, ours = SANDBOX_LEVEL'
