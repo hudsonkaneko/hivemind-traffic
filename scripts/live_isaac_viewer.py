@@ -1166,6 +1166,7 @@ def main():
             window = subprocess.Popen([str(TRAFFIC_PYTHON), str(ROOT / 'scripts/live_window.py'),
                                        '--port', str(args.window_port), '--total', str(args.total),
                                        '--ours', str(args.ours), '--max-total', str(args.max_total),
+                                       '--scene', str(args.scene),
                                        '--width', str(args.width), '--height', str(args.height),
                                        '--shots', str(Path(args.out).resolve() / 'window-shots'),
                                        '--exit-with-viewer'], cwd=str(ROOT))

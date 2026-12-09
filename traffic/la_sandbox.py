@@ -1467,17 +1467,14 @@ def place(graph, keep, total, ours, seed, road_share=None, cars_per_km=None):
         spots = [spot for _, spot in sorted(
             ((-math.log(1. - order.random()) / weight[graph.lanes[spot[0]]['edge']], spot) for spot in spots),
             key=lambda pair: pair[0])]
-    chosen = []
-    for lane, position in spots:
-        if len(chosen) == total:
-            break
+    def start(lane, position):
         length = graph.lanes[lane]['length']
         if length - position < START_END_M:
-            continue
+            return None
         ways, lanes = graph.lane_route(lane, rng, keep)
         ahead = length - position + sum(graph.lanes[l]['length'] for l in lanes[1:])
         if len(ways) < ROUTE_MIN_AHEAD or ahead < START_AHEAD_M:
-            continue
+            return None
         # no lane change needed for START_AHEAD_M: the lane's own links reach that far
         reach, current = length - position, lane
         for nxt in lanes[1:]:
@@ -1487,12 +1484,34 @@ def place(graph, keep, total, ours, seed, road_share=None, cars_per_km=None):
             if reach >= START_AHEAD_M:
                 break
         if reach < START_AHEAD_M:
-            continue
+            return None
         speed = min([START_SPEED] + [.9 * graph.speed_limits[l] for l in lanes[:3]])
-        chosen.append((lane, position, speed, ways))
+        return lane, position, speed, ways
+    chosen, used = [], len(spots)
+    for at, (lane, position) in enumerate(spots):
+        if len(chosen) == total:
+            used = at
+            break
+        row = start(lane, position)
+        if row is not None:
+            chosen.append(row)
     # the policy's cars start on lanes that go on around the model (no lane change is forced on them at the start)
     on = graph.going_on(keep)
     able = [k for k, row in enumerate(chosen) if row[0] in on]
+    if len(able) < ours:
+        # more policy cars are asked for than there are cars on their lanes (a share near 100%): places on the
+        # other lanes are given up, the last drawn first, for the next places on the policy's lanes
+        spare = [k for k, row in enumerate(chosen) if row[0] not in on]
+        for lane, position in spots[used:]:
+            if len(able) >= ours or not spare:
+                break
+            if lane not in on:
+                continue
+            row = start(lane, position)
+            if row is not None:
+                k = spare.pop()
+                chosen[k] = row
+                able.append(k)
     mine = set(rng.sample(able, min(ours, len(able))))
     rows, agent = [], 0
     profiles = sorted(PROFILES)
@@ -1921,6 +1940,8 @@ class Sandbox(LiveLoop):
         finally:
             libsumo.close()
         return {r['vehicle_id'] for r in env.sandbox_rows} - present
+
+    last_infos, last_records = {}, {}        # of the last step that had a policy car (none: a scene of SUMO's cars)
 
     def step(self):
         """One decision for every policy car, one SUMO step, then the routes."""

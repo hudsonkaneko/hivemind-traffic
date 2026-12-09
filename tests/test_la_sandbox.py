@@ -776,6 +776,36 @@ def test_a_cars_route_is_handed_on_from_600_m_behind_it_and_not_from_the_start_o
         shutil.rmtree(directory, ignore_errors=True)
 
 
+def test_the_policys_share_goes_from_none_of_the_cars_to_all_of_them(graph):
+    """The demo's slider: 0 to 100% of all cars in steps of 10. Policy cars keep off the lanes that lead off the
+    model, so for a share near 100% every car has to start on one of their lanes."""
+    from traffic import la_sandbox
+    g, manifest = graph
+    keep = set(manifest['circulating_edges'])
+    on = g.going_on(keep)
+    few = la_sandbox.place(g, keep, 300, 30, seed=1)
+    assert sum(row['controlled'] for row in few) == 30 and any(row['lane_id'] not in on for row in few)
+    every = la_sandbox.place(g, keep, 300, 300, seed=1)
+    assert len(every) == 300 and all(row['controlled'] and row['lane_id'] in on for row in every)
+    assert len({(row['lane_id'], row['position']) for row in every}) == 300          # no place given twice
+    none = la_sandbox.place(g, keep, 300, 0, seed=1)
+    assert len(none) == 300 and not any(row['controlled'] for row in none)
+    # the places of a scene that had room for its policy cars are as they were (same draws)
+    assert [(r['lane_id'], r['position']) for r in none] == [(r['lane_id'], r['position']) for r in few]
+    # the window's slider and the viewer that starts it
+    window = (ROOT / 'scripts/live_window.py').read_text(encoding='utf-8')
+    assert 'SHARE_STEP = 10' in window and 'resolution=SHARE_STEP if sandbox else 1' in window
+    assert "getattr(args, 'scene', None) == 'la-sandbox'" in window
+    viewer = (ROOT / 'scripts/live_isaac_viewer.py').read_text(encoding='utf-8')
+    assert "'--scene', str(args.scene)," in viewer
+    import ast
+    tree = ast.parse(window)
+    step = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == 'share_step')
+    scope = {'SHARE_STEP': 10}
+    exec(compile(ast.Module([step], []), 'share_step', 'exec'), scope)
+    assert [scope['share_step'](v) for v in (0, 4, 5.1, 14, 50, 96, 100, 130, -3)] == [0, 0, 10, 10, 50, 100, 100, 100, 0]
+
+
 def test_the_server_and_the_viewer_name_the_same_sandbox_level():
     """The viewer runs in Isaac's Python and cannot import the server, so it names the level itself."""
     from experiments import live_traffic_server as S

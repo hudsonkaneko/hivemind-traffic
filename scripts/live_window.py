@@ -53,10 +53,13 @@ def _exact(sock, size):
 class Window:
     def __init__(self, args):
         self.args, self.frames, self.sock, self.alive = args, queue.Queue(maxsize=2), None, True
-        self.pending_shot, self.touched, self.synced = None, 0., {}
+        self.pending_shot, self.touched, self.synced, self.echo = None, 0., {}, {}
         self.fly, self.rate, self.view = FlyInput(), FrameRate(), None
+        # the sandbox (one run of the whole LA model): the policy's share is of every car, in steps of SHARE_STEP
+        sandbox = self.sandbox = getattr(args, 'scene', None) == 'la-sandbox'
         root = self.root = tk.Tk()
-        root.title('Live loop test - Isaac Sim render (I-110, SUMO + hive-mind policy)')
+        root.title('LA sandbox - Isaac Sim render (SUMO + hive-mind policy)' if sandbox else
+                   'Live loop test - Isaac Sim render (I-110, SUMO + hive-mind policy)')
         root.configure(bg='#1d1f22')
         self.image = tk.Label(root, bg='black', width=args.width, height=args.height)
         self.image.grid(row=0, column=0, rowspan=2, sticky='nsew')
@@ -64,24 +67,30 @@ class Window:
         side.grid(row=0, column=1, sticky='n')
         fg, font = '#e8e8e8', ('Segoe UI', 10)
         tk.Label(side, text='Cars in the scene', fg=fg, bg='#1d1f22', font=('Segoe UI', 11, 'bold')).pack(anchor='w')
-        tk.Label(side, text='SUMO adds or removes cars at once', fg='#9aa0a6', bg='#1d1f22', font=font).pack(anchor='w')
+        tk.Label(side, text='a change starts a new scene' if sandbox else 'SUMO adds or removes cars at once',
+                 fg='#9aa0a6', bg='#1d1f22', font=font).pack(anchor='w')
         self.total = tk.Scale(side, from_=10, to=args.max_total, orient='horizontal', length=300, fg=fg,
                               bg='#1d1f22', highlightthickness=0, troughcolor='#3a3d42',
                               command=lambda v: self._slid('total', v))
         self.total.set(args.total)
         self.total.pack(anchor='w')
         tk.Label(side, text='Cars the policy drives', fg=fg, bg='#1d1f22', font=('Segoe UI', 11, 'bold')).pack(anchor='w', pady=(8, 0))
-        tk.Label(side, text='0-24; a change starts a new scene', fg='#9aa0a6', bg='#1d1f22', font=font).pack(anchor='w')
-        self.ours = tk.Scale(side, from_=0, to=24, orient='horizontal', length=300, fg=fg, bg='#1d1f22',
+        most = args.max_total if sandbox else 24
+        tk.Label(side, text=f'0-{most}; a change starts a new scene', fg='#9aa0a6', bg='#1d1f22',
+                 font=font).pack(anchor='w')
+        self.ours = tk.Scale(side, from_=0, to=most, orient='horizontal', length=300, fg=fg, bg='#1d1f22',
                              highlightthickness=0, troughcolor='#3a3d42',
                              command=lambda v: self._slid('ours', v))
         self.ours.set(args.ours)
         self.ours.pack(anchor='w')
-        tk.Label(side, text='Policy share of the section it drives (%)', fg=fg, bg='#1d1f22',
+        tk.Label(side, text='Policy cars: share of all cars (%)' if sandbox else
+                 'Policy share of the section it drives (%)', fg=fg, bg='#1d1f22',
                  font=('Segoe UI', 11, 'bold')).pack(anchor='w', pady=(8, 0))
-        tk.Label(side, text='same cars on the section, the policy takes over a share; at most 24 policy cars; a change starts a new scene',
+        tk.Label(side, text=SANDBOX_SHARE_HINT if sandbox else
+                 'same cars on the section, the policy takes over a share; at most 24 policy cars; a change starts a new scene',
                  fg='#9aa0a6', bg='#1d1f22', font=font, justify='left', wraplength=300).pack(anchor='w')
-        self.share_pct = tk.Scale(side, from_=0, to=100, resolution=1, orient='horizontal', length=300, fg=fg,
+        self.share_pct = tk.Scale(side, from_=0, to=100, resolution=SHARE_STEP if sandbox else 1,
+                                  tickinterval=50 if sandbox else 0, orient='horizontal', length=300, fg=fg,
                                   bg='#1d1f22', highlightthickness=0, troughcolor='#3a3d42',
                                   command=lambda v: self._slid('share', v))
         self.share_pct.pack(anchor='w')
@@ -176,8 +185,12 @@ class Window:
         return f'Window: {self.rate.value(now):.1f} frames/s'
 
     def _slid(self, key, value):
-        if getattr(self, 'syncing', False) or self.synced.get(key) == int(float(value)):
+        value = int(float(value))
+        echo = self.echo.pop(key, None)
+        if getattr(self, 'syncing', False) or self.synced.get(key) == value:
             return                              # Tk calls this after a set() made to follow the viewer too
+        if echo is not None and echo[0] == value and time.perf_counter() - echo[1] < 1.5:
+            return                              # ...also where the slider stands on a step beside the scene's value
         self.touched = time.perf_counter()
         self.send(cmd='slider', key=key, value=int(value))
 
@@ -244,11 +257,17 @@ class Window:
             # the sliders follow the viewer's settings (a scripted move) unless a person moved one in the last 2 s
             if time.perf_counter() - self.touched > 2.:
                 for scale, key in ((self.total, 'total'), (self.ours, 'ours'), (self.share_pct, 'share_pct')):
-                    if key in header:                   # kept under the key the slider sends (share_pct -> share)
-                        self.synced['share' if key == 'share_pct' else key] = int(header[key])
-                    if key in header and int(scale.get()) != int(header[key]):
+                    if key not in header:
+                        continue
+                    value = shown = int(header[key])
+                    if self.sandbox and key == 'share_pct':
+                        shown = share_step(value)       # the slider stands on the step nearest the scene's share
+                    name = 'share' if key == 'share_pct' else key           # the key the slider sends
+                    self.synced[name] = value
+                    if int(scale.get()) != shown:
                         self.syncing = True
-                        scale.set(int(header[key]))
+                        self.echo[name] = (shown, time.perf_counter())
+                        scale.set(shown)
                         self.syncing = False
             if self.pending_shot and self.args.shots:
                 name, self.pending_shot = self.pending_shot, None
@@ -273,8 +292,19 @@ class Window:
         self.root.mainloop()
 
 
+SHARE_STEP = 10         # the sandbox's share slider: 0 to 100% of all cars in steps of this
+SANDBOX_SHARE_HINT = ('0 to 100% of all cars in steps of 10; a change starts a new scene (about half a minute at '
+                      '2,000 cars). The more policy cars, the slower the scene runs.')
+
+
+def share_step(percent, step=SHARE_STEP):
+    """The slider step nearest a share in percent (the scene's own share need not be on a step: 80 of 2,000)."""
+    return int(max(0, min(100, step * round(float(percent) / step))))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    parser.add_argument('--scene', default=None, help="'la-sandbox': the policy's share is of every car")
     parser.add_argument('--port', type=int, default=47111)
     parser.add_argument('--total', type=int, default=80)
     parser.add_argument('--ours', type=int, default=8)

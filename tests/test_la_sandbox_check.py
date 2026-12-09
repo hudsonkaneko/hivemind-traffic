@@ -84,6 +84,11 @@ def test_the_checks_hold_on_a_clean_run_and_each_fails_on_its_own_fault():
     assert failing(C.judge([_mark(), _mark()], crawl, 400, 400)) == {'every_car_moves'}
     behind = [rows[0], dict(rows[1], mean_mph=rows[0]['mean_mph'] - 6.)]
     assert failing(C.judge([_mark(), _mark()], behind, 400, 400)) == {'policy_no_slower'}
+    # a scene of one kind of car only (the share slider at 0% or 100%) has nothing to compare
+    for who in ('policy', 'sumo'):
+        one = [row for row in behind if row['who'] == who]
+        found = C.judge([_mark(), _mark()], one, 400 if who == 'policy' else 0, 400)
+        assert found['policy_no_slower']['holds'] and found['policy_no_slower']['found'] == 'one kind of car only'
 
 
 def test_the_summary_spreads_each_kind_of_car_and_names_the_worst():

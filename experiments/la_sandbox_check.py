@@ -140,7 +140,10 @@ def judge(marks, rows, decisions, steps):
                        f"{max(r['longest_stand_s'] for r in rows)} s"),
         every_car_moves=(not slow, f"{len(slow)} cars under 10 mph; slowest {min(r['mean_mph'] for r in rows)} mph"),
         every_policy_car_decides=(decisions == len(policy) * steps, f'{decisions} of {len(policy) * steps} decisions'),
-        policy_no_slower=(not sumo or mean([r['mean_mph'] for r in policy]) >= mean([r['mean_mph'] for r in sumo]) - 5.,
+        # with every car the policy's, or none, there is nothing to compare
+        policy_no_slower=(not sumo or not policy
+                          or mean([r['mean_mph'] for r in policy]) >= mean([r['mean_mph'] for r in sumo]) - 5.,
+                          'one kind of car only' if not sumo or not policy else
                           f"policy {mean([r['mean_mph'] for r in policy]):.1f} mph, "
                           f"SUMO {mean([r['mean_mph'] for r in sumo]):.1f} mph"),
     )
