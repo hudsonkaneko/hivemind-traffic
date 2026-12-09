@@ -61,7 +61,7 @@ LA_NETWORK = ROOT / 'outputs/live-loop/la-net-01/network.net.xml'     # traffic/
 LA_CORRIDOR_NETWORK = ROOT / 'outputs/highway-flow-rl/v12/la-corridors-exact-01/la-110-sb-adams-onramp/network.net.xml'
 LA_MODEL = ROOT / 'highway_usd/la_10_110/la_10_110.usda'
 LA_VIEWS = dict(overview='Overview_FromSouth', merge='Interchange_FromSE', loops='TopDown_WithLoops')
-SANDBOX_LEVEL = (600, 80)           # experiments/live_traffic_server.DEFAULTS['la-sandbox']
+SANDBOX_LEVEL = (2000, 80)          # experiments/live_traffic_server.DEFAULTS['la-sandbox']
 MAINTAINER = Path(r'C:\Users\hudso\Documents\highwaysim')       # the maintainer's checkout (worktrees share its venvs)
 
 

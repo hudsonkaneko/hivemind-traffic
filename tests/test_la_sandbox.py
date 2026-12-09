@@ -144,7 +144,7 @@ def test_the_sandbox_network_is_the_live_one_with_the_funnel_in_lane_order(graph
     into = [int(next(iter(links)).rsplit('_', 1)[1]) for links in order]
     assert into == sorted(into) == [0, 1, 1, 2, 2, 3, 3, 4]
     assert all(next(iter(links)).rsplit('_', 1)[0] == FUNNEL_INTO for links in order)
-    assert g.guarded == {} and live_graph.guarded                  # no crossing left for SUMO to drive
+    assert g.crossing == {} and live_graph.crossing                # no crossing left for SUMO to drive
     ours = {lane: row['length'] for lane, row in g.lanes.items() if not row['internal']}
     live = {lane: row['length'] for lane, row in live_graph.lanes.items() if not row['internal']}
     assert ours == live                                             # every road lane, at the live network's length
@@ -179,18 +179,42 @@ def test_sumo_drives_at_a_junction_where_paths_cross(live_graph):
     """The live network has one such junction; the sandbox's own network has none (the test above)."""
     from traffic.la_sandbox import GUARD_M
     g = live_graph
-    inside = {lane for lane in g.guarded if g.lanes[lane]['internal']}
-    assert {lane for lane in inside if lane.startswith(':n129_')} and len(g.guarded) < 60
-    lead = [lane for lane in g.guarded if g.lanes[lane]['edge'] in ('w9000000013', 'w9000000014')]
-    assert len(lead) == 8 and all(g.guarded[lane] == 0. for lane in lead)        # the lead roads, whole
+    inside = {lane for lane in g.crossing if g.lanes[lane]['internal']}
+    assert {lane for lane in inside if lane.startswith(':n129_')} and len(g.crossing) < 60
+    lead = [lane for lane in g.crossing if g.lanes[lane]['edge'] in ('w9000000013', 'w9000000014')]
+    assert len(lead) == 8 and all(g.crossing[lane] == 0. for lane in lead)        # the lead roads, whole
     reach = {}
-    for lane, start in g.guarded.items():
+    for lane, start in g.crossing.items():
         assert 0. <= start < g.lanes[lane]['length'] or g.lanes[lane]['length'] == 0.
         if lane not in inside or not lane.startswith(':n129_'):
             reach[lane] = g.lanes[lane]['length'] - start
     assert max(reach.values()) <= GUARD_M + 1e-6
     # no lane of the loop after the junction, and none on the other side of the model
-    assert not any(g.lanes[lane]['edge'] == 'w9000000012' for lane in g.guarded)
+    assert not any(g.lanes[lane]['edge'] == 'w9000000012' for lane in g.crossing)
+
+
+def test_sumo_drives_on_a_lane_that_two_paths_leave_for_different_ways(graph):
+    """The middle lane of a road that splits: its two paths start as one, and a policy car is not told about a car
+    standing on the other one."""
+    from traffic.la_sandbox import PART_M
+    g, manifest = graph
+    assert g.parting and g.guarded == g.parting
+    # node n102: lane 1 of way 970050655 leads to two ways, lanes 0 and 2 to one each
+    assert {':n102_0_1', ':n102_2_0'} <= set(g.parting) and not {':n102_0_0', ':n102_2_1'} & set(g.parting)
+    assert g.parting['w970050655_1'] == pytest.approx(g.lanes['w970050655_1']['length'] - PART_M)
+    assert 'w970050655_0' not in g.parting and 'w970050655_2' not in g.parting
+    # the 5-lane road at the end of the north loop: its middle lane only, the last PART_M of it
+    assert g.parting['w9000000007_2'] == pytest.approx(g.lanes['w9000000007_2']['length'] - PART_M)
+    assert not any(f'w9000000007_{k}' in g.parting for k in (0, 1, 3, 4))
+    road = junction = 0.
+    for lane, start in g.parting.items():
+        assert 0. <= start < g.lanes[lane]['length'] or g.lanes[lane]['length'] == 0.
+        if g.lanes[lane]['internal']:
+            junction += g.lanes[lane]['length']
+        else:
+            road += g.lanes[lane]['length'] - start
+    every = sum(g.lanes[lane]['length'] for edge in manifest['circulating_edges'] for lane in g.edges[edge])
+    assert road < .03 * every                       # under 3% of the circulating lane length
 
 
 def test_a_route_keeps_to_lanes_that_go_on_around_the_model(graph):
@@ -271,6 +295,177 @@ def test_with_a_road_share_some_roads_start_fuller_and_the_rest_of_the_start_hol
         return [cars.get(edge, 0) / metres[edge] * 1000. for edge in sorted(long)]
     spread = lambda values: max(values) / max(min(values), 1e-9)
     assert spread(per_km(uneven)) > spread(per_km(even))               # fuller and emptier roads than an even start
+
+
+def test_where_a_way_leads_to_two_the_shares_keep_any_lane_from_carrying_far_more_than_the_rest(graph):
+    from traffic import la_sandbox
+    _, manifest = graph
+    found = la_sandbox.route_shares(ROOT)
+    keep = set(manifest['circulating_edges'])
+    splits = {edge for edge in keep if len([e for e in manifest['successors'][edge] if e in keep]) > 1}
+    assert set(found['shares']) == splits and len(splits) == 13
+    for edge, given in found['shares'].items():
+        assert set(given) == {e for e in manifest['successors'][edge] if e in keep}
+        assert abs(sum(given.values()) - 1.) < 1e-3 and min(given.values()) >= la_sandbox.SHARE_LEAST - 1e-9
+    # cars an hour per lane for 1,000 cars: with equal odds one lane would have to carry over 2,300 (a lane carries
+    # about 2,550, so 2,000 cars cannot go round); with the shares the heaviest carries about 1,140
+    assert found['even']['per_1000_cars'] > 2300. and found['peak']['per_1000_cars'] < 1200.
+    # ...which for 2,000 cars is nine tenths of what a lane carries, and the fullest merge's lane has under 0.9 of a
+    # free lane's cars (a merge passes fewer, so the search holds the merges below the other lanes)
+    merge, other = found['fullest']['merge'], found['fullest']['other']
+    assert .75 < 2. * merge['share_of_a_lane'] < 2. * other['share_of_a_lane'] < .95
+    assert merge['at'][0] == 'into' and other['cars_an_hour'] == found['peak']['per_1000_cars']
+    tables = la_sandbox._network_tables(la_sandbox.sandbox_network(ROOT), keep)
+    loads, cars = la_sandbox.lane_loads(manifest, tables, found['shares'], cars=2000.)
+    assert abs(sum(cars.values()) - 2000.) < 1e-6 and min(cars.values()) > 0.
+    assert abs(max(loads.values()) - 2. * found['peak']['per_1000_cars']) < 1.
+    lanes, length, speed, links = tables
+    for edge in sorted(keep):                    # cars in, cars out: what leaves a way is what its next ways take
+        out = loads[('edge', edge)] * lanes[edge]
+        took = 0.
+        for nxt in manifest['successors'][edge]:
+            if nxt in keep:
+                pairs = links[(edge, nxt)]
+                took += loads[('turn', edge, nxt)] * min(len({a for a, _ in pairs}), len({b for _, b in pairs}))
+        assert abs(out - took) < 1e-6 * max(out, 1.)
+    assert set(found['cars_per_km']) == keep and min(found['cars_per_km'].values()) > 0.
+    assert la_sandbox.route_shares(ROOT) == found                                  # kept beside the network
+    # the one-lane ramp that gives way into lane 0 of w11988242701: the first search, which levelled cars an hour
+    # alone, left that lane 2,606 cars an hour and a line of cars stood behind the ramp; now it has under a lane's
+    shares, merges = la_sandbox.load_shares(tables, loads)
+    assert ('w11988242701', 0) in merges and ('w11988242701', 1) not in merges and len(merges) == 13
+    ramp = loads[('into', 'w11988242701', 0)]
+    assert ramp < 2100. and ramp / la_sandbox.lane_capacity(speed['w11988242701']) < .9
+    assert shares[('into', 'w11988242701', 0)] == pytest.approx(
+        ramp / la_sandbox.lane_capacity(speed['w11988242701']) * la_sandbox.MERGE_WEIGHT)
+    assert shares[('edge', 'w9000000012')] == pytest.approx(loads[('edge', 'w9000000012')] / la_sandbox.lane_capacity(26.8224))
+
+
+def test_a_lane_of_the_scenes_drivers_carries_a_little_more_than_the_capacity_manual_gives_a_freeway_lane():
+    from traffic import la_sandbox
+    from traffic.live_profiles import LIVE_MERGE_PROFILES
+    assert la_sandbox.Sandbox.human_profiles is LIVE_MERGE_PROFILES
+    low, high = la_sandbox.DRIVERS['tau']
+    gaps = [LIVE_MERGE_PROFILES[name]['tau'] for name in ('native_cautious', 'native_balanced', 'native_attentive')]
+    assert gaps == [1.3, 1.1, 1.0] and (low, high) == (.8, 1.2)
+    assert sum(gaps) / 3. * (low + high) / 2. == pytest.approx(la_sandbox.SHARE_GAP_S, abs=.02)
+    assert min(gaps) * low == pytest.approx(.8) and max(gaps) * high == pytest.approx(1.56)
+    # Highway Capacity Manual: 2,300 cars an hour a lane at a free speed of 60 mph
+    assert 2300. < la_sandbox.lane_capacity(26.8224) < 2600.
+    assert 2300. < la_sandbox.lane_capacity(20.1168) < la_sandbox.lane_capacity(26.8224)       # 45 mph: a little less
+    assert la_sandbox.lane_capacity(26.8224, 1.75) < 1800.          # the benchmark's types: three in ten fewer cars
+
+
+def test_a_sumo_cars_next_ways_follow_the_shares_and_without_them_the_first_draw(graph):
+    from traffic import la_sandbox
+    from traffic.la_loop_network import extend_route
+    _, manifest = graph
+    shares = la_sandbox.route_shares(ROOT)['shares']
+    keep = set(manifest['circulating_edges'])
+    start = sorted(keep)[7]
+    assert la_sandbox.next_ways(manifest, [start], random.Random(3)) == extend_route(manifest, [start], random.Random(3))
+    split = 'w1528876153'                                          # five lanes; two go on to the south-west loop
+    taken, rng = {}, random.Random(11)
+    for _ in range(4000):
+        route = la_sandbox.next_ways(manifest, [split], rng, shares)
+        assert len(route) == 16 and all(b in manifest['successors'][a] and b in keep for a, b in zip(route, route[1:]))
+        taken[route[1]] = taken.get(route[1], 0) + 1
+    assert set(taken) == set(shares[split])
+    for way, share in shares[split].items():
+        assert abs(taken[way] / 4000. - share) < .03
+    assert la_sandbox.next_ways(manifest, [split], random.Random(5), shares)         == la_sandbox.next_ways(manifest, [split], random.Random(5), shares)
+
+
+def test_before_a_split_a_sumo_car_takes_the_way_its_lane_leads_to_and_the_shares_still_hold(graph):
+    from traffic import la_sandbox
+    _, manifest = graph
+    keep = set(manifest['circulating_edges'])
+    tables = la_sandbox._network_tables(la_sandbox.sandbox_network(ROOT), keep)
+    lanes, length, _, links = tables
+    shares = la_sandbox.route_shares(ROOT)['shares']
+    plans = la_sandbox.approaches(manifest, tables, shares)
+    assert set(shares) <= set(plans) and len(plans) == 32
+    # the 5-lane road at the end of the north loop: two lanes for each way and the middle lane for both, its cars
+    # dealt so that the right-hand way gets its share of the five lanes
+    north = plans['w9000000007']
+    assert north['order'] == ('w9000000011', 'w9000000010') and north['ways'] == ('w9000000007',)
+    middle = 5. * shares['w9000000007']['w9000000011'] / sum(shares['w9000000007'].values()) - 2.
+    assert 0. < middle < 1. and [odds[0] for odds in north['odds']] == pytest.approx([1., 1., middle, 0., 0.])
+    for way, plan in plans.items():
+        split = plan['split']
+        assert plan['ways'][0] == way and plan['ways'][-1] == split and len(plan['lanes']) == lanes[way]
+        for a, b in zip(plan['ways'], plan['ways'][1:]):               # no other choice on the way to the split
+            assert [e for e in manifest['successors'][a] if e in keep] == [b]
+        assert sum(length[e] for e in plan['ways'][1:]) < la_sandbox.APPROACH_M
+        assert set(plan['lanes']) <= set(range(lanes[split])) and set(plan['order']) == set(shares[split])
+        whole = sum(shares[split].values())
+        for k, way_next in enumerate(plan['order']):                   # lanes equally full: the split's shares
+            assert sum(odds[k] for odds in plan['odds']) / lanes[split] == pytest.approx(shares[split][way_next] / whole)
+        assert all(sum(odds) == pytest.approx(1.) for odds in plan['odds'])
+    # a lane keeps its place on the way to the split: the lead road onto the south-west loop is the split's lanes
+    lead = plans['w9000000012']
+    assert lead['split'] == 'w1528876153' and lead['lanes'] == (0, 1, 2, 3, 4)
+    rng, taken = random.Random(4), {}
+    for lane in range(5):
+        for _ in range(400):
+            way = la_sandbox.way_by_lane(lead, lane, rng)
+            taken[lane, way] = taken.get((lane, way), 0) + 1
+    right, left = lead['order']
+    assert all(taken[lane, left] == 400 for lane in (1, 2, 3, 4))       # the right-hand way has under a lane's share
+    assert .9 < lead['odds'][0][0] < 1. and abs(taken[0, right] / 400. - lead['odds'][0][0]) < .05
+    needs_change = [(way, k) for way, plan in plans.items() if way == plan['split'] for k, odds in enumerate(plan['odds'])
+                    for share, nxt in zip(odds, plan['order']) if share > 0. and k not in {a for a, _ in links[(way, nxt)]}]
+    # where the shares do not fit the lanes, cars still have to move over: at 7 of the 13 splits, from one lane, and
+    # from two where a 2-lane way gets under one lane's share (the lead road onto the south-west loop)
+    ways = [way for way, _ in needs_change]
+    assert len(set(ways)) == 7 and all(ways.count(way) == 1 for way in set(ways) - {'w1528876153'})
+    assert ways.count('w1528876153') == 2
+    assert ('w9000000007', 2) not in needs_change and ('w1528876153', 1) in needs_change
+
+
+def test_a_sumo_car_standing_at_the_end_of_a_lane_that_leads_the_other_way_takes_that_way(graph):
+    from traffic import la_sandbox
+    _, manifest = graph
+    tables = la_sandbox._network_tables(la_sandbox.sandbox_network(ROOT), set(manifest['circulating_edges']))
+    shares = la_sandbox.route_shares(ROOT)['shares']
+    plan = la_sandbox.approaches(manifest, tables, shares)['w1528876153']
+    # the road before the south-west loop's split: lanes 0 and 1 lead right, lanes 2 to 4 left
+    assert plan['order'] == ('w24850113', 'w148249774') and plan['reach'] == ((0, 1), (2, 3, 4))
+    assert la_sandbox.late_way(plan, 1, 'w148249774') == 'w24850113'
+    assert la_sandbox.late_way(plan, 2, 'w24850113') == 'w148249774'
+    assert la_sandbox.late_way(plan, 1, 'w24850113') is None and la_sandbox.late_way(plan, 4, 'w148249774') is None
+    north = la_sandbox.approaches(manifest, tables, shares)['w9000000007']
+    shared = [k for k in range(5) if sum(k in lanes for lanes in north['reach']) == 2]
+    assert shared and all(la_sandbox.late_way(north, k, way) is None for k in shared for way in north['order'])
+    assert 0 < la_sandbox.LATE_M <= 100. and la_sandbox.LATE_MPS <= 1.
+
+
+def test_with_the_long_run_load_a_busy_road_starts_with_more_cars_a_lane_than_a_quiet_one(graph):
+    from traffic import la_sandbox
+    g, manifest = graph
+    keep = set(manifest['circulating_edges'])
+    load = la_sandbox.route_shares(ROOT)['cars_per_km']
+    rows = la_sandbox.place(g, keep, 2000, 80, seed=1, road_share=la_sandbox.DRIVERS['road_share'], cars_per_km=load)
+    assert len(rows) == 2000 and sum(r['controlled'] for r in rows) == 80
+    assert rows == la_sandbox.place(g, keep, 2000, 80, seed=1, road_share=la_sandbox.DRIVERS['road_share'],
+                                    cars_per_km=load)
+    metres = {edge: sum(g.lanes[lane]['length'] for lane in g.edges[edge]) for edge in keep}
+    cars = {}
+    for row in rows:
+        cars[row['edge']] = cars.get(row['edge'], 0) + 1
+    # ways long enough to hold a dozen start places a lane, in the order of their long-run load
+    order = sorted((edge for edge in keep if metres[edge] / len(g.edges[edge]) > 400.), key=lambda edge: (load[edge], edge))
+    half = len(order) // 2
+    density = lambda edges, cars: sum(cars.get(e, 0) for e in edges) / sum(metres[e] for e in edges) * 1000.
+    asked = lambda edges: sum(load[e] * metres[e] for e in edges) / sum(metres[e] for e in edges) * 2.
+    quiet, busy = order[:half], order[half:]
+    assert len(order) == 7 and asked(busy) > 1.2 * asked(quiet)           # about 20 against 16 cars a lane-km
+    assert density(busy, cars) > 1.3 * density(quiet, cars) and abs(density(quiet, cars) - asked(quiet)) < 2.
+    even = {}
+    for row in la_sandbox.place(g, keep, 2000, 80, seed=1):
+        even[row['edge']] = even.get(row['edge'], 0) + 1
+    assert density(busy, even) < 1.1 * density(quiet, even)               # an even start fills them alike
+    assert density(quiet, even) > asked(quiet) + 3.                       # ...which overfills the quiet roads
 
 
 def test_each_sumo_car_gets_its_own_driver_and_the_draw_is_repeatable():
@@ -495,7 +690,14 @@ def _run(directory, steps, fast):
                 assert all(abs(a - b) < 1e-6 for a, b in zip(read, wrote)), (name, read, wrote)
             else:
                 assert api.getTypeID(row['vehicle_id']) == 'controlled'
-        assert scene.health['sumo_drivers'] == la_sandbox.DRIVERS['name']
+        assert scene.health['sumo_drivers'] == la_sandbox.DRIVERS['name'] == 'sandbox-drivers-v2'
+        # SUMO's cars may pass on the right (the user's "allow passing on the right" for the merge background)
+        assert scene.env._sumo_extra_args()[-2:] == ['--lanechange.overtake-right', 'true']
+        assert scene.env.conn.simulation.getOption('lanechange.overtake-right') == 'true'
+        scene.env.sandbox_drivers = dict(la_sandbox.DRIVERS, pass_on_right=False)
+        assert '--lanechange.overtake-right' not in scene.env._sumo_extra_args()
+        scene.env.sandbox_drivers = scene.drivers
+        assert scene.health['sumo_routes'] == 'balanced shares' and scene.env.sandbox_shares == scene.routes['shares']
         rows = []
         for _ in range(steps):
             scene.step()
@@ -537,13 +739,50 @@ def test_one_run_keeps_every_car_and_the_local_searches_change_nothing():
         shutil.rmtree(directory, ignore_errors=True)
 
 
+@pytest.mark.skipif(not CORRIDOR.exists(), reason='the LA corridor networks are not in this checkout')
+def test_a_cars_route_is_handed_on_from_600_m_behind_it_and_not_from_the_start_of_the_run():
+    """SUMO keeps every way a car has passed. On a loop that list grows for as long as the scene runs, and every
+    search along a car's route goes through all of it."""
+    pytest.importorskip('libsumo')
+    from traffic import la_sandbox
+    out = ROOT / 'outputs/live-loop/tests'
+    out.mkdir(parents=True, exist_ok=True)
+    directory = Path(tempfile.mkdtemp(dir=out))
+    scene = la_sandbox.Sandbox(directory, total=70, ours=16, seed=2, workers=0)
+    try:
+        for _ in range(1500):
+            scene.step()
+        env = scene.env
+        given, raw, lanes = env.conn.vehicle, env.conn.vehicle._vehicle, env.graph.lanes
+        way_m = {way: lanes[ids[0]]['length'] for way, ids in env.graph.edges.items() if ids}
+        dropped = 0
+        for vid, state in env.states.items():
+            route, whole = tuple(state['route']), tuple(raw.getRoute(vid))
+            cut = len(whole) - len(route)
+            assert route == whole[cut:] == tuple(given.getRoute(vid))
+            at = given.getRouteIndex(vid)
+            assert at == raw.getRouteIndex(vid) - cut and 0 <= at < len(route)
+            lane = lanes[state['lane_id']]
+            assert lane['internal'] or lane['edge'] == route[at]
+            behind = sum(way_m[way] for way in route[:at])
+            assert cut == 0 or behind >= la_sandbox.ROUTE_BEHIND_M, (vid, cut, behind)
+            # ...and no further back than that when it was read, plus the ways passed since
+            assert len(route) <= la_sandbox.ROUTE_EDGES + 12 + 4 + 16, (vid, len(route))
+            dropped += cut > 0
+        # a route is read again when it is given more road, and that is when the ways far behind are left out
+        assert dropped >= 8 and env._loop['extended'] + env._loop.get('by_lane', 0) >= dropped, dropped
+    finally:
+        scene.close()
+        shutil.rmtree(directory, ignore_errors=True)
+
+
 def test_the_server_and_the_viewer_name_the_same_sandbox_level():
     """The viewer runs in Isaac's Python and cannot import the server, so it names the level itself."""
     from experiments import live_traffic_server as S
-    assert S.defaults('la-sandbox') == (600, 80)
-    assert S.defaults('la-sandbox', 300, None) == (300, 80) and S.defaults('la-sandbox', None, 40) == (600, 40)
+    assert S.defaults('la-sandbox') == (2000, 80)
+    assert S.defaults('la-sandbox', 300, None) == (300, 80) and S.defaults('la-sandbox', None, 40) == (2000, 40)
     viewer = (ROOT / 'scripts/live_isaac_viewer.py').read_text(encoding='utf-8')
-    assert 'SANDBOX_LEVEL = (600, 80)' in viewer
+    assert 'SANDBOX_LEVEL = (2000, 80)' in viewer
     lines = [line.strip() for line in viewer.splitlines()]
     at = lines.index("if args.scene == 'la-sandbox':")
     assert lines[at + 1] == 'total, ours = SANDBOX_LEVEL'

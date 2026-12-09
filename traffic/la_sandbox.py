@@ -111,19 +111,44 @@ FUNNEL_INTO = 'w9000000012'
 #               0.8 to 1.2. SUMO's own default for passenger cars is this spread ("normc(1,0.1,0.2,2)": about 95% of
 #               cars between 80% and 120% of the limit; sumo.dlr.de/docs, Definition of Vehicles, Vehicle Types, and
 #               Routes). The scene's types had it switched off (speedDev 0).
-#   tau, accel, decel   the time gap the car keeps, its acceleration and its comfortable braking, as shares of its
-#               type's, uniform. The widths are a choice, not a measurement: no table of the spread among drivers
-#               was found that could be read in full.
+#   tau         the time gap the car keeps, as a share of its type's, uniform. The scene's three types (the live
+#               scene's, traffic/live_profiles.py) keep 1.0, 1.1 and 1.3 s, so the cars keep 0.80 to 1.56 s, 1.14 s
+#               on average over the SUMO cars of the 2,000-car scene. A lane of such drivers carries about 2,550
+#               cars an hour at 60 mph (`lane_capacity`); the Highway Capacity Manual gives a freeway lane 2,300 at a
+#               free speed of 60 mph (its 7th edition, as quoted in the Texas DOT traffic manual, section 3.2.8).
+#               The width is a choice. Shorter gaps were tried and not kept: with 0.55 to 0.95 of the type's (0.85 s
+#               on average, about 3,200 cars an hour a lane, which no road carries) the same lines of standing cars
+#               came at 2,000 cars, a minute later, and a SUMO car and a policy car touched at walking pace in one
+#               (15 minutes, seed 1).
+#   accel, decel   its acceleration and its comfortable braking, as shares of its type's, uniform. The widths are a
+#               choice, not a measurement: no table of the spread among drivers was found that could be read in full.
 #   lc_speed_gain   how readily the car changes lane to go faster (SUMO's lcSpeedGain; its default is 1, the merge
 #               scene's types have 0), uniform. With 0 for every car a fast driver cannot pass a slow one and stays
 #               behind it; with any spread above 0 the policy's cars brake hard about twice as often (measured at
 #               600 cars, 80 of them the policy's, 5 minutes, one seed: 35 hard-braking events with the three types,
 #               30 with the spread and no passing, 76 with 0 to 0.5, and 244 and 303 car-steps of hard braking with
 #               0 to 0.25 and 0 to 1 against 232 with 0 to 0.5). In 9 of the 76 the car ahead had changed lane in
-#               the 5 s before; the cause of the rest was not measured.
+#               the 5 s before; the cause of the rest was not measured. Those runs set 0 to 0.5. At 2,000 cars,
+#               with passing on the right allowed, 0 to 1 was run beside 0 to 0.5 (seed 1, 20 minutes, the same
+#               scene otherwise): the policy's cars braked hard as often (4.6 events a car against 4.5), the scene's
+#               mean speed in the last minute was 40.1 mph against 39.0, and the longest any car stood was 10 s
+#               against 77 s (a policy car at a give-way lane). One seed: 0 to 1 is set, SUMO's default at its top.
 #   road_share  how full a road starts, as a share of an even spread (a choice).
-DRIVERS = dict(name='sandbox-drivers-v1', speed_dev=.10, speed_cut=(.8, 1.2), tau=(.8, 1.2), accel=(.8, 1.2),
-               decel=(.85, 1.15), lc_speed_gain=(0., .5), road_share=(.5, 1.5))
+#   pass_on_right   SUMO is started with `--lanechange.overtake-right true`: a car may pass a slower car in the lane
+#               to its left. SUMO forbids that above 60 km/h by default, as European rules do, and brakes a car
+#               that would do it; California's Vehicle Code 21754 allows it on multilane highways. The user allowed
+#               it for the merge benchmark's background (decision v17-10, "allow passing on the right", December 2,
+#               2026; adopted there by v17-12). Measured here at 2,000 cars against the same scene without it
+#               (seed 1 for 20 minutes, seed 2 for 15): SUMO's cars brake at 4.5 m/s^2 or harder on 230 to 640
+#               car-steps a minute instead of 2,500 to 8,300, a SUMO car has 1.3 to 1.6 hard-braking events in a
+#               run instead of 28 to 44, and the scene's mean speed in the last minute is 37.2 and 38.7 mph instead
+#               of 34.5 and 37.3. It does not shorten the line before the funnel onto the south-west loop (the
+#               junction passes 12 cars a minute from each of two lanes that share a lane, with or without it), and
+#               more cars stand at some time in a run (260 and 173 of the 2,000 without it, 588 and 403 with
+#               it). It applies to every car SUMO moves. v1 is these settings without it and with
+#               lc_speed_gain 0 to 0.5.
+DRIVERS = dict(name='sandbox-drivers-v2', speed_dev=.10, speed_cut=(.8, 1.2), tau=(.8, 1.2), accel=(.8, 1.2),
+               decel=(.85, 1.15), lc_speed_gain=(0., 1.), road_share=(.5, 1.5), pass_on_right=True)
 DRIVER_SALT = 20261209
 DRIVER_DIGITS = 3
 ROUTE_EDGES = 14               # a policy car's route is planned this many ways ahead, along its own lane
@@ -225,6 +250,295 @@ def priority_reference(root, network=SANDBOX_DIR):
     return target / 'network.net.xml'
 
 
+SHARE_POWER = 10               # the search lowers the 10th-power mean of the loads: the heaviest ones, mostly
+# No road at a split is given less than this share. With 0.02 the search left two roads that lead to a merge about
+# 1 car in 50 (3 lane-km of the model with under a car per lane-km at 2,000 cars); 0.1 keeps cars on them. When it
+# was chosen the search used a 1.31 s gap, and there 0.1 filled the fullest merge's lane 1% more than 0.02 did; the
+# comparison was not repeated with the 1.14 s gap of SHARE_GAP_S.
+SHARE_LEAST = .1
+SHARE_STEPS = (.2, .002)       # the search moves this much of a split's cars at a time, down to this much
+SHARE_GAP_S = 1.14             # the mean time gap of SUMO's drivers here (measured over the 2,000-car scene's cars)
+# A lane that two lane links feed (a merge) is counted as carrying this many times its cars: one side gives way,
+# so it passes fewer cars than a free lane. Measured at one merge only: the one-lane ramp w386112912 gives way into
+# lane 0 of w11988242701 (45 mph); asked for 1,651 cars an hour beside 955 on the lane it joins, it passed 1,043 and
+# that lane 558 (2,000 cars, 15 minutes, seed 1): 1,601 together where a free lane carries about 2,400, so two
+# thirds, at 6 to 8 mph and with a line of cars standing back through two junctions.
+MERGE_WEIGHT = 1.5
+
+
+def _network_tables(folder, keep):
+    """Of the circulating ways of a network: lanes, length, speed (the benchmark's 60 mph at most), and for each
+    pair of ways joined by lane links the (from lane, to lane) pairs."""
+    root = ET.parse(Path(folder) / 'network.net.xml').getroot()
+    lanes, length, speed, links = {}, {}, {}, {}
+    for edge in root.findall('edge'):
+        if edge.get('function') != 'internal' and edge.get('id') in keep:
+            members = edge.findall('lane')
+            lanes[edge.get('id')] = len(members)
+            length[edge.get('id')] = float(members[0].get('length'))
+            speed[edge.get('id')] = min(float(members[0].get('speed')), CAP)
+    for c in root.findall('connection'):
+        if c.get('from') in lanes and c.get('to') in lanes:
+            links.setdefault((c.get('from'), c.get('to')), set()).add((int(c.get('fromLane')), int(c.get('toLane'))))
+    return lanes, length, speed, links
+
+
+def lane_loads(manifest, tables, shares, cars=1000.):
+    """What each lane has to carry when every car picks its next way by `shares` ({way: {next way: share}}; a way
+    with one next way needs none) and drives at the road's speed: cars an hour, for `cars` cars in the scene.
+
+    Returns ({('edge', way) | ('turn', way, next way) | ('into', way, lane number): cars an hour per lane},
+    {way: cars on it}). A way's cars are spread over its lanes, a turn's over its lane links, and a lane fed by two
+    lane links (a merge) carries both. Cars in, cars out at every way: the long-run share of cars passing each way
+    follows from the shares alone (the stationary flow of the walk from way to way)."""
+    import numpy as np
+    lanes, length, speed, links = tables
+    edges = sorted(lanes)
+    at = {edge: k for k, edge in enumerate(edges)}
+    walk = np.zeros((len(edges), len(edges)))
+    for edge in edges:
+        options = [e for e in manifest['successors'][edge] if e in lanes]
+        given = shares.get(edge) or {e: 1. for e in options}
+        whole = sum(given[e] for e in options)
+        for nxt in options:
+            walk[at[edge], at[nxt]] = given[nxt] / whole
+    system = np.vstack([walk.T - np.eye(len(edges)), np.ones(len(edges))])
+    target = np.zeros(len(edges) + 1)
+    target[-1] = 1.
+    passing = np.linalg.lstsq(system, target, rcond=None)[0]
+    stay = np.array([length[e] / speed[e] for e in edges])
+    hourly = passing * (cars / float((passing * stay).sum())) * 3600.
+    loads = {}
+    for edge in edges:
+        loads[('edge', edge)] = hourly[at[edge]] / lanes[edge]
+        for nxt in edges:
+            share = walk[at[edge], at[nxt]]
+            if share <= 0.:
+                continue
+            pairs = links.get((edge, nxt), ())
+            turning = hourly[at[edge]] * share
+            loads[('turn', edge, nxt)] = turning / max(min(len({a for a, _ in pairs}), len({b for _, b in pairs})), 1)
+            for _, into in pairs:
+                loads[('into', nxt, into)] = loads.get(('into', nxt, into), 0.) + turning / len(pairs)
+    return loads, {edge: float(hourly[at[edge]] / 3600. * stay[at[edge]]) for edge in edges}
+
+
+def lane_capacity(speed, gap_s=SHARE_GAP_S):
+    """Cars an hour that one lane carries at `speed` (m/s) when every driver keeps `gap_s` behind the car ahead: a
+    car and its standing gap (highway_v05_demand's 4.8 m and 2.5 m) pass, then the time gap."""
+    from traffic.highway_v05_demand import LENGTH, MIN_GAP
+    return 3600. / (gap_s + (LENGTH + MIN_GAP) / speed)
+
+
+def load_shares(tables, loads):
+    """`lane_loads`' loads as shares of what a lane carries at the road's speed (`lane_capacity`), a merge's lane
+    counted MERGE_WEIGHT times: ({the same keys: share}, {(way, lane) of every merge's lane})."""
+    _, _, speed, links = tables
+    feeders = {}
+    for (edge, nxt), pairs in links.items():
+        for lane, into in pairs:
+            feeders.setdefault((nxt, into), set()).add((edge, lane))
+    merges = {key for key, found in feeders.items() if len(found) > 1}
+    out = {}
+    for key, load in loads.items():
+        if key[0] == 'edge':
+            out[key] = load / lane_capacity(speed[key[1]])
+        elif key[0] == 'turn':
+            out[key] = load / lane_capacity(min(speed[key[1]], speed[key[2]]))
+        else:
+            out[key] = load / lane_capacity(speed[key[1]]) * (MERGE_WEIGHT if key[1:] in merges else 1.)
+    return out, merges
+
+
+def route_shares(root):
+    """The share of SUMO's cars that takes each way where a way leads to two (13 of the 117 circulating ways),
+    chosen so that no lane has much more to carry than the others. Worked out once per network and kept beside
+    it (`route-shares.json`).
+
+    A car's next way drawn with equal odds sends half of a 5-lane road's cars down a 2-lane branch. With 600 cars
+    that goes unnoticed; with 2,000 the busiest lane would have to carry about 4,700 cars an hour, and a lane
+    carries about 2,000: on the first run at 2,000 cars a line of cars stood on the south-west loop from the
+    fourth minute on (170 cars standing still at the tenth). The search starts from shares by the number of lane
+    links to each next way and moves a little of one split's cars at a time from one next way to another while
+    that lowers the heaviest loads (`lane_loads`, each as a share of what the lane can carry and a merge counted
+    MERGE_WEIGHT times: `load_shares`; the SHARE_POWER-th power mean). Returns dict(shares, cars_per_km: {way: cars
+    per lane-km for 1,000 cars, driving freely}, peak: the heaviest load, even: the same with equal odds, fullest:
+    the lanes nearest to what a lane carries, a merge's lane and any other, for 1,000 cars).
+
+    The first search levelled cars an hour alone and left 2,606 cars an hour (2,000 cars) for the lane the ramp
+    w386112912 joins: that ramp passed 1,043 of its 1,651, and from the 9th minute cars stood back through two
+    junctions onto the 5-lane road behind (15 minutes, seed 1)."""
+    import itertools
+    folder = sandbox_network(root)
+    sha = _digest(folder / 'network.net.xml')
+    path = folder / 'route-shares.json'
+    settings = [SHARE_POWER, SHARE_LEAST, list(SHARE_STEPS), SHARE_GAP_S, MERGE_WEIGHT]
+    if path.is_file():
+        kept = json.loads(path.read_text(encoding='utf-8'))
+        if kept.get('network_sha256') == sha and kept.get('settings') == settings:
+            return kept
+    manifest = json.loads((folder / 'manifest.json').read_text(encoding='utf-8'))
+    tables = _network_tables(folder, set(manifest['circulating_edges']))
+    lanes, length, _, links = tables
+    options = {edge: [e for e in manifest['successors'][edge] if e in lanes] for edge in sorted(lanes)}
+    splits = [edge for edge in sorted(lanes) if len(options[edge]) > 1]
+
+    def cost(shares):
+        values = list(load_shares(tables, lane_loads(manifest, tables, shares)[0])[0].values())
+        return sum(v ** SHARE_POWER for v in values) ** (1. / SHARE_POWER)
+    shares = {}
+    for edge in splits:
+        weight = {e: len({a for a, _ in links.get((edge, e), ())}) or 1 for e in options[edge]}
+        shares[edge] = {e: w / sum(weight.values()) for e, w in weight.items()}
+    best, step = cost(shares), SHARE_STEPS[0]
+    while step > SHARE_STEPS[1]:
+        better = False
+        for edge in splits:
+            for a, b in itertools.permutations(options[edge], 2):
+                move = min(step, shares[edge][a] - SHARE_LEAST)
+                if move <= 0.:
+                    continue
+                trial = dict(shares, **{edge: dict(shares[edge], **{a: shares[edge][a] - move,
+                                                                    b: shares[edge][b] + move})})
+                found = cost(trial)
+                if found < best - 1e-6:
+                    shares, best, better = trial, found, True
+        if not better:
+            step /= 2.
+    loads, cars = lane_loads(manifest, tables, shares)
+    even = lane_loads(manifest, tables, {})[0]
+    _, _, speed, _ = tables
+    _, merges = load_shares(tables, loads)
+    full = {key: load / lane_capacity(speed[key[1]] if key[0] != 'turn' else min(speed[key[1]], speed[key[2]]))
+            for key, load in loads.items()}
+
+    def fullest(keys):
+        key = max(keys, key=full.get)
+        return dict(share_of_a_lane=round(float(full[key]), 4), cars_an_hour=round(float(loads[key]), 1),
+                    at=[str(part) for part in key])
+    out = dict(schema=SCHEMA, network_sha256=sha, settings=settings,
+               shares={edge: {e: round(float(p), 4) for e, p in shares[edge].items()} for edge in splits},
+               cars_per_km={edge: round(float(cars[edge] / (length[edge] * lanes[edge]) * 1000.), 3) for edge in sorted(lanes)},
+               peak=dict(per_1000_cars=round(float(max(loads.values())), 1),
+                         at=[str(part) for part in max(loads, key=loads.get)]),
+               even=dict(per_1000_cars=round(float(max(even.values())), 1), at=[str(part) for part in max(even, key=even.get)]),
+               fullest=dict(merge=fullest([key for key in loads if key[0] == 'into' and key[1:] in merges]),
+                            other=fullest([key for key in loads if not (key[0] == 'into' and key[1:] in merges)])),
+               note='cars an hour per lane for 1,000 cars in the scene, every car at the road\'s speed')
+    path.write_text(json.dumps(out, indent=1) + '\n', encoding='utf-8')
+    return out
+
+
+APPROACH_M = 2500.            # a SUMO car picks its way at a split when it is first seen within this far of it
+# A SUMO car that has come to the end of a split's road in a lane that does not lead to its way, and stands there
+# waiting to move over, takes the way its lane leads to instead (`late_way`), as a driver who has missed the lane
+# does. Without it, at 2,000 cars, two to six cars a run stood 30 to 130 s at the end of lane 1 of the road before
+# the south-west loop's split (way 1528876153), each with a line behind it.
+LATE_M = 100.                 # ...within this far of the road's end
+LATE_MPS = 1.                 # ...and slower than this
+
+
+def approaches(manifest, tables, shares, within=APPROACH_M):
+    """For every way that leads on to a split with no other choice before it, within `within` metres of the split
+    (and the split itself): which way a SUMO car on it takes at the split, by the lane it is in.
+
+    Drawing a car's way at a split without looking at its lane makes traffic weave: on the 5-lane road at the end of
+    the north loop (way 9000000007: lanes 0 to 2 lead to one road, lanes 2 to 4 to the other, half the cars to
+    each) half the cars of the two right lanes had to get to the left and half of the two left lanes to the right,
+    all through lane 2, and SUMO's cars move over only as far as they must. With 2,000 cars lane 2 held 160 cars
+    at 20 mph by the tenth minute while lane 0 held 49 at 39 mph, and the road took in more cars than it let out
+    (328 cars on it at the first minute, 510 at the tenth). People mostly sit in the lane for their way, so here
+    the lanes are dealt out from the right: with the split's shares (`route_shares`) and its lanes taken as
+    equally full, the right lanes' cars take the right way, the left lanes' the left, and only the lane where the
+    two meet is divided. Where the shares do not fit the lanes (27% of the cars to two lanes of five), the cars
+    of the lane between still have to move over.
+
+    Returns {way: dict(split, ways: from this way to the split, lanes: for each lane of this way the lane of the
+    split it leads to along the lane links, order: the split's next ways from the right, odds: for each lane of
+    the split the share of its cars for each of `order`, reach: for each of `order` the split's lanes that have a
+    lane link to it)}."""
+    lanes, length, _, links = tables
+    nexts = {edge: [e for e in manifest['successors'][edge] if e in lanes] for edge in lanes}
+    before = {}
+    for edge in sorted(nexts):
+        if len(nexts[edge]) == 1:
+            before.setdefault(nexts[edge][0], []).append(edge)
+
+    def through(a, b):               # the lane of b each lane of a leads to; a lane without a link: as its nearest
+        linked = {}
+        for x, y in sorted(links[(a, b)]):
+            linked.setdefault(x, y)
+        return tuple(linked[min(linked, key=lambda x: (abs(x - k), x))] for k in range(lanes[a]))
+    plans = {}
+    for split in sorted(shares):
+        given = shares[split]
+        reach = {way: sorted({a for a, _ in links[(split, way)]}) for way in nexts[split]}
+        order = sorted(nexts[split], key=lambda way: (sum(reach[way]) / len(reach[way]), way))
+        whole = sum(given[way] for way in order)
+        bounds, low = [], 0.
+        for way in order:
+            bounds.append((low, low + given[way] / whole))
+            low += given[way] / whole
+        count = lanes[split]
+        odds = tuple(tuple(max(0., min((k + 1) / count, top) - max(k / count, bottom)) * count
+                           for bottom, top in bounds) for k in range(count))
+        todo = [(split, tuple(range(count)), (split,), 0.)]
+        while todo:
+            edge, lane_map, ways, far = todo.pop()
+            plans[edge] = dict(split=split, ways=ways, lanes=lane_map, order=tuple(order), odds=odds,
+                               reach=tuple(tuple(reach[way]) for way in order))
+            for prior in before.get(edge, ()):
+                gone = far + (0. if edge == split else length[edge])
+                if prior not in shares and prior not in plans and gone + length[split] < within:
+                    todo.append((prior, tuple(lane_map[y] for y in through(prior, edge)), (prior,) + ways, gone))
+    return plans
+
+
+def late_way(plan, lane, wanted):
+    """For a car in lane number `lane` of a split's own road whose route goes on to `wanted`: None when the lane
+    leads there, else the way the lane does lead to (the first from the right)."""
+    leads = [way for way, lanes in zip(plan['order'], plan['reach']) if lane in lanes]
+    return None if wanted in leads or not leads else leads[0]
+
+
+def way_by_lane(plan, lane, rng):
+    """The split's next way for a car in lane number `lane` of a way of `plan` (`approaches`)."""
+    odds = plan['odds'][plan['lanes'][min(lane, len(plan['lanes']) - 1)]]
+    draw, pick = rng.random(), None
+    for way, share in zip(plan['order'], odds):
+        if share > 0.:
+            pick = way
+            draw -= share
+            if draw < 0.:
+                break
+    return pick
+
+
+def next_ways(manifest, route, rng, shares=None, min_edges=4, add=12):
+    """`route` (ways, the car's current way first) lengthened by circulating ways: at a split by `shares`
+    (`route_shares`), with equal odds without them (traffic/la_loop_network.extend_route, draw for draw)."""
+    if not shares:
+        return extend_route(manifest, route, rng, min_edges, add)
+    keep = set(manifest['circulating_edges'])
+    route = list(route)
+    while len(route) < min_edges + add:
+        options = [e for e in manifest['successors'][route[-1]] if e in keep]
+        if not options:
+            break
+        given = shares.get(route[-1])
+        if given is None or len(options) == 1:
+            route.append(options[0] if len(options) == 1 else rng.choice(options))
+            continue
+        draw, pick = rng.random(), options[-1]
+        for option in options:
+            draw -= given.get(option, 0.)
+            if draw < 0.:
+                pick = option
+                break
+        route.append(pick)
+    return route
+
+
 def road_model_manifest(root):
     """The file that ties the whole network to the road model (the environment's drive limit reads the road's grade
     through it, as it does on a corridor): beside the network, naming every way of the model's lane graph. Written
@@ -246,6 +560,12 @@ def road_model_manifest(root):
     return path
 
 
+# SUMO keeps every way a car has passed in its route, so on a loop the route grows without end (measured: 16 ways at
+# the start, 26 after 5 minutes, about 10 of them ahead throughout). The lanes of all of them count as on the car's
+# route, a search along the route goes through all of them, and searches are cached by the whole route: the helper
+# processes' time for a step doubled in 12 minutes. A car's route is handed on from the last ways that cover this
+# length behind it; no search behind a car goes further than the cars it is told about (FOCUS_M).
+ROUTE_BEHIND_M = 600.
 CONTEXT_M = 150.               # a car's lane neighbours are searched among the cars this near (exact: see _States)
 FOCUS_M = 600.                 # ...and everything else a policy car is told about lies this near
 CELL_M = 200.
@@ -255,6 +575,7 @@ TRACKER_S = 300.               # a car's trip record is started afresh after thi
 FAST = True                    # False: every search goes through every car, as on a corridor (for comparison runs)
 GUARD_M = 150.                 # SUMO drives a policy car from this far before a junction where paths cross
 GUARD_SPEED_MODE = 31          # SUMO's default: safe speed, right of way at junctions
+PART_M = 100.                  # ...and from this far before a junction where two paths leave the car's lane
 LOG_SAMPLES = 200000           # the car log's percentiles are over the most recent values (this many to twice it)
 LOG_LINES_S = 1800.            # ...and its per-car lines stop after this much traffic time; the counts go on
 TRIP_END_S = 30.               # a merge trip's record is closed this long after the merge is complete
@@ -290,10 +611,23 @@ class _Flow(dict):
         return copy
 
 
-class _Vehicles:
-    """libsumo's vehicle commands, with a policy car's acceleration command left out while SUMO drives it."""
+# What the environment reads from every car after every step (environments/i110_merge_env.py and
+# highway_environment_v05.py, `_advance`), and libsumo's name for each value.
+SNAPSHOT = dict(getPosition='VAR_POSITION', getLaneID='VAR_LANE_ID', getLanePosition='VAR_LANEPOSITION',
+                getSpeed='VAR_SPEED', getAcceleration='VAR_ACCELERATION', getDistance='VAR_DISTANCE',
+                getAllowedSpeed='VAR_ALLOWED_SPEED', getLength='VAR_LENGTH',
+                getLateralLanePosition='VAR_LANEPOSITION_LAT', getLateralSpeed='VAR_SPEED_LAT', getAngle='VAR_ANGLE')
 
-    def __init__(self, vehicle, held):
+
+class _Vehicles:
+    """libsumo's vehicle commands, with a policy car's acceleration command left out while SUMO drives it.
+
+    With `snapshot`, the values of SNAPSHOT are read for all cars at once after each SUMO step (libsumo's
+    subscriptions) and handed out from there until the next step, and a car's route is read once and again only
+    after it is set: the environment asks for 15 values of every car at every step, 30,000 calls at 2,000 cars.
+    The values are SUMO's own either way; nothing but a SUMO step changes them."""
+
+    def __init__(self, vehicle, held, snapshot=False, way_m=None):
         for name in dir(vehicle):
             if not name.startswith('_'):
                 setattr(self, name, getattr(vehicle, name))
@@ -304,17 +638,84 @@ class _Vehicles:
                 send(vid, acceleration, duration)
         self.setAcceleration = setAcceleration
         self._vehicle = vehicle
+        self._now, self._routes, self.snapshot = {}, {}, bool(snapshot)
+        if way_m is not None:
+            # the route from ROUTE_BEHIND_M behind the car on (read once, and again after it is set), and the car's
+            # place in that list
+            fetch, change, place, routes, first = (vehicle.getRoute, vehicle.setRoute, vehicle.getRouteIndex,
+                                                   self._routes, {})
+
+            def getRoute(vid):
+                route = routes.get(vid)
+                if route is None:
+                    whole, start = fetch(vid), place(vid)
+                    behind = 0.
+                    while start > 0 and behind < ROUTE_BEHIND_M:
+                        start -= 1
+                        behind += way_m[whole[start]]
+                    first[vid] = start
+                    route = routes[vid] = tuple(whole[start:])
+                return route
+
+            def setRoute(vid, edges):
+                routes.pop(vid, None)
+                change(vid, edges)
+
+            def getRouteIndex(vid):
+                return place(vid) - first.get(vid, 0)
+            self.getRoute, self.setRoute, self.getRouteIndex = getRoute, setRoute, getRouteIndex
+        if snapshot:
+            import libsumo
+            codes = {name: getattr(libsumo.constants, variable) for name, variable in SNAPSHOT.items()}
+            for vid in vehicle.getIDList():
+                vehicle.subscribe(vid, tuple(codes.values()))
+            for name, code in codes.items():
+                setattr(self, name, self._reader(getattr(vehicle, name), code))
+            if way_m is None:
+                fetch, change, routes = vehicle.getRoute, vehicle.setRoute, self._routes
+
+                def getRoute(vid):
+                    route = routes.get(vid)
+                    if route is None:
+                        route = routes[vid] = fetch(vid)
+                    return route
+
+                def setRoute(vid, edges):
+                    routes.pop(vid, None)
+                    change(vid, edges)
+                self.getRoute, self.setRoute = getRoute, setRoute
+            self._refresh()
+
+    def _reader(self, live, code):
+        now = self._now
+
+        def read(vid):
+            row = now.get(vid)
+            return live(vid) if row is None else row[code]
+        return read
+
+    def _refresh(self):
+        self._now.clear()
+        self._now.update(self._vehicle.getAllSubscriptionResults())
 
     def __getattr__(self, name):
         return getattr(self._vehicle, name)
 
 
 class _Connection:
-    def __init__(self, conn, held):
+    def __init__(self, conn, held, snapshot=False, way_m=None):
         for name in dir(conn):
             if not name.startswith('_'):
                 setattr(self, name, getattr(conn, name))
-        self.vehicle = _Vehicles(conn.vehicle, held)
+        self.vehicle = _Vehicles(conn.vehicle, held, snapshot, way_m)
+        if snapshot:
+            step, refresh = conn.simulationStep, self.vehicle._refresh
+
+            def simulationStep(*args):
+                result = step(*args)
+                refresh()
+                return result
+            self.simulationStep = simulationStep
         self._conn = conn
 
     def __getattr__(self, name):
@@ -374,7 +775,12 @@ def _helper_work(blob, agents, elapsed, horizon_s):
     for cache in (graph._live_cache, graph._live_distances):
         if len(cache) > CACHE_ROUTES:
             cache.clear()
-    root = _States(pickle.loads(blob))
+    states, routes = pickle.loads(blob)
+    known = _HELPER.setdefault('routes', {})
+    known.update(routes)
+    for vid, state in states.items():
+        state['route'] = known[vid]
+    root = _States(states)
     loaded = time.perf_counter()
     out = {}
     for agent, request in agents.items():
@@ -410,6 +816,7 @@ class _Helpers:
         import multiprocessing
         context = multiprocessing.get_context('spawn')
         self.count, self.calls, self.seconds, self.send, self.load, self.work = count, 0, 0., 0., 0., 0.
+        self.routes, self.synced = {}, [False] * count     # the routes the helpers have, and which helpers have them
         self.pipes, self.processes = [], []
         for _ in range(count):
             mine, theirs = context.Pipe()
@@ -432,10 +839,27 @@ class _Helpers:
         if not any(hands):
             return
         started = time.perf_counter()
-        blob = pickle.dumps({vid: dict(state) for vid, state in root.items()}, pickle.HIGHEST_PROTOCOL)
-        for pipe, hand in zip(self.pipes, hands):
-            if hand:
-                pipe.send((blob, hand, elapsed, horizon_s))
+        # A car's route goes to a helper once, and again when it is another route: the routes were most of the
+        # states' bytes, and a route changes every minute or so. "Another" is by the object, which the scene's
+        # connection keeps the same until the route is set (_Vehicles); without that every route goes every step.
+        states, changed, every = {}, {}, {}
+        for vid, state in root.items():
+            slim = dict(state)
+            route = every[vid] = slim.pop('route')
+            if self.routes.get(vid) is not route:
+                changed[vid] = route
+            states[vid] = slim
+        self.routes = every
+        blobs = {}
+        for k, (pipe, hand) in enumerate(zip(self.pipes, hands)):
+            if not hand:
+                self.synced[k] = False
+                continue
+            whole = not self.synced[k]
+            if whole not in blobs:
+                blobs[whole] = pickle.dumps((states, every if whole else changed), pickle.HIGHEST_PROTOCOL)
+            pipe.send((blobs[whole], hand, elapsed, horizon_s))
+            self.synced[k] = True
         sent = time.perf_counter()
         slowest = (0., 0.)
         for pipe, hand in zip(self.pipes, hands):
@@ -754,7 +1178,10 @@ class SandboxGraph(ContinuousMotionLaneGraph):
                 before = [a for a, after in self.links.items() if lane in after]
                 lane = before[0] if len(before) == 1 and self.links[before[0]] == [lane] else None
         self.conflict_m = self._conflicts(path)
-        self.guarded = self._crossings(path)
+        self.crossing, self.parting = self._crossings(path), self._partings(path)
+        self.guarded = dict(self.parting)
+        for lane, start in self.crossing.items():
+            self.guarded[lane] = min(start, self.guarded.get(lane, math.inf))
 
     def _crossings(self, path):
         """{lane: from which position on it} for the lanes of, and the GUARD_M of road before, a junction where two
@@ -787,21 +1214,49 @@ class SandboxGraph(ContinuousMotionLaneGraph):
             if not crossing:
                 continue
             for connection in here.values():      # every path of the junction: the merging ones meet the crossing ones
-                source = f"{connection.get('from')}_{connection.get('fromLane')}"
-                lanes[connection.get('via')] = 0.
-                todo = [(source, 0.)]
-                while todo:
-                    lane, run = todo.pop()
-                    length = self.lanes[lane]['length']
-                    start = max(0., length - (GUARD_M - run))
-                    if lane in lanes and lanes[lane] <= start:
-                        continue
-                    lanes[lane] = start
-                    if run + length < GUARD_M:
-                        for via, (before, after) in self.bindings.items():
-                            if after == lane:
-                                lanes[via] = 0.
-                                todo.append((before, run + length + self.lanes[via]['length']))
+                self._guard_back(lanes, connection, GUARD_M)
+        return lanes
+
+    def _guard_back(self, lanes, connection, reach):
+        """Into `lanes` ({lane: from which position}): the junction lane of `connection` and the `reach` metres of
+        road before it."""
+        source = f"{connection.get('from')}_{connection.get('fromLane')}"
+        lanes[connection.get('via')] = 0.
+        todo = [(source, 0.)]
+        while todo:
+            lane, run = todo.pop()
+            length = self.lanes[lane]['length']
+            start = max(0., length - (reach - run))
+            if lane in lanes and lanes[lane] <= start:
+                continue
+            lanes[lane] = start
+            if run + length < reach:
+                for via, (before, after) in self.bindings.items():
+                    if after == lane:
+                        lanes[via] = 0.
+                        todo.append((before, run + length + self.lanes[via]['length']))
+
+    def _partings(self, path):
+        """{lane: from which position on it} for the junction lanes of, and the PART_M of road before, every place
+        where two paths leave one lane for different ways (the middle lane of a road that splits).
+
+        The two paths start as one and part slowly: at node n102 they are 40 m long and end 4 m apart, so a car
+        standing on the first 20 m of one is in the way of a car taking the other. They are different lanes, so
+        neither the environment nor the driver sees that car as the car ahead: with 2,000 cars, when a queue stood
+        back through n102, policy cars drove into SUMO cars there five times in ten minutes (10 to 19 mph into
+        cars at 0 to 6 mph). SUMO's own cars stop behind such a car. So there SUMO drives a policy car, as at a
+        crossing (SandboxEnv._guard): in a two-car check SUMO's follower stopped 2.5 m behind a car held 7, 12
+        and 18 m into the other path, and a car told to keep its speed hit it each time."""
+        root = ET.parse(path).getroot()
+        leaving = {}
+        for connection in root.iter('connection'):
+            if connection.get('via') and not connection.get('from').startswith(':'):
+                leaving.setdefault((connection.get('from'), connection.get('fromLane')), []).append(connection)
+        lanes = {}
+        for paths in leaving.values():
+            if len({c.get('to') for c in paths}) > 1:
+                for connection in paths:
+                    self._guard_back(lanes, connection, PART_M)
         return lanes
 
     def _conflicts(self, path, spacing_m=2.9):
@@ -979,10 +1434,12 @@ def sumo_driver(profile, seed, slot, drivers=None):
     return out
 
 
-def place(graph, keep, total, ours, seed, road_share=None):
+def place(graph, keep, total, ours, seed, road_share=None, cars_per_km=None):
     """Start places for `total` cars over every circulating lane, `ours` of them the policy's, spread evenly, or,
     with `road_share` (low, high), each way's places taken with its own weight drawn between the two, so some roads
-    start fuller than others.
+    start fuller than others. With `cars_per_km` ({way: cars per lane-km}, `route_shares`) a way's places are
+    taken in proportion to the cars it holds in the long run, so the scene does not start with its quiet roads as
+    full as its busy ones and spend its first minutes evening that out.
 
     As the SUMO-only scene places them (traffic/la_live.LaLive._place): places START_GAP_M apart bumper to bumper,
     in random order, each at least START_END_M before its lane's end, with START_AHEAD_M of road ahead along the
@@ -1001,9 +1458,10 @@ def place(graph, keep, total, ours, seed, road_share=None):
             for k in range(int(usable // pitch) + 1):
                 spots.append((lane, pitch + k * pitch + LENGTH))
     rng.shuffle(spots)
-    if road_share is not None:
+    if road_share is not None or cars_per_km is not None:
         weights = random.Random(f'{DRIVER_SALT}:roads:{int(seed)}')
-        weight = {edge: weights.uniform(*road_share) for edge in sorted(keep)}
+        weight = {edge: (weights.uniform(*road_share) if road_share is not None else 1.)
+                  * (max(cars_per_km.get(edge, 0.), 1e-3) if cars_per_km is not None else 1.) for edge in sorted(keep)}
         # weighted order without replacement: the place with the smallest -log(u) / weight comes first
         order = random.Random(f'{DRIVER_SALT}:order:{int(seed)}')
         spots = [spot for _, spot in sorted(
@@ -1050,7 +1508,7 @@ def place(graph, keep, total, ours, seed, road_share=None):
 
 
 def write_demand(path, rows, seed, *, controlled_car_follow_model='ACC', profiles=None, manifest=None,
-                 drivers=None):
+                 drivers=None, shares=None):
     """The routes file of a sandbox scene: the benchmark's vehicle types and every car with its own route. SUMO's
     cars get a random route over the circulating ways (they change lanes by SUMO's model); the policy's keep the
     route along their lane that `place` gave them. With `drivers` (DRIVERS) each of SUMO's cars has a type of its
@@ -1069,7 +1527,7 @@ def write_demand(path, rows, seed, *, controlled_car_follow_model='ACC', profile
                           **dict(common, **{key: str(value) for key, value in own.items() if key != 'draw'}))
     for row in sorted(rows, key=lambda r: (r['edge'], -r['position'], r['lane'])):
         ways = row['ways'] if row['controlled'] or manifest is None else \
-            extend_route(manifest, row['ways'][:2], rng)
+            next_ways(manifest, row['ways'][:2], rng, shares)
         kind = 'controlled' if row['controlled'] else row.get('driver', {}).get('type', row['driver_profile'])
         vehicle = ET.SubElement(root, 'vehicle', id=row['vehicle_id'], type=kind,
                                 depart='0.0', departLane=str(row['lane']), departPos=f'{row["position"]:.2f}',
@@ -1091,15 +1549,24 @@ class SandboxEnv(LiveLoopEnv):
     sandbox_rows = ()            # the scene's cars (`place`), set before reset
     sandbox_manifest = None      # the network's manifest (its circulating ways)
     sandbox_drivers = None       # SUMO's drivers one by one (DRIVERS), or None: three types, every car of a type alike
+    sandbox_shares = None        # where a way leads to two, the share of SUMO's cars for each (`route_shares`)
+    sandbox_approaches = None    # ...and which of the two a car takes by the lane it is in (`approaches`)
 
     def _controlled_agents(self):
         return tuple(r['vehicle_id'] for r in self.sandbox_rows if r['controlled'])
+
+    def _sumo_extra_args(self):
+        args = list(super()._sumo_extra_args())
+        if (self.sandbox_drivers or {}).get('pass_on_right'):
+            args += ['--lanechange.overtake-right', 'true']
+        return args
 
     def _write_demand(self, path, seed):
         self.population_manifest = write_demand(
             path, self.sandbox_rows, self.live_seed or seed,
             controlled_car_follow_model=getattr(self, 'controlled_car_follow_model', 'ACC'),
-            profiles=self.human_profiles, manifest=self.sandbox_manifest, drivers=self.sandbox_drivers)
+            profiles=self.human_profiles, manifest=self.sandbox_manifest, drivers=self.sandbox_drivers,
+            shares=self.sandbox_shares)
         self.merge_agents = ()
 
     def _advance(self):
@@ -1165,7 +1632,8 @@ class SandboxEnv(LiveLoopEnv):
         getattr(self, '_window_interventions', {}).pop(agent, None)
 
     def _guard(self):
-        """Near a junction where paths cross (SandboxGraph._crossings) SUMO drives a policy car: its own speed mode
+        """Near a junction where paths cross (SandboxGraph._crossings), and on a lane two paths leave for different
+        ways (SandboxGraph._partings), SUMO drives a policy car: its own speed mode
         (safe speed, right of way at junctions) and its own car-following, the policy's acceleration command left
         out (_Vehicles). Elsewhere the environment's control modes, as at a reset."""
         guarded, v = self.graph.guarded, self.conn.vehicle
@@ -1242,7 +1710,9 @@ class SandboxEnv(LiveLoopEnv):
             self.journal.close()
         self.journal = _NoJournal()
         self._trip, self._guarded = {}, set()
-        self.conn = _Connection(self.conn, self._guarded)
+        lanes = self.graph.lanes
+        self.conn = _Connection(self.conn, self._guarded, snapshot=FAST, way_m={
+            way: lanes[ids[0]]['length'] for way, ids in self.graph.edges.items() if ids})
         _Json.quiet = True
         cache_lane_graph(self.graph)
         if FAST:
@@ -1269,8 +1739,33 @@ class SandboxEnv(LiveLoopEnv):
             route = state['route']
             at = v.getRouteIndex(vid)
             if vid not in ours:
+                plan = None
+                if self.sandbox_approaches is not None:
+                    lane = graph.lanes[state['lane_id']]
+                    if not lane['internal']:
+                        plan = self.sandbox_approaches.get(lane['edge'])
+                        if plan is None:
+                            self._chosen.pop(vid, None)
+                        elif self._chosen.get(vid) == plan['split']:
+                            if (lane['edge'] == plan['split'] and state['speed'] < LATE_MPS
+                                    and lane['length'] - state['lane_position'] < LATE_M and at + 1 < len(route)):
+                                other = late_way(plan, lane['index'], route[at + 1])
+                                if other is not None:    # it stands at the end of a lane that leads the other way
+                                    v.setRoute(vid, next_ways(self.sandbox_manifest, [lane['edge'], other],
+                                                              loop['rng'], self.sandbox_shares))
+                                    loop['late'] = loop.get('late', 0) + 1
+                                    continue
+                            plan = None
+                if plan is not None:             # first seen before a split: its way there by the lane it is in
+                    self._chosen[vid] = plan['split']
+                    want = list(plan['ways']) + [way_by_lane(plan, lane['index'], loop['rng'])]
+                    if list(route[at:at + len(want)]) != want and route[at] == want[0]:
+                        v.setRoute(vid, next_ways(self.sandbox_manifest, want, loop['rng'], self.sandbox_shares))
+                        loop['by_lane'] = loop.get('by_lane', 0) + 1
+                        continue
                 if len(route) - at <= 3:
-                    v.setRoute(vid, extend_route(self.sandbox_manifest, list(route[at:]), loop['rng']))
+                    v.setRoute(vid, next_ways(self.sandbox_manifest, list(route[at:]), loop['rng'],
+                                              self.sandbox_shares))
                     loop['extended'] += 1
                 continue
             lane = state['lane_id']
@@ -1305,9 +1800,13 @@ class Sandbox(LiveLoop):
 
     human_profiles = LIVE_MERGE_PROFILES
 
-    def __init__(self, out, total=600, ours=120, seed=1, backend='libsumo', workers=None, drivers=DRIVERS):
+    def __init__(self, out, total=600, ours=120, seed=1, backend='libsumo', workers=None, drivers=DRIVERS,
+                 routes='balanced'):
         from traffic.live_runtime import ROOT
         self.drivers = drivers           # None: the three driver types, every car of a type alike
+        # 'balanced': SUMO's cars pick their next way by `route_shares` and start where cars are in the long run;
+        # 'even': equal odds at every split and an even start, as the scene first was
+        self.routes = route_shares(ROOT) if routes == 'balanced' else None
         self.workers = WORKERS if workers is None else int(workers)
         self.helpers = None
         root = Path(ROOT)
@@ -1315,6 +1814,9 @@ class Sandbox(LiveLoop):
         self.manifest = json.loads((network_dir / 'manifest.json').read_text(encoding='utf-8'))
         self.reference = priority_reference(root)
         road_model_manifest(root)
+        self.approach = None if self.routes is None else approaches(
+            self.manifest, _network_tables(network_dir, set(self.manifest['circulating_edges'])),
+            self.routes['shares'])
         network = (f'{SANDBOX_DIR}/network.net.xml', _digest(network_dir / 'network.net.xml'))
         super().__init__(out, total=total, ours=ours, seed=seed, backend=backend, row=LA_ROW, network=network)
 
@@ -1348,8 +1850,11 @@ class Sandbox(LiveLoop):
             env.graph = SandboxGraph(env.network, env.graph.through_lanes, reference=self.reference)
             if rows is None:
                 rows = place(env.graph, set(self.manifest['circulating_edges']), total, ours, seed,
-                             road_share=None if self.drivers is None else self.drivers.get('road_share'))
+                             road_share=None if self.drivers is None else self.drivers.get('road_share'),
+                             cars_per_km=None if self.routes is None else self.routes['cars_per_km'])
             env.sandbox_rows, env.sandbox_manifest, env.sandbox_drivers = rows, self.manifest, self.drivers
+            env.sandbox_shares = None if self.routes is None else self.routes['shares']
+            env.sandbox_approaches, env._chosen = self.approach, {}
             env.helpers = self._helpers(env, ours)
             env.possible_agents = [f'agent_{i}' for i in range(NAMES)]
             env.live_total, env.live_ours, env.live_seed = len(rows), ours, seed
@@ -1374,6 +1879,7 @@ class Sandbox(LiveLoop):
         self.placed = dict(asked=total, placed=len(rows), ours=len(self.agents_all))
         self.health = dict(scene=self.scene, total=len(rows), ours=len(self.agents_all), steps=0, decisions=0,
                            sumo_drivers='three types' if self.drivers is None else self.drivers['name'],
+                           sumo_routes='equal odds' if self.routes is None else 'balanced shares',
                            collisions=0, hard_brakes_ours=0, teleports=0, policy=f'{self.driver_name} (whole model)',
                            cars_at_start=len(rows))
         from traffic.live_carlog import CarLog

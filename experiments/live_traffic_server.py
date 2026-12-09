@@ -40,7 +40,10 @@ PORT = 47110
 # (cars in the scene, cars the policy drives) when not given. The LA model: 1,500, not the 2,000 the merge was
 # measured at until December 7, 2026 (the user: "Yes, 1,500 cars"): with driver v15-ramp on 16 unused seeds the
 # lane the Adams ramp joins is under 30 mph on 2 seeds, not 9 (documentation/live-traffic-level-v01.md).
-DEFAULTS = {'la': (1500, 24), 'i110': (80, 8), 'la-sandbox': (600, 80)}
+# The sandbox: 2,000 since December 9, 2026 (the user: "keep workign until we have around 2000 cars total running on
+# the sandbox simulation"); 600 before. At 2,000 the scene runs at under half of real time
+# (documentation/la-sandbox-v01.md).
+DEFAULTS = {'la': (1500, 24), 'i110': (80, 8), 'la-sandbox': (2000, 80)}
 RATE_LIMITS = (.25, 4.)
 OVERFLOW = 10                   # cars without room after a raise before the scene starts again packed
 
