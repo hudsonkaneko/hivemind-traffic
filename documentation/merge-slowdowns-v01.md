@@ -1162,3 +1162,294 @@ they no longer change lane for speed in the merge scene.
 - The first minute: the scene's start at 27 mph, the same with no merge.
 - The throughput above: the meter's hole size and the 4 s between entries can be traded back for small
   slowdowns.
+
+## 32. Step 12: a longer hole behind the ramp car
+
+**The cause** (section 31): the ramp ends 9 m before the point, so a ramp car passes the point at the ramp's
+45 mph while the lane runs at 54 to 55 mph, and the car behind it, 2.2 to 2.5 s back, eases off.
+
+**Arithmetic first, no run** (the SUMO drivers' following rule, IDM, with the live scene's balanced profile; a
+follower at 55 mph behind a car that passes the point at 45 mph and speeds up as ours do now):
+
+| Hole behind the ramp car | The follower gives up | Hardest braking |
+|---|---|---|
+| 2.2 s (the meter's rule until now) | 3.5 mph | 1.7 m/s^2 |
+| 2.5 s | 2.5 mph | 1.2 m/s^2 |
+| 3.0 s | 1.3 mph | 0.6 m/s^2 |
+| 3.5 s | 0.6 mph | 0.3 m/s^2 |
+
+The same sum for the other two levers: a ramp car speeding up at 2.0 m/s^2 after the point in place of today's
+1.0 to 1.4 takes the 3.5 mph to 2.8; a ramp car at the point at 50 mph takes it to 2.0 and at 55 mph to 1.1. So
+the hole is the lever this session can pull; the ramp's speed limit is the other and is the user's.
+
+**Design** (used seeds 489 to 552, against section 30's runs; `rejoin_entry.rear_s`):
+
+| Seeds 489 to 552 | 2.2 s | 2.6 s | 3.0 s |
+|---|---|---|---|
+| All passes that lost 3 mph or more | 27 | 11 (10 seeds lower, none higher) | 10 (11 lower, none higher) |
+| SUMO cars' passes that lost 3 mph or more | 18 | 5 | 4 |
+| All passes that lost 2 mph or more | 83 | 41 | 24 |
+| Ramp entries | 493 | 422 (14% fewer) | 341 (31% fewer) |
+| Wait before a ramp entry, mean | 28.1 s | 37.3 s | 45.0 s |
+| Runs of 64 with no ramp entry in 180 s | 1 | 3 | 8 |
+
+2.6 s brings the count to that of the same road with no merge (10 of 2,434, section 31); 3.0 s buys one more
+pass for twice the cost. 2.6 s is the candidate.
+
+**Confirmation, one run on unused seeds 553 to 616** (64 runs an arm):
+
+| Seeds 553 to 616 | 2.2 s (the scene after step 11) | 2.6 s | Seeds lower / higher | p |
+|---|---|---|---|---|
+| All passes that lost 3 mph or more | 35 of 2,304 | 19 of 2,236 | 12 / 0 | under 0.001 |
+| SUMO cars' passes that lost 3 mph or more | 20 | 8 | 10 / 0 | 0.002 |
+| All passes that lost 2 mph or more | 85 | 48 | 19 / 3 | 0.001 |
+| All passes that lost 5 mph or more | 8 | 8 (the same eight) | 0 / 0 | |
+| All passes that lost 10 mph or more | 2 | 2 (the same two) | 0 / 0 | |
+| Braking of 3 m/s^2 or more by any car, limit braking of ours, collisions | 0, 0, 0 | 0, 0, 0 | | |
+| Ramp entries | 449 | 377 (16% fewer) | 34 / 7 | under 0.001 |
+| Wait before a ramp entry, mean | 32.7 s | 37.6 s | | |
+| Runs of 64 with no ramp entry in 180 s | 2 | 7 | | |
+
+**Confirmed on what it was aimed at, and not adopted by itself.** The follower's easing goes as the arithmetic
+said. But 7 runs of 64 then show an empty ramp for the whole 3 minutes, and a merge scene with no merging is not
+what was asked for. The eight passes that lost 5 mph or more are untouched by it: every one is between 38 and
+59 s of a run (the first minute, section 34).
+
+**Why the lane sometimes has no hole at all** (measured on these runs, 360 m before the junction, after 30 s):
+in the two runs with no ramp entry under either rule (seeds 554 and 567) the joined lane's cars come down 2.1 to
+2.3 s apart (median), never closer than 1.8 s, and not one gap of 4.1 s in 150 s; a run with 12 entries (seed
+553) has nine such gaps. The scene puts a car back at the start of the road the moment it leaves the end, in the
+lane with the best pace, so the three lanes fill evenly, and since step 11 SUMO's cars no longer leave the joined
+lane. The meter then waits for a hole that the traffic never offers. Section 33 is the step for that.
+
+## 33. Step 13: the loop leaves a hole in the joined lane for a waiting ramp car
+
+**The cause** (section 32): the loop puts every car back at the start of the road the moment it leaves the end,
+in the lane with the most room, so on some seeds the joined lane is one even stream with no hole the meter may
+use. Real traffic arrives in bunches with gaps between them; this loop's does not.
+
+**First design, rejected.** While a ramp car of ours has waited 10 s, cars going back take the other two lanes
+until the joined lane's last car is 5.5 s down the road (`rejoin_hole`). On seeds 553 to 616 it gave 62% more
+ramp entries (449 to 728) and no run with an empty ramp, but more slowed passes (5 mph or more: 8 to 18) and
+ten times the hard braking in the road's first 100 m (344 steps to 3,619). Traced on seed 584 at 81 s: the two
+cars sent to the next lane went in 10 to 30 m behind the car before them and so started at 29 to 32 mph; a SUMO
+car then put in the joined lane at 54 mph, with 143 m clear ahead, braked at 4.5 m/s^2 for 1.8 s down to 37 mph
+beside them. That is SUMO's rule against passing on the right (the car in the right lane may not pass a slower
+car in the lane to its left), the rule the user lifted for the benchmark's merge runs on December 2 and which the
+live scene still has.
+
+**Second design.** The same hole, but a car is never squeezed in: with `rejoin_hole` set, a main-road car, ours
+or SUMO's, goes back only into a lane where it starts at 95% of that lane's pace or more, and never into the lane
+that is being kept clear; otherwise it waits off the road, up to 8 s (`_main_place`). Design runs on used seeds
+553 to 584 (32 runs an arm):
+
+| Seeds 553 to 584 | Today (2.2 s) | 2.6 s alone | Hole, 2.2 s | Hole and 2.6 s |
+|---|---|---|---|---|
+| All passes that lost 3 mph or more | 19 | 9 | 11 | 7 |
+| All passes that lost 2 mph or more | 48 | 27 | 26 | 20 |
+| All passes that lost 5 mph or more | 6 | 6 | 2 | 2 |
+| Ramp cars through the merge | 122 | 101 | 205 | 190 |
+| Ramp entries | 217 | 176 | 340 | 326 |
+| Wait before a ramp entry, mean (longest) | 33.5 s (126) | 43.7 s (142) | 22.1 s (83) | 25.3 s (90) |
+| Runs of 32 with no ramp entry | 2 | 4 | 0 | 0 |
+| Fewest ramp entries in a run | 0 | 0 | 3 | 3 |
+
+Cars waited off the road for a start 28 car-seconds a run (of about 7,000 car-seconds on the main road); none
+reached the 8 s limit. All seven of the hole-and-2.6 s arm's passes that lost 3 mph or more are in a run's first
+67 s. The candidate is the hole with the 2.6 s gap: with the hole, the longer gap costs 4% of the ramp entries
+(340 to 326), against 19% without it (217 to 176).
+
+**Confirmation of steps 12 and 13, one run on unused seeds 617 to 680** (64 runs an arm; step 12's second set
+of unused seeds):
+
+| Seeds 617 to 680 | Today (2.2 s) | 2.6 s alone (step 12) | 2.6 s and the hole (steps 12 and 13) |
+|---|---|---|---|
+| All passes that lost 3 mph or more | 34 of 2,288 | 19 | 11 of 2,241 (20 seeds lower than today, 3 higher, p under 0.001) |
+| SUMO cars' passes that lost 3 mph or more | 21 | 6 | 1 |
+| Ramp cars' passes that lost 3 mph or more | 5 | 5 | 1 |
+| All passes that lost 2 mph or more | 81 | 44 | 31 (33 seeds lower, 3 higher) |
+| All passes that lost 5 mph or more | 8 | 8 | 4 |
+| All passes that lost 10 mph or more | 0 | 0 | 0 |
+| Ramp cars through the merge | 305 | 235 | 387 |
+| Ramp entries | 531 | 418 (21% fewer) | 678 (28% more) |
+| Wait before a ramp entry, mean (longest) | 23.9 s (143) | 33.1 s (153) | 23.7 s (90) |
+| Runs of 64 with no ramp entry (fewest in a run) | 1 (0) | 3 (0) | 0 (4) |
+| Our cars on the road, mean of 24 | 21.0 | 20.3 | 22.0 |
+| Mean speed in the merge area | 52.5 mph | 52.8 mph | 52.1 mph |
+| Collisions; braking of 3 m/s^2 or more in a measured pass | 0; 0 | 0; 0 | 0; 0 |
+| Limit braking of a car of ours | 0 | 0 | 1 |
+| Hard braking in the road's first 100 m, SUMO cars (steps) | 179 (221) | 197 (247) | 306 (470) |
+
+**Both validated and adopted** (`rejoin_entry.rear_s` 2.6 and `rejoin_hole` in `traffic/live_loop.SETTINGS`).
+Step 12 alone repeats its first result (the follower's easing goes, the ramp runs dry); the hole on top of it
+gives the ramp 62% more entries (418 to 678) with no more slowed passes (19 to 11, not a significant fall).
+The arm made 7 holes a run and kept cars waiting off the road for a start 20 car-seconds a run; none reached
+the 8 s limit.
+
+What the arm did not fix, and one thing it made worse:
+
+- **The first minute.** 10 of its 11 passes that lost 3 mph or more are between 37 and 49 s of a run (the
+  other: 3.7 mph at 90 s). Section 34.
+- **One limit braking** (seed 666, 33.5 s): a ramp car of ours let in at 23 s reached the point 1.2 s behind a
+  main-road car of ours that was easing from 58 to 53 mph, which the meter had counted on holding its speed;
+  the environment braked the ramp car for half a second (45 to 41 mph). The same entry in the other two arms
+  met a different lane and no braking. A first-minute case too: the car ahead was easing down from a run at
+  58 mph.
+- **Hard braking where cars re-enter** rises (306 SUMO cars against 179, most for one or two steps of 0.1 s;
+  cars braking three steps or more on seeds 553 to 584: 7 to 23). It is outside the measured area (the road's
+  first 100 m; the area starts 78 m in). Traced on four cases: each is a SUMO car put back at the lane's pace
+  that brakes to the speed of a car 20 to 30 m ahead of it in the lane to its left, 3 mph slower. SUMO's rule
+  against passing on the right again. Section 35.
+
+## 34. Step 14: the first minute
+
+**What it is.** Every remaining pass of a car of ours that loses 3 mph or more starts between 37 and 60 s of a
+run. They all look alike: a main-road car of ours comes into the merge area at 54 to 60 mph and eases, at 0.3
+to 0.6 m/s^2, down to a stream at 46 to 53 mph.
+
+**Why the stream is slower then** (measured, seeds 553 to 584 before step 12): in a run's first 30 s the main
+road holds 44 cars and runs at 48 to 51 mph; by 120 s it holds 40 and runs at 54 mph, because four of our cars
+are then waiting off the road for the ramp. The scene also starts every car at 27 mph. So the first minute is
+the scene's densest and slowest.
+
+**Why our cars arrive fast** (traced, seed 581 under section 32's runs and seeds 658, 666 and 680 under section
+33's; the driver's own record of which rule set its acceleration): at the end of the road there is no car
+ahead, so a car of ours runs up to 58 to 60 mph before it is taken off; put back at the start, it keeps
+gaining for a few seconds (its following rule alone, +1.0 to +1.5 m/s^2 at 51 to 56 mph) and only then eases.
+The rule that should hold it to the stream's pace (step 8, `pace_over_m_s`) is switched off whenever the
+slowest car in view is under 44.7 mph (`pace_min_m_s`, 20 m/s), and in the first minute one often is. That the
+rule was off at those moments is read from the record (the rule in force was the following rule, not the pace
+rule); the slow car that switched it off was not looked up case by case.
+
+The lower limit was put there in step 8 for a reason that no longer holds: with the pace rule at every speed,
+SUMO's cars cut in ahead of our slower cars at the start (57 limit brakings in the first 30 s of 32 runs). Since
+step 11 SUMO's cars in this scene do not change lane for speed.
+
+**The change** (`pace_floor_cap`): under a stream slower than 44.7 mph the car keeps to 45.8 mph (the limit
+plus the rule's usual half metre a second) instead of having no pace rule at all. A start from low speed is not
+held back: below 45.8 mph the rule only bounds the acceleration.
+
+**Design** (used seeds 617 to 680, against section 33's arm; the first half holds two of the cases, the second
+half nine):
+
+| Seeds | Passes of our cars that lost 3 mph or more | 5 mph or more | All passes, 3 mph or more | Limit braking | Ramp entries |
+|---|---|---|---|---|---|
+| 617 to 648 | 2 to 0 | 0 and 0 | 2 to 1 | 0 and 0 | 369 to 353 |
+| 649 to 680 | 8 to 0 (7 seeds lower, none higher) | 4 to 0 | 9 to 2 | 1 to 0 | 309 to 318 |
+
+**Confirmation, one run on unused seeds 681 to 744** (64 runs an arm, against section 33's defaults):
+
+| Seeds 681 to 744 | Defaults after step 13 | With the floor | Seeds lower / higher |
+|---|---|---|---|
+| All passes that lost 3 mph or more | 12 of 2,198 | 6 of 2,251 | 5 / 2 |
+| Our cars' passes that lost 3 mph or more | 6 | 5 | 4 / 2 |
+| All passes that lost 5 mph or more | 4 | 1 | 4 / 1 |
+| All passes that lost 2 mph or more | 26 | 19 | 11 / 11 |
+| Limit braking of a car of ours; our hard-braking steps | 1; 1 | 0; 0 | |
+| Ramp entries | 708 | 697 | |
+
+Every count falls, none by enough to tell from chance on these 64 seeds alone (the events are too few: 12 in
+64 runs). The floor has no setting that was chosen on any seed, so the 64 design seeds are a fair test of it
+too: over all 128 seeds it ran on, passes that lost 3 mph or more go 23 to 9, lower on 15 seeds and higher on
+5 (sign test p 0.04), 5 mph or more 8 to 2, limit braking 2 to 0, ramp entries 1,386 to 1,368. **Taken as
+validated on the 128 seeds, not on the 64 alone.**
+
+What it leaves (six passes on seeds 681 to 744, five of them between 41 and 43 s): cars of ours that came off
+the open end of the road at 56 to 57 mph, went back in at their lane's pace, and eased to a stream at 46 to
+53 mph that the floor does not apply to. A start nearer cruising speed was tried through `initial_speed_m_s`
+and changed nothing (30 of 32 runs identical): the start speed is set by the cars' spacing at 2.0 s, not by
+that setting.
+
+**A second run on unused seeds 745 to 808** (64 runs an arm, both with section 35's re-entry fix on):
+
+| Seeds 745 to 808 | Without the floor | With the floor | Seeds lower / higher |
+|---|---|---|---|
+| All passes that lost 3 mph or more | 10 of 2,299 | 4 of 2,265 | 6 / 3 |
+| Our cars' passes that lost 3 mph or more | 6 | 2 | 5 / 1 |
+| All passes that lost 5 mph or more | 5 | 0 | 4 / 0 |
+| All passes that lost 10 mph or more | 1 | 0 | |
+| Limit braking of a car of ours | 1 | 0 | |
+| Ramp entries | 648 | 680 | |
+
+The two unused sets together (128 seeds, 681 to 808): passes that lost 5 mph or more 9 to 1 (8 seeds lower, 1
+higher, sign test p 0.04), 3 mph or more 22 to 10 (11 lower, 5 higher, p 0.2), 2 mph or more 46 to 36 (22 and
+22: no change), limit braking 2 to 0, ramp entries 1,356 to 1,377. **Validated for the larger slowdowns and
+adopted** as driver `rule:hivemind-v20-ramp` (v19-ramp with `pace_floor_cap` on, nothing else), now the live
+scene's driver at the zipper merge. It does not change the count of 2 mph easings.
+
+## 35. Step 15: hard braking where cars re-enter the road
+
+**What it is.** SUMO cars brake at 3 to 4.5 m/s^2 for 0.1 to 0.5 s in the road's first 100 m, just after the
+loop puts them back: about 3 cars a run before step 13, 5 after it. It is outside the measured merge area and
+350 m before the merge, so no count above shows it.
+
+**The cause, measured** (section 33's arm, seeds 617 to 648: all 2,532 SUMO put-backs after 30 s, each with
+the nearest car ahead of it in the lane to its left):
+
+| The car ahead in the lane to the left | Put-backs | Braked at 3 m/s^2 or more in the first second |
+|---|---|---|
+| Within 30 m and slower | 268 | 171 |
+| Within 30 m, not slower | 789 | 3 |
+| 30 m or more ahead | 556 | 1 |
+| No lane to the left (the left lane) | 919 | 0 |
+
+SUMO's drivers may not pass on the right above 37 mph, so a car put back faster than a near car in the lane to
+its left is braked to about that car's speed (four cases traced: 50 to 47 mph beside cars at 47 mph).
+
+**Three fixes tried on used seeds 617 to 648** (32 runs each, against section 33's arm):
+
+| Seeds 617 to 648 | Section 33's arm | Passing on the right allowed | Wait for both lanes | Start at the neighbour's speed |
+|---|---|---|---|---|
+| SUMO cars braking at re-entry (steps) | 175 (276) | 0 | 3 (13) | 0 |
+| All passes that lost 3 mph or more | 2 | 8 | 9 | 2 |
+| All passes that lost 2 mph or more | 11 | 56 | 22 | 15 |
+| Ramp entries | 369 | 308 | 348 | 368 |
+| Cars waiting off the road for a start, car-seconds a run | 23 | | 90 | |
+
+- *Passing on the right allowed* (SUMO's `--lanechange.overtake-right`, the option the user adopted for the
+  benchmark's merge runs on December 2): the braking goes, but SUMO's cars then run 2 mph faster, more of them
+  ease off after the merge, and the ramp gets 17% fewer entries. Not taken for this scene.
+- *Wait for both lanes* (a car goes back only where it could also follow the left lane's last car): it works,
+  at four times the waiting and 6% fewer ramp entries, with more slowed passes. Not taken.
+- *Start at the neighbour's speed* (`rejoin_beside` 35 m): one of SUMO's cars put back within 35 m behind a
+  slower car in the lane to its left starts at that car's speed, which is the speed SUMO brakes it to within
+  0.3 s today. The braking goes and nothing else moves. The candidate.
+
+**Confirmation, one run on unused seeds 745 to 808** (64 runs an arm, against section 33's defaults):
+
+| Seeds 745 to 808 | Defaults after step 13 | Start at the neighbour's speed | Seeds lower / higher |
+|---|---|---|---|
+| SUMO cars braking at 3 m/s^2 or more at re-entry (steps) | 371 (587) | 0 | |
+| Braking at 3 m/s^2 or more anywhere after 30 s, any car | the 587 steps above | none | |
+| All passes that lost 3 mph or more | 14 of 2,333 | 10 of 2,299 | 3 / 0 |
+| All passes that lost 2 mph or more | 28 | 20 | 5 / 2 |
+| Ramp entries; mean wait | 657; 25.3 s | 648; 25.4 s | |
+| Mean speed through the area | 51.2 mph | 51.2 mph | |
+
+**Validated and adopted** (`rejoin_beside` 35 m is the default). The small rise in 2 mph easings on the design
+seeds (11 to 15) did not repeat.
+
+## 36. What was read for sections 32 to 35
+
+Only the abstracts of these two were read (the full texts could not be opened here), so nothing beyond the
+abstracts is claimed.
+
+- **Human drivers: headways are spread, not even.** Bham and Ancha, "Statistical Models for Preferred Time
+  Headway and Time Headway of Drivers in Steady State Car-Following" (ASCE, Applications of Advanced Technology
+  in Transportation, 2006): on FHWA aerial data from four freeway sites, one of them a ramp merge, time headways
+  in steady following fit a shifted lognormal distribution (shifts of 0.21 and 0.26 s). A lognormal stream has
+  short and long headways side by side; this scene's loop, which puts each car back where there is most room,
+  made a stream with nearly none of the long ones (section 32: on seed 554 the joined lane's headways had a
+  median of 2.1 s, none under 1.8 s, two of 3.7 s or more and not one of 4.1 s in 150 s). Step 13's holes put some back. The abstract
+  gives no share of long headways, so how many holes a real lane at this flow would offer is not known from it.
+- **Automated vehicles: the main line makes the gap.** Zhu, Tasic and Qu, "Improving Freeway Merging Efficiency
+  via Flow-Level Coordination of Connected and Autonomous Vehicles" (arXiv 2108.01875, 2021): main-line
+  vehicles "proactively decelerate to create large merging gaps" matched to ramp platoons in size, speed and
+  arrival time; the abstract reports higher merging throughput and no numbers. This scene's holes are made
+  where traffic enters the road, not by slowing cars on it, for two reasons already measured here: sb1 is
+  412 m, where a car easing 3 mph opens about 23 m (arithmetic), and the earlier cooperative driver's helpers
+  lost more time than the ramp cars gained (plan v02, v06). Slowing main-line cars to open a gap would also be
+  a slowdown by this note's own measure.
+
+SUMO's rule against passing on the right (sections 33 and 35) is from this project's own record of SUMO 1.27.1's
+source (`MSAbstractLaneChangeModel::avoidOvertakeRight`, plan v17), and from the measurement in section 35.

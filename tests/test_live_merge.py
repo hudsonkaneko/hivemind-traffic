@@ -182,8 +182,8 @@ def test_the_live_scene_picks_its_ramp_driver_by_the_merge_node():
     pytest.importorskip('gymnasium')
     live_loop = pytest.importorskip('traffic.live_loop')
     from traffic import merge_drive
-    from traffic.ramp_driver import NAME_V19
-    assert live_loop.DRIVER == 'rule:hivemind-v09-ramp' and live_loop.ZIPPER_DRIVER == NAME_V19
+    from traffic.ramp_driver import NAME_V20
+    assert live_loop.DRIVER == 'rule:hivemind-v09-ramp' and live_loop.ZIPPER_DRIVER == NAME_V20
     source = (ROOT / 'traffic/live_loop.py').read_text(encoding='utf-8')
     assert 'self.driver_name = ZIPPER_DRIVER if self.entries_reference is not None else DRIVER' in source
     assert 'la_live.declare_ramp_entries(env, self.entries_reference)' in source

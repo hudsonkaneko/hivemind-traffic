@@ -252,7 +252,7 @@ def test_the_ramp_driver_ids_are_registered_with_the_pool():
     for name in ('rule:hivemind-v09-ramp', 'rule:hivemind-v10-ramp', 'rule:hivemind-v11-ramp',
                  'rule:hivemind-v12-ramp', 'rule:hivemind-v13-ramp', 'rule:hivemind-v14-ramp',
                  'rule:hivemind-v15-ramp', 'rule:hivemind-v16-ramp', 'rule:hivemind-v17-ramp',
-                 'rule:hivemind-v18-ramp', 'rule:hivemind-v19-ramp'):
+                 'rule:hivemind-v18-ramp', 'rule:hivemind-v19-ramp', 'rule:hivemind-v20-ramp'):
         assert name in H.DRIVERS
 
 
@@ -960,6 +960,36 @@ def test_v19_ramp_is_v18_ramp_reading_the_pace_420_m_ahead_and_nothing_else():
     assert {k for k in RAMP_V19 if RAMP_V19[k] != dict(RAMP, **RAMP_V18).get(k)} == {'pace_range_m'}
     assert RAMP_V19['pace_range_m'] == 420. and RAMP_V19['pace_over_m_s'] == RAMP_V18['pace_over_m_s'] == .5
     assert dict(RAMP, **RAMP_V18)['pace_range_m'] == 250.             # v18-ramp keeps the view it was confirmed with
+
+
+def test_v20_ramp_is_v19_ramp_kept_to_the_floor_speed_under_a_slow_stream_and_nothing_else():
+    from traffic.ramp_driver import NAME_V20, RAMP_V19, RAMP_V20, RampMergeV20
+    assert NAME_V20 == 'rule:hivemind-v20-ramp' and RampMergeV20.__init__.__kwdefaults__['name'] == NAME_V20
+    assert {k for k in RAMP_V20 if RAMP_V20[k] != dict(RAMP, **RAMP_V19).get(k)} == {'pace_floor_cap'}
+    assert RAMP_V20['pace_floor_cap'] is True and RAMP_V20['pace_range_m'] == RAMP_V19['pace_range_m'] == 420.
+    assert RAMP['pace_floor_cap'] is False and 'pace_floor_cap' not in RAMP_V19      # off in every earlier driver
+
+
+def test_under_a_slow_stream_the_pace_term_can_keep_a_car_to_the_floor_speed():
+    # step 14 of documentation/merge-slowdowns-v01.md: in a run's first minute the stream is under pace_min_m_s
+    import types
+    driver = _bare()
+    driver._distances = lambda env, agent: {'main_0': -100.}
+    cars = dict(agent_1=dict(lane_id='main_0', lane_position=100., speed=25.),
+                slow=dict(lane_id='main_0', lane_position=400., speed=19.9))      # 300 m ahead, under 20 m/s
+    env, state = types.SimpleNamespace(states=cars), cars['agent_1']
+    driver.ramp.update(pace_over_m_s=.5, pace_range_m=420.)
+    assert not driver.ramp['pace_floor_cap'] and driver._pace_term(env, 'agent_1', state) is None    # off: no rule
+    driver.ramp['pace_floor_cap'] = True
+    assert driver._pace_term(env, 'agent_1', state) == -.3                       # 25 against 20 + 0.5: eased off
+    # a bound on its acceleration below the floor speed, so a start from low speed is not held to the slow car
+    assert driver._pace_term(env, 'agent_1', dict(state, speed=12.)) == pytest.approx(.5 * (20.5 - 12.))
+    cars['slow']['speed'] = 5.                                                    # a queue: still the floor speed
+    assert driver._pace_term(env, 'agent_1', dict(state, speed=12.)) == pytest.approx(.5 * (20.5 - 12.))
+    cars['slow']['speed'] = 23.                                                   # a stream at speed: as before
+    assert driver._pace_term(env, 'agent_1', dict(state, speed=23.)) == pytest.approx(.5 * (23.5 - 23.))
+    env.states = dict(agent_1=state)                                              # an empty road: no rule
+    assert driver._pace_term(env, 'agent_1', state) is None
 
 
 def test_the_pace_term_holds_a_car_to_the_slowest_car_ahead_on_its_own_way():
