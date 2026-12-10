@@ -296,3 +296,20 @@ For the user to decide, any of: run `d10-wide` on set C as it is; allow more rou
 drive at the NW loop; take `d10-wide` as acceptable and go to the physics test of section 14; change a mark
 (the NW loop count sits on events the rule driver has too, and the standing-car check fails for the rule driver
 on 14 of 20 seeds). None of these is done.
+
+## 18. December 10, 2026: the user's answer to the stop: test in physics now
+
+After problem stop 2 was reported with four choices, the user wrote: "once that's done. try doing tests with the
+actual physics loop to make sure it actually works with physics and we're not wasting time".
+
+My reading: the SUMO work stays stopped where it is (no set C, no further round, no mark changed), and the physics
+test of section 14 is run now with the best network, `d10-wide`, although the pass mark was not met on a
+confirmation set. The rule driver is driven the same way first, so the network is compared with its teacher under
+physics and not with SUMO. Its own record: `documentation/learned-driver-physics-v01.md`. Physics run time is
+counted there, not against the SUMO cap. One Isaac process at a time.
+
+Done the same day at the four ramps, one development seed each (record: `documentation/learned-driver-physics-v01.md`):
+every run finished with no collision and no stall, with one physics-only stop after a locked wheel at Pasadena.
+While those runs were going the user added: "once ready, make sure you also test on the simulation loop we were
+using before". My reading: the same physics test on the LA loop scene (2,000 cars). No PhysX version of that scene
+exists, so it has to be built first, from new files only.

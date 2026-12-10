@@ -13,7 +13,8 @@ nearest saved time; without it they are not drawn. The roads are the lanes of th
 The frame is split: the whole loop on the left with the window marked, and on the right a fixed window (default 650 m)
 chosen from the data as the one the most policy-car steps pass through in the shown time (or given with --centre X,Y).
 Policy cars are orange dots with a short trail; a car under 0.5 m/s is drawn red. It is a drawing of a kinematic SUMO
-run, not physics, and the label on every frame says so. Drawn with Pillow and encoded with the project's ffmpeg
+run, not physics, and the label on every frame says so. The one exception: --against with two ramp runs of
+experiments/learned_driver_physics.py (PhysX policy cars) is drawn the same way and labelled as physics. Drawn with Pillow and encoded with the project's ffmpeg
 (outputs/sumo_recordings/encoder/ffmpeg.exe in the main checkout), as experiments/gpudrive_la_film.py does.
 """
 from __future__ import annotations
@@ -244,9 +245,13 @@ def split_jumps(pts, most=40.):
 def compare(a):
     runs = (a.run, a.against)
     results = [json.loads((r / 'result.json').read_text(encoding='utf-8')) for r in runs]
+    kinds = {res.get('kind', '') for res in results}
+    physx = kinds == {'PhysX policy cars, SUMO other cars'}      # experiments/learned_driver_physics.py, both runs
     for r, res in zip(runs, results):
-        if 'kinematic' not in res.get('kind', ''):
-            raise SystemExit(f'{r}: run kind is {res.get("kind")!r}, not a kinematic SUMO run')
+        if not physx and 'kinematic' not in res.get('kind', ''):
+            raise SystemExit(f'{r}: run kind is {res.get("kind")!r}: give two kinematic SUMO runs or two PhysX runs')
+    kind_text = ('PHYSICS (PhysX policy cars, seen from above).'
+                 if physx else 'SUMO, kinematic (not physics).')
     if results[0].get('seed') != results[1].get('seed') or results[0].get('scene') != results[1].get('scene') \
             or results[0].get('corridor') != results[1].get('corridor'):
         raise SystemExit('the two runs are not the same scene and seed')
@@ -414,7 +419,7 @@ def compare(a):
         d.rectangle([0, 0, W, TOP], fill=(12, 13, 16))
         d.text((14, 4), f'Seed {seed}, {where}   t = {t:5.1f} s   (shown x{speed:g} real time)   same place, same '
                f'time in both', font=big, fill=(255, 255, 255))
-        d.text((14, 34), f'SUMO, kinematic (not physics). Orange: the {n_ours} policy cars (trail = last {a.trail:g} s), '
+        d.text((14, 34), f'{kind_text} Orange: the {n_ours} policy cars (trail = last {a.trail:g} s), '
                f'red: under 0.5 m/s. {o_text}.', font=small, fill=(215, 215, 215))
         d.rectangle([0, H - 26, W, H], fill=(12, 13, 16))
         d.text((14, H - 23), f'View {2 * hx:.0f} x {2 * hy:.0f} m, {how}'
