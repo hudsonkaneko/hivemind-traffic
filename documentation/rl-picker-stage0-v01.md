@@ -37,11 +37,29 @@ The seed-to-seed spread is large (1.2 s against 1.5 s: per-seed changes -7 to +5
 not distinguishable from noise. Fewer passes at shorter headway is a throughput cost that is not explained here.
 Evidence: `evidence/rl-picker-stage0/headway-variants.json`.
 
+## 0c. Headway confirmation (December 10, the user chose "Confirm headway on 16 more seeds")
+
+Rule fixed before the run: on 16 new Pasadena seeds (938 to 953), 1.2 s must cut slow trips per seed with a paired
+test p < 0.05, lose no more than 2% of completed passes, and add no more than 2 slow trips at Adams and centre
+(4 seeds each, 930 to 933). **It failed.**
+
+| Corridor, seeds | Slow trips 1.5 s | Slow trips 1.2 s | Passes 1.5 s | Passes 1.2 s | Collisions |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Pasadena, 16 new | 95 | 105 | 513 | 500 | 0 / 0 |
+| Adams, 4 | 0 | 0 | 132 | 134 | 0 / 0 |
+| Centre, 4 | 0 | 0 | 146 | 138 | 0 / 0 |
+
+Pasadena per seed: 7 better, 7 worse, 2 equal (sign test p = 1.0; mean +0.6 slow trips a seed). With the first 8
+seeds: 143 slow trips at 1.2 s against 144 at 1.5 s over 24 seeds. The 8-seed gain was noise. Evidence:
+`evidence/rl-picker-stage0/headway-confirmation.json`.
+
 ## Reading
 
 - The gap-choice decision has almost no alternative to pick from, and the one there is loses two times in three.
   A learned picker over it would most likely copy the rules, as the hive-mind MAPPO did
   (`hivemind-mappo-analysis-v01.md`).
-- Headway is the more promising lever, but as a setting it is untested beyond noise, and its benefit, if real, may
-  not need a learned picker.
-- Stage 1 (PPO) was not started. The user decides the next step.
+- Headway between our cars does not change Pasadena's slow trips (24 seeds), and costs a few completed passes.
+- So neither decision a picker would choose among has shown headroom. Stage 1 (PPO) was not started.
+- What the numbers do show: at Pasadena the loss is main-road cars braking as ramp cars merge in front of them, at
+  every headway tried. A behaviour the rule driver does not have yet (for example, main-road cars of ours making
+  room before the merge) is where a gain would have to come from; it would be built and tested first, as a rule.
