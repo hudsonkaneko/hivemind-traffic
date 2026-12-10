@@ -176,6 +176,12 @@ used. raise cap to 65000". So wherever this file or the goal line says 15,000 s 
 go side by side, at most 16 workers, a loop-scene run counted as 8. Nothing else changes: the seeds, the pass
 mark and the three confirmation sets stay; a second confirmation set still needs a new yes.
 
+Added December 10, 2026, after the user asked "any way to optimize it to go faster?": a loop run was counted as 8
+of the 16 workers because it starts helper processes. Measured, two loop runs side by side load the processor
+15% (16 ramp runs: 42%). A loop run is counted as 3 from the development drive of round 11 on (`--workers 15
+--loop-weight 3`: five loop runs, or fifteen ramp runs, at a time). The 16-worker limit and the below-normal
+priority stand. My change to my own count; the runs and their seeds are the same.
+
 ## 13. Change of December 9, 2026: the cap may be raised for high-impact runs; it is now 90,000 s
 
 Told that 27,530 s was left and that after round 6 and its development drive less than one confirmation set would
@@ -278,3 +284,15 @@ What I do differently before the last set, all on development seeds:
 - Set C is run only for a network that meets the mark on the development seeds with those two readings.
 
 My decisions, not the user's.
+
+## 17. December 10, 2026: problem stop 2
+
+The summed SUMO time is 197,048.4 s; the cap, after seven raises, is 197,000 s. Round 11 did not improve on
+`d10-wide` on the development seeds (record, section 16). I do not raise the cap again: what is left needs wider
+sweeps, which section 13 excludes, and I have no change with evidence behind it. Set C is unused. I stop, report
+and wait, as section 5 says.
+
+For the user to decide, any of: run `d10-wide` on set C as it is; allow more rounds with a larger development
+drive at the NW loop; take `d10-wide` as acceptable and go to the physics test of section 14; change a mark
+(the NW loop count sits on events the rule driver has too, and the standing-car check fails for the rule driver
+on 14 of 20 seeds). None of these is done.

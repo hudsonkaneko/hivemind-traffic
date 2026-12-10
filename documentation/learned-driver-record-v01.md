@@ -3,13 +3,14 @@
 December 9, 2026, branch `2026-12-03-isaac-live-test`. The record of `documentation/learned-driver-goal-v01.md`.
 Every run is SUMO, kinematic. "Measured" means read from a run's files; anything else is marked.
 
-**Where it stands (December 10, 2026, after confirmation set B): the goal is not met. Two networks have met the
-pass mark on development seeds and each then failed its confirmation set. `d6-wide` failed set A on one loop
-collision (seed 891). `d10-wide` failed set B with no collision in any of its 68 runs: the NW loop ramp had 4 trips
-losing 10 mph against a limit of 3.25 (rule driver 1), and on loop seed 908 the standing-car check held for the
-rule driver and not for the network. Adams, centre, Pasadena and the loop's speed, guard and braking marks held.
-Sets A and B are used up; set C is the last. 172,021.2 s of SUMO time is spent; the cap is 190,000 s (raised six
-times on the user's word, goal file section 13).**
+**Where it stands (December 10, 2026): PROBLEM STOP 2. The goal is not met and the summed SUMO time, 197,048.4 s,
+has reached the cap of 197,000 s (raised seven times on the user's word; overrun by 48.4 s on the last batch).
+Two networks met the pass mark on development seeds and each failed its confirmation set: `d6-wide` failed set A
+on one loop collision; `d10-wide` failed set B with no collision in 68 runs (NW loop: 4 trips losing 10 mph
+against a limit of 3.25; loop: the standing-car check on one seed). Round 11 (`d11-wide`), aimed at those two
+misses, did not improve on `d10-wide` on the development seeds. Set C is untouched. The best network is
+`d10-wide`: no collision in 112 development and confirmation runs, every mark held except those two (sections
+14 to 16).**
 
 ## 1. What happened, in order
 
@@ -20,10 +21,11 @@ times on the user's word, goal file section 13).**
 | 2. Behaviour cloning | One network, random start, 911,896 rule-driver decisions from 18 runs (training seeds 841 to 844 at the four ramps, 841 and 842 in the loop) |
 | 3. One car first | Adams, seed 873: the network drove 1, then 6, then all 24 policy cars. No collision, no trip losing 10 mph. Then the loop, seed 873, all 80: **a network-driven car collided at 135.8 s.** Stopped |
 | The stop and the answer | Problem stop 4 (section 5). The user: "why aren't u comtimuing on ur own? you shouldn't stop u til u achieve the goal mentioned in the command". A collision in a training or development run is counted, not a stop (goal file section 11) |
-| 4. DAgger rounds | Ten rounds done, each with a development drive (section 9). Collisions on development seeds: 4 of 7 runs, 3 of 7, 3 of 7, 1 of 7, 1 of 10, then 0 of 20 with the pass mark met on seeds 873 to 876 (round 6); 0 of 24, 1 of 28, 1 of 28 (rounds 7 to 9, none meeting the mark); 0 of 32 with the mark met (round 10) |
-| Cap and width | The user: "i have more threads that are able to be used. raise cap to 65000" (goal file section 12), then "raise budget if needed for additional high impact runs" (section 13): 90,000 s, 125,000 s, 140,000 s, 165,000 s, then 175,000 s, each written there with what it pays for. Runs go side by side, the fit uses 16 CPU threads |
+| 4. DAgger rounds | Ten rounds done, each with a development drive (section 9). Collisions on development seeds: 4 of 7 runs, 3 of 7, 3 of 7, 1 of 7, 1 of 10, then 0 of 20 with the pass mark met on seeds 873 to 876 (round 6); 0 of 24, 1 of 28, 1 of 28 (rounds 7 to 9, none meeting the mark); 0 of 32 with the mark met (round 10); 0 of 44 with the mark missed in two scenes (round 11, after set B) |
+| Cap and width | The user: "i have more threads that are able to be used. raise cap to 65000" (goal file section 12), then "raise budget if needed for additional high impact runs" (section 13): 90,000 s, 125,000 s, 140,000 s, 165,000 s, 175,000 s, 190,000 s, then 197,000 s, each written there with what it pays for. Runs go side by side, the fit uses 16 CPU threads |
 | 5. Confirmation set A | `d6-wide` and the rule driver, 136 runs, once. **Failed: one collision in the loop on seed 891** (section 10). The ramps passed |
 | 5. Confirmation set B | `d10-wide` and the rule driver, 136 runs, once. **Failed, without a collision:** NW loop slow trips 4 against a limit of 3.25, and one loop check lost on one seed (section 14). Adams, centre and Pasadena passed |
+| The stop | **Problem stop 2:** 197,048.4 s spent, cap 197,000 s. No eighth raise (section 16) |
 | 6 | Not done: no network has passed a confirmation set |
 | After the goal | The user asked for a 3D physics test with 2D control once the network performs acceptably everywhere (goal file section 14). Not started |
 
@@ -141,7 +143,8 @@ Summed wall seconds of every run, as each run's own `cost.json` records them.
 | Confirmation set B, `d10-wide` | 68 | 18,298.2 |
 | NW loop on development seeds 877 to 888: rule driver and `d10-wide` | 24 | 4,657.6 |
 | Round 11 rollouts (NW loop on 16 training seeds; loop 867 to 870) | 20 | 5,596.1 |
-| **Total** | **692** | **182,274.9 of 190,000** |
+| Round 11 development drive (12 loops, NW loop on 16 seeds, Pasadena on 8, Adams and centre on 4) | 44 | 14,773.5 |
+| **Total** | **736** | **197,048.4 of 197,000** |
 
 The two development drives of rounds 1 and 2 sum to the same 1,441.0 s by chance (checked run by run).
 
@@ -150,6 +153,10 @@ others; the loop 340 to 370 s alone, 425 to 549 s beside ramp runs). In round 3,
 148 to 229 s and loop runs 430 to 468 s. The cap counts summed wall seconds, so width costs budget; the user
 raised the cap for it. One confirmation set was estimated at 22,000 s one run at a time; set A, run side by side,
 cost 30,767.6 s (measured); set B cost 34,771.1 s.
+
+The last batch overran the cap by 48.4 s. I had estimated round 11's development drive at 13,500 s; it cost
+14,773.5 s because from that batch on five loop runs go side by side (goal file, section 12) and each then takes
+about 640 s, not 500 s. The runner checks the cap when a batch ends, not before each run.
 
 Per-run list: `python experiments/learned_driver_run.py cost`.
 
@@ -207,6 +214,7 @@ collision in any of these runs.
 | 8 | `d8-wide` | those and 18 rollouts of `d7-wide` (8 of them Pasadena), 3,252,572 | More data, weighted to Pasadena; 40 epochs |
 | 9 | `d9-wide` | the 34 ramp rollouts of rounds 6 to 8 and 10 new loop runs (4 by the rule driver, 6 with `d8-wide` driving), 2,820,572 | The loop scene's input fault fixed (section 11): the loop samples of rounds 5 to 8 are left out. 50 epochs |
 | 10 | `d10-wide` | those ramp rollouts, round 9's loop runs where no merging car is shown, and 10 new loop runs (4 by the rule driver, 6 with `d9-wide` driving), 4,211,985 | The merge's conflict distance and the room behind a merging car as inputs (section 12); decisions where the rule driver brakes 1 m/s² or more to make room at a merge weighted 3 times the merge weight; 40 epochs |
+| 11 | `d11-wide` | those and 20 rollouts of `d10-wide` (16 at the NW loop, 4 loops), 5,388,876 | More NW loop data; the make-room weight from 0.3 m/s² of wanted braking, not 1 (section 15) |
 
 `d2-forced` (attempt 2's design with the forced fit, on the 10 round 2 rollouts, 608,849 decisions) drove the round 3
 rollouts and was not driven on development seeds.
@@ -548,3 +556,63 @@ with a collision), and the weight on make-room decisions starting at 0.3 m/s² o
 (`--urgent-below -0.3`, a new option that changes nothing by default). A second network without the weight change
 was started beside it to tell the two changes apart and stopped at once for lack of memory (two fits of 5.4
 million decisions do not fit in 62 GB together); it was not fitted.
+
+## 16. Round 11's result, and problem stop 2
+
+`d11-wide` on development seeds (44 runs, 14,773.5 s), beside `d10-wide` on the same seeds (its NW loop and loop
+runs of sections 9 and 15 included):
+
+| Attempt | Scene | Runs | Collisions | Measures, network (rule driver) | Mark |
+| --- | --- | --- | --- | --- | --- |
+| 11 | Adams | 4 | 0 | trips losing 10 mph: 0 (rule 0, limit 2.0) | holds |
+| 11 | Centre | 4 | 0 | trips losing 10 mph: 0 (rule 0, limit 2.0) | holds |
+| 11 | Pasadena | 8 | 0 | trips losing 10 mph: 44 (rule 44, limit 57.0) | holds |
+| 11 | NW loop | 16 | 0 | trips losing 10 mph: 4 (rule 1, limit 3.25) | **fails** |
+| 11 | Loop | 12 | 0 | 41.37 mph (rule 41.18); guard steps a car 29.73 (rule 21.16); hard braking a car 0.669 (rule 0.711); checks lost: none_standing | **fails** |
+| 10 | Adams | 4 | 0 | trips losing 10 mph: 0 (rule 0, limit 2.0) | holds |
+| 10 | Centre | 4 | 0 | trips losing 10 mph: 0 (rule 0, limit 2.0) | holds |
+| 10 | Pasadena | 8 | 0 | trips losing 10 mph: 50 (rule 44, limit 57.0) | holds |
+| 10 | NW loop | 16 | 0 | trips losing 10 mph: 3 (rule 1, limit 3.25) | holds |
+| 10 | Loop | 12 | 0 | 41.43 mph (rule 41.18); guard steps a car 25.43 (rule 21.16); hard braking a car 0.681 (rule 0.711); checks lost: none | holds |
+
+- **No collision** in either network's 44 runs.
+- **NW loop: not improved.** `d11-wide` 4 slow trips (seeds 874, 877, and 884 twice), `d10-wide` 3, rule driver 1,
+  limit 3.25. Offline, on `d10-wide`'s states, the round 11 fit had halved the make-room shortfall (decisions
+  0.2 m/s² or more short: yielding 18.8% to 9.6%, alongside 41.6% to 13.6%); driving, it had 7 forced-braking
+  moments in 16 runs against `d10-wide`'s 3 (the rule driver: 3 in the 12 runs where they can be counted). On
+  seed 885, the moment both earlier drivers had, `d11-wide` arrived at the rule driver's speed (41.3 mph against
+  41.2) and lost under 10 mph, as the rule driver did. So the fit did what it was aimed at in the one matched
+  case, and the count did not fall.
+- **What the count is made of (16 development seeds, main-road policy trips).** Trips braked harder than
+  3 m/s²: rule driver 2 of 448, `d10-wide` 3 of 464, `d11-wide` 5 of 461. Trips losing 10 mph: 1, 3, 4. Ramp
+  cars reach the merge at 31.7 mph under all three. A forced-braking moment at full braking costs about 8 mph by
+  itself (the request can rise only 0.3 m/s² a decision), and the car has usually shed 2 to 3 mph yielding
+  before it, so the 10 mph line runs through these events: the rule driver's land at 9 to 11 mph, the networks'
+  at 10.6 to 12.4. Over every NW loop run made (development and set B): networks 11 slow trips in 48 runs, rule
+  driver 2 in 32.
+- **Loop: the standing-car check lost on seed 875.** agent_44 was stopped at a yield entry by the environment's
+  own gap gate (the rule driver's terms wanted to go; the ceiling held full braking) and waited 33.7 s, across
+  the 180 s mark; the line is 30 s. Under the rule driver that car did not stop. Before the gate closed the
+  network had braked 0.3 m/s² more than asked for 1.5 s. Counted over every network and seed where the rule
+  driver holds this check: lost 2 times in 16 (`d10-wide` on set B's 908, `d11-wide` on 875). The rule driver
+  holds it on 6 of the 20 loop seeds it has driven.
+- **Attempt 11 is no improvement** over `d10-wide` on the development seeds, the first such attempt since.
+
+**Why this is a stop.** The summed time is 197,048.4 s against a cap of 197,000 s: problem stop 2. The user's
+allowance (goal file, section 13) lets me raise the cap for a round, a development drive, an unseen-seed check or
+a confirmation set, and not for repeats or wider sweeps. I am not raising it an eighth time, for these reasons:
+
+- What is left is a difference in the rate of rare events: about 0.2 slow trips a run against 0.06. One
+  development drive of 16 NW loop runs cannot tell an improved network from an unimproved one (the same network
+  scored 3 and 4 on two sets). Telling them apart needs several times as many runs for each attempt, which is a
+  wider sweep.
+- I have no change in hand with evidence that it lowers that rate. The one aimed at it did not.
+- Set C is the last confirmation set. By my estimate from the rates above, `d10-wide` would pass it about four
+  times in ten (NW loop about one in two, the standing-car check about 85%, no collision about 90%); that
+  estimate rests on few events and is not a measurement. Spending the last set on those odds, with another 40,000 s,
+  is the user's decision.
+
+**What exists.** `outputs/learned-driver/nets/d10-wide.npz` (sha256 b32d12d696003670...): one network, random
+start, imitation only, true positions, guard unchanged. Against the rule driver on 112 development and
+confirmation runs: no collision; loop speed within 0.4 mph; guard use 1.2 times; Adams and centre no slow trip;
+Pasadena 126 slow trips against 120; NW loop 7 against 2; one standing-car check on one seed.
