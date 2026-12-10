@@ -1,0 +1,131 @@
+# Learned driver for the LA loop: goal v01
+
+December 9, 2026, branch `2026-12-03-isaac-live-test`. **Proposed. Nothing is trained or run until the user says
+yes to this file and its cap.** This file is the whole specification. Whoever works on it re-reads it before each
+step and after any summary of the conversation, and takes every value from here, not from memory.
+
+The user: "we need some form of ml because the whole car was supposed to be machine larning", "ok then lets do
+true position. give me a goal statement for what ur about to try and do and where it should stop", "include
+constraints and assumptions that it shouldn't make", "this is gonna train for the big simulation loop right?",
+"make sure those things are like provided so it doesn't assume by chance".
+
+## 1. Goal
+
+Train a neural network from random weights, by imitation learning only, to drive the policy cars of the LA loop
+as the rule driver `rule:hivemind-v20-ramp` drives them, from true positions, with the environment's safety guard
+unchanged. Score it once against that rule driver on seeds nothing was tuned on. Stop.
+
+## 2. Given values
+
+Checked in the code and saved runs on December 9, 2026 unless marked. "Proposed" values are choices in this file
+that the user accepts by approving it.
+
+| Item | Value | Where it comes from |
+| --- | --- | --- |
+| Teacher | `rule:hivemind-v20-ramp` | `traffic/live_loop.py` line 182 (`ZIPPER_DRIVER`); class in `traffic/ramp_driver.py` (`NAME_V20`). Read only, never edited |
+| What the teacher outputs | For each policy car every 0.1 s: an acceleration request (m/s²) and a lane request | `RampMerge.decide(env, agent, ceiling)` returns `(request, lane, record)`, `traffic/ramp_driver.py` line 1635 |
+| What the network replaces | That output: the acceleration request and the lane request. The driver has no separate layer of discrete choices | same; this differs from plan v15, whose expert was split into choices |
+| What stays rules | The environment's acceleration guard, lane-change rule and manoeuvres; SUMO driving a policy car from 150 m before a junction where paths cross | `traffic/la_sandbox.py` (`GUARD_M`), `environments/` (never edited) |
+| Loop scene | Whole LA model, 2,000 cars, 80 policy cars, one SUMO process | `traffic/la_sandbox.py`; runner `experiments/la_sandbox_check.py --total 2000 --ours 80 --seed N --minutes M --out DIR` |
+| What a policy car is told about | Cars within 600 m | `FOCUS_M` in `traffic/la_sandbox.py` |
+| Loop scene speed | 264 ms a step, 0.38 of real time, plus about 60 s to build and place cars; it uses 12 helper processes | `outputs/live-loop/sandbox-check/2000-s1-i/summary.json` (seed 1, 20 minutes) |
+| Rule driver in the loop, seed 1, 20 minutes | 0 contacts; policy cars 41.1 mph, SUMO's 42.1; 0 lane changes by policy cars; 1.3 merges a car; 164 guard steps a car of 12,000; 4.6 hard-braking events a car | same file. A reference only: the rule driver is run again on the new seeds |
+| Ramp scenes | Four corridors: `adams`, `centre`, `pasadena`, `nwloop`; 1,500 cars, 24 policy cars, 180 s, first 30 s left out | `traffic/la_live.py` (`CORRIDORS`); `experiments/live_merge_check.py run`; measure `experiments/live_slowdowns.py` |
+| Rule driver at the ramps, seeds 825 to 840 | Trips losing 10 mph or more: Adams 0 of 546, centre 0 of 576, Pasadena 102 of 499, NW loop 1 of 663; no collision | `documentation/merge-slowdowns-v01.md` section 41. A reference only |
+| Seeds already used | Ramp scenes up to 840; loop scene seed 1 only | `documentation/merge-slowdowns-v01.md`; `outputs/live-loop/sandbox-check/` |
+| Seeds for this goal (proposed) | Training 841 to 872. Development 873 to 888. Confirmation 889 to 904 | this file |
+| Run length (proposed) | 180 s a run in both scenes, first 30 s left out of the measures | as the ramp scenes use |
+| Existing trainer | `experiments/v15_level2_train.py`: plain PyTorch, CPU, one thread, deterministic; AdamW, 30 epochs, batch 1,024. Plan v15's DAgger mixed the learner in with probability 0.7 | that file; `documentation/highway-merge-training-plan-v15.md` |
+| What imitation did before | Plan v15: the first selected network passed 60 of 70 rows against its teacher's 62; a relabelled one reached 62 | `documentation/highway-merge-training-plan-v15.md`, Phase 3 result |
+| Cap on SUMO time (proposed) | 15,000 s, counted as the sum of the wall seconds each run records in its own result file, kept as a table in the record | this file. Not the study ledger |
+| Machine | 16 cores, 32 threads, 62 GB, RTX 5070. At most 16 workers, below-normal priority | project rules |
+
+## 3. Steps
+
+0. **Size it.** One rule-driver run of each scene (loop seed 841, Adams seed 841). Record wall seconds. Estimate
+   the whole job. If the estimate is over the cap: stop and report before anything else is spent.
+1. **Inputs and labels.** Record, for every policy car and step, what the network will be given and the
+   teacher's request. Check that the recording leaves the run unchanged (same trace with and without it). Fit a
+   first network offline and report how much of the teacher's request it explains on development seeds.
+2. **Behaviour cloning.** Fit from random weights on the training seeds' rule-driver runs (both scenes).
+3. **DAgger, at most 4 rounds.** The network drives with probability 0.7, the teacher labels every state, the
+   network is refitted on all data. After each round the network drives the development seeds.
+4. **Confirmation, once.** The chosen network and the rule driver each drive the confirmation seeds: the loop
+   scene on seeds 889 to 892, each ramp scene on seeds 889 to 904. No tuning after this score is seen.
+5. **Record.** Result table, the cost table, what stayed rules, one short top-down clip of the network driving
+   the loop (looked at before it is sent, labelled a kinematic SUMO run). Commit locally.
+
+## 4. Pass mark (fixed now)
+
+Network against rule driver, the same seeds, pair by pair.
+
+- **Collisions:** none in any run where the rule driver has none. Both scenes.
+- **Loop scene:** every check of `la_sandbox_check` that holds for the rule driver holds for the network; policy
+  cars' mean speed within 1 mph of the rule driver's; guard steps a car no more than twice the rule driver's;
+  hard-braking events a car no more than 1.25 times.
+- **Each ramp scene, reported separately:** trips losing 10 mph or more no more than 1.25 times the rule
+  driver's count plus 2.
+- **Reported, no mark:** smallest and median time gap between policy cars; merge speeds; lane changes.
+
+The network is judged against its teacher. The rule driver still has slowdowns at Pasadena and the NW loop and a
+queue at the funnel; a perfect copy has them too.
+
+## 5. Stop points
+
+Stop, report, and wait at the first of these. Do not try another method.
+
+- Step 0's estimate is over the cap.
+- The summed SUMO time reaches 15,000 s, whatever state the work is in.
+- Step 1 shows the network cannot be given what the teacher uses (see section 7), or recording changes the run.
+- The network is in a collision in any rollout or evaluation.
+- 4 DAgger rounds end without the pass mark on the development seeds.
+- The confirmation score is in (pass or fail).
+
+## 6. Constraints
+
+- Supervised imitation only. No reinforcement learning. No pretrained weights. The GPUDrive driver is not used.
+- The network is given only what a car could know in the scene: its own state, the cars within 600 m, the road
+  ahead, and messages from policy cars. Nothing from the future and no simulator internals.
+- No edits to the environment, the guard, the rule drivers, `traffic/ramp_driver.py`, `traffic/live_loop.py`,
+  the networks, gates or grades. New files, and new options that change nothing by default.
+- SUMO only. No physics, no Isaac training, no 3D-model changes, no sensor inputs.
+- Only the seeds in section 2. Benchmark and held-out rows are never run. Confirmation runs once.
+- Each run's command and expected cost go in the coordination record before it starts. Loop-scene runs are not
+  stacked 16 wide: each already uses 12 helper processes.
+- Commit locally. No push, no merge into `main`, no notifications.
+- Out of scope: the sensor version, the ML cooperative layer, other shares of policy cars, other scenes.
+
+## 7. Do not assume
+
+- That plan v15's code fits. v15 copied discrete choices; this copies an acceleration request. Check what can be
+  reused.
+- That the network can see what the teacher sees. The teacher reads the environment's full state for its car.
+  What a fixed-size input must hold is worked out in step 1 and listed in the record.
+- That the current moment is enough. The teacher keeps memory (holds, plans, calls, smoothing). Whether the
+  network needs recent history is measured, not guessed.
+- That a low fitting error means good driving. Judge by driving the scenes.
+- That merges are learned because the average is good. In the loop a policy car merges about once in 15 minutes
+  and changed lane 0 times in the reference run, so nearly all samples are plain following. Merge moments are
+  weighted and graded on their own.
+- That the rule driver's earlier numbers apply. It is run again on the same seeds.
+- That a result at one ramp holds at another, or that the loop result follows from the ramps. All five scenes
+  are reported.
+- That close following survives the copy. Measure the gaps.
+- The cause of any failure. Each is measured or marked unverified.
+- That leftover budget, an unclear instruction or a near miss is permission to go further.
+- That the result says anything about sensors, physics, level 4, or beating the rules.
+
+## 8. Not known yet
+
+| Unknown | Settled in | If it goes badly |
+| --- | --- | --- |
+| Wall time of one ramp-scene run, and how many run side by side | Step 0 | Estimate over the cap: stop |
+| How the four ramp scenes are launched (the ramp is picked by `LaPolicyLoop(corridor=...)`; the command used in section 41 of the slowdowns note was not re-read) | Step 0 | Read it there; do not guess options |
+| What the per-car input holds and whether it carries what the teacher uses | Step 1 | Stop point |
+| Whether a network driver can be plugged into both runners without editing protected files | Step 1 | Stop point |
+| Odds of meeting the pass mark | My estimate: about 50%. About 90% for no collision, because the guard stays | Not measured |
+
+## 9. The short goal line
+
+"Carry out `documentation/learned-driver-goal-v01.md` exactly as written, re-reading it before each step and
+after any summary. Stop at its first stop point or once the single confirmation score is reported."
