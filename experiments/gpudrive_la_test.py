@@ -159,6 +159,7 @@ def run(args):
         ego = dict(next(c for c in cars if c['id'] == 'agent_0'))
         t0 = conn.simulation.getTime()
         slow_since = None
+        left_lanes_at = None
         while conn.simulation.getTime() - t0 < args.horizon_s:
             now = conn.simulation.getTime()
             others = [c for c in cars if c['id'] != 'agent_0']
@@ -216,7 +217,9 @@ def run(args):
                 contacts.append(dict(t=round(conn.simulation.getTime() - t0, 1), cars=hit))
                 reason = 'contact'
                 break
-            if not corridor.corners_inside(corners(ego)):
+            if left_lanes_at is None and not corridor.corners_inside(corners(ego)):
+                left_lanes_at = round(conn.simulation.getTime() - t0, 1)
+            if not corridor.corners_inside(corners(ego), .05 + args.road_margin_m):
                 reason = 'off_the_road'
                 break
             if path.project(ego['x'], ego['y'])[0] >= path.length - END_MARGIN_M:
@@ -245,6 +248,7 @@ def run(args):
         ended=reason, seconds_driven=rows[-1]['t'] if rows else 0., distance_m=rows[-1]['s'] - rows[0]['s'] if rows else 0.,
         mean_speed_m_s=float(speed.mean()) if len(speed) else 0., top_speed_m_s=float(speed.max()) if len(speed) else 0.,
         lowest_speed_m_s=float(speed.min()) if len(speed) else 0.,
+        road_margin_m=args.road_margin_m, first_corner_outside_the_lanes_at_s=left_lanes_at,
         contacts=contacts, background_emergency_brakings=emergencies,
         in_lane_share=float(np.mean([r['inside_lane'] for r in rows])) if rows else 0.,
         offset_rms_m=float(np.sqrt(np.mean([r['offset'] ** 2 for r in rows]))) if rows else None,
@@ -267,7 +271,7 @@ def run(args):
                       joined_main_lane_at_s=main['s'] if main else None, joined_at_t=main['t'] if main else None,
                       speed_when_joined_m_s=main['speed'] if main else None)
     checks = dict(reached_the_end=reason == 'end_reached', no_contact=not contacts,
-                  stayed_on_the_road=reason != 'off_the_road',
+                  stayed_on_the_road=reason != 'off_the_road' and left_lanes_at is None,
                   mean_speed=result['mean_speed_m_s'] >= PASS['mean_speed_m_s'],
                   inside_one_lane=result['in_lane_share'] >= PASS['in_lane_share'],
                   no_emergency_braking_caused=emergencies == 0)
@@ -303,6 +307,9 @@ def main():
     p.add_argument('--max-segment-m', type=float, default=G.SETTINGS['max_segment_m'])
     p.add_argument('--shoulder-m', type=float, default=0.,
                    help='the road edge shown to the actor is this far beyond the outer lane side')
+    p.add_argument('--road-margin-m', type=float, default=0.,
+                   help='diagnostic: the drive goes on until a corner is this far outside the lanes. The pass check '
+                        'still needs every corner inside the lanes')
     p.add_argument('--cap-m-s', type=float, default=CAP, help="the limiter's top speed (the lane's limit if lower)")
     p.add_argument('--traffic', type=float, default=900., help='cars an hour in each main lane')
     p.add_argument('--ramp-traffic', type=float, default=0., help='cars an hour on the ramp (strip scene only)')

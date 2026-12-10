@@ -1,9 +1,9 @@
 """A flat drawing, from above, of saved experiments/gpudrive_la_test.py drives: frames and a film to watch the motion.
 
-    python experiments/gpudrive_la_film.py OUT.mp4 RUN[:slowdown] [RUN[:slowdown] ...]
+    python experiments/gpudrive_la_film.py OUT.mp4 RUN[:slowdown[:from_s]] [RUN[:slowdown[:from_s]] ...]
 
 Each run is drawn in turn, the car at the middle, the road turned so that travel is to the right. `slowdown` (default
-1) shows a run that many times slower than real time. It is a drawing of the saved positions: the car is moved by
+1) shows a run that many times slower than real time; `from_s` leaves out the drive before that time. It is a drawing of the saved positions: the car is moved by
 GPUDrive's bicycle model and the others by SUMO, so it is kinematic and not physics. Drawn with Pillow; the film
 needs the project's ffmpeg (outputs/sumo_recordings/encoder/ffmpeg.exe in the main checkout).
 """
@@ -40,7 +40,7 @@ def ffmpeg():
     return shutil.which('ffmpeg')
 
 
-def draw_run(run, corridor, folder, first, slowdown, fonts):
+def draw_run(run, corridor, folder, first, slowdown, fonts, from_s=0.):
     run = Path(run)
     result = json.loads((run / 'result.json').read_text(encoding='utf-8'))
     with gzip.open(run / 'steps.jsonl.gz', 'rt', encoding='utf-8') as f:
@@ -51,7 +51,10 @@ def draw_run(run, corridor, folder, first, slowdown, fonts):
     big, small = fonts
     n = first
     ended = result['ended'].replace('_', ' ')
+    left = result.get('first_corner_outside_the_lanes_at_s')
     for k, (row, fr) in enumerate(zip(rows, frames)):
+        if row['t'] < from_s:
+            continue
         ex, ey = fr['ego'][0], fr['ego'][1]
 
         def px(p):
@@ -94,7 +97,8 @@ def draw_run(run, corridor, folder, first, slowdown, fonts):
         steer = 'straight' if abs(math.tan(row['steering'])) < 1e-3 else ('left' if math.tan(row['steering']) > 0 else 'right')
         d.text((14, H - 30), f"its choice: throttle {row['raw_accel']:+.1f} m/s2, steer {steer};   lane {row['lane']}, "
                f"{row['offset']:+.1f} m from its middle" + (f";   shown {slowdown:g}x slower" if slowdown != 1 else '')
-               + (f";   ENDED: {ended}" if k >= len(rows) - 3 else ''), font=small, fill=(255, 255, 255))
+               + (f";   ENDED: {ended}" if k >= len(rows) - 3 else
+                  ';   a corner is outside the lanes' if left is not None and row['t'] >= left else ''), font=small, fill=(255, 255, 255))
         for _ in range(max(1, int(round(slowdown)))):
             im.save(folder / f'{n:05d}.png')
             n += 1
@@ -114,11 +118,14 @@ def main():
     fonts = (ImageFont.truetype('C:/Windows/Fonts/segoeui.ttf', 22), ImageFont.truetype('C:/Windows/Fonts/segoeui.ttf', 16))
     n = 0
     for spec in sys.argv[2:]:
-        run, slow = spec, 1.
-        head, _, tail = spec.rpartition(':')
-        if head and tail.replace('.', '', 1).isdigit():
-            run, slow = head, float(tail)
-        n = draw_run(run, corridor, folder, n, slow, fonts)
+        run, numbers = spec, []
+        while len(numbers) < 2:
+            head, _, tail = run.rpartition(':')
+            if not head or not tail.replace('.', '', 1).isdigit():
+                break
+            run, numbers = head, [float(tail)] + numbers
+        n = draw_run(run, corridor, folder, n, *((numbers + [1., 0.][len(numbers):])[:1]), fonts,
+                     from_s=(numbers + [1., 0.][len(numbers):])[1])
     subprocess.run([ffmpeg(), '-y', '-loglevel', 'error', '-framerate', '10', '-i', str(folder / '%05d.png'),
                     '-vf', 'fps=30', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '20', str(out)], check=True)
     print('film', out, n, 'pictures', round(n / 10., 1), 's')

@@ -16,6 +16,12 @@ to make it accept our input. make sure it uses sensors. test it on both a highwa
 | Merge lane (the Adams ramp onto CA-110 southbound) | 48 | 0 | 0 | left the ramp 48, the longest after 2.1 s |
 | Alone at 10 m/s (22 mph), both scenes | 6 | 0 | 0 | left the lanes 6 |
 
+**Checked with slack (5 more drives, not counted above).** The drive normally stops when one corner leaves the
+lanes, which on a one-lane ramp is strict. Letting it go on until a corner is 3 m outside: at road speed the car is
+3 m off the ramp within 2.6 s in all 3 drives, so it does not come back. At 22 mph it gets down the ramp and onto
+the main road in both drives, up to 4 m from its lane's middle: one reaches the end after making a SUMO car brake
+in an emergency, the other hits a car at 31.7 s. So the ramp failure is not a near miss of the rule.
+
 What the car does, measured:
 
 - **Full throttle.** Its choice is the largest acceleration in 90% of steps on the strip. The speed limiter added
@@ -65,14 +71,14 @@ main road before the ramp joins it.
 - I could not run GPUDrive's own simulator or Waymo scenes here, so I did not see this driver succeed on its own
   kind of road. The port's network output was matched to upstream in November; its inputs are matched by reading the
   source, not by a side-by-side run.
-- 127 s of SUMO wall time in 103 short drives, outside the study ledger (uncharged development checks).
+- About 135 s of SUMO wall time in 108 short drives, outside the study ledger (uncharged development checks).
 
 ## Run it
 
 ```
 python experiments/gpudrive_la_test.py --scene strip --out outputs/gpudrive-la/strip-s1 --seed 1
 python experiments/gpudrive_la_test.py --scene merge --out outputs/gpudrive-la/merge-s1 --seed 1 --shoulder-m 1 --steering lateral --goal-ahead-m 30
-python experiments/gpudrive_la_film.py outputs/gpudrive-la/films/film.mp4 outputs/gpudrive-la/strip-s1 outputs/gpudrive-la/merge-s1:4
+python experiments/gpudrive_la_film.py outputs/gpudrive-la/films/film.mp4 outputs/gpudrive-la/strip-s1:1:10 outputs/gpudrive-la/merge-s1:4
 ```
 
 It needs the weights in `outputs/gpudrive-i110/v01/upstream` (kept local, not in Git) and the Adams corridor network.
