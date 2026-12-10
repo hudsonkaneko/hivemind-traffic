@@ -850,6 +850,22 @@ def test_close_following_between_policy_cars_is_the_gap_tables_settings():
     assert "hive['gaps'] = dict(close)" in source and 'CLOSE_FOLLOWING[self.close_following]' in source
 
 
+def test_the_sandbox_starts_its_free_camera_over_a_road_and_not_at_the_models_origin():
+    """Started straight into the free camera (`--view free`, the demo's command) the viewer showed a black
+    picture: the camera stood at Kit's default place, inside the roads. It now starts from a named place."""
+    import ast
+    from scripts import free_camera as F
+    source = (ROOT / 'scripts/live_isaac_viewer.py').read_text(encoding='utf-8')
+    tree = ast.parse(source)
+    start = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign)
+                 and getattr(n.targets[0], 'id', None) == 'SANDBOX_FREE_START')
+    eye, target = start
+    pose = F.pose_from_look(eye, target)
+    assert tuple(pose[:3]) == eye and 20. <= eye[2] <= 200. and pose[4] < 0.          # above the roads, looking down
+    assert source.index("viewer.set_view('overview')") < source.index('viewer.set_view(args.view)')
+    assert 'viewer.set_free_pose(F.pose_from_look(*SANDBOX_FREE_START))' in source
+
+
 def test_the_server_and_the_viewer_name_the_same_sandbox_level():
     """The viewer runs in Isaac's Python and cannot import the server, so it names the level itself."""
     from experiments import live_traffic_server as S

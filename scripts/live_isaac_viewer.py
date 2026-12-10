@@ -62,6 +62,9 @@ LA_CORRIDOR_NETWORK = ROOT / 'outputs/highway-flow-rl/v12/la-corridors-exact-01/
 LA_MODEL = ROOT / 'highway_usd/la_10_110/la_10_110.usda'
 LA_VIEWS = dict(overview='Overview_FromSouth', merge='Interchange_FromSE', loops='TopDown_WithLoops')
 SANDBOX_LEVEL = (2000, 80)          # experiments/live_traffic_server.DEFAULTS['la-sandbox']
+# Where the sandbox's free camera starts (eye, target; metres): 60 m up beside the I-10 main lanes, looking along
+# them, where cars and the pins over policy cars can be told apart
+SANDBOX_FREE_START = ((600., -420., 60.), (396., -163., 7.))
 MAINTAINER = Path(r'C:\Users\hudso\Documents\highwaysim')       # the maintainer's checkout (worktrees share its venvs)
 
 
@@ -1193,7 +1196,14 @@ def main():
             get_active_viewport().camera_path = '/World/Cameras/overview'
             bench(viewer, [int(c) for c in args.bench.split(',')])
         else:
+            if args.view == 'free':
+                # Started straight into the free camera, there is no shown view to take the pose from: Kit's own
+                # default camera stands at the model's origin, inside the roads, and the picture is black (seen
+                # in the desktop window on December 9, 2026). So the overview is shown first.
+                viewer.set_view('overview')
             viewer.set_view(args.view)
+            if args.view == 'free' and args.scene == 'la-sandbox':
+                viewer.set_free_pose(F.pose_from_look(*SANDBOX_FREE_START))
             script = scripted_test(json.loads(Path(args.test[1:]).read_text(encoding='utf-8') if args.test.startswith('@') else args.test)) if args.test else None
             viewer.run(script)
         viewer.log('end')

@@ -261,9 +261,14 @@ values, policy cars against SUMO's; and the speed over time of the cars that did
   of its own and used the test machine's, so the install step (`pip install -r requirements-ci.txt`) was not run
   there. The packages the sandbox loads (numpy, gymnasium, pettingzoo, traci, sumolib, Pillow) are all in that
   list.
-- **The window's slider** was built without showing it and its logic exercised: steps of 10, the slider stands on
-  the step nearest the scene's share, a move sends the new share. It was not opened on the desktop and not moved by
-  hand.
+- **The desktop window, opened on the test machine** (the user: "try opening it on my computer and seeing the
+  actual window"): the first start showed the controls and a black picture. Started straight into the free camera,
+  the camera stood at the model's origin inside the roads. It now starts 60 m up beside the I-10 main lanes. The
+  second start showed the scene: 2,000 cars, pins over the policy cars, 41 frames a second in the window, traffic
+  at 0.38 of real time, no contact (a picture of the window was taken and looked at).
+- **The window's slider** was not moved by hand. Its logic was exercised with the window hidden (steps of 10, the
+  slider stands on the step nearest the scene's share, a move sends the new share), and the share change was
+  driven by script in the fresh-clone run.
 
 ## What was measured at 600 cars (first version, December 9)
 
@@ -279,6 +284,7 @@ These runs had SUMO's three driver types without the per-car spread, and routes 
 
 - One seed at the final settings. The merge weight of 1.5 rests on one merge in one run.
 - The share slider above 10% at 2,000 cars was not run. 100% and 0% were run at 150 cars for one minute.
-- The window was not opened on the desktop.
+- The window's sliders and the camera keys were not tried by hand.
+- The window's status text still gives speeds in km/h.
 - From high above, cars are too small to see at 1280 x 720. Fly down to a road to see them.
 - Nothing after `6687641` is merged to `main`.
