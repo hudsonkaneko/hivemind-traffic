@@ -56,7 +56,7 @@ def test_recording_does_not_change_what_the_rule_driver_answers():
     assert driver.decide(env, 'agent_3', 1.) == plain
     assert hook.count == dict(decisions=1, network=0, lane_differs=0)
     assert hook.rows['request'] == [5.] and hook.rows['give_way'] == [True] and hook.rows['driven'] == [False]
-    assert L.TERMS[hook.rows['term'][0]] == 'free'             # the lowest term of the three
+    assert hook.term_names[hook.rows['term'][0]] == 'free'     # the lowest term of the three
     hook.release()
     assert driver.decide(env, 'agent_3', 1.) == plain and len(hook.rows['request']) == 1
 
@@ -96,6 +96,23 @@ def test_mixing_gives_the_network_its_share_in_segments():
     assert (switches % L.MIXING['segment_decisions'] == 0).all()
 
 
+def test_the_nearest_cars_are_kept_in_the_cars_own_frame():
+    env, driver = _Env(), _Driver()
+    env.states = {'agent_0': dict(speed=10., lane_id='main_0', x=0., y=0.),
+                  'agent_1': dict(speed=12., lane_id='main_0', x=0., y=30.),
+                  'sumo_7': dict(speed=8., lane_id='main_1', x=-4., y=10.),
+                  'sumo_9': dict(speed=8., lane_id='main_1', x=900., y=0.)}
+    hook = L.Hook(driver, lambda agent: _observation(), near=True)
+    driver.decide(env, 'agent_0', 1.)
+    env.states['agent_0'].update(y=1.)                     # it moved north: north is now ahead
+    env.time = .1
+    driver.decide(env, 'agent_0', 1.)
+    near = hook.rows['near'][-1]
+    assert near[0].tolist() == pytest.approx([9., 4., 8., 0.])       # the SUMO car: 9 m ahead, 4 m to the left
+    assert near[1].tolist() == pytest.approx([29., 0., 12., 1.])     # the policy car ahead
+    assert not near[2:].any()                                        # the car 900 m away is not kept
+
+
 def test_a_car_put_back_on_the_road_starts_without_a_past():
     env, driver = _Env(), _Driver()
     env.states = {'agent_0': dict(speed=10., lane_id='main_0')}
@@ -125,10 +142,15 @@ def test_the_fit_reads_the_same_inputs_the_hook_gives_and_learns_a_simple_rule(t
     window = L.windows(data, 'history')
     assert np.array_equal(window[30], L.features(x[30], list(x[20:30]), 'history'))
     assert np.array_equal(window[1003][121:242], x[1003])     # the car's third row: nothing 0.5 s earlier
-    network = L.fit([path], tmp_path / 'net.npz', inputs='plain', epochs=20, batch=64, log=lambda text: None)
+    network = L.fit([path], tmp_path / 'net.npz', inputs='plain', epochs=20, batch=64, target='request',
+                    log=lambda text: None)
     again = L.Network.load(tmp_path / 'net.npz')
     assert L.score(again, [path])['all']['explained'] > .8
     assert network.meta['samples'] == n and again.inputs == 'plain'
+    change = L.fit([path], None, inputs='full', epochs=20, batch=64, log=lambda text: None)
+    assert change.target == 'change' and L.score(change, [path])['all']['explained'] > .8
+    one = change.decide(L.features(x[7], [], 'full'), x[7])[0]
+    assert one == pytest.approx(float(L.score(change, [path]) and change.requests(x[7:8], x[7:8])[0][0]), abs=1e-5)
     weight, event = L.weights(dict(term=np.array([0, L.TERMS.index('ramp')]), lane=np.array([0, 0]),
                                    give_way=np.array([False, False])))
     assert weight.tolist() == [1., 5.] and event.tolist() == [False, True]

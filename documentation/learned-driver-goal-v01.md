@@ -148,3 +148,10 @@ diagnosed and the work goes on inside the constraints.
 
 The checker of a goal reads only the goal's text and the conversation, not files, so the finish and the problem
 stops are repeated in the goal line itself. The line must say the same as sections 1 and 5.
+
+## 10. Change of December 9, 2026: the cap is 50,000 s
+
+Step 0 found the 15,000 s cap too small: one confirmation set as section 3 fixes it is 21,968 s
+(`documentation/learned-driver-record-v01.md`). Offered the choice, the user answered "1. please": raise the cap
+to 50,000 s and keep everything else. So wherever this file or the goal line says 15,000 s, read 50,000 s. Nothing
+else changes. A second confirmation set (about 22,000 s more) is not covered and needs a new yes.

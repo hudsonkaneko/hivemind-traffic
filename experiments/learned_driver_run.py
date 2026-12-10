@@ -43,7 +43,7 @@ sys.path.insert(0, str(ROOT))
 OUT = ROOT / 'outputs/learned-driver'
 MPH = 2.2369362920544
 WARM_UP_S = 30.
-CAP_S = 15000.
+CAP_S = 50000.                # the goal file, section 10
 
 
 def low_priority():
@@ -93,7 +93,7 @@ def _hook(args, driver, observation_of, agents):
     if network is not None and args.cars is not None:
         cars = sorted(agents, key=lambda a: int(a.rsplit('_', 1)[-1]))[:args.cars]
     return Hook(driver, observation_of, network=network, cars=cars, probability=args.probability, seed=args.seed,
-                keep=not args.no_samples)
+                keep=not args.no_samples, near=args.near)
 
 
 class _Collisions:
@@ -195,6 +195,7 @@ def loop(args):
             super().__init__(*a, **k)
             box['hook'] = _hook(args, self.driver, lambda agent: self.obs[agent], list(self.env.agents))
             box['collisions'] = _Collisions(box['hook'])
+            box['scene'] = self
             box.update(stopped=None, guard=0, safety=0, car_steps=0)
 
         def step(self):
@@ -219,7 +220,7 @@ def loop(args):
         summary = K.check(out, total=args.total, ours=args.ours, seed=args.seed, minutes=args.seconds / 60.,
                           pictures=args.pictures, log=lambda text: print(text, flush=True))
     except _Stopped:
-        pass
+        box['scene'].close()
     finally:
         M.Sandbox = original
         if 'hook' in box:
@@ -377,6 +378,7 @@ def main(argv=None):
         p.add_argument('--cars', type=int, help='the network drives only the first N policy cars')
         p.add_argument('--probability', type=float, default=1., help="the share of a car's decisions it drives")
         p.add_argument('--no-samples', action='store_true')
+        p.add_argument('--near', action='store_true', help='also keep the nearest cars with each sample (slow)')
         if name == 'ramp':
             p.add_argument('--corridor', default='adams', choices=('adams', 'centre', 'pasadena', 'nwloop'))
         else:
@@ -388,7 +390,8 @@ def main(argv=None):
     f = sub.add_parser('fit')
     f.add_argument('out')
     f.add_argument('samples', nargs='+')
-    f.add_argument('--inputs', default='plain')
+    f.add_argument('--inputs', default='full')
+    f.add_argument('--target', default='change', choices=('change', 'request'))
     f.add_argument('--hidden', default='256,256')
     f.add_argument('--epochs', type=int, default=30)
     f.add_argument('--event', type=float, default=5.)
@@ -421,7 +424,7 @@ def main(argv=None):
         started = time.perf_counter()
         network = L.fit(args.samples, args.out, inputs=args.inputs,
                         hidden=tuple(int(x) for x in args.hidden.split(',')), epochs=args.epochs, event=args.event,
-                        seed=args.seed)
+                        seed=args.seed, target=args.target)
         print(json.dumps(dict(out=args.out, samples=network.meta['samples'], seconds=round(time.perf_counter() - started, 1))))
     else:
         print(json.dumps(L.score(L.Network.load(args.network), args.samples), indent=1))
