@@ -190,6 +190,12 @@ development seeds 875 and 876 (about 1,500 s), one further round if round 6 miss
 confirmation set A run side by side (about 28,600 s). Wherever this file or the goal line names a cap, read
 90,000 s. The seeds, the pass mark and the rule that a confirmation set runs once are unchanged.
 
+Second raise, December 10, 2026: 90,000 s to 125,000 s. Confirmation set A cost 30,767.6 s and failed on one
+collision (the record, section 10), leaving 11,863.6 s. The raise pays for round 7 (about 4,400 s), a development
+drive with eight loop seeds (about 8,600 s) and confirmation set B (about 31,000 s). Section 3 already says the
+next candidate uses set B; the user's "raise budget if needed for additional high impact runs" is read as
+covering it.
+
 ## 14. Added December 9, 2026: a physics test after the goal, not part of it
 
 The user: "once u get an acceptable performance on all parts, test it in 3d using physics but with the actual
