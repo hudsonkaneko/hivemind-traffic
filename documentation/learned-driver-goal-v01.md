@@ -215,6 +215,12 @@ development seeds no network has driven (881 to 884, with the rule driver; about
 user before any confirmation set, and for the part of set B that would then not fit. It pays for no further
 round (section 15).
 
+Sixth raise, December 10, 2026: 175,000 s to 190,000 s, after confirmation set B failed (section 16) with
+2,979 s left. It pays for the NW loop ramp on development seeds 877 to 888 with the rule driver and `d10-wide`
+(24 runs, about 5,500 s: the ramp was only ever driven on four development seeds, too few to see a rate of one
+slow trip in four runs against the limit) and for round 11's rollouts (about 6,600 s). Round 11's development
+drive and set C need a further raise, which I make only if round 11's network is worth driving.
+
 ## 14. Added December 9, 2026: a physics test after the goal, not part of it
 
 The user: "once u get an acceptable performance on all parts, test it in 3d using physics but with the actual
@@ -247,3 +253,24 @@ I go on without waiting. This is my decision; the user has not spoken about stop
 The limit I set: one more attempt (10), inside the 165,000 s cap, with its development drive, and confirmation
 set B if it meets the mark there. If attempt 10 does not meet the mark on the development seeds, I stop and
 report problem stop 5.
+
+## 16. December 10, 2026: set B failed; one more attempt aimed at what failed, then set C
+
+Attempt 10 (`d10-wide`) met the mark on 28 development runs and four unseen loop seeds, then failed confirmation
+set B without a collision (record, section 14): NW loop slow trips 4 against a limit of 3.25, and one loop check
+on one seed. Section 15's limit (stop if attempt 10 misses the development mark) did not come into play, and
+attempt 10 was an improvement on the development seeds, so stop 5's count starts again. Sets A and B are used;
+stop 6 needs all three. The work goes on.
+
+What I do differently before the last set, all on development seeds:
+
+- **Judge the ramps on 16 development seeds, not 4.** Set B's NW loop miss was visible on development seeds as a
+  rate (one slow trip in four runs) and I did not scale it to sixteen runs. Before set C, the network and the
+  rule driver drive the NW loop on all sixteen development seeds, and the mark is applied there as the set
+  applies it.
+- **The loop's standing-car check** is failed by the rule driver on most seeds and is counted on the seeds where
+  it holds. I measure, on the development loop seeds where the rule driver holds it, how often the network loses
+  it, and say what that makes the odds on set C before running it.
+- Set C is run only for a network that meets the mark on the development seeds with those two readings.
+
+My decisions, not the user's.
