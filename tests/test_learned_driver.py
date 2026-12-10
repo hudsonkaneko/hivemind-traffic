@@ -1,0 +1,134 @@
+"""The learned driver's hook, inputs and fit (traffic/learned_driver.py): no SUMO here."""
+import numpy as np
+import pytest
+
+from traffic import learned_driver as L
+
+
+class _Env:
+    def __init__(self):
+        self.time, self.states = 0., {}
+        self.graph = type('G', (), dict(yield_entries={'ramp_0'}))()
+
+
+class _Driver:
+    """Stands in for the rule driver: its request is twice the car's number, and it counts its calls."""
+
+    def __init__(self):
+        self.calls = []
+
+    def decide(self, env, agent, ceiling):
+        self.calls.append(agent)
+        number = int(agent.rsplit('_', 1)[-1])
+        return 2. * number - 1., 0, dict(terms=dict(idm=2. * number - 1., free=3., ramp=5.))
+
+
+def _network(request, lane_scores=(0., 1., 0.), inputs='plain'):
+    """A network with no hidden layer that answers the same for any input."""
+    size = L.input_size(inputs)
+    weight = np.zeros((size, 4), np.float32)
+    bias = np.array([request / L.SCALE, *lane_scores], np.float32)
+    return L.Network([(weight, bias)], dict(inputs=inputs, mean=[0.] * size, std=[1.] * size))
+
+
+def _observation(right=0., left=0.):
+    o = np.zeros(L.OBSERVATION, np.float32)
+    o[30], o[31], o[32] = right, 1., left
+    return o
+
+
+def test_input_sizes_and_the_fields_left_out():
+    assert L.input_size('plain') == 119 and L.input_size('full') == 121 and L.input_size('history') == 363
+    o = np.arange(L.OBSERVATION, dtype=np.float32)
+    plain = L.features(o, [], 'plain')
+    assert 1. not in plain and 5. not in plain and plain[0] == 0. and plain[1] == 2.
+    past = [o + 100. * k for k in range(1, 11)]                # the oldest first
+    history = L.features(o, past, 'history')
+    assert history[121] == past[-5][0] and history[242] == past[-10][0]
+    assert np.array_equal(L.features(o, [], 'history')[121:242], o)     # no past yet: the current one stands in
+
+
+def test_recording_does_not_change_what_the_rule_driver_answers():
+    env, driver = _Env(), _Driver()
+    env.states = {'agent_3': dict(speed=12., lane_id='ramp_0')}
+    plain = driver.decide(env, 'agent_3', 1.)
+    hook = L.Hook(driver, lambda agent: _observation())
+    assert driver.decide(env, 'agent_3', 1.) == plain
+    assert hook.count == dict(decisions=1, network=0, lane_differs=0)
+    assert hook.rows['request'] == [5.] and hook.rows['give_way'] == [True] and hook.rows['driven'] == [False]
+    assert L.TERMS[hook.rows['term'][0]] == 'free'             # the lowest term of the three
+    hook.release()
+    assert driver.decide(env, 'agent_3', 1.) == plain and len(hook.rows['request']) == 1
+
+
+def test_the_network_drives_only_the_cars_chosen_and_the_rule_driver_is_still_asked():
+    env, driver = _Env(), _Driver()
+    env.states = {f'agent_{i}': dict(speed=10., lane_id='main_0') for i in range(3)}
+    hook = L.Hook(driver, lambda agent: _observation(), network=_network(-2.), cars=['agent_1'])
+    answers = {agent: driver.decide(env, agent, 1.) for agent in env.states}
+    assert answers['agent_0'][0] == -1. and answers['agent_2'][0] == 3.
+    assert answers['agent_1'][0] == pytest.approx(-2.) and answers['agent_1'][2]['learned']['rule_request'] == 1.
+    assert driver.calls == ['agent_0', 'agent_1', 'agent_2']       # every car: the messages stay the rule driver's
+    assert hook.rows['request'] == [-1., 1., 3.] and hook.rows['driven'] == [False, True, False]
+    assert hook.rows['applied'] == pytest.approx([-1., -2., 3.])
+
+
+def test_a_lane_move_the_observation_does_not_allow_is_not_asked_for():
+    network = _network(0., lane_scores=(5., 1., 3.))
+    x = np.zeros(L.input_size('plain'), np.float32)
+    assert network.decide(x, _observation(right=1.))[1] == -1
+    assert network.decide(x, _observation(right=0., left=1.))[1] == 1
+    assert network.decide(x, _observation())[1] == 0
+    assert network.decide(x, _observation())[0] == 0.
+    assert _network(99.).decide(x, _observation())[0] == L.SCALE        # the request stays inside the action range
+
+
+def test_mixing_gives_the_network_its_share_in_segments():
+    env, driver = _Env(), _Driver()
+    env.states = {'agent_0': dict(speed=10., lane_id='main_0')}
+    hook = L.Hook(driver, lambda agent: _observation(), network=_network(-2.), probability=.7, seed=4)
+    for step in range(2000):
+        env.time = step * .1
+        driver.decide(env, 'agent_0', 1.)
+    driven = np.array(hook.rows['driven'])
+    assert .6 < driven.mean() < .8
+    switches = np.flatnonzero(driven[1:] != driven[:-1]) + 1
+    assert (switches % L.MIXING['segment_decisions'] == 0).all()
+
+
+def test_a_car_put_back_on_the_road_starts_without_a_past():
+    env, driver = _Env(), _Driver()
+    env.states = {'agent_0': dict(speed=10., lane_id='main_0')}
+    hook = L.Hook(driver, lambda agent: _observation())
+    for step in range(5):
+        env.time = step * .1
+        driver.decide(env, 'agent_0', 1.)
+    assert len(hook._past['agent_0']) == 5
+    env.time = 9.
+    driver.decide(env, 'agent_0', 1.)
+    assert len(hook._past['agent_0']) == 1
+
+
+def test_the_fit_reads_the_same_inputs_the_hook_gives_and_learns_a_simple_rule(tmp_path):
+    rng = np.random.default_rng(0)
+    n = 2000
+    x = rng.uniform(-1., 1., (n, L.OBSERVATION)).astype(np.float32)
+    x[:, 30], x[:, 31], x[:, 32] = 0., 1., 0.
+    request = (2. * x[:, 0] - 1.5 * x[:, 7]).astype(np.float32)
+    car = np.repeat(np.arange(2), n // 2).astype(np.int16)
+    t = np.tile(np.arange(n // 2) * .1, 2).astype(np.float32)
+    path = tmp_path / 'samples.npz'
+    np.savez(path, x=x, request=request, lane=np.zeros(n, np.int8), term=np.zeros(n, np.int8), car=car, t=t,
+             driven=np.zeros(n, bool), applied=request, applied_lane=np.zeros(n, np.int8),
+             speed=np.zeros(n, np.float32), give_way=np.zeros(n, bool))
+    data = np.load(path)
+    window = L.windows(data, 'history')
+    assert np.array_equal(window[30], L.features(x[30], list(x[20:30]), 'history'))
+    assert np.array_equal(window[1003][121:242], x[1003])     # the car's third row: nothing 0.5 s earlier
+    network = L.fit([path], tmp_path / 'net.npz', inputs='plain', epochs=20, batch=64, log=lambda text: None)
+    again = L.Network.load(tmp_path / 'net.npz')
+    assert L.score(again, [path])['all']['explained'] > .8
+    assert network.meta['samples'] == n and again.inputs == 'plain'
+    weight, event = L.weights(dict(term=np.array([0, L.TERMS.index('ramp')]), lane=np.array([0, 0]),
+                                   give_way=np.array([False, False])))
+    assert weight.tolist() == [1., 5.] and event.tolist() == [False, True]
