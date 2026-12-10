@@ -94,7 +94,7 @@ def _hook(args, driver, observation_of, agents):
     if network is not None and args.cars is not None:
         cars = sorted(agents, key=lambda a: int(a.rsplit('_', 1)[-1]))[:args.cars]
     return Hook(driver, observation_of, network=network, cars=cars, probability=args.probability, seed=args.seed,
-                keep=not args.no_samples, near=args.near, road=args.road)
+                keep=not args.no_samples, near=args.near, road=args.road, scene=args.scene)
 
 
 class _Collisions:
@@ -383,6 +383,7 @@ def main(argv=None):
                        help='a collision of a network car is recorded and the run goes on (DAgger rollouts)')
         p.add_argument('--near', action='store_true', help='also keep the nearest cars with each sample (slow)')
         p.add_argument('--road', action='store_true', help='also keep the road-ahead inputs with each sample')
+        p.add_argument('--scene', action='store_true', help='also keep the scene around the car with each sample')
         if name == 'ramp':
             p.add_argument('--corridor', default='adams', choices=('adams', 'centre', 'pasadena', 'nwloop'))
         else:

@@ -137,7 +137,7 @@ def test_the_road_ahead_holds_the_slowest_car_by_band_and_the_cars_merging():
     env.states = {'agent_0': dict(speed=20., lane_id='main_0', lane_position=100., x=0., y=0.),
                   'sumo_1': dict(speed=12., lane_id='main_1', lane_position=160., x=3., y=60.),     # ahead, other lane
                   'sumo_2': dict(speed=9., lane_id='next_0', lane_position=10., x=0., y=210.),     # ahead, next lane
-                  'agent_3': dict(speed=15., lane_id='ramp_0', lane_position=40., x=30., y=120.),   # merging
+                  'agent_3': dict(speed=15., lane_id='ramp_0', lane_position=40., x=30., y=120., acceleration=-1.),   # merging
                   'sumo_4': dict(speed=25., lane_id='main_0', lane_position=40., x=0., y=-60.)}     # behind
     ways = dict(agent_0=dict(main_0=-100., main_1=-100., next_0=200.), agent_3=dict(ramp_0=-40., next_0=60.),
                 sumo_1={}, sumo_2={}, sumo_4={})
@@ -150,6 +150,18 @@ def test_the_road_ahead_holds_the_slowest_car_by_band_and_the_cars_merging():
     assert road[10:16].tolist() == pytest.approx([1., 200. / 250., 60. / 250., 15. / 30., 1., -2.])
     assert not road[16:].any()
     assert len(L.features(_observation(), [], 'road', road=road)) == L.input_size('road') == 363 + 28
+    driver._planned_order = lambda env, a, b: 'agent_3'           # the ramp car's plan puts it first
+    whole = L.Hook(driver, lambda agent: _observation(), scene=True)
+    driver.decide(env, 'agent_0', 1.)
+    scene = whole.rows['scene'][0]
+    assert len(scene) == L.SCENE_SIZE == 10 + 8 * 32 and scene[:10].tolist() == road[:10].tolist()
+    assert scene[10:18].tolist() == pytest.approx([1., 55. / 250., 1., 12. / 30., 0., 0., 0., 0.])   # 60 m less length
+    assert scene[18:26].tolist() == pytest.approx([1., 205. / 250., 1., 9. / 30., 0., 0., 0., 0.])
+    assert scene[26:34].tolist() == pytest.approx(list(L.NO_CAR))
+    assert scene[202:210].tolist() == pytest.approx([1., 200. / 250., 60. / 250., 15. / 30., 1., -2., -1. / 4.5, 1.])
+    part = L.features(_observation(), [], 'scene', scene=scene)
+    assert len(part) == L.input_size('scene') == 363 + 10 + 8 * 10
+    assert part[363 + 10 + 48:363 + 10 + 56].tolist() == pytest.approx(scene[202:210].tolist())
 
 
 def test_a_car_put_back_on_the_road_starts_without_a_past():
