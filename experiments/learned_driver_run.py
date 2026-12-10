@@ -197,11 +197,15 @@ def loop(args):
             box['hook'] = _hook(args, self.driver, lambda agent: self.obs[agent], list(self.env.agents))
             box['collisions'] = _Collisions(box['hook'])
             box['scene'] = self
-            box.update(stopped=None, guard=0, safety=0, car_steps=0)
+            box.update(stopped=None, guard=0, safety=0, car_steps=0, steps=0, places=[])
 
         def step(self):
             states = super().step()
             env = self.env
+            box['steps'] += 1
+            if args.positions and box['steps'] % 2 == 0:          # every 0.2 s: where every car is, for a clip
+                box['places'].append((env.time, {name: (s['x'], s['y']) for name, s in env.states.items()
+                                                 if 'x' in s and '#' not in name}))
             if env.time > WARM_UP_S:
                 for car, info in (self.last_infos or {}).items():
                     if isinstance(info, dict):
@@ -228,6 +232,15 @@ def loop(args):
             box['hook'].release()
     wall = time.perf_counter() - started
     hook = box['hook']
+    if box.get('places'):
+        names = sorted({name for _, frame in box['places'] for name in frame})
+        index = {name: k for k, name in enumerate(names)}
+        xy = np.full((len(box['places']), len(names), 2), np.nan, np.float32)
+        for row, (_, frame) in enumerate(box['places']):
+            for name, place in frame.items():
+                xy[row, index[name]] = place
+        np.savez_compressed(out / 'positions.npz', ids=np.asarray(names), t=np.asarray([t for t, _ in box['places']],
+                            np.float32), xy=xy)
     result = dict(scene='loop', total=args.total, ours=args.ours, seconds=args.seconds, stopped=box['stopped'],
                   collisions=box['collisions'].events)
     if summary is not None:
@@ -388,6 +401,7 @@ def main(argv=None):
             p.add_argument('--corridor', default='adams', choices=('adams', 'centre', 'pasadena', 'nwloop'))
         else:
             p.add_argument('--pictures', action='store_true')
+            p.add_argument('--positions', action='store_true', help='save where every car is every 0.2 s (for a clip)')
     b = sub.add_parser('batch')
     b.add_argument('jobs')
     b.add_argument('--workers', type=int, default=8)
@@ -402,6 +416,8 @@ def main(argv=None):
     f.add_argument('--forced', action='store_true', help="fit the main layers on the rule driver's own wanted value")
     f.add_argument('--threads', type=int, default=1, help='CPU threads for the fit')
     f.add_argument('--batch', type=int, default=1024)
+    f.add_argument('--ceiling', action='store_true', help="give the main layers the guard's ceiling less the car's acceleration")
+    f.add_argument('--aux', type=float, default=0., help="weight of the rule driver's single terms in the first stage")
     f.add_argument('--hidden', default='256,256')
     f.add_argument('--epochs', type=int, default=30)
     f.add_argument('--event', type=float, default=5.)
@@ -435,7 +451,7 @@ def main(argv=None):
         network = L.fit(args.samples, args.out, inputs=args.inputs,
                         hidden=tuple(int(x) for x in args.hidden.split(',')), epochs=args.epochs, event=args.event,
                         seed=args.seed, target=args.target, huber=args.huber, wanted=args.wanted, forced=args.forced,
-                threads=args.threads, batch=args.batch)
+                threads=args.threads, batch=args.batch, aux=args.aux, ceiling=args.ceiling)
         print(json.dumps(dict(out=args.out, samples=network.meta['samples'], seconds=round(time.perf_counter() - started, 1))))
     else:
         print(json.dumps(L.score(L.Network.load(args.network), args.samples), indent=1))

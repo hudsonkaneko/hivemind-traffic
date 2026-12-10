@@ -43,6 +43,11 @@ INPUTS = dict(plain=dict(drop=(1, 5), back=()), full=dict(drop=(), back=()),
               road=dict(drop=(), back=(5, 10), road=True),
               scene=dict(drop=(), back=(5, 10), scene=(6, 4)),
               scene8=dict(drop=(), back=(5, 10), scene=(8, 6)),
+              scene9=dict(drop=(), back=(5, 10), scene=(8, 6), extra=True),
+              scene10=dict(drop=(), back=(5, 10), scene=(8, 6), extra=True, curves=7),
+              scene8c=dict(drop=(), back=(5, 10), scene=(8, 6), curves=7),
+              scene11=dict(drop=(), back=(5, 10), scene=(8, 6), extra=True, curves=8),
+              scene12=dict(drop=(), back=(5, 10), scene=(8, 6), extra=True, curves=8, speeds=True),
               **{'plain-near': dict(drop=(1, 5), back=(), near=True)})
 # What the network's first output means. 'request': the request itself, in units of SCALE. 'change': the request
 # less the car's own measured acceleration (observation field 1), in units of BAND. The rule driver keeps its request
@@ -51,6 +56,7 @@ INPUTS = dict(plain=dict(drop=(1, 5), back=()), full=dict(drop=(), back=()),
 # fitted on the request itself did worse than that. Fitted on the change, the same network is judged on what the
 # rule driver decides at each step. Either way the output is not clamped.
 OWN_ACCELERATION = 1
+CEILING = 43                    # the guard's ceiling on this car's acceleration, as the observation gives it
 BAND = .3
 # The nearest cars around the car, whatever road they are on (INPUTS 'near'). The observation holds the cars in the
 # car's own lane and the lanes beside it; at a merge the car that matters is on the other road, and the rule
@@ -89,6 +95,68 @@ SCENE_SIZE = SCENE_BANDS + SCENE_ROW * (SCENE['way'] + SCENE['merging'])
 NO_CAR = (0., 1., 1., 1., 0., 0., 0., 0.)
 
 
+# Kept beside the scene from round 5 on (INPUTS 'scene9'), in the same row order:
+# - for each `way` and `merging` row, the plan a policy car there has sent: 1 it has a current ramp plan, 1 it is
+#   already driving through, the time left to its planned arrival at the merge point / 10 s (at most 3), its
+#   planned arrival speed. Zeros for a SUMO car or a car with no current plan. The plan is the rule driver's
+#   cooperative layer (`_ramp_plan` in traffic/ramp_driver.py, read, never written): the rule driver's
+#   `yield_ramp` term is computed from exactly these values of the other car's plan, and the network guessed that
+#   term 0.9 to 1.0 m/s^2 off without them (rounds 3 and 4, held-back seeds and its own states).
+# - the speeds the road gives: the environment's speed target for this car (1 if it has one, then the value), the
+#   allowed speed of its lane, that lane's posted speed, and for the four next lanes on its way: 1, the distance
+#   to the lane, its posted speed. In round 4's own states a straight-line fit of the rule driver's target speed
+#   on the whole observation was off by 0.53 m/s on average (over 1 m/s in 12% of decisions): the observation
+#   does not carry it.
+EXTRA_ROW = 4
+EXTRA_SPEEDS = 4 + 3 * 4
+EXTRA_SIZE = EXTRA_ROW * (SCENE['way'] + SCENE['merging']) + EXTRA_SPEEDS
+
+
+# The curves of the road ahead on the car's way (INPUTS 'scene10'): the sharpest curvature (1/m, times 50, at most
+# 3) in each band of distance ahead, the bands ending at CURVE_EDGES metres. The rule driver lowers its target speed
+# for curves within 150 m (`curve_cap` in traffic/v15_rule_expert.py; "the environment reads speed limits only"),
+# from the map's geometry (`_curve_points`, read, never written). Without it the environment's speed target was
+# within 0.35 m/s of the rule driver's target in only 56% of decisions (round 5 rollouts). One more value is kept
+# after the bands: the speed those curves allow, by the rule driver's own curve formula (`curve_cap`, m/s / 30).
+# 'scene10' takes the bands only; 'scene11' takes that speed too, as a speed the map gives, like the environment's
+# speed target: the bands place a curve only to 15-25 m, which leaves the allowed speed open by up to about
+# 1.5 m/s, and with the bands alone the free-road term was still guessed 0.55 m/s^2 off on held-back runs. With
+# 'scene11' the curve formula stays a rule; the record says so.
+CURVE_EDGES = (15., 30., 50., 75., 100., 125., 150.)
+CURVE_SIZE = len(CURVE_EDGES) + 1
+
+
+# Speed differences (INPUTS 'scene12'): how far the car's own speed is from each speed the road gives, in m/s,
+# kept to 2 m/s either way and halved: the environment's speed target (its allowed speed less 0.3 where it has
+# none), the curve speed, the lower of those two, and the posted speed of each of the next four lanes on its way
+# (2 m/s over where there is none). Nothing new is read: these are differences of inputs 'scene11' already has.
+# The rule driver's free-road term is 2 a second times such a difference, so 0.1 m/s matters; fed the raw speeds
+# (each divided by about 30) the network guessed that term 0.11 to 0.40 m/s^2 off on held-back ramp runs where
+# "twice the third difference, inside the term's limits" is within 0.1 m/s^2 in 95 to 100% of decisions (measured,
+# round 5). The network still has to learn the gain, the limits and which difference counts when.
+SPEED_UNIT = 26.8224            # observation field 0 is the car's speed over this (measured: slope 26.822)
+SPEED_DIFFS = 7
+
+
+def speed_part(observation, extra, curves):
+    obs, c = np.asarray(observation, np.float32), np.asarray(curves, np.float32)
+    e = np.asarray(extra, np.float32)[..., -EXTRA_SPEEDS:]
+    top, v = ROAD['no_car_m_s'], obs[..., 0] * SPEED_UNIT
+    target = np.where(e[..., 0] > 0, top * e[..., 1], top * e[..., 2] - .3)
+    curve = top * c[..., len(CURVE_EDGES)]
+    columns = [target - v, curve - v, np.minimum(target, curve) - v]
+    columns += [np.where(e[..., 4 + 3 * k] > 0, top * e[..., 6 + 3 * k] - v, 2.) for k in range(4)]
+    return (np.clip(np.stack(columns, axis=-1), -2., 2.) / 2.).astype(np.float32)
+
+
+def extra_part(extra, rows):
+    """The part of whole extra vectors a network with scene=(way rows, merging rows) takes."""
+    extra = np.asarray(extra, np.float32)
+    a, b = EXTRA_ROW * SCENE['way'], EXTRA_ROW * (SCENE['way'] + SCENE['merging'])
+    return np.concatenate([extra[..., :EXTRA_ROW * rows[0]], extra[..., a:a + EXTRA_ROW * rows[1]], extra[..., b:]],
+                          axis=-1)
+
+
 def scene_part(scene, rows):
     """The part of whole scene vectors (last axis SCENE_SIZE) a network with scene=(way rows, merging rows) takes."""
     scene = np.asarray(scene, np.float32)
@@ -100,7 +168,7 @@ PLAIN_TERMS = ('idm', 'free', 'bound', 'other')     # following and open road; a
 TERMS = PLAIN_TERMS + ('ramp', 'side', 'yield_ramp')
 
 
-def features(observation, past, inputs='plain', near=None, road=None, scene=None):
+def features(observation, past, inputs='plain', near=None, road=None, scene=None, extra=None, curves=None):
     """The network's input for one car: its observation (some fields left out), then earlier observations, then
     the nearest cars (`near`, as Hook._near gives them) or the road ahead (`road`, Hook._road) where the inputs
     use them.
@@ -117,6 +185,12 @@ def features(observation, past, inputs='plain', near=None, road=None, scene=None
         parts.append(np.asarray(road, np.float32))
     if spec.get('scene'):
         parts.append(scene_part(scene, spec['scene']))
+    if spec.get('extra'):
+        parts.append(extra_part(extra, spec['scene']))
+    if spec.get('curves'):
+        parts.append(np.asarray(curves, np.float32)[..., :spec['curves']])
+    if spec.get('speeds'):
+        parts.append(speed_part(observation, np.asarray(extra, np.float16), curves))
     return np.concatenate(parts)
 
 
@@ -124,7 +198,9 @@ def input_size(inputs='plain'):
     spec = INPUTS[inputs]
     return ((OBSERVATION - len(spec['drop'])) * (1 + len(spec['back']))
             + (NEAR['cars'] * 4 if spec.get('near') else 0) + (ROAD_SIZE if spec.get('road') else 0)
-            + (SCENE_BANDS + SCENE_ROW * sum(spec['scene']) if spec.get('scene') else 0))
+            + (SCENE_BANDS + SCENE_ROW * sum(spec['scene']) if spec.get('scene') else 0)
+            + (EXTRA_ROW * sum(spec['scene']) + EXTRA_SPEEDS if spec.get('extra') else 0)
+            + spec.get('curves', 0) + (SPEED_DIFFS if spec.get('speeds') else 0))
 
 
 WANTED_RANGE = (-4.5, 2.)       # the rule driver's own limits on a request (v15_rule_expert's compose)
@@ -179,7 +255,9 @@ class Network:
         if self.first:
             own = np.asarray(observations, np.float32)[..., OWN_ACCELERATION]
             w = _run(self.first, h)[..., 0]
-            h = np.concatenate([h, stage_inputs(w, own)], axis=-1)
+            ceiling = (np.asarray(observations, np.float32)[..., CEILING] if self.meta.get('stage_ceiling')
+                       else None)
+            h = np.concatenate([h, stage_inputs(w, own, ceiling)], axis=-1)
             wanted = w * SCALE
         out = _run(self.layers, h)
         return out[..., 0], out[..., 1:4], wanted
@@ -200,11 +278,17 @@ class Network:
         return float(request), lane
 
 
-def stage_inputs(wanted, own):
-    """The two inputs the first stage adds for the main layers: the wanted acceleration (units of SCALE) and how
-    far it is from the car's measured acceleration, in steps of BAND, kept to four steps either way."""
+def stage_inputs(wanted, own, ceiling=None):
+    """The inputs the first stage adds for the main layers: the wanted acceleration (units of SCALE) and how far
+    it is from the car's measured acceleration, in steps of BAND, kept to four steps either way. With `ceiling`
+    (the guard's ceiling from the observation): also how far that is from the measured acceleration, the same
+    way. The rule driver keeps its request 0.05 m/s^2 under the ceiling; round 3's network was above it in 1.4%
+    of loop decisions, by 0.07 m/s^2 at the median, each one a guard step (measured, loop seed 873)."""
     wanted, own = np.asarray(wanted, np.float32), np.asarray(own, np.float32)
-    return np.stack([wanted, np.clip((wanted - own) * (SCALE / BAND), -4., 4.)], axis=-1)
+    parts = [wanted, np.clip((wanted - own) * (SCALE / BAND), -4., 4.)]
+    if ceiling is not None:
+        parts.append(np.clip((np.asarray(ceiling, np.float32) - own) * (SCALE / BAND), -4., 4.))
+    return np.stack(parts, axis=-1)
 
 
 # The rule driver's terms kept with each sample, one column each (NaN where the record has none): the lowest is
@@ -250,7 +334,8 @@ class Hook:
         self._rng = random.Random(0x1ea5ed ^ int(seed))
         self._past, self._segment, self._seen = {}, {}, {}
         self.rows = dict(x=[], request=[], lane=[], term=[], car=[], t=[], driven=[], applied=[], applied_lane=[],
-                         speed=[], give_way=[], near=[], wanted=[], road=[], terms=[], scene=[])
+                         speed=[], give_way=[], near=[], wanted=[], road=[], terms=[], scene=[], extra=[], curves=[])
+        self._posted = {}                               # lane -> its posted speed (m/s), asked once
         self._place = {}
         self.driven_cars = set()
         self.term_names = list(TERMS)              # grows with the names the rule driver's records bring
@@ -285,10 +370,11 @@ class Hook:
         applied, applied_lane, driven = float(request), int(lane or 0), False
         around = self._near(env, agent, env.states.get(agent) or {}) if self.near else None
         ahead = self._road(env, agent, env.states.get(agent) or {}) if self.road else None
-        whole = self._scene(env, agent, env.states.get(agent) or {}) if self.scene else None
+        whole, more = self._scene(env, agent, env.states.get(agent) or {}) if self.scene else (None, None)
+        bends = self._curves(env, agent, env.states.get(agent) or {}) if self.scene else None
         if self._drives(agent):
             applied, applied_lane = self.network.decide(
-                features(observation, past, self.network.inputs, around, ahead, whole), observation)
+                features(observation, past, self.network.inputs, around, ahead, whole, more, bends), observation)
             driven = True
             self.driven_cars.add(agent)
             # the rule driver slows a rising free-road command against the last command it gave this car
@@ -327,6 +413,8 @@ class Hook:
                 r['road'].append(ahead)
             if self.scene:
                 r['scene'].append(whole)
+                r['extra'].append(more)
+                r['curves'].append(bends)
         past.append(observation)
         del past[:-max(INPUTS['history']['back'])]
         return applied, applied_lane, record
@@ -356,16 +444,60 @@ class Hook:
                 first = kept[0]
         return 1. if first == other else -1. if first == agent else 0.
 
+    def _curves(self, env, agent, state):
+        """The curves ahead on the car's way: see CURVE_EDGES. Zeros where the driver has no map of them."""
+        out = np.zeros(CURVE_SIZE, np.float32)
+        out[-1] = 2.
+        points = getattr(self.driver, '_curve_points', None)
+        if points is None or 'lane_id' not in state:
+            return out
+        try:
+            found = list(points(env, agent, state))
+        except Exception:
+            return out
+        for distance, curvature in found:
+            k = int(np.searchsorted(CURVE_EDGES, distance))
+            if k < len(CURVE_EDGES):
+                out[k] = max(out[k], min(3., 50. * abs(curvature)))
+        try:
+            from traffic.v15_rule_expert import curve_cap
+            out[-1] = min(2., curve_cap(found) / ROAD['no_car_m_s'])
+        except Exception:
+            pass
+        return out
+
+    def _plan_sent(self, env, other):
+        """The plan a policy car has sent, as EXTRA's rows hold it (zeros: none)."""
+        if not other.startswith('agent_'):
+            return (0., 0., 0., 0.)
+        plan = (getattr(self.driver, '_ramp_plan', None) or {}).get(other)
+        if plan is None or env.time - plan.get('t', -1e9) >= .15:
+            return (0., 0., 0., 0.)
+        left = plan.get('T', 0.) - (env.time - plan['t'])
+        speed = plan.get('speed', 0.) if plan.get('through') else plan.get('vf') or plan.get('speed', 0.)
+        return (1., float(bool(plan.get('through'))), max(0., min(3., left / 10.)), speed / ROAD['no_car_m_s'])
+
+    def _posted_speed(self, env, lane, fallback):
+        if lane not in self._posted:
+            try:
+                self._posted[lane] = float(env.conn.lane.getMaxSpeed(lane))
+            except Exception:
+                self._posted[lane] = None
+        value = self._posted[lane]
+        return fallback if value is None else value
+
     def _scene(self, env, agent, state):
-        """The scene around the car: see SCENE. From true positions and the map's distances along each car's route
-        (the rule driver's per-step cache); nothing is written. No positions: bands and rows read 'no car'."""
+        """(the scene around the car, what is kept beside it): see SCENE and EXTRA. From true positions and the
+        map's distances along each car's route (the rule driver's per-step cache); nothing is written. No
+        positions: bands and rows read 'no car'."""
         bands, far, close = SCENE_BANDS // 2, ROAD['ahead_m'], SCENE['close_m']
         out = np.empty(SCENE_SIZE, np.float32)
         out[:SCENE_BANDS] = np.tile((0., 1.), bands)
         out[SCENE_BANDS:] = np.tile(NO_CAR, SCENE['way'] + SCENE['merging'])
+        more = np.zeros(EXTRA_SIZE, np.float32)
         distances = getattr(self.driver, '_distances', None)
         if distances is None or 'x' not in state:
-            return out
+            return out, more
         mine = distances(env, agent)
         lane, reach = state['lane_id'], ROAD['reach_m']
         ways = sorted((d, name) for name, d in mine.items() if 0. <= d <= ROAD['look_m'] and name != lane)
@@ -384,7 +516,7 @@ class Hook:
                     slowest[k] = o['speed'] if slowest[k] is None else min(slowest[k], o['speed'])
                     gap = max(0., d - o.get('length', 5.))
                     way.append((gap, (1., gap / far, min(1., gap / close), o['speed'] / ROAD['no_car_m_s'], ours,
-                                      float(o['lane_id'] == lane), accel, self._order(env, agent, other))))
+                                      float(o['lane_id'] == lane), accel, self._order(env, agent, other)), other))
                 continue
             if not ways:
                 continue
@@ -396,18 +528,30 @@ class Hook:
                 own, their = mine[shared], theirs[shared]
                 merging.append((their, (1., own / reach, their / reach, o['speed'] / ROAD['no_car_m_s'], ours,
                                         max(-2., min(2., (their - own) / close)), accel,
-                                        self._order(env, agent, other))))
+                                        self._order(env, agent, other)), other))
         for k, v in enumerate(slowest):
             if v is not None:
                 out[2 * k], out[2 * k + 1] = 1., v / ROAD['no_car_m_s']
         way.sort()
         merging.sort()
-        for k, (_, row) in enumerate(way[:SCENE['way']]):
+        for k, (_, row, other) in enumerate(way[:SCENE['way']]):
             out[SCENE_BANDS + SCENE_ROW * k:SCENE_BANDS + SCENE_ROW * (k + 1)] = row
-        base = SCENE_BANDS + SCENE_ROW * SCENE['way']
-        for k, (_, row) in enumerate(merging[:SCENE['merging']]):
+            more[EXTRA_ROW * k:EXTRA_ROW * (k + 1)] = self._plan_sent(env, other)
+        base, shift = SCENE_BANDS + SCENE_ROW * SCENE['way'], EXTRA_ROW * SCENE['way']
+        for k, (_, row, other) in enumerate(merging[:SCENE['merging']]):
             out[base + SCENE_ROW * k:base + SCENE_ROW * (k + 1)] = row
-        return out
+            more[shift + EXTRA_ROW * k:shift + EXTRA_ROW * (k + 1)] = self._plan_sent(env, other)
+        top = ROAD['no_car_m_s']
+        at = EXTRA_ROW * (SCENE['way'] + SCENE['merging'])
+        allowed = state.get('allowed_speed', top)
+        cached = ((getattr(env, '_v14_cache', None) or {}).get(agent) or {}).get('target') or {}
+        target = cached.get('target_m_s') if cached.get('eligible') else None
+        if target is not None and math.isfinite(target):
+            more[at], more[at + 1] = 1., target / top
+        more[at + 2], more[at + 3] = allowed / top, self._posted_speed(env, lane, allowed) / top
+        for k, (d, name) in enumerate(ways[:4]):
+            more[at + 4 + 3 * k:at + 7 + 3 * k] = (1., d / reach, self._posted_speed(env, name, allowed) / top)
+        return out, more
 
     def _road(self, env, agent, state):
         """The road ahead beyond the car's own lane: see ROAD. Zeros where the scene gives no positions."""
@@ -495,7 +639,9 @@ class Hook:
             terms=np.asarray(r['terms'], np.float32).reshape(-1, len(TERM_COLUMNS)),
             **(dict(near=np.asarray(r['near'], np.float16).reshape(-1, NEAR['cars'], 4)) if self.near else {}),
             **(dict(road=np.asarray(r['road'], np.float32).reshape(-1, ROAD_SIZE)) if self.road else {}),
-            **(dict(scene=np.asarray(r['scene'], np.float16).reshape(-1, SCENE_SIZE)) if self.scene else {}))
+            **(dict(scene=np.asarray(r['scene'], np.float16).reshape(-1, SCENE_SIZE),
+                    extra=np.asarray(r['extra'], np.float16).reshape(-1, EXTRA_SIZE),
+                    curves=np.asarray(r['curves'], np.float32).reshape(-1, CURVE_SIZE)) if self.scene else {}))
 
 
 def windows(data, inputs):
@@ -506,6 +652,9 @@ def windows(data, inputs):
     around = [data['near'].astype(np.float32).reshape(len(x), -1)] if spec.get('near') else []
     around += [data['road'].astype(np.float32)] if spec.get('road') else []
     around += [scene_part(data['scene'], spec['scene'])] if spec.get('scene') else []
+    around += [extra_part(data['extra'], spec['scene'])] if spec.get('extra') else []
+    around += [data['curves'][:, :spec['curves']].astype(np.float32)] if spec.get('curves') else []
+    around += [speed_part(data['x'], data['extra'], data['curves'])] if spec.get('speeds') else []
     if not spec['back']:
         return np.concatenate([x] + around, axis=1)
     car, t = data['car'], data['t']
@@ -532,6 +681,20 @@ def weights(data, event=5.):
     terms = np.array([name not in PLAIN_TERMS for name in names])
     is_event = terms[data['term']] | (data['lane'] != 0) | data['give_way']
     return np.where(is_event, float(event), 1.).astype(np.float32), is_event
+
+
+def load(path):
+    """A samples file as a dict of arrays. Curves worked out afterwards for a run that did not record them
+    (experiments/learned_driver_curves.py writes `curves.npy` beside the samples) are added as `curves`."""
+    data = np.load(path)
+    out = {name: data[name] for name in data.files}
+    side = Path(path).with_name('curves.npy')
+    if 'curves' not in out and side.exists():
+        curves = np.load(side)
+        if len(curves) != len(out['request']):
+            raise ValueError(f'{side} does not have one row for each sample')
+        out['curves'] = curves
+    return out
 
 
 def _train(x, heads, weight, sizes, epochs, batch, rate, seed, log, name):
@@ -570,20 +733,23 @@ def _layers(model):
 
 
 def fit(files, out, inputs='full', hidden=(256, 256), epochs=30, batch=1024, rate=1e-3, seed=0, event=5.,
-        lane_weight=1., target='change', huber=2., wanted=False, forced=False, threads=1, log=print):
+        lane_weight=1., target='change', huber=2., wanted=False, forced=False, threads=1, aux=0., ceiling=False, log=print):
     """Fit a network from random weights to the rule driver's requests in the sample files. Plain PyTorch, CPU,
     one thread, deterministic for a seed. Loss: Huber on the first output (see `target`) plus cross-entropy on the
     lane, each sample weighted by `weights`. `wanted`: fit a first stage to the rule driver's wanted acceleration
     (samples that carry it), and give its answer to the main layers (see Network). `forced`: while fitting, the
     main layers are given the rule driver's own wanted value where a sample carries it, not the first stage's
     answer, so they learn what the rule driver does with that value (its step limit and what follows) and do not
-    learn to distrust it; when driving they get the first stage's answer. `threads`: CPU threads for the fit."""
+    learn to distrust it; when driving they get the first stage's answer. `threads`: CPU threads for the fit.
+    `aux` above 0: the first stage also gives each of the rule driver's terms (TERM_COLUMNS), fitted with that
+    weight where a sample carries the term; a term is present far more often than it is the lowest (side: 26% of
+    round 4's decisions against 5%), so the layers see more of each rule. Only the wanted value is used on."""
     import torch
     torch.set_num_threads(int(threads))
     torch.use_deterministic_algorithms(True)
-    xs, ys, ls, ws, wants, owns = [], [], [], [], [], []
+    xs, ys, ls, ws, wants, owns, parts = [], [], [], [], [], [], []
     for path in files:
-        data = np.load(path)
+        data = load(path)
         xs.append(windows(data, inputs))
         if target == 'change':
             ys.append((data['request'] - SCALE * data['x'][:, OWN_ACCELERATION]) / BAND)
@@ -593,7 +759,9 @@ def fit(files, out, inputs='full', hidden=(256, 256), epochs=30, batch=1024, rat
         ws.append(weights(data, event)[0])
         wants.append(data['wanted'] if 'wanted' in data else np.full(len(data['request']), np.nan, np.float32))
         owns.append(data['x'][:, OWN_ACCELERATION])
-    x, y, lane, w, want, own = (np.concatenate(a) for a in (xs, ys, ls, ws, wants, owns))
+        parts.append(data['terms'] if 'terms' in data
+                     else np.full((len(data['request']), len(TERM_COLUMNS)), np.nan, np.float32))
+    x, y, lane, w, want, own, part = (np.concatenate(a) for a in (xs, ys, ls, ws, wants, owns, parts))
     mean, std = x.mean(0), x.std(0)
     std = np.where(std < 1e-6, 1., std).astype(np.float32)
     tx = torch.tensor((x - mean) / std, dtype=torch.float32)
@@ -605,14 +773,26 @@ def fit(files, out, inputs='full', hidden=(256, 256), epochs=30, batch=1024, rat
             raise ValueError('no sample carries the wanted acceleration')
         tt = torch.tensor(np.where(known, want, 0.) / SCALE, dtype=torch.float32)
         loss_w = torch.nn.HuberLoss(reduction='none', delta=.2)
-        stage = _train(tx, lambda o, pick: loss_w(o[:, 0], tt[pick]), tw * torch.tensor(known, dtype=torch.float32),
-                       (x.shape[1],) + tuple(hidden) + (1,), epochs, batch, rate, seed, log, 'wanted')
+        has = ~np.isnan(part)
+        tp = torch.tensor(np.clip(np.where(has, part, 0.), *WANTED_RANGE) / SCALE, dtype=torch.float32)
+        th = torch.tensor(has, dtype=torch.float32)
+
+        def first_loss(o, pick):
+            loss = loss_w(o[:, 0], tt[pick])
+            if aux > 0.:
+                loss = loss + aux * (th[pick] * loss_w(o[:, 1:], tp[pick])).sum(1)
+            return loss
+
+        stage = _train(tx, first_loss, tw * torch.tensor(known, dtype=torch.float32),
+                       (x.shape[1],) + tuple(hidden) + (1 + (len(TERM_COLUMNS) if aux > 0. else 0),), epochs, batch,
+                       rate, seed, log, 'wanted')
         first = _layers(stage)
         with torch.no_grad():
             guess = np.concatenate([stage(tx[i:i + 65536])[:, 0].numpy() for i in range(0, len(tx), 65536)])
         if forced:
             guess = np.where(known, want / SCALE, guess).astype(np.float32)
-        tx = torch.cat([tx, torch.tensor(stage_inputs(guess, own))], dim=1)
+        tops = np.concatenate([np.load(path)['x'][:, CEILING] for path in files]) if ceiling else None
+        tx = torch.cat([tx, torch.tensor(stage_inputs(guess, own, tops))], dim=1)
     loss_of = torch.nn.HuberLoss(reduction='none', delta=float(huber) if target == 'change' else .1)
 
     def heads(o, pick):
@@ -622,7 +802,7 @@ def fit(files, out, inputs='full', hidden=(256, 256), epochs=30, batch=1024, rat
     model = _train(tx, heads, tw, (tx.shape[1],) + tuple(hidden) + (4,), epochs, batch, rate, seed + 1, log, 'request')
     meta = dict(schema=SCHEMA, inputs=inputs, target=target, hidden=list(hidden), epochs=epochs, batch=batch, rate=rate,
                 seed=seed, event_weight=event, lane_weight=lane_weight, huber=huber, wanted=bool(wanted),
-                forced=bool(forced), threads=int(threads),
+                forced=bool(forced), threads=int(threads), aux=float(aux), stage_ceiling=bool(ceiling and wanted),
                 samples=int(len(x)), files=[str(f) for f in files], mean=mean.tolist(), std=std.tolist())
     network = Network(_layers(model), meta, first)
     if out is not None:
@@ -638,7 +818,7 @@ def score(network, files):
     out = {}
     request, predicted, lane, lane_predicted, event, own, want, guess = [], [], [], [], [], [], [], []
     for path in files:
-        data = np.load(path)
+        data = load(path)
         inputs = windows(data, network.inputs)
         p, scores = network.requests(inputs, data['x'])
         if network.first and 'wanted' in data:

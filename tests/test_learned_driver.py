@@ -151,14 +151,35 @@ def test_the_road_ahead_holds_the_slowest_car_by_band_and_the_cars_merging():
     assert not road[16:].any()
     assert len(L.features(_observation(), [], 'road', road=road)) == L.input_size('road') == 363 + 28
     driver._planned_order = lambda env, a, b: 'agent_3'           # the ramp car's plan puts it first
+    driver._ramp_plan = dict(agent_3=dict(t=env.time, T=4., vf=12., speed=15.))
+    env._v14_cache = dict(agent_0=dict(target=dict(eligible=True, target_m_s=24.)))
     whole = L.Hook(driver, lambda agent: _observation(), scene=True)
     driver.decide(env, 'agent_0', 1.)
-    scene = whole.rows['scene'][0]
+    scene, extra = whole.rows['scene'][0], whole.rows['extra'][0]
     assert len(scene) == L.SCENE_SIZE == 10 + 8 * 32 and scene[:10].tolist() == road[:10].tolist()
     assert scene[10:18].tolist() == pytest.approx([1., 55. / 250., 1., 12. / 30., 0., 0., 0., 0.])   # 60 m less length
     assert scene[18:26].tolist() == pytest.approx([1., 205. / 250., 1., 9. / 30., 0., 0., 0., 0.])
     assert scene[26:34].tolist() == pytest.approx(list(L.NO_CAR))
     assert scene[202:210].tolist() == pytest.approx([1., 200. / 250., 60. / 250., 15. / 30., 1., -2., -1. / 4.5, 1.])
+    assert len(extra) == L.EXTRA_SIZE == 4 * 32 + 16 and not extra[:96].any()
+    assert extra[96:100].tolist() == pytest.approx([1., 0., .4, 12. / 30.], abs=1e-6)       # the ramp car's plan
+    assert extra[128:132].tolist() == pytest.approx([1., 24. / 30., 1., 1.], abs=1e-6)     # target, allowed, posted
+    assert extra[132:135].tolist() == pytest.approx([1., 200. / 250., 1.], abs=1e-6)       # the next lane on its way
+    driver._curve_points = lambda env, agent, state: [(20., .01), (22., .004), (140., .02), (400., .5)]
+    bent = L.Hook(driver, lambda agent: _observation(), scene=True)
+    driver.decide(env, 'agent_0', 1.)
+    curves = bent.rows['curves'][0]
+    assert curves[:7].tolist() == pytest.approx([0., .5, 0., 0., 0., 0., 1.]) and len(curves) == L.CURVE_SIZE
+    ten = L.features(_observation(), [], 'scene10', scene=scene, extra=extra, curves=curves)
+    assert len(ten) == L.input_size('scene10') == L.input_size('scene9') + 7 and ten[-7:].tolist() == curves[:7].tolist()
+    twelve = L.features(_observation(), [], 'scene12', scene=scene, extra=extra, curves=curves)
+    assert len(twelve) == L.input_size('scene12') == L.input_size('scene9') + 8 + 7
+    own = _observation()[0] * L.SPEED_UNIT
+    assert twelve[-7:-4].tolist() == pytest.approx(
+        np.clip([24. - own, 30. * curves[7] - own, min(24., 30. * curves[7]) - own], -2., 2.) / 2., abs=2e-3)
+    nine = L.features(_observation(), [], 'scene9', scene=scene, extra=extra)
+    assert len(nine) == L.input_size('scene9') == 363 + 10 + 8 * 14 + 4 * 14 + 16
+    assert nine[-16:-12].tolist() == pytest.approx([1., 24. / 30., 1., 1.], abs=1e-6)
     part = L.features(_observation(), [], 'scene', scene=scene)
     assert len(part) == L.input_size('scene') == 363 + 10 + 8 * 10
     assert part[363 + 10 + 48:363 + 10 + 56].tolist() == pytest.approx(scene[202:210].tolist())
@@ -207,10 +228,12 @@ def test_the_fit_reads_the_same_inputs_the_hook_gives_and_learns_a_simple_rule(t
     stepped = np.clip(want, own - L.BAND, own + L.BAND).astype(np.float32)       # a request that needs the wanted value
     np.savez(tmp_path / 'two.npz', x=x, request=stepped, lane=np.zeros(n, np.int8), term=np.zeros(n, np.int8), car=car,
              t=t, driven=np.zeros(n, bool), applied=stepped, applied_lane=np.zeros(n, np.int8),
-             speed=np.zeros(n, np.float32), give_way=np.zeros(n, bool), wanted=want)
+             speed=np.zeros(n, np.float32), give_way=np.zeros(n, bool), wanted=want,
+             terms=np.c_[want, np.full((n, len(L.TERM_COLUMNS) - 1), np.nan, np.float32)])
     two = L.fit([tmp_path / 'two.npz'], tmp_path / 'two-net.npz', inputs='full', epochs=20, batch=64, wanted=True,
-                log=lambda text: None)
+                aux=.5, ceiling=True, log=lambda text: None)
     two = L.Network.load(tmp_path / 'two-net.npz')
+    assert two.meta['stage_ceiling'] and two.layers[0][0].shape[0] == L.input_size('full') + 3
     assert two.first and L.score(two, [tmp_path / 'two.npz'])['all']['wanted_mean_abs_error_m_s2'] < .3
     assert L.wanted_of(dict(terms=dict(a=-9., b=1.))) == -4.5 and np.isnan(L.wanted_of({}))
     weight, event = L.weights(dict(term=np.array([0, L.TERMS.index('ramp')]), lane=np.array([0, 0]),
