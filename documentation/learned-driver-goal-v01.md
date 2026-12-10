@@ -196,6 +196,19 @@ drive with eight loop seeds (about 8,600 s) and confirmation set B (about 31,000
 next candidate uses set B; the user's "raise budget if needed for additional high impact runs" is read as
 covering it.
 
+Third raise, December 10, 2026: 125,000 s to 140,000 s. The round 7 network drove eight development loops
+without a collision but missed the Pasadena mark on the development seeds (36 trips losing 10 mph against a limit
+of 28.25), so it does not go to set B. The raise pays for round 8 (about 4,600 s) and a development drive with
+Pasadena on eight seeds (about 8,500 s), keeping about 31,000 s for confirmation set B.
+
+Fourth raise, December 10, 2026: 140,000 s to 165,000 s. A fault of mine was found in the network's scene input:
+in the loop scene every car but the first of a step was shown no cars around it (the environment gives the driver
+a separate nearby set of cars for each car; the input kept the first car's set for the whole step). The loop
+samples of rounds 5 to 8 therefore carry an empty scene in about 85% of decisions and cannot be repaired from what
+was saved. The raise pays for collecting the loop data again with the input fixed (about 4,600 s), the
+development drive of the network fitted on it (about 7,400 s), one more loop round with its drive if that
+network needs it (about 12,000 s), and confirmation set B (about 31,000 s).
+
 ## 14. Added December 9, 2026: a physics test after the goal, not part of it
 
 The user: "once u get an acceptable performance on all parts, test it in 3d using physics but with the actual

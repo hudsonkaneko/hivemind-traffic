@@ -44,7 +44,7 @@ sys.path.insert(0, str(ROOT))
 OUT = ROOT / 'outputs/learned-driver'
 MPH = 2.2369362920544
 WARM_UP_S = 30.
-CAP_S = 125000.                # the goal file, section 10
+CAP_S = 165000.                # the goal file, section 10
 
 
 def low_priority():

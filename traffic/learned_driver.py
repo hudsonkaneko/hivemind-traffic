@@ -352,7 +352,13 @@ class Hook:
         self.keep, self.near = keep, near or needs      # `near`: also keep the nearest cars with each sample
         self.road = road or (network is not None and bool(INPUTS[network.inputs].get('road')))
         self.scene = scene or (network is not None and bool(INPUTS[network.inputs].get('scene')))
-        self._where = None                              # (time, names, x, y) of every car, gathered once a step
+        # (time, the states they were read from, names, x, y) of every car, gathered once for each set of states.
+        # The loop scene (traffic/la_sandbox.py) gives the driver its own nearby set of cars for each car it decides
+        # for, in the same step: until December 10, 2026 this was kept by time alone, so in the loop every car but
+        # the first of a step was shown the first car's surroundings and its scene read 'no car' (measured on the
+        # saved loop runs of rounds 5 to 8: no car ahead in 74 to 98% of the decisions where the rule driver was
+        # braking behind a leader; 0% at the ramps, where all cars share one set).
+        self._where = None
         self._teacher = driver.decide
         self._rng = random.Random(0x1ea5ed ^ int(seed))
         self._past, self._segment, self._seen = {}, {}, {}
@@ -447,12 +453,17 @@ class Hook:
 
     def _nearby(self, env, x, y, reach):
         """The names of the cars within `reach` of a point either way (positions gathered once a step)."""
-        if self._where is None or self._where[0] != env.time:
-            names = [name for name, o in env.states.items() if 'x' in o]
-            self._where = (env.time, names, np.array([env.states[n]['x'] for n in names], np.float64),
-                           np.array([env.states[n]['y'] for n in names], np.float64))
-        _, names, xs, ys = self._where
+        names, xs, ys = self._positions(env)
         return [names[k] for k in np.flatnonzero((np.abs(xs - x) <= reach) & (np.abs(ys - y) <= reach))]
+
+    def _positions(self, env):
+        """(names, x, y) of the cars in the states the driver is deciding from now."""
+        states = env.states
+        if self._where is None or self._where[0] != env.time or self._where[1] is not states:
+            names = [name for name, o in states.items() if 'x' in o]
+            self._where = (env.time, states, names, np.array([states[n]['x'] for n in names], np.float64),
+                           np.array([states[n]['y'] for n in names], np.float64))
+        return self._where[2:]
 
     def _order(self, env, agent, other):
         """Who goes first of two policy cars, as the rule driver's cooperative layer has it now: 1 the other car,
@@ -643,11 +654,7 @@ class Hook:
         x, y, lane, reach = state['x'], state['y'], state['lane_id'], ROAD['reach_m']
         ways = sorted((d, name) for name, d in mine.items() if 0. <= d <= ROAD['look_m'] and name != lane)
         slowest, merging = [None] * bands, []
-        if self._where is None or self._where[0] != env.time:
-            names = [name for name, o in env.states.items() if 'x' in o]
-            self._where = (env.time, names, np.array([env.states[n]['x'] for n in names], np.float64),
-                           np.array([env.states[n]['y'] for n in names], np.float64))
-        _, names, xs, ys = self._where
+        names, xs, ys = self._positions(env)
         for k in np.flatnonzero((np.abs(xs - x) <= reach) & (np.abs(ys - y) <= reach)):
             other = names[k]
             o = env.states.get(other)

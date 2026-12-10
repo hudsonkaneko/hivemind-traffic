@@ -209,6 +209,21 @@ def test_the_road_ahead_holds_the_slowest_car_by_band_and_the_cars_merging():
     assert part[363 + 10 + 48:363 + 10 + 56].tolist() == pytest.approx(scene[202:210].tolist())
 
 
+def test_each_car_is_shown_the_cars_in_the_states_it_is_decided_from():
+    """The loop scene hands the driver a separate nearby set of states for each car within one step."""
+    env, driver = _Env(), _Driver()
+    hook = L.Hook(driver, lambda agent: _observation(), near=True)
+    first = {'agent_0': dict(speed=10., lane_id='a_0', x=0., y=0.), 'sumo_1': dict(speed=9., lane_id='a_0', x=0., y=20.)}
+    second = {'agent_1': dict(speed=10., lane_id='b_0', x=5000., y=0.),
+              'sumo_2': dict(speed=9., lane_id='b_0', x=5000., y=20.)}
+    env.states = first
+    assert hook._nearby(env, 0., 0., 100.) == ['agent_0', 'sumo_1']
+    env.states = second                                    # same time, the next car's surroundings
+    assert hook._nearby(env, 5000., 0., 100.) == ['agent_1', 'sumo_2']
+    env.states = first
+    assert hook._nearby(env, 0., 0., 100.) == ['agent_0', 'sumo_1']
+
+
 def test_a_car_put_back_on_the_road_starts_without_a_past():
     env, driver = _Env(), _Driver()
     env.states = {'agent_0': dict(speed=10., lane_id='main_0')}
