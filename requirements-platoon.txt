@@ -1,0 +1,4 @@
+# Learned close following (traffic/platoon_jax.py, experiments/platoon_rl_*.py). CPU is enough.
+jax>=0.12
+optax>=0.2
+matplotlib>=3.9
