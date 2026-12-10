@@ -132,6 +132,26 @@ def test_the_nearest_cars_are_kept_in_the_cars_own_frame():
     assert driving.rows['near'][1][0].tolist() == pytest.approx([9., 4., 8., 0.])
 
 
+def test_the_road_ahead_holds_the_slowest_car_by_band_and_the_cars_merging():
+    env, driver = _Env(), _Driver()
+    env.states = {'agent_0': dict(speed=20., lane_id='main_0', lane_position=100., x=0., y=0.),
+                  'sumo_1': dict(speed=12., lane_id='main_1', lane_position=160., x=3., y=60.),     # ahead, other lane
+                  'sumo_2': dict(speed=9., lane_id='next_0', lane_position=10., x=0., y=210.),     # ahead, next lane
+                  'agent_3': dict(speed=15., lane_id='ramp_0', lane_position=40., x=30., y=120.),   # merging
+                  'sumo_4': dict(speed=25., lane_id='main_0', lane_position=40., x=0., y=-60.)}     # behind
+    ways = dict(agent_0=dict(main_0=-100., main_1=-100., next_0=200.), agent_3=dict(ramp_0=-40., next_0=60.),
+                sumo_1={}, sumo_2={}, sumo_4={})
+    driver._distances = lambda env, vehicle: ways[vehicle]
+    hook = L.Hook(driver, lambda agent: _observation(), road=True)
+    driver.decide(env, 'agent_0', 1.)
+    road = hook.rows['road'][0]
+    assert len(road) == L.ROAD_SIZE == 28
+    assert road[:10].tolist() == pytest.approx([0., 1., 1., 12. / 30., 0., 1., 0., 1., 1., 9. / 30.])
+    assert road[10:16].tolist() == pytest.approx([1., 200. / 250., 60. / 250., 15. / 30., 1., -2.])
+    assert not road[16:].any()
+    assert len(L.features(_observation(), [], 'road', road=road)) == L.input_size('road') == 363 + 28
+
+
 def test_a_car_put_back_on_the_road_starts_without_a_past():
     env, driver = _Env(), _Driver()
     env.states = {'agent_0': dict(speed=10., lane_id='main_0')}

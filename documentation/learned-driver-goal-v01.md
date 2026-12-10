@@ -165,3 +165,13 @@ collision of a network-driven car in a training rollout or a development run is 
 work goes on. The pass mark of section 4 is unchanged: at confirmation, no collision where the rule driver has
 none. The 50,000 s cap, the seeds and the three confirmation sets stay as they are; they are budgets and data,
 not things I can extend myself.
+
+## 12. Change of December 9, 2026: the cap is 65,000 s, runs go side by side
+
+The user asked "is there a way to make training ffaster using like more instances or utilizing more of my cpu and
+gpu? rn the usage is pretty lwo". Answered: the fit can use more CPU threads (this Python's PyTorch has no GPU
+build, and nothing is installed into it), and the SUMO runs can go side by side, but each run then takes 27-43%
+longer (measured) and the cap counts every run's wall seconds. The user: "i have more threads that are able to be
+used. raise cap to 65000". So wherever this file or the goal line says 15,000 s or 50,000 s, read 65,000 s. Runs
+go side by side, at most 16 workers, a loop-scene run counted as 8. Nothing else changes: the seeds, the pass
+mark and the three confirmation sets stay; a second confirmation set still needs a new yes.

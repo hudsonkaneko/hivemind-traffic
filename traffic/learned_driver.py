@@ -40,6 +40,7 @@ INPUTS = dict(plain=dict(drop=(1, 5), back=()), full=dict(drop=(), back=()),
               accel=dict(drop=(5,), back=()), request=dict(drop=(1,), back=()),
               history=dict(drop=(), back=(5, 10)),
               near=dict(drop=(), back=(5, 10), near=True),
+              road=dict(drop=(), back=(5, 10), road=True),
               **{'plain-near': dict(drop=(1, 5), back=(), near=True)})
 # What the network's first output means. 'request': the request itself, in units of SCALE. 'change': the request
 # less the car's own measured acceleration (observation field 1), in units of BAND. The rule driver keeps its request
@@ -54,14 +55,24 @@ BAND = .3
 # driver's `side` and `ramp` terms read it from the full state (development runs of round 1: the network did not
 # follow those terms and collided at the merge point).
 NEAR = dict(cars=24, radius_m=300.)
+# The road ahead of the car beyond its own lane (INPUTS 'road'), from true positions and the map's distances along
+# each car's route (`env.graph.distances`, through the driver's per-step cache; geometry, no rule-driver answer):
+# - the traffic ahead on its own way, any lane, in bands of `band_m` up to `ahead_m`: whether a band has a car, and
+#   the slowest there (the rule driver's `pace` term reads the slowest car within 250 m);
+# - the `merging` cars nearest a lane this car will also drive onto, coming from another road: this car's distance
+#   to that lane, theirs, their speed, whether it is a policy car (its `side` term; round 2's two collisions on
+#   development seeds were cars that did not follow that term).
+ROAD = dict(band_m=50., ahead_m=250., merging=3, reach_m=250., look_m=200., no_car_m_s=30.)
+ROAD_SIZE = 2 * int(ROAD['ahead_m'] / ROAD['band_m']) + 6 * ROAD['merging']
 MIXING = dict(learner_probability=.7, segment_decisions=5)     # plan v15's DAgger mixing
 PLAIN_TERMS = ('idm', 'free', 'bound', 'other')     # following and open road; any other term is a merge moment
 TERMS = PLAIN_TERMS + ('ramp', 'side', 'yield_ramp')
 
 
-def features(observation, past, inputs='plain', near=None):
+def features(observation, past, inputs='plain', near=None, road=None):
     """The network's input for one car: its observation (some fields left out), then earlier observations, then
-    the nearest cars (`near`, as Hook._near gives them) where the inputs use them.
+    the nearest cars (`near`, as Hook._near gives them) or the road ahead (`road`, Hook._road) where the inputs
+    use them.
     `past`: the car's earlier observations, newest last (the current one not among them)."""
     spec = INPUTS[inputs]
     keep = [i for i in range(OBSERVATION) if i not in spec['drop']]
@@ -71,13 +82,15 @@ def features(observation, past, inputs='plain', near=None):
         parts.append(np.asarray(past[-back], np.float32)[keep] if len(past) >= back else now[keep])
     if spec.get('near'):
         parts.append(np.asarray(near, np.float16).astype(np.float32).reshape(-1))     # as the samples store them
+    if spec.get('road'):
+        parts.append(np.asarray(road, np.float32))
     return np.concatenate(parts)
 
 
 def input_size(inputs='plain'):
     spec = INPUTS[inputs]
     return ((OBSERVATION - len(spec['drop'])) * (1 + len(spec['back']))
-            + (NEAR['cars'] * 4 if spec.get('near') else 0))
+            + (NEAR['cars'] * 4 if spec.get('near') else 0) + (ROAD_SIZE if spec.get('road') else 0))
 
 
 WANTED_RANGE = (-4.5, 2.)       # the rule driver's own limits on a request (v15_rule_expert's compose)
@@ -160,6 +173,16 @@ def stage_inputs(wanted, own):
     return np.stack([wanted, np.clip((wanted - own) * (SCALE / BAND), -4., 4.)], axis=-1)
 
 
+# The rule driver's terms kept with each sample, one column each (NaN where the record has none): the lowest is
+# its wanted acceleration, the others say what each part of the rule asked for at that moment.
+TERM_COLUMNS = ('free', 'idm', 'bound', 'pace', 'ramp', 'side', 'yield_ramp', 'ramp_hold', 'ghost')
+
+
+def terms_of(record):
+    terms = (record or {}).get('terms') or {}
+    return [float(terms[k]) if isinstance(terms.get(k), (int, float)) else float('nan') for k in TERM_COLUMNS]
+
+
 def wanted_of(record):
     """The acceleration the rule driver wants before its step limit: the lowest of its terms, inside its own
     limits. NaN when the record has no terms."""
@@ -181,16 +204,18 @@ class Hook:
     MIXING['segment_decisions'] (1.: all of them). `keep`: False keeps no samples."""
 
     def __init__(self, driver, observation_of, network=None, cars=None, probability=1., seed=0, keep=True,
-                 near=False):
+                 near=False, road=False):
         self.driver, self.observation_of = driver, observation_of
         self.network, self.cars, self.probability = network, None if cars is None else set(cars), float(probability)
         needs = network is not None and bool(INPUTS[network.inputs].get('near'))
         self.keep, self.near = keep, near or needs      # `near`: also keep the nearest cars with each sample
+        self.road = road or (network is not None and bool(INPUTS[network.inputs].get('road')))
+        self._where = None                              # (time, names, x, y) of every car, gathered once a step
         self._teacher = driver.decide
         self._rng = random.Random(0x1ea5ed ^ int(seed))
         self._past, self._segment, self._seen = {}, {}, {}
         self.rows = dict(x=[], request=[], lane=[], term=[], car=[], t=[], driven=[], applied=[], applied_lane=[],
-                         speed=[], give_way=[], near=[], wanted=[])
+                         speed=[], give_way=[], near=[], wanted=[], road=[], terms=[])
         self._place = {}
         self.driven_cars = set()
         self.term_names = list(TERMS)              # grows with the names the rule driver's records bring
@@ -224,9 +249,10 @@ class Hook:
         past = self._past.setdefault(agent, [])
         applied, applied_lane, driven = float(request), int(lane or 0), False
         around = self._near(env, agent, env.states.get(agent) or {}) if self.near else None
+        ahead = self._road(env, agent, env.states.get(agent) or {}) if self.road else None
         if self._drives(agent):
-            applied, applied_lane = self.network.decide(features(observation, past, self.network.inputs, around),
-                                                        observation)
+            applied, applied_lane = self.network.decide(
+                features(observation, past, self.network.inputs, around, ahead), observation)
             driven = True
             self.driven_cars.add(agent)
             # the rule driver slows a rising free-road command against the last command it gave this car
@@ -251,6 +277,7 @@ class Hook:
                 self.term_names.append(name)
             r['term'].append(self.term_names.index(name))
             r['wanted'].append(wanted_of(record))
+            r['terms'].append(terms_of(record))
             r['car'].append(int(agent.rsplit('_', 1)[-1]))
             r['t'].append(round(float(env.time), 1))
             r['driven'].append(driven)
@@ -260,9 +287,57 @@ class Hook:
             r['give_way'].append(state.get('lane_id') in getattr(env.graph, 'yield_entries', ()))
             if self.near:
                 r['near'].append(around)
+            if self.road:
+                r['road'].append(ahead)
         past.append(observation)
         del past[:-max(INPUTS['history']['back'])]
         return applied, applied_lane, record
+
+    def _road(self, env, agent, state):
+        """The road ahead beyond the car's own lane: see ROAD. Zeros where the scene gives no positions."""
+        bands = int(ROAD['ahead_m'] / ROAD['band_m'])
+        out = np.zeros(ROAD_SIZE, np.float32)
+        out[1:2 * bands:2] = 1.                                   # no car in a band: as a car at `no_car_m_s`
+        distances = getattr(self.driver, '_distances', None)
+        if distances is None or 'x' not in state:
+            return out
+        mine = distances(env, agent)
+        x, y, lane, reach = state['x'], state['y'], state['lane_id'], ROAD['reach_m']
+        ways = sorted((d, name) for name, d in mine.items() if 0. <= d <= ROAD['look_m'] and name != lane)
+        slowest, merging = [None] * bands, []
+        if self._where is None or self._where[0] != env.time:
+            names = [name for name, o in env.states.items() if 'x' in o]
+            self._where = (env.time, names, np.array([env.states[n]['x'] for n in names], np.float64),
+                           np.array([env.states[n]['y'] for n in names], np.float64))
+        _, names, xs, ys = self._where
+        for k in np.flatnonzero((np.abs(xs - x) <= reach) & (np.abs(ys - y) <= reach)):
+            other = names[k]
+            o = env.states.get(other)
+            if other == agent or o is None:
+                continue
+            start = mine.get(o['lane_id'])
+            if start is not None:                                 # on this car's own way
+                d = start + o['lane_position']
+                if 0. < d <= ROAD['ahead_m']:
+                    k = min(bands - 1, int(d / ROAD['band_m']))
+                    slowest[k] = o['speed'] if slowest[k] is None else min(slowest[k], o['speed'])
+                continue
+            if not ways:
+                continue
+            theirs = distances(env, other)
+            if lane in theirs:
+                continue                                          # behind this car on its own way
+            shared = next((name for _, name in ways if name in theirs), None)
+            if shared is not None and theirs[shared] <= reach:
+                merging.append((theirs[shared], mine[shared], o['speed'], float(other.startswith('agent_'))))
+        for k, v in enumerate(slowest):
+            if v is not None:
+                out[2 * k], out[2 * k + 1] = 1., v / ROAD['no_car_m_s']
+        merging.sort()
+        for k, (theirs, own, speed, ours) in enumerate(merging[:ROAD['merging']]):
+            out[2 * bands + 6 * k:2 * bands + 6 * k + 6] = (1., own / reach, theirs / reach, speed / ROAD['no_car_m_s'],
+                                                           ours, max(-2., min(2., (theirs - own) / 50.)))
+        return out
 
     def _near(self, env, agent, state):
         """The nearest cars within NEAR['radius_m'], nearest first, each as (metres ahead, metres to the left, its
@@ -301,7 +376,9 @@ class Hook:
             applied_lane=np.asarray(r['applied_lane'], np.int8), speed=np.asarray(r['speed'], np.float32),
             give_way=np.asarray(r['give_way'], bool), term_names=np.asarray(self.term_names),
             wanted=np.asarray(r['wanted'], np.float32),
-            **(dict(near=np.asarray(r['near'], np.float16).reshape(-1, NEAR['cars'], 4)) if self.near else {}))
+            terms=np.asarray(r['terms'], np.float32).reshape(-1, len(TERM_COLUMNS)),
+            **(dict(near=np.asarray(r['near'], np.float16).reshape(-1, NEAR['cars'], 4)) if self.near else {}),
+            **(dict(road=np.asarray(r['road'], np.float32).reshape(-1, ROAD_SIZE)) if self.road else {}))
 
 
 def windows(data, inputs):
@@ -310,6 +387,7 @@ def windows(data, inputs):
     keep = [i for i in range(OBSERVATION) if i not in spec['drop']]
     x = data['x'][:, keep]
     around = [data['near'].astype(np.float32).reshape(len(x), -1)] if spec.get('near') else []
+    around += [data['road'].astype(np.float32)] if spec.get('road') else []
     if not spec['back']:
         return np.concatenate([x] + around, axis=1)
     car, t = data['car'], data['t']
@@ -374,13 +452,16 @@ def _layers(model):
 
 
 def fit(files, out, inputs='full', hidden=(256, 256), epochs=30, batch=1024, rate=1e-3, seed=0, event=5.,
-        lane_weight=1., target='change', huber=2., wanted=False, log=print):
+        lane_weight=1., target='change', huber=2., wanted=False, forced=False, threads=1, log=print):
     """Fit a network from random weights to the rule driver's requests in the sample files. Plain PyTorch, CPU,
     one thread, deterministic for a seed. Loss: Huber on the first output (see `target`) plus cross-entropy on the
     lane, each sample weighted by `weights`. `wanted`: fit a first stage to the rule driver's wanted acceleration
-    (samples that carry it), and give its answer to the main layers (see Network)."""
+    (samples that carry it), and give its answer to the main layers (see Network). `forced`: while fitting, the
+    main layers are given the rule driver's own wanted value where a sample carries it, not the first stage's
+    answer, so they learn what the rule driver does with that value (its step limit and what follows) and do not
+    learn to distrust it; when driving they get the first stage's answer. `threads`: CPU threads for the fit."""
     import torch
-    torch.set_num_threads(1)
+    torch.set_num_threads(int(threads))
     torch.use_deterministic_algorithms(True)
     xs, ys, ls, ws, wants, owns = [], [], [], [], [], []
     for path in files:
@@ -411,6 +492,8 @@ def fit(files, out, inputs='full', hidden=(256, 256), epochs=30, batch=1024, rat
         first = _layers(stage)
         with torch.no_grad():
             guess = np.concatenate([stage(tx[i:i + 65536])[:, 0].numpy() for i in range(0, len(tx), 65536)])
+        if forced:
+            guess = np.where(known, want / SCALE, guess).astype(np.float32)
         tx = torch.cat([tx, torch.tensor(stage_inputs(guess, own))], dim=1)
     loss_of = torch.nn.HuberLoss(reduction='none', delta=float(huber) if target == 'change' else .1)
 
@@ -421,6 +504,7 @@ def fit(files, out, inputs='full', hidden=(256, 256), epochs=30, batch=1024, rat
     model = _train(tx, heads, tw, (tx.shape[1],) + tuple(hidden) + (4,), epochs, batch, rate, seed + 1, log, 'request')
     meta = dict(schema=SCHEMA, inputs=inputs, target=target, hidden=list(hidden), epochs=epochs, batch=batch, rate=rate,
                 seed=seed, event_weight=event, lane_weight=lane_weight, huber=huber, wanted=bool(wanted),
+                forced=bool(forced), threads=int(threads),
                 samples=int(len(x)), files=[str(f) for f in files], mean=mean.tolist(), std=std.tolist())
     network = Network(_layers(model), meta, first)
     if out is not None:

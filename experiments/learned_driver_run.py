@@ -44,7 +44,7 @@ sys.path.insert(0, str(ROOT))
 OUT = ROOT / 'outputs/learned-driver'
 MPH = 2.2369362920544
 WARM_UP_S = 30.
-CAP_S = 50000.                # the goal file, section 10
+CAP_S = 65000.                # the goal file, section 10
 
 
 def low_priority():
@@ -94,7 +94,7 @@ def _hook(args, driver, observation_of, agents):
     if network is not None and args.cars is not None:
         cars = sorted(agents, key=lambda a: int(a.rsplit('_', 1)[-1]))[:args.cars]
     return Hook(driver, observation_of, network=network, cars=cars, probability=args.probability, seed=args.seed,
-                keep=not args.no_samples, near=args.near)
+                keep=not args.no_samples, near=args.near, road=args.road)
 
 
 class _Collisions:
@@ -382,6 +382,7 @@ def main(argv=None):
         p.add_argument('--keep-going', action='store_true',
                        help='a collision of a network car is recorded and the run goes on (DAgger rollouts)')
         p.add_argument('--near', action='store_true', help='also keep the nearest cars with each sample (slow)')
+        p.add_argument('--road', action='store_true', help='also keep the road-ahead inputs with each sample')
         if name == 'ramp':
             p.add_argument('--corridor', default='adams', choices=('adams', 'centre', 'pasadena', 'nwloop'))
         else:
@@ -397,6 +398,9 @@ def main(argv=None):
     f.add_argument('--target', default='change', choices=('change', 'request'))
     f.add_argument('--huber', type=float, default=2.)
     f.add_argument('--wanted', action='store_true', help='fit the first stage (the wanted acceleration) too')
+    f.add_argument('--forced', action='store_true', help="fit the main layers on the rule driver's own wanted value")
+    f.add_argument('--threads', type=int, default=1, help='CPU threads for the fit')
+    f.add_argument('--batch', type=int, default=1024)
     f.add_argument('--hidden', default='256,256')
     f.add_argument('--epochs', type=int, default=30)
     f.add_argument('--event', type=float, default=5.)
@@ -429,7 +433,8 @@ def main(argv=None):
         started = time.perf_counter()
         network = L.fit(args.samples, args.out, inputs=args.inputs,
                         hidden=tuple(int(x) for x in args.hidden.split(',')), epochs=args.epochs, event=args.event,
-                        seed=args.seed, target=args.target, huber=args.huber, wanted=args.wanted)
+                        seed=args.seed, target=args.target, huber=args.huber, wanted=args.wanted, forced=args.forced,
+                threads=args.threads, batch=args.batch)
         print(json.dumps(dict(out=args.out, samples=network.meta['samples'], seconds=round(time.perf_counter() - started, 1))))
     else:
         print(json.dumps(L.score(L.Network.load(args.network), args.samples), indent=1))
