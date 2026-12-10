@@ -52,10 +52,12 @@ def load_policy(path):
     return fn
 
 
-def controllers(run):
-    c = {'RL (learned CACC)': load_policy(Path(run) / 'policy.npz'),
+def controllers(run, policies=()):
+    c = {f'RL {Path(pp).stem}': load_policy(Path(run) / pp) for pp in policies} if policies else \
+        {'RL (learned CACC)': load_policy(Path(run) / 'policy.npz')}
+    c.update({
          'CACC (Ploeg PD)': lambda vw, obs: P.ploeg_cacc(vw),
-         'Rule follow law (hivemind_gaps)': lambda vw, obs: P.rule_follow(vw)}
+         'Rule follow law (hivemind_gaps)': lambda vw, obs: P.rule_follow(vw)})
     return c
 
 
@@ -213,10 +215,11 @@ def main():
     ap.add_argument('--run', default='outputs/platoon-rl/run01')
     ap.add_argument('--lines', type=int, default=2048)
     ap.add_argument('--video', action='store_true')
+    ap.add_argument('--policy', action='append', default=[], help='policy file(s) in the run folder')
     ap.add_argument('--extra', action='append', default=[], help='name=module:function controller to add')
     args = ap.parse_args()
     run = Path(args.run)
-    ctrls = controllers(run)
+    ctrls = controllers(run, args.policy)
     for e in args.extra:
         name, spec = e.split('=', 1)
         mod, fn = spec.split(':')
@@ -226,7 +229,8 @@ def main():
     (run / 'eval.md').write_text('# Close-following evaluation (held-out seeds)\n' + table(res) + '\n')
     plot_loss_sweep(res, run / 'loss_sweep.png')
     plot_training(run, run / 'training_curve.png')
-    s0, traces = demo_trace(ctrls, dict(p_brake=1., brake_range=(4., 7.), loss=.2))
+    vid = {k: v for i, (k, v) in enumerate(ctrls.items()) if not k.startswith('RL') or i == 0}
+    s0, traces = demo_trace(vid, dict(p_brake=1., brake_range=(4., 7.), loss=.2))
     b = pick_demo(s0, traces, 'RL (learned CACC)')
     plot_demo(s0, traces, b, run / 'demo_braking.png', 'Hard braking near the front of the line')
     if args.video:
