@@ -57,6 +57,7 @@ def test_recording_does_not_change_what_the_rule_driver_answers():
     assert hook.count == dict(decisions=1, network=0, lane_differs=0)
     assert hook.rows['request'] == [5.] and hook.rows['give_way'] == [True] and hook.rows['driven'] == [False]
     assert hook.term_names[hook.rows['term'][0]] == 'free'     # the lowest term of the three
+    assert hook.rows['wanted'] == [3.] or hook.rows['wanted'] == [2.]   # that term, inside the rule driver's limits
     hook.release()
     assert driver.decide(env, 'agent_3', 1.) == plain and len(hook.rows['request']) == 1
 
@@ -71,6 +72,10 @@ def test_the_network_drives_only_the_cars_chosen_and_the_rule_driver_is_still_as
     assert driver.calls == ['agent_0', 'agent_1', 'agent_2']       # every car: the messages stay the rule driver's
     assert hook.rows['request'] == [-1., 1., 3.] and hook.rows['driven'] == [False, True, False]
     assert hook.rows['applied'] == pytest.approx([-1., -2., 3.])
+    driver._last_request = {}
+    driver.decide(env, 'agent_1', 1.)
+    driver.decide(env, 'agent_0', 1.)
+    assert driver._last_request == {'agent_1': (0., pytest.approx(-2.))}      # only the car the network drove
 
 
 def test_a_lane_move_the_observation_does_not_allow_is_not_asked_for():
@@ -111,6 +116,20 @@ def test_the_nearest_cars_are_kept_in_the_cars_own_frame():
     assert near[0].tolist() == pytest.approx([9., 4., 8., 0.])       # the SUMO car: 9 m ahead, 4 m to the left
     assert near[1].tolist() == pytest.approx([29., 0., 12., 1.])     # the policy car ahead
     assert not near[2:].any()                                        # the car 900 m away is not kept
+    o = _observation()
+    x = L.features(o, [], 'near', near)
+    assert len(x) == L.input_size('near') == 363 + 96 and x[363:367].tolist() == pytest.approx([9., 4., 8., 0.])
+    hook.release()
+    net = _network(-1., inputs='near')
+    driving = L.Hook(driver, lambda agent: o, network=net)          # a network that uses them has them kept
+    assert driving.near
+    env.time = .2
+    driver.decide(env, 'agent_0', 1.)
+    env.states['agent_0'].update(y=2.)
+    env.states['sumo_7'].update(y=11.)
+    env.time = .3
+    assert driver.decide(env, 'agent_0', 1.)[0] == pytest.approx(-1.)
+    assert driving.rows['near'][1][0].tolist() == pytest.approx([9., 4., 8., 0.])
 
 
 def test_a_car_put_back_on_the_road_starts_without_a_past():
@@ -151,6 +170,17 @@ def test_the_fit_reads_the_same_inputs_the_hook_gives_and_learns_a_simple_rule(t
     assert change.target == 'change' and L.score(change, [path])['all']['explained'] > .8
     one = change.decide(L.features(x[7], [], 'full'), x[7])[0]
     assert one == pytest.approx(float(L.score(change, [path]) and change.requests(x[7:8], x[7:8])[0][0]), abs=1e-5)
+    want = np.clip(3. * x[:, 2] - 1., *L.WANTED_RANGE).astype(np.float32)
+    own = L.SCALE * x[:, 1]
+    stepped = np.clip(want, own - L.BAND, own + L.BAND).astype(np.float32)       # a request that needs the wanted value
+    np.savez(tmp_path / 'two.npz', x=x, request=stepped, lane=np.zeros(n, np.int8), term=np.zeros(n, np.int8), car=car,
+             t=t, driven=np.zeros(n, bool), applied=stepped, applied_lane=np.zeros(n, np.int8),
+             speed=np.zeros(n, np.float32), give_way=np.zeros(n, bool), wanted=want)
+    two = L.fit([tmp_path / 'two.npz'], tmp_path / 'two-net.npz', inputs='full', epochs=20, batch=64, wanted=True,
+                log=lambda text: None)
+    two = L.Network.load(tmp_path / 'two-net.npz')
+    assert two.first and L.score(two, [tmp_path / 'two.npz'])['all']['wanted_mean_abs_error_m_s2'] < .3
+    assert L.wanted_of(dict(terms=dict(a=-9., b=1.))) == -4.5 and np.isnan(L.wanted_of({}))
     weight, event = L.weights(dict(term=np.array([0, L.TERMS.index('ramp')]), lane=np.array([0, 0]),
                                    give_way=np.array([False, False])))
     assert weight.tolist() == [1., 5.] and event.tolist() == [False, True]

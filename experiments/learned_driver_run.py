@@ -22,7 +22,8 @@ of these), and the scene's own files (ramp: `trace.json`, `totals.json`; loop: `
 - Without `--network` the rule driver drives and its decisions are recorded. With it, the network drives the
   policy cars chosen (`--cars N`: the first N by name; default all) for the share of decisions given
   (`--probability`, in segments of five decisions; default 1), and the rule driver's answer is still recorded at
-  every decision. A collision of a car the network may drive ends the run (`stopped: collision`).
+  every decision. A collision of a car the network may drive ends the run (`stopped: collision`), unless
+  `--keep-going` (the rollouts that gather samples: SUMO is run with collisions reported, not acted on).
 
 No project file is edited by a run: the hook is put on the scene's driver object.
 """
@@ -153,7 +154,7 @@ def ramp(args):
             for car, state in env.states.items():
                 rows.append((round(env.time, 1), car, state['lane_id'], round(state['lane_position'], 1),
                              round(state['speed'], 2), round(state.get('acceleration', 0.), 2)))
-            if collisions.read(env):
+            if collisions.read(env) and not args.keep_going:
                 stopped = 'collision'
                 break
         health = {k: v for k, v in dict(policy.health).items() if isinstance(v, (int, float))}
@@ -208,7 +209,7 @@ def loop(args):
                         box['car_steps'] += 1
                         box['guard'] += bool(info.get('override'))
                         box['safety'] += bool(info.get('override')) and any(c != 'comfort_rate_limit' for c in causes)
-            if box['collisions'].read(env) and box['stopped'] is None:
+            if box['collisions'].read(env) and box['stopped'] is None and not args.keep_going:
                 box['stopped'] = 'collision'
                 raise _Stopped()
             return states
@@ -378,6 +379,8 @@ def main(argv=None):
         p.add_argument('--cars', type=int, help='the network drives only the first N policy cars')
         p.add_argument('--probability', type=float, default=1., help="the share of a car's decisions it drives")
         p.add_argument('--no-samples', action='store_true')
+        p.add_argument('--keep-going', action='store_true',
+                       help='a collision of a network car is recorded and the run goes on (DAgger rollouts)')
         p.add_argument('--near', action='store_true', help='also keep the nearest cars with each sample (slow)')
         if name == 'ramp':
             p.add_argument('--corridor', default='adams', choices=('adams', 'centre', 'pasadena', 'nwloop'))
@@ -392,6 +395,8 @@ def main(argv=None):
     f.add_argument('samples', nargs='+')
     f.add_argument('--inputs', default='full')
     f.add_argument('--target', default='change', choices=('change', 'request'))
+    f.add_argument('--huber', type=float, default=2.)
+    f.add_argument('--wanted', action='store_true', help='fit the first stage (the wanted acceleration) too')
     f.add_argument('--hidden', default='256,256')
     f.add_argument('--epochs', type=int, default=30)
     f.add_argument('--event', type=float, default=5.)
@@ -424,7 +429,7 @@ def main(argv=None):
         started = time.perf_counter()
         network = L.fit(args.samples, args.out, inputs=args.inputs,
                         hidden=tuple(int(x) for x in args.hidden.split(',')), epochs=args.epochs, event=args.event,
-                        seed=args.seed, target=args.target)
+                        seed=args.seed, target=args.target, huber=args.huber, wanted=args.wanted)
         print(json.dumps(dict(out=args.out, samples=network.meta['samples'], seconds=round(time.perf_counter() - started, 1))))
     else:
         print(json.dumps(L.score(L.Network.load(args.network), args.samples), indent=1))

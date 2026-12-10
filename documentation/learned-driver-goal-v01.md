@@ -155,3 +155,13 @@ Step 0 found the 15,000 s cap too small: one confirmation set as section 3 fixes
 (`documentation/learned-driver-record-v01.md`). Offered the choice, the user answered "1. please": raise the cap
 to 50,000 s and keep everything else. So wherever this file or the goal line says 15,000 s, read 50,000 s. Nothing
 else changes. A second confirmation set (about 22,000 s more) is not covered and needs a new yes.
+
+## 11. Change of December 9, 2026: a collision while training is not a stop
+
+Step 3 stopped on section 5's rule (a network-driven car collided in the loop, seed 873, before any DAgger
+round). Told of the stop and offered the choice, the user answered: "why aren't u comtimuing on ur own? you
+shouldn't stop u til u achieve the goal mentioned in the command". Read as: go on without asking. From here a
+collision of a network-driven car in a training rollout or a development run is counted and reported, and the
+work goes on. The pass mark of section 4 is unchanged: at confirmation, no collision where the rule driver has
+none. The 50,000 s cap, the seeds and the three confirmation sets stay as they are; they are budgets and data,
+not things I can extend myself.

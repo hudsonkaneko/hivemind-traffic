@@ -38,7 +38,9 @@ ALLOWED = (30, 31, 32)         # the observation's allowed lane moves: right, ke
 LANES = (-1, 0, 1)
 INPUTS = dict(plain=dict(drop=(1, 5), back=()), full=dict(drop=(), back=()),
               accel=dict(drop=(5,), back=()), request=dict(drop=(1,), back=()),
-              history=dict(drop=(), back=(5, 10)))
+              history=dict(drop=(), back=(5, 10)),
+              near=dict(drop=(), back=(5, 10), near=True),
+              **{'plain-near': dict(drop=(1, 5), back=(), near=True)})
 # What the network's first output means. 'request': the request itself, in units of SCALE. 'change': the request
 # less the car's own measured acceleration (observation field 1), in units of BAND. The rule driver keeps its request
 # within 0.3 m/s^2 of the measured acceleration (v15_rule_expert's `rate_m_s2`), so from one decision to the next the
@@ -47,14 +49,19 @@ INPUTS = dict(plain=dict(drop=(1, 5), back=()), full=dict(drop=(), back=()),
 # rule driver decides at each step. Either way the output is not clamped.
 OWN_ACCELERATION = 1
 BAND = .3
-NEAR = dict(cars=24, radius_m=300.)     # kept with each sample, not a network input yet: the nearest cars
+# The nearest cars around the car, whatever road they are on (INPUTS 'near'). The observation holds the cars in the
+# car's own lane and the lanes beside it; at a merge the car that matters is on the other road, and the rule
+# driver's `side` and `ramp` terms read it from the full state (development runs of round 1: the network did not
+# follow those terms and collided at the merge point).
+NEAR = dict(cars=24, radius_m=300.)
 MIXING = dict(learner_probability=.7, segment_decisions=5)     # plan v15's DAgger mixing
 PLAIN_TERMS = ('idm', 'free', 'bound', 'other')     # following and open road; any other term is a merge moment
 TERMS = PLAIN_TERMS + ('ramp', 'side', 'yield_ramp')
 
 
-def features(observation, past, inputs='plain'):
-    """The network's input for one car: its observation (some fields left out), then earlier observations.
+def features(observation, past, inputs='plain', near=None):
+    """The network's input for one car: its observation (some fields left out), then earlier observations, then
+    the nearest cars (`near`, as Hook._near gives them) where the inputs use them.
     `past`: the car's earlier observations, newest last (the current one not among them)."""
     spec = INPUTS[inputs]
     keep = [i for i in range(OBSERVATION) if i not in spec['drop']]
@@ -62,20 +69,39 @@ def features(observation, past, inputs='plain'):
     parts = [now[keep]]
     for back in spec['back']:
         parts.append(np.asarray(past[-back], np.float32)[keep] if len(past) >= back else now[keep])
+    if spec.get('near'):
+        parts.append(np.asarray(near, np.float16).astype(np.float32).reshape(-1))     # as the samples store them
     return np.concatenate(parts)
 
 
 def input_size(inputs='plain'):
     spec = INPUTS[inputs]
-    return (OBSERVATION - len(spec['drop'])) * (1 + len(spec['back']))
+    return ((OBSERVATION - len(spec['drop'])) * (1 + len(spec['back']))
+            + (NEAR['cars'] * 4 if spec.get('near') else 0))
+
+
+WANTED_RANGE = (-4.5, 2.)       # the rule driver's own limits on a request (v15_rule_expert's compose)
+
+
+def _run(layers, h):
+    for w, b in layers[:-1]:
+        h = np.maximum(h @ w + b, 0.)
+    w, b = layers[-1]
+    return h @ w + b
 
 
 class Network:
-    """The fitted network, run with numpy: layers of (weight, bias), ReLU between, the last gives the request
-    (1 value, in units of SCALE) and the lane scores (3)."""
+    """The fitted network, run with numpy: layers of (weight, bias), ReLU between; the last layer gives the first
+    output (see `target`) and the lane scores (3).
 
-    def __init__(self, layers, meta):
+    With a first stage (`first`): the inputs first go through layers that give the acceleration the rule driver
+    wants before its 0.3 m/s^2 step limit (fitted to the lowest of its terms, which its record carries). That value
+    and its distance from the car's measured acceleration are then two more inputs of the main layers. Both
+    stages are fitted by imitation; nothing between them is a hand-written rule."""
+
+    def __init__(self, layers, meta, first=None):
         self.layers = [(np.asarray(w, np.float32), np.asarray(b, np.float32)) for w, b in layers]
+        self.first = None if not first else [(np.asarray(w, np.float32), np.asarray(b, np.float32)) for w, b in first]
         self.meta = dict(meta)
         self.inputs = meta['inputs']
         self.target = meta.get('target', 'request')
@@ -87,25 +113,33 @@ class Network:
         data = np.load(path, allow_pickle=False)
         meta = json.loads(str(data['meta']))
         count = len([k for k in data.files if k.startswith('w')])
-        return cls([(data[f'w{i}'], data[f'b{i}']) for i in range(count)], meta)
+        first = len([k for k in data.files if k.startswith('f')])
+        return cls([(data[f'w{i}'], data[f'b{i}']) for i in range(count)], meta,
+                   [(data[f'f{i}'], data[f'g{i}']) for i in range(first)])
 
     def save(self, path):
         arrays = {}
         for i, (w, b) in enumerate(self.layers):
             arrays[f'w{i}'], arrays[f'b{i}'] = w, b
+        for i, (w, b) in enumerate(self.first or ()):
+            arrays[f'f{i}'], arrays[f'g{i}'] = w, b
         np.savez(path, meta=json.dumps(self.meta), **arrays)
 
-    def __call__(self, x):
+    def outputs(self, x, observations):
+        """(first output, lane scores, wanted acceleration in m/s^2 or None) for rows of inputs."""
         h = (np.asarray(x, np.float32) - self.mean) / self.std
-        for w, b in self.layers[:-1]:
-            h = np.maximum(h @ w + b, 0.)
-        w, b = self.layers[-1]
-        out = h @ w + b
-        return out[..., 0], out[..., 1:4]
+        wanted = None
+        if self.first:
+            own = np.asarray(observations, np.float32)[..., OWN_ACCELERATION]
+            w = _run(self.first, h)[..., 0]
+            h = np.concatenate([h, stage_inputs(w, own)], axis=-1)
+            wanted = w * SCALE
+        out = _run(self.layers, h)
+        return out[..., 0], out[..., 1:4], wanted
 
     def requests(self, x, observations):
         """The requests (m/s^2) and lane scores for rows of inputs and their observations."""
-        out, scores = self(x)
+        out, scores, _ = self.outputs(x, observations)
         if self.target == 'change':
             out = np.asarray(observations, np.float32)[..., OWN_ACCELERATION] + out * (BAND / SCALE)
         return np.clip(out, -1., 1.) * SCALE, scores
@@ -117,6 +151,20 @@ class Network:
         allowed[1] = True
         lane = LANES[int(np.argmax(np.where(allowed, scores, -np.inf)))]
         return float(request), lane
+
+
+def stage_inputs(wanted, own):
+    """The two inputs the first stage adds for the main layers: the wanted acceleration (units of SCALE) and how
+    far it is from the car's measured acceleration, in steps of BAND, kept to four steps either way."""
+    wanted, own = np.asarray(wanted, np.float32), np.asarray(own, np.float32)
+    return np.stack([wanted, np.clip((wanted - own) * (SCALE / BAND), -4., 4.)], axis=-1)
+
+
+def wanted_of(record):
+    """The acceleration the rule driver wants before its step limit: the lowest of its terms, inside its own
+    limits. NaN when the record has no terms."""
+    terms = [v for v in ((record or {}).get('terms') or {}).values() if isinstance(v, (int, float))]
+    return float(np.clip(min(terms), *WANTED_RANGE)) if terms else float('nan')
 
 
 def binding_term(record):
@@ -136,12 +184,13 @@ class Hook:
                  near=False):
         self.driver, self.observation_of = driver, observation_of
         self.network, self.cars, self.probability = network, None if cars is None else set(cars), float(probability)
-        self.keep, self.near = keep, near       # `near`: also keep the nearest cars (slow: about 60 s a run more)
+        needs = network is not None and bool(INPUTS[network.inputs].get('near'))
+        self.keep, self.near = keep, near or needs      # `near`: also keep the nearest cars with each sample
         self._teacher = driver.decide
         self._rng = random.Random(0x1ea5ed ^ int(seed))
         self._past, self._segment, self._seen = {}, {}, {}
         self.rows = dict(x=[], request=[], lane=[], term=[], car=[], t=[], driven=[], applied=[], applied_lane=[],
-                         speed=[], give_way=[], near=[])
+                         speed=[], give_way=[], near=[], wanted=[])
         self._place = {}
         self.driven_cars = set()
         self.term_names = list(TERMS)              # grows with the names the rule driver's records bring
@@ -174,10 +223,18 @@ class Hook:
         self._seen[agent] = env.time
         past = self._past.setdefault(agent, [])
         applied, applied_lane, driven = float(request), int(lane or 0), False
+        around = self._near(env, agent, env.states.get(agent) or {}) if self.near else None
         if self._drives(agent):
-            applied, applied_lane = self.network.decide(features(observation, past, self.network.inputs), observation)
+            applied, applied_lane = self.network.decide(features(observation, past, self.network.inputs, around),
+                                                        observation)
             driven = True
             self.driven_cars.add(agent)
+            # the rule driver slows a rising free-road command against the last command it gave this car
+            # (ramp_driver's `_smooth`). The command this car was given is the network's, so its memory is set to
+            # that: its next answer is then for this car's own history. Nothing else of the rule driver is touched.
+            last = getattr(self.driver, '_last_request', None)
+            if isinstance(last, dict):
+                last[agent] = (env.time, applied)
             self.count['network'] += 1
             self.count['lane_differs'] += applied_lane != int(lane or 0)
             record = dict(record or {}, learned=dict(request=round(applied, 4), lane=applied_lane,
@@ -193,6 +250,7 @@ class Hook:
             if name not in self.term_names:
                 self.term_names.append(name)
             r['term'].append(self.term_names.index(name))
+            r['wanted'].append(wanted_of(record))
             r['car'].append(int(agent.rsplit('_', 1)[-1]))
             r['t'].append(round(float(env.time), 1))
             r['driven'].append(driven)
@@ -201,7 +259,7 @@ class Hook:
             r['speed'].append(float(state.get('speed', 0.)))
             r['give_way'].append(state.get('lane_id') in getattr(env.graph, 'yield_entries', ()))
             if self.near:
-                r['near'].append(self._near(env, agent, state))
+                r['near'].append(around)
         past.append(observation)
         del past[:-max(INPUTS['history']['back'])]
         return applied, applied_lane, record
@@ -242,6 +300,7 @@ class Hook:
             driven=np.asarray(r['driven'], bool), applied=np.asarray(r['applied'], np.float32),
             applied_lane=np.asarray(r['applied_lane'], np.int8), speed=np.asarray(r['speed'], np.float32),
             give_way=np.asarray(r['give_way'], bool), term_names=np.asarray(self.term_names),
+            wanted=np.asarray(r['wanted'], np.float32),
             **(dict(near=np.asarray(r['near'], np.float16).reshape(-1, NEAR['cars'], 4)) if self.near else {}))
 
 
@@ -250,8 +309,9 @@ def windows(data, inputs):
     spec = INPUTS[inputs]
     keep = [i for i in range(OBSERVATION) if i not in spec['drop']]
     x = data['x'][:, keep]
+    around = [data['near'].astype(np.float32).reshape(len(x), -1)] if spec.get('near') else []
     if not spec['back']:
-        return x
+        return np.concatenate([x] + around, axis=1)
     car, t = data['car'], data['t']
     order = np.lexsort((t, car))
     parts = [x]
@@ -266,7 +326,7 @@ def windows(data, inputs):
         ok &= (car[candidate] == car) & (np.abs(t - t[candidate] - back * .1) < .051)
         earlier = np.where(ok, candidate, earlier)
         parts.append(x[earlier])
-    return np.concatenate(parts, axis=1)
+    return np.concatenate(parts + around, axis=1)
 
 
 def weights(data, event=5.):
@@ -278,16 +338,51 @@ def weights(data, event=5.):
     return np.where(is_event, float(event), 1.).astype(np.float32), is_event
 
 
-def fit(files, out, inputs='full', hidden=(256, 256), epochs=30, batch=1024, rate=1e-3, seed=0, event=5.,
-        lane_weight=1., target='change', log=print):
-    """Fit a network from random weights to the rule driver's requests in the sample files. Plain PyTorch, CPU,
-    one thread, deterministic for a seed. Loss: Huber on the first output (see `target`) plus cross-entropy on the
-    lane, each sample weighted by `weights`."""
+def _train(x, heads, weight, sizes, epochs, batch, rate, seed, log, name):
+    """Fit one stack of layers from random weights. `heads(model output, picked rows)` gives each row's loss.
+    Returns the torch model."""
     import torch
     torch.manual_seed(seed)
+    layers = []
+    for a, b in zip(sizes[:-2], sizes[1:-1]):
+        layers += [torch.nn.Linear(a, b), torch.nn.ReLU()]
+    model = torch.nn.Sequential(*layers, torch.nn.Linear(sizes[-2], sizes[-1]))
+    opt = torch.optim.AdamW(model.parameters(), lr=rate)
+    generator = torch.Generator().manual_seed(seed)
+    steps = epochs * ((len(x) + batch - 1) // batch)
+    schedule = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=rate, total_steps=max(steps, 1))
+    for epoch in range(epochs):
+        order = torch.randperm(len(x), generator=generator)
+        total = 0.
+        for i in range(0, len(x), batch):
+            pick = order[i:i + batch]
+            loss = (weight[pick] * heads(model(x[pick]), pick)).mean()
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+            schedule.step()
+            total += float(loss.detach()) * len(pick)
+        if epoch in (0, epochs - 1) or (epoch + 1) % 10 == 0:
+            log(f'  {name} epoch {epoch + 1}: loss {total / len(x):.5f}')
+    return model
+
+
+def _layers(model):
+    import torch
+    return [(m.weight.detach().numpy().T.copy(), m.bias.detach().numpy().copy())
+            for m in model if isinstance(m, torch.nn.Linear)]
+
+
+def fit(files, out, inputs='full', hidden=(256, 256), epochs=30, batch=1024, rate=1e-3, seed=0, event=5.,
+        lane_weight=1., target='change', huber=2., wanted=False, log=print):
+    """Fit a network from random weights to the rule driver's requests in the sample files. Plain PyTorch, CPU,
+    one thread, deterministic for a seed. Loss: Huber on the first output (see `target`) plus cross-entropy on the
+    lane, each sample weighted by `weights`. `wanted`: fit a first stage to the rule driver's wanted acceleration
+    (samples that carry it), and give its answer to the main layers (see Network)."""
+    import torch
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
-    xs, ys, ls, ws = [], [], [], []
+    xs, ys, ls, ws, wants, owns = [], [], [], [], [], []
     for path in files:
         data = np.load(path)
         xs.append(windows(data, inputs))
@@ -297,42 +392,37 @@ def fit(files, out, inputs='full', hidden=(256, 256), epochs=30, batch=1024, rat
             ys.append(np.clip(data['request'] / SCALE, -1., 1.))
         ls.append(data['lane'].astype(np.int64) + 1)
         ws.append(weights(data, event)[0])
-    x, y, lane, w = (np.concatenate(a) for a in (xs, ys, ls, ws))
+        wants.append(data['wanted'] if 'wanted' in data else np.full(len(data['request']), np.nan, np.float32))
+        owns.append(data['x'][:, OWN_ACCELERATION])
+    x, y, lane, w, want, own = (np.concatenate(a) for a in (xs, ys, ls, ws, wants, owns))
     mean, std = x.mean(0), x.std(0)
     std = np.where(std < 1e-6, 1., std).astype(np.float32)
-    sizes = (x.shape[1],) + tuple(hidden)
-    layers = []
-    for a, b in zip(sizes[:-1], sizes[1:]):
-        layers += [torch.nn.Linear(a, b), torch.nn.ReLU()]
-    model = torch.nn.Sequential(*layers, torch.nn.Linear(sizes[-1], 4))
-    opt = torch.optim.AdamW(model.parameters(), lr=rate)
     tx = torch.tensor((x - mean) / std, dtype=torch.float32)
     ty, tl, tw = torch.tensor(y, dtype=torch.float32), torch.tensor(lane), torch.tensor(w)
-    generator = torch.Generator().manual_seed(seed)
-    huber = torch.nn.HuberLoss(reduction='none', delta=.5 if target == 'change' else .1)
-    steps_total = epochs * ((len(tx) + batch - 1) // batch)
-    schedule = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=rate, total_steps=max(steps_total, 1))
-    for epoch in range(epochs):
-        order = torch.randperm(len(tx), generator=generator)
-        total = 0.
-        for i in range(0, len(tx), batch):
-            pick = order[i:i + batch]
-            out_ = model(tx[pick])
-            loss = (tw[pick] * (huber(out_[:, 0], ty[pick])
-                                + lane_weight * torch.nn.functional.cross_entropy(out_[:, 1:], tl[pick],
-                                                                                  reduction='none'))).mean()
-            opt.zero_grad()
-            loss.backward()
-            opt.step()
-            schedule.step()
-            total += float(loss.detach()) * len(pick)
-        if epoch in (0, epochs - 1) or (epoch + 1) % 10 == 0:
-            log(f'  epoch {epoch + 1}: loss {total / len(tx):.5f}')
-    linear = [m for m in model if isinstance(m, torch.nn.Linear)]
-    meta = dict(schema=SCHEMA, inputs=inputs, target=target, hidden=list(hidden), epochs=epochs, batch=batch, rate=rate, seed=seed,
-                event_weight=event, lane_weight=lane_weight, samples=int(len(x)), files=[str(f) for f in files],
-                mean=mean.tolist(), std=std.tolist())
-    network = Network([(m.weight.detach().numpy().T.copy(), m.bias.detach().numpy().copy()) for m in linear], meta)
+    first = None
+    if wanted:
+        known = ~np.isnan(want)
+        if not known.any():
+            raise ValueError('no sample carries the wanted acceleration')
+        tt = torch.tensor(np.where(known, want, 0.) / SCALE, dtype=torch.float32)
+        loss_w = torch.nn.HuberLoss(reduction='none', delta=.2)
+        stage = _train(tx, lambda o, pick: loss_w(o[:, 0], tt[pick]), tw * torch.tensor(known, dtype=torch.float32),
+                       (x.shape[1],) + tuple(hidden) + (1,), epochs, batch, rate, seed, log, 'wanted')
+        first = _layers(stage)
+        with torch.no_grad():
+            guess = np.concatenate([stage(tx[i:i + 65536])[:, 0].numpy() for i in range(0, len(tx), 65536)])
+        tx = torch.cat([tx, torch.tensor(stage_inputs(guess, own))], dim=1)
+    loss_of = torch.nn.HuberLoss(reduction='none', delta=float(huber) if target == 'change' else .1)
+
+    def heads(o, pick):
+        return (loss_of(o[:, 0], ty[pick])
+                + lane_weight * torch.nn.functional.cross_entropy(o[:, 1:], tl[pick], reduction='none'))
+
+    model = _train(tx, heads, tw, (tx.shape[1],) + tuple(hidden) + (4,), epochs, batch, rate, seed + 1, log, 'request')
+    meta = dict(schema=SCHEMA, inputs=inputs, target=target, hidden=list(hidden), epochs=epochs, batch=batch, rate=rate,
+                seed=seed, event_weight=event, lane_weight=lane_weight, huber=huber, wanted=bool(wanted),
+                samples=int(len(x)), files=[str(f) for f in files], mean=mean.tolist(), std=std.tolist())
+    network = Network(_layers(model), meta, first)
     if out is not None:
         Path(out).parent.mkdir(parents=True, exist_ok=True)
         network.save(out)
@@ -344,10 +434,17 @@ def score(network, files):
     request's variance it explains, its mean absolute error in m/s^2, for all samples and for merge moments, and
     the lane answers it gets right among those where the rule driver asked for a move."""
     out = {}
-    request, predicted, lane, lane_predicted, event, own = [], [], [], [], [], []
+    request, predicted, lane, lane_predicted, event, own, want, guess = [], [], [], [], [], [], [], []
     for path in files:
         data = np.load(path)
-        p, scores = network.requests(windows(data, network.inputs), data['x'])
+        inputs = windows(data, network.inputs)
+        p, scores = network.requests(inputs, data['x'])
+        if network.first and 'wanted' in data:
+            want.append(data['wanted'])
+            guess.append(network.outputs(inputs, data['x'])[2])
+        else:
+            want.append(np.full(len(p), np.nan, np.float32))
+            guess.append(np.full(len(p), np.nan, np.float32))
         allowed = data['x'][:, list(ALLOWED)] > .5
         allowed[:, 1] = True
         request.append(data['request'])
@@ -356,8 +453,8 @@ def score(network, files):
         lane.append(data['lane'])
         lane_predicted.append(np.array(LANES)[np.argmax(np.where(allowed, scores, -np.inf), axis=1)])
         event.append(weights(data)[1])
-    request, predicted, lane, lane_predicted, event, own = (np.concatenate(a) for a in
-                                                            (request, predicted, lane, lane_predicted, event, own))
+    request, predicted, lane, lane_predicted, event, own, want, guess = (
+        np.concatenate(a) for a in (request, predicted, lane, lane_predicted, event, own, want, guess))
     for name, pick in (('all', np.ones(len(request), bool)), ('merge_moments', event), ('other', ~event)):
         if pick.sum() < 2:
             continue
@@ -373,6 +470,11 @@ def score(network, files):
                          if moved.any() else None,
                          still_kept_within_0p05=round(float((np.abs(p - a)[~moved] < .05).mean()), 4)
                          if (~moved).any() else None)
+        known = pick & ~np.isnan(want) & ~np.isnan(guess)
+        if known.any():
+            miss = np.abs(want - guess)[known]
+            out[name].update(wanted_mean_abs_error_m_s2=round(float(miss.mean()), 4),
+                             wanted_within_0p3=round(float((miss <= .3).mean()), 4))
     moves = lane != 0
     out['lane'] = dict(moves_asked=int(moves.sum()),
                        moves_matched=int((lane_predicted[moves] == lane[moves]).sum()),
