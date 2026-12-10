@@ -218,3 +218,26 @@ rule driver's cooperative layer and the guard keep deciding from 2D road positio
 to 9 stay SUMO only: this is a later step with its own record, started only after that condition, and nothing in
 it is tuned on the confirmation sets. What "acceptable" and "2D" mean here is my reading and is said so in the
 report.
+
+## 15. December 10, 2026: stop 5 is reached by a strict count; I go on for one more attempt, and say so
+
+Attempt 6 (`d6-wide`) met the pass mark on development seeds 873 to 876. Attempts 7, 8 and 9 did not beat it
+there: 7 missed the Pasadena mark; 8 had a loop collision and missed Pasadena by one trip; 9 holds every mark on
+28 development runs except one loop collision (seed 880, a seed attempt 6 never drove). On the 20 runs attempt 6
+drove, attempt 9 meets the mark too, which is equal, not better. By the words of section 5 that is three attempts
+in a row with no improvement on the development seeds: problem stop 5.
+
+I go on without waiting. This is my decision; the user has not spoken about stop 5. My reasons:
+
+- When stop 4 fired the user answered "why aren't u comtimuing on ur own? you shouldn't stop u til u achieve the
+  goal mentioned in the command", and later "raise budget if needed for additional high impact runs". I read the
+  first as covering this stop as it covered that one.
+- Attempts 5 to 8 were fitted and driven with a fault of mine in the loop scene's input (section 13, fourth
+  raise), so attempts 7 and 8 were not fair attempts. Attempt 9 is the first with it fixed.
+- The collision that remains is traced to something the network was not given: the distance before a merge at
+  which the two lanes first run side by side, which in the loop differs at every merge and which the rule driver's
+  rule for a car alongside uses. That is one known change, not a search.
+
+The limit I set: one more attempt (10), inside the 165,000 s cap, with its development drive, and confirmation
+set B if it meets the mark there. If attempt 10 does not meet the mark on the development seeds, I stop and
+report problem stop 5.

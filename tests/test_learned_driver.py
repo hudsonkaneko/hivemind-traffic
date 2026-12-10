@@ -224,6 +224,35 @@ def test_each_car_is_shown_the_cars_in_the_states_it_is_decided_from():
     assert hook._nearby(env, 0., 0., 100.) == ['agent_0', 'sumo_1']
 
 
+def test_the_merge_inputs_count_room_as_the_rule_driver_does():
+    scene = np.tile(np.asarray(L.NO_CAR, np.float32), L.SCENE['way'] + L.SCENE['merging'])
+    scene = np.concatenate([np.tile((0., 1.), L.SCENE_BANDS // 2).astype(np.float32), scene])
+    a = L.SCENE_BANDS + L.SCENE_ROW * L.SCENE['way']
+    scene[a:a + L.SCENE_ROW] = (1., 60. / 250., 54. / 250., 9. / 30., 0., -.12, 0., 0.)   # 6 m nearer the shared lane
+    part = L.merge_part(scene, 11., 55., (8, 6))
+    assert part.shape == (1 + L.MERGE_ROW * 6 + 5,) and L.input_size('scene14') == L.input_size('scene13') + 42
+    assert part[0] == pytest.approx(55. / 50.)
+    lead, left, their_left, closing, room, zone = part[1:7]
+    assert lead == pytest.approx(.6, abs=.01) and left == pytest.approx(.25, abs=.01)
+    assert their_left == pytest.approx(-.05, abs=.01) and closing == pytest.approx(.4, abs=.01)
+    assert room == pytest.approx((6. - 5. + 5.) / 10., abs=.01)        # their lead less a car, plus the road left
+    assert zone == pytest.approx((55. + 22. - 60.) / 10., abs=.01)     # both inside the zone: positive
+    assert not part[7:37].any()                                        # rows with no car
+    assert part[37:].tolist() == pytest.approx([1., .6, .4, 0., 0.], abs=.01)   # the car leaving least room
+    far = L.merge_part(scene, 11., 16., (8, 6))                        # the same cars at a merge that starts later
+    assert far[5] == pytest.approx(3.) and far[6] == pytest.approx(-2.)      # 45 m of room (shown as 30 at most); outside the zone
+    assert far[37:].tolist() == [0., 3., 0., 0., 0.]                    # so no car to make room for
+    many = L.merge_part(np.stack([scene, scene]), np.array([11., 11.]), np.array([55., 16.]), (8, 6))
+    assert np.allclose(many[0], part) and np.allclose(many[1], far)
+    empty = scene.copy()
+    empty[a:a + L.SCENE_ROW] = L.NO_CAR
+    none = L.merge_part(empty, 11., np.nan, (8, 6))                    # no merging car: the distance is not needed
+    assert none.tolist() == [0.] * 37 + [0., 3., 0., 0., 0.] and np.isnan(L.merge_part(scene, 11., np.nan, (8, 6))).any()
+    data = dict(term=np.array([0, 1, 1]), lane=np.zeros(3, np.int8), give_way=np.zeros(3, bool),
+                term_names=np.array(['idm', 'side']), wanted=np.array([-3., -3., 0.], np.float32))
+    assert L.weights(data, 10., 3.)[0].tolist() == [1., 30., 10.] and L.weights(data, 10.)[0].tolist() == [1., 10., 10.]
+
+
 def test_a_car_put_back_on_the_road_starts_without_a_past():
     env, driver = _Env(), _Driver()
     env.states = {'agent_0': dict(speed=10., lane_id='main_0')}

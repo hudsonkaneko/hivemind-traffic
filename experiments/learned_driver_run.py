@@ -421,6 +421,8 @@ def main(argv=None):
     f.add_argument('--hidden', default='256,256')
     f.add_argument('--epochs', type=int, default=30)
     f.add_argument('--event', type=float, default=5.)
+    f.add_argument('--urgent', type=float, default=1.,
+                   help='weight, times --event, where the rule driver brakes 1 m/s2 or more to make room at a merge')
     f.add_argument('--seed', type=int, default=0)
     s = sub.add_parser('score')
     s.add_argument('network')
@@ -449,7 +451,7 @@ def main(argv=None):
     if args.command == 'fit':
         started = time.perf_counter()
         network = L.fit(args.samples, args.out, inputs=args.inputs,
-                        hidden=tuple(int(x) for x in args.hidden.split(',')), epochs=args.epochs, event=args.event,
+                        hidden=tuple(int(x) for x in args.hidden.split(',')), epochs=args.epochs, event=args.event, urgent=args.urgent,
                         seed=args.seed, target=args.target, huber=args.huber, wanted=args.wanted, forced=args.forced,
                 threads=args.threads, batch=args.batch, aux=args.aux, ceiling=args.ceiling)
         print(json.dumps(dict(out=args.out, samples=network.meta['samples'], seconds=round(time.perf_counter() - started, 1))))
