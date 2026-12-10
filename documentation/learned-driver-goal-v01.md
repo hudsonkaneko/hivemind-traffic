@@ -221,6 +221,10 @@ Sixth raise, December 10, 2026: 175,000 s to 190,000 s, after confirmation set B
 slow trip in four runs against the limit) and for round 11's rollouts (about 6,600 s). Round 11's development
 drive and set C need a further raise, which I make only if round 11's network is worth driving.
 
+Seventh raise, December 10, 2026: 190,000 s to 197,000 s, for the development drive of round 11's network
+`d11-wide` (12 loops, the NW loop on 16 seeds, Pasadena on 8, Adams and centre on 4: 44 runs, about 13,500 s, with
+7,725 s left). Set C needs one more raise, made only if this drive meets the mark as section 16 reads it.
+
 ## 14. Added December 9, 2026: a physics test after the goal, not part of it
 
 The user: "once u get an acceptable performance on all parts, test it in 3d using physics but with the actual

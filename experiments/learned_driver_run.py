@@ -44,7 +44,7 @@ sys.path.insert(0, str(ROOT))
 OUT = ROOT / 'outputs/learned-driver'
 MPH = 2.2369362920544
 WARM_UP_S = 30.
-CAP_S = 190000.                # the goal file, section 10
+CAP_S = 197000.                # the goal file, section 10
 
 
 def low_priority():
@@ -423,6 +423,8 @@ def main(argv=None):
     f.add_argument('--event', type=float, default=5.)
     f.add_argument('--urgent', type=float, default=1.,
                    help='weight, times --event, where the rule driver brakes 1 m/s2 or more to make room at a merge')
+    f.add_argument('--urgent-below', type=float, default=-1.,
+                   help='the wanted acceleration at or under which --urgent applies (default -1)')
     f.add_argument('--seed', type=int, default=0)
     s = sub.add_parser('score')
     s.add_argument('network')
@@ -451,7 +453,7 @@ def main(argv=None):
     if args.command == 'fit':
         started = time.perf_counter()
         network = L.fit(args.samples, args.out, inputs=args.inputs,
-                        hidden=tuple(int(x) for x in args.hidden.split(',')), epochs=args.epochs, event=args.event, urgent=args.urgent,
+                        hidden=tuple(int(x) for x in args.hidden.split(',')), epochs=args.epochs, event=args.event, urgent=args.urgent, urgent_below=args.urgent_below,
                         seed=args.seed, target=args.target, huber=args.huber, wanted=args.wanted, forced=args.forced,
                 threads=args.threads, batch=args.batch, aux=args.aux, ceiling=args.ceiling)
         print(json.dumps(dict(out=args.out, samples=network.meta['samples'], seconds=round(time.perf_counter() - started, 1))))

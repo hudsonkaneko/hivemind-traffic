@@ -139,7 +139,9 @@ Summed wall seconds of every run, as each run's own `cost.json` records them.
 | Unseen development loops 881 to 884: `d10-wide` | 4 | 1,983.7 |
 | Confirmation set B, rule driver | 68 | 16,472.9 |
 | Confirmation set B, `d10-wide` | 68 | 18,298.2 |
-| **Total** | **648** | **172,021.2 of 190,000** |
+| NW loop on development seeds 877 to 888: rule driver and `d10-wide` | 24 | 4,657.6 |
+| Round 11 rollouts (NW loop on 16 training seeds; loop 867 to 870) | 20 | 5,596.1 |
+| **Total** | **692** | **182,274.9 of 190,000** |
 
 The two development drives of rounds 1 and 2 sum to the same 1,441.0 s by chance (checked run by run).
 
@@ -517,3 +519,32 @@ The check reads "no car had stood for over 30 s at any minute mark" (60, 120, 18
 So set B's result is a fail by the mark as fixed. The NW loop miss is a real, small shortfall of the network (a
 few trips a little over 10 mph). The loop miss is one seed of a check that both drivers fail often and that the
 network fails less often than its teacher overall; it still counts.
+
+## 15. After set B: what the NW loop slow trips are (development seeds only)
+
+Set B's own runs were not traced. Everything here is from development seeds.
+
+- **The NW loop on 16 development seeds** (873 to 888, 12 of them new runs for both drivers): trips losing 10 mph
+  network 3 (seeds 876, 885, 886), rule driver 1 (seed 877), limit 3.25. No collision. With set B that is 7 in 32
+  runs for the network against 2 for the rule driver. On four seeds the count had read 1 against 0, limit 2.
+- **Each one is a single forced-braking moment.** A ramp car merges in ahead of a main-road policy car and the
+  environment's ceiling on acceleration drops to full braking (4.5 m/s²) for one decision; the request can then
+  rise only 0.3 m/s² a decision, so the car goes on braking for about 1.5 s. Traced on seed 876 (agent_20, 140.7 s:
+  42 mph, the ramp car 39 m ahead at 31 mph).
+- **The rule driver has the same moments.** Counted the same way on the 12 new seeds: rule driver 3, network 2.
+  On seed 885 both drivers have it at the same place and time (agent_6, 95 s): the rule driver's ceiling asked
+  3.88 m/s² and the trip lost 9.3 mph; the network's asked 4.5 and the trip lost 12.1 mph. So the count of trips
+  over 10 mph sits on the line through these events: the rule driver's land at 9 to 11 mph, the network's at
+  10.6 to 12.4.
+- **Where the network differs before them (measured, 16 runs, network-driven decisions).** Where the rule
+  driver's yield-to-ramp-car term sets the request and wants to brake more than 0.3 m/s² (313 decisions in 16
+  runs), the network asks for 0.06 m/s² less braking on average and is 0.2 m/s² or more short in 19% of them. For
+  the alongside term: 0.12 m/s² short on average, 0.2 or more short in 42% (382 decisions). Everywhere else the
+  mean difference is under 0.02 m/s². These decisions are 0.1% of a run.
+- **Data.** `d10-wide` was fitted on six NW loop rollouts (Pasadena and the loop had dozens).
+
+Round 11 therefore changes two things: 16 more NW loop rollouts with `d10-wide` driving (and four loop runs, none
+with a collision), and the weight on make-room decisions starting at 0.3 m/s² of wanted braking instead of 1 m/s²
+(`--urgent-below -0.3`, a new option that changes nothing by default). A second network without the weight change
+was started beside it to tell the two changes apart and stopped at once for lack of memory (two fits of 5.4
+million decisions do not fit in 62 GB together); it was not fitted.

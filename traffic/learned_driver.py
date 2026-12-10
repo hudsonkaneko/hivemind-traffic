@@ -832,19 +832,21 @@ def windows(data, inputs):
     return np.concatenate(parts + around, axis=1)
 
 
-def weights(data, event=5., urgent=1.):
+def weights(data, event=5., urgent=1., urgent_below=-1.):
     """A sample's weight in the fit: `event` for a merge moment (a term of the merge set the rule driver's request,
     a lane move was asked, or the car was on a give-way lane), 1 otherwise. `urgent`: that weight times this where
     the rule driver was making room for another car at a merge and wanted to brake by 1 m/s^2 or more (its `side`
     or `yield_ramp` term set the request): a few hundred decisions in a loop run of 144,000, and the ones a
-    network-driven car collided in (development loop 880, rounds 8 and 9)."""
+    network-driven car collided in (development loop 880, rounds 8 and 9). `urgent_below`: the wanted acceleration
+    at or under which that holds (-1 as first used; -0.3 takes in the gentle braking before a ramp car merges ahead,
+    where the round 10 network braked 0.2 m/s^2 too little in 19% of decisions at the NW loop)."""
     names = [str(n) for n in data['term_names']] if 'term_names' in data else list(TERMS)
     terms = np.array([name not in PLAIN_TERMS for name in names])
     is_event = terms[data['term']] | (data['lane'] != 0) | data['give_way']
     weight = np.where(is_event, float(event), 1.).astype(np.float32)
     if urgent != 1. and 'wanted' in data:
         making_room = np.array([name in ('side', 'yield_ramp') for name in names])[data['term']]
-        weight = np.where(making_room & (data['wanted'] <= -1.), weight * float(urgent), weight).astype(np.float32)
+        weight = np.where(making_room & (data['wanted'] <= float(urgent_below)), weight * float(urgent), weight).astype(np.float32)
     return weight, is_event
 
 
@@ -908,7 +910,7 @@ def _layers(model):
 
 def fit(files, out, inputs='full', hidden=(256, 256), epochs=30, batch=1024, rate=1e-3, seed=0, event=5.,
         lane_weight=1., target='change', huber=2., wanted=False, forced=False, threads=1, aux=0., ceiling=False,
-        urgent=1., log=print):
+        urgent=1., urgent_below=-1., log=print):
     """Fit a network from random weights to the rule driver's requests in the sample files. Plain PyTorch, CPU,
     one thread, deterministic for a seed. Loss: Huber on the first output (see `target`) plus cross-entropy on the
     lane, each sample weighted by `weights`. `wanted`: fit a first stage to the rule driver's wanted acceleration
@@ -936,7 +938,7 @@ def fit(files, out, inputs='full', hidden=(256, 256), epochs=30, batch=1024, rat
         else:
             ys.append(np.clip(data['request'] / SCALE, -1., 1.)[good])
         ls.append(data['lane'].astype(np.int64)[good] + 1)
-        ws.append(weights(data, event, urgent)[0][good])
+        ws.append(weights(data, event, urgent, urgent_below)[0][good])
         wants.append((data['wanted'] if 'wanted' in data else np.full(len(data['request']), np.nan, np.float32))[good])
         owns.append(data['x'][good, OWN_ACCELERATION])
         tops.append(data['x'][good, CEILING])
@@ -986,7 +988,7 @@ def fit(files, out, inputs='full', hidden=(256, 256), epochs=30, batch=1024, rat
     meta = dict(schema=SCHEMA, inputs=inputs, target=target, hidden=list(hidden), epochs=epochs, batch=batch, rate=rate,
                 seed=seed, event_weight=event, lane_weight=lane_weight, huber=huber, wanted=bool(wanted),
                 forced=bool(forced), threads=int(threads), aux=float(aux), stage_ceiling=bool(ceiling and wanted),
-                urgent_weight=float(urgent), left_out=left_out, samples=int(len(x)), files=[str(f) for f in files], mean=mean.tolist(), std=std.tolist())
+                urgent_weight=float(urgent), urgent_below=float(urgent_below), left_out=left_out, samples=int(len(x)), files=[str(f) for f in files], mean=mean.tolist(), std=std.tolist())
     network = Network(_layers(model), meta, first)
     if out is not None:
         Path(out).parent.mkdir(parents=True, exist_ok=True)

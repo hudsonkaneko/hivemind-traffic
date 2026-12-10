@@ -251,6 +251,7 @@ def test_the_merge_inputs_count_room_as_the_rule_driver_does():
     data = dict(term=np.array([0, 1, 1]), lane=np.zeros(3, np.int8), give_way=np.zeros(3, bool),
                 term_names=np.array(['idm', 'side']), wanted=np.array([-3., -3., 0.], np.float32))
     assert L.weights(data, 10., 3.)[0].tolist() == [1., 30., 10.] and L.weights(data, 10.)[0].tolist() == [1., 10., 10.]
+    assert L.weights(data, 10., 3., 0.)[0].tolist() == [1., 30., 30.]      # the line the urgent weight starts at
 
 
 def test_a_car_put_back_on_the_road_starts_without_a_past():
