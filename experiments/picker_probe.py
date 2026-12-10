@@ -157,7 +157,7 @@ def _shifted(slot, order, shift):
     return gaps[k] if 0 <= k < len(gaps) else None
 
 
-def run(corridor='pasadena', seed=1, seconds=180., total=1500, ours=24, name=None, force=None, out=None):
+def run(corridor='pasadena', seed=1, seconds=180., total=1500, ours=24, name=None, force=None, out=None, gap_s=None):
     _env()
     from experiments import live_merge_check as C, live_slowdowns as S
     from traffic import la_live, live_loop, ramp_driver as R
@@ -172,6 +172,8 @@ def run(corridor='pasadena', seed=1, seconds=180., total=1500, ours=24, name=Non
     scene = live_loop.LiveLoop(folder / 'run', total=n_cars, ours=ours, seed=seed, row=row, backend='libsumo',
                                network=network, entries_from=cid)
     driver = scene.driver
+    if gap_s is not None:      # the hive-mind gap table between our cars that hear each other (la_sandbox's 'gap06')
+        driver.hive = dict(driver.hive, gaps=dict(enabled=True, join_slow_m_s=2., short_gap_s=float(gap_s)))
     if force is not None:
         force.install(R, driver)
     rows, hard_ours, hard_sumo = [], 0, 0
@@ -202,7 +204,8 @@ def run(corridor='pasadena', seed=1, seconds=180., total=1500, ours=24, name=Non
     if conflict:
         C.CONFLICT_M = conflict
     passes = S.measure(rows)
-    result = dict(corridor=corridor, seed=seed, seconds=seconds, ours=ours, corridor_cars=n_cars,
+    result = dict(corridor=corridor, seed=seed, seconds=seconds, ours=ours, corridor_cars=n_cars, gap_s=gap_s,
+                  close_log=dict(getattr(driver, '_close_log', {}) or {}),
                   driver=scene.driver_name, conflict_m=conflict, collisions=health.get('collisions'),
                   hard_steps_ours=hard_ours, hard_steps_sumo=hard_sumo,
                   passes=[dict(car=p['car'], ours=p['ours'], road=p['road'], start=p['start'], end=p['end'],
@@ -300,9 +303,13 @@ def _job(job):
         return dict(name=kw.get('name'), ok=False, error=repr(exc))
 
 
-def batch(path, workers):
+def batch(path, workers, limit=None):
     import multiprocessing as mp
     jobs = json.loads(Path(path).read_text())
+    done = lambda kw: any((Path(kw.get('out') or OUT) / kw['name'] / f).exists() for f in ('result.json', 'skipped.json'))
+    jobs = [j for j in jobs if not done(j[1])]
+    if limit:
+        jobs = jobs[:limit]
     with mp.get_context('spawn').Pool(workers) as pool:
         for r in pool.imap_unordered(_job, jobs):
             print(json.dumps(r), flush=True)
@@ -325,6 +332,7 @@ def main(argv=None):
     b = sub.add_parser('batch')
     b.add_argument('jobs')
     b.add_argument('--workers', type=int, default=4)
+    b.add_argument('--limit', type=int, help='run at most this many of the jobs not yet done')
     q = sub.add_parser('plan', help='trial jobs (both shifts) for every ramp pass of ours in the base runs')
     q.add_argument('folder')
     q.add_argument('out_jobs')
@@ -343,7 +351,7 @@ def main(argv=None):
     elif args.cmd == 'plan':
         plan(args.folder, args.out_jobs, args.lo, args.hi)
     elif args.cmd == 'batch':
-        batch(args.jobs, args.workers)
+        batch(args.jobs, args.workers, args.limit)
     else:
         s = summary(args.folder)
         print(json.dumps({k: v for k, v in s.items() if k != 'table'}))

@@ -1,0 +1,774 @@
+{
+ "rows": [
+  {
+   "seed": 935,
+   "car": "agent_15",
+   "shift": -1,
+   "applied": 392,
+   "coll": 0,
+   "d_lost10": -4,
+   "d_mean_s": -1.08,
+   "d_passes": -3,
+   "d_hard": -11
+  },
+  {
+   "seed": 930,
+   "car": "agent_19",
+   "shift": -1,
+   "applied": 149,
+   "coll": 0,
+   "d_lost10": 7,
+   "d_mean_s": -0.14,
+   "d_passes": 4,
+   "d_hard": 11
+  },
+  {
+   "seed": 935,
+   "car": "agent_20",
+   "shift": -1,
+   "applied": 484,
+   "coll": 0,
+   "d_lost10": -2,
+   "d_mean_s": -0.21,
+   "d_passes": -3,
+   "d_hard": 4
+  },
+  {
+   "seed": 933,
+   "car": "agent_20",
+   "shift": -1,
+   "applied": 390,
+   "coll": 0,
+   "d_lost10": 1,
+   "d_mean_s": 0.34,
+   "d_passes": 1,
+   "d_hard": -1
+  },
+  {
+   "seed": 936,
+   "car": "agent_18",
+   "shift": -1,
+   "applied": 544,
+   "coll": 0,
+   "d_lost10": 2,
+   "d_mean_s": -0.24,
+   "d_passes": 1,
+   "d_hard": 0
+  },
+  {
+   "seed": 932,
+   "car": "agent_3",
+   "shift": -1,
+   "applied": 577,
+   "coll": 0,
+   "d_lost10": 0,
+   "d_mean_s": -0.35,
+   "d_passes": 0,
+   "d_hard": -9
+  },
+  {
+   "seed": 935,
+   "car": "agent_10",
+   "shift": -1,
+   "applied": 233,
+   "coll": 0,
+   "d_lost10": -1,
+   "d_mean_s": -0.35,
+   "d_passes": -1,
+   "d_hard": 0
+  },
+  {
+   "seed": 931,
+   "car": "agent_9",
+   "shift": -1,
+   "applied": 273,
+   "coll": 0,
+   "d_lost10": -1,
+   "d_mean_s": -0.25,
+   "d_passes": -4,
+   "d_hard": -6
+  },
+  {
+   "seed": 931,
+   "car": "agent_21",
+   "shift": -1,
+   "applied": 271,
+   "coll": 0,
+   "d_lost10": 3,
+   "d_mean_s": 0.59,
+   "d_passes": 2,
+   "d_hard": 0
+  },
+  {
+   "seed": 931,
+   "car": "agent_14",
+   "shift": -1,
+   "applied": 504,
+   "coll": 0,
+   "d_lost10": 1,
+   "d_mean_s": 0.51,
+   "d_passes": -6,
+   "d_hard": 9
+  },
+  {
+   "seed": 932,
+   "car": "agent_16",
+   "shift": -1,
+   "applied": 190,
+   "coll": 0,
+   "d_lost10": 1,
+   "d_mean_s": -0.45,
+   "d_passes": 1,
+   "d_hard": 0
+  },
+  {
+   "seed": 930,
+   "car": "agent_13",
+   "shift": -1,
+   "applied": 609,
+   "coll": 0,
+   "d_lost10": 2,
+   "d_mean_s": -0.3,
+   "d_passes": 3,
+   "d_hard": 25
+  },
+  {
+   "seed": 937,
+   "car": "agent_5",
+   "shift": -1,
+   "applied": 670,
+   "coll": 0,
+   "d_lost10": 3,
+   "d_mean_s": 0.87,
+   "d_passes": -2,
+   "d_hard": 4
+  },
+  {
+   "seed": 936,
+   "car": "agent_23",
+   "shift": -1,
+   "applied": 666,
+   "coll": 0,
+   "d_lost10": 6,
+   "d_mean_s": 0.43,
+   "d_passes": 3,
+   "d_hard": 14
+  },
+  {
+   "seed": 932,
+   "car": "agent_17",
+   "shift": -1,
+   "applied": 153,
+   "coll": 0,
+   "d_lost10": 1,
+   "d_mean_s": -0.27,
+   "d_passes": 1,
+   "d_hard": 4
+  },
+  {
+   "seed": 931,
+   "car": "agent_17",
+   "shift": -1,
+   "applied": 649,
+   "coll": 0,
+   "d_lost10": 1,
+   "d_mean_s": 0.48,
+   "d_passes": 0,
+   "d_hard": 11
+  },
+  {
+   "seed": 931,
+   "car": "agent_13",
+   "shift": -1,
+   "applied": 365,
+   "coll": 0,
+   "d_lost10": 4,
+   "d_mean_s": 0.33,
+   "d_passes": 1,
+   "d_hard": -2
+  },
+  {
+   "seed": 936,
+   "car": "agent_2",
+   "shift": -1,
+   "applied": 345,
+   "coll": 0,
+   "d_lost10": 4,
+   "d_mean_s": -0.32,
+   "d_passes": 2,
+   "d_hard": 4
+  },
+  {
+   "seed": 933,
+   "car": "agent_3",
+   "shift": -1,
+   "applied": 266,
+   "coll": 0,
+   "d_lost10": 1,
+   "d_mean_s": 0.13,
+   "d_passes": -1,
+   "d_hard": 5
+  },
+  {
+   "seed": 933,
+   "car": "agent_19",
+   "shift": -1,
+   "applied": 660,
+   "coll": 0,
+   "d_lost10": 0,
+   "d_mean_s": 0.52,
+   "d_passes": -5,
+   "d_hard": -10
+  },
+  {
+   "seed": 935,
+   "car": "agent_10",
+   "shift": -1,
+   "applied": 352,
+   "coll": 0,
+   "d_lost10": -4,
+   "d_mean_s": -0.86,
+   "d_passes": -1,
+   "d_hard": -10
+  },
+  {
+   "seed": 932,
+   "car": "agent_13",
+   "shift": -1,
+   "applied": 355,
+   "coll": 0,
+   "d_lost10": 2,
+   "d_mean_s": 0.04,
+   "d_passes": 1,
+   "d_hard": 25
+  },
+  {
+   "seed": 932,
+   "car": "agent_1",
+   "shift": -1,
+   "applied": 626,
+   "coll": 0,
+   "d_lost10": -2,
+   "d_mean_s": -0.63,
+   "d_passes": -3,
+   "d_hard": 7
+  },
+  {
+   "seed": 935,
+   "car": "agent_14",
+   "shift": -1,
+   "applied": 806,
+   "coll": 0,
+   "d_lost10": 2,
+   "d_mean_s": 0.09,
+   "d_passes": -1,
+   "d_hard": 10
+  },
+  {
+   "seed": 931,
+   "car": "agent_20",
+   "shift": -1,
+   "applied": 711,
+   "coll": 0,
+   "d_lost10": 6,
+   "d_mean_s": 3.77,
+   "d_passes": -2,
+   "d_hard": 79
+  },
+  {
+   "seed": 936,
+   "car": "agent_18",
+   "shift": -1,
+   "applied": 231,
+   "coll": 0,
+   "d_lost10": 3,
+   "d_mean_s": 0.21,
+   "d_passes": 1,
+   "d_hard": 12
+  },
+  {
+   "seed": 932,
+   "car": "agent_19",
+   "shift": -1,
+   "applied": 657,
+   "coll": 0,
+   "d_lost10": 2,
+   "d_mean_s": -0.15,
+   "d_passes": 4,
+   "d_hard": 14
+  },
+  {
+   "seed": 935,
+   "car": "agent_12",
+   "shift": -1,
+   "applied": 616,
+   "coll": 0,
+   "d_lost10": -1,
+   "d_mean_s": -0.54,
+   "d_passes": 0,
+   "d_hard": 3
+  },
+  {
+   "seed": 935,
+   "car": "agent_14",
+   "shift": -1,
+   "applied": 520,
+   "coll": 0,
+   "d_lost10": -2,
+   "d_mean_s": 0.2,
+   "d_passes": -7,
+   "d_hard": 21
+  },
+  {
+   "seed": 933,
+   "car": "agent_13",
+   "shift": -1,
+   "applied": 675,
+   "coll": 0,
+   "d_lost10": 2,
+   "d_mean_s": 0.36,
+   "d_passes": 1,
+   "d_hard": 5
+  },
+  {
+   "seed": 934,
+   "car": "agent_8",
+   "shift": -1,
+   "applied": 592,
+   "coll": 0,
+   "d_lost10": -1,
+   "d_mean_s": -0.41,
+   "d_passes": 2,
+   "d_hard": -4
+  },
+  {
+   "seed": 933,
+   "car": "agent_11",
+   "shift": -1,
+   "applied": 282,
+   "coll": 0,
+   "d_lost10": 1,
+   "d_mean_s": 0.72,
+   "d_passes": 1,
+   "d_hard": -7
+  }
+ ],
+ "skipped": [
+  {
+   "car": "agent_20",
+   "at": 105.5,
+   "shift": 1,
+   "rule_slot": [
+    "sumo_36.42",
+    null
+   ],
+   "target": null,
+   "started": 115.5,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_17",
+   "at": 114.3,
+   "shift": 1,
+   "rule_slot": [
+    "agent_20",
+    null
+   ],
+   "target": null,
+   "started": 124.3,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_16",
+   "at": 81.2,
+   "shift": 1,
+   "rule_slot": [
+    "sumo_31.30",
+    null
+   ],
+   "target": null,
+   "started": 91.1,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_20",
+   "at": 110.3,
+   "shift": 1,
+   "rule_slot": [
+    "sumo_25.47",
+    null
+   ],
+   "target": null,
+   "started": 120.2,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_11",
+   "at": 121.0,
+   "shift": 1,
+   "rule_slot": [
+    "agent_10",
+    null
+   ],
+   "target": null,
+   "started": 131.0,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_5",
+   "at": 62.6,
+   "shift": 1,
+   "rule_slot": [
+    "agent_4",
+    null
+   ],
+   "target": null,
+   "started": 72.5,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_10",
+   "at": 93.9,
+   "shift": 1,
+   "rule_slot": [
+    "agent_8",
+    null
+   ],
+   "target": null,
+   "started": 103.8,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_13",
+   "at": 50.9,
+   "shift": 1,
+   "rule_slot": [
+    "sumo_23.20",
+    null
+   ],
+   "target": null,
+   "started": 60.8,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_19",
+   "at": 79.1,
+   "shift": 1,
+   "rule_slot": [
+    "agent_16",
+    null
+   ],
+   "target": null,
+   "started": 89.1,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_10",
+   "at": 136.6,
+   "shift": 1,
+   "rule_slot": [
+    "agent_6",
+    null
+   ],
+   "target": null,
+   "started": 146.6,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_13",
+   "at": 50.7,
+   "shift": 1,
+   "rule_slot": [
+    "agent_19",
+    null
+   ],
+   "target": null,
+   "started": 60.6,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_2",
+   "at": 67.0,
+   "shift": 1,
+   "rule_slot": [
+    "agent_5",
+    null
+   ],
+   "target": null,
+   "started": 76.9,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_8",
+   "at": 62.0,
+   "shift": 1,
+   "rule_slot": [
+    "sumo_6.26",
+    null
+   ],
+   "target": null,
+   "started": 72.0,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_14",
+   "at": 49.7,
+   "shift": 1,
+   "rule_slot": [
+    "agent_16",
+    null
+   ],
+   "target": null,
+   "started": 59.6,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_3",
+   "at": 67.0,
+   "shift": 1,
+   "rule_slot": [
+    "agent_23",
+    null
+   ],
+   "target": null,
+   "started": 76.9,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_18",
+   "at": 44.9,
+   "shift": 1,
+   "rule_slot": [
+    "agent_13",
+    null
+   ],
+   "target": null,
+   "started": 55.0,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_17",
+   "at": 124.8,
+   "shift": 1,
+   "rule_slot": [
+    "agent_14",
+    null
+   ],
+   "target": null,
+   "started": 134.7,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_14",
+   "at": 97.9,
+   "shift": 1,
+   "rule_slot": [
+    "agent_6",
+    null
+   ],
+   "target": null,
+   "started": 107.8,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_3",
+   "at": 108.2,
+   "shift": 1,
+   "rule_slot": [
+    "sumo_31.45",
+    null
+   ],
+   "target": null,
+   "started": 118.2,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_21",
+   "at": 106.3,
+   "shift": 1,
+   "rule_slot": [
+    "agent_0",
+    null
+   ],
+   "target": null,
+   "started": 116.2,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_20",
+   "at": 85.9,
+   "shift": 1,
+   "rule_slot": [
+    "agent_15",
+    null
+   ],
+   "target": null,
+   "started": 95.8,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_15",
+   "at": 81.9,
+   "shift": 1,
+   "rule_slot": [
+    "agent_19",
+    null
+   ],
+   "target": null,
+   "started": 91.8,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_13",
+   "at": 83.1,
+   "shift": 1,
+   "rule_slot": [
+    "agent_10",
+    null
+   ],
+   "target": null,
+   "started": 94.6,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_23",
+   "at": 71.0,
+   "shift": 1,
+   "rule_slot": [
+    "agent_22",
+    null
+   ],
+   "target": null,
+   "started": 80.9,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_19",
+   "at": 44.0,
+   "shift": 1,
+   "rule_slot": [
+    "agent_16",
+    null
+   ],
+   "target": null,
+   "started": 54.1,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_18",
+   "at": 87.8,
+   "shift": 1,
+   "rule_slot": [
+    "agent_10",
+    null
+   ],
+   "target": null,
+   "started": 98.5,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_12",
+   "at": 54.3,
+   "shift": 1,
+   "rule_slot": [
+    "sumo_14.23",
+    null
+   ],
+   "target": null,
+   "started": 64.2,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_9",
+   "at": 91.6,
+   "shift": 1,
+   "rule_slot": [
+    "agent_7",
+    null
+   ],
+   "target": null,
+   "started": 101.6,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_13",
+   "at": 52.5,
+   "shift": 1,
+   "rule_slot": [
+    "sumo_23.20",
+    null
+   ],
+   "target": null,
+   "started": 62.4,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_1",
+   "at": 138.1,
+   "shift": 1,
+   "rule_slot": [
+    "sumo_1.57",
+    null
+   ],
+   "target": null,
+   "started": 148.0,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_14",
+   "at": 83.0,
+   "shift": 1,
+   "rule_slot": [
+    "agent_16",
+    null
+   ],
+   "target": null,
+   "started": 92.9,
+   "applied": 0,
+   "fallbacks": 0
+  },
+  {
+   "car": "agent_19",
+   "at": 56.5,
+   "shift": 1,
+   "rule_slot": [
+    "agent_8",
+    null
+   ],
+   "target": null,
+   "started": 66.4,
+   "applied": 0,
+   "fallbacks": 0
+  }
+ ]
+}

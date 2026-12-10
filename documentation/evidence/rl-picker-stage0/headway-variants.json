@@ -1,0 +1,298 @@
+{
+ "15": [
+  {
+   "seed": 930,
+   "passes": 29,
+   "lost10": 6,
+   "mean_s": 24.13,
+   "coll": 0,
+   "hard": 15,
+   "ramp_lost10": 0
+  },
+  {
+   "seed": 931,
+   "passes": 32,
+   "lost10": 4,
+   "mean_s": 23.72,
+   "coll": 0,
+   "hard": 26,
+   "ramp_lost10": 1
+  },
+  {
+   "seed": 932,
+   "passes": 32,
+   "lost10": 11,
+   "mean_s": 24.5,
+   "coll": 0,
+   "hard": 36,
+   "ramp_lost10": 0
+  },
+  {
+   "seed": 933,
+   "passes": 36,
+   "lost10": 8,
+   "mean_s": 23.64,
+   "coll": 0,
+   "hard": 33,
+   "ramp_lost10": 1
+  },
+  {
+   "seed": 934,
+   "passes": 28,
+   "lost10": 3,
+   "mean_s": 23.85,
+   "coll": 0,
+   "hard": 13,
+   "ramp_lost10": 0
+  },
+  {
+   "seed": 935,
+   "passes": 34,
+   "lost10": 11,
+   "mean_s": 24.95,
+   "coll": 0,
+   "hard": 26,
+   "ramp_lost10": 0
+  },
+  {
+   "seed": 936,
+   "passes": 29,
+   "lost10": 1,
+   "mean_s": 24.12,
+   "coll": 0,
+   "hard": 11,
+   "ramp_lost10": 0
+  },
+  {
+   "seed": 937,
+   "passes": 37,
+   "lost10": 5,
+   "mean_s": 23.77,
+   "coll": 0,
+   "hard": 35,
+   "ramp_lost10": 0
+  }
+ ],
+ "06": [
+  {
+   "seed": 930,
+   "passes": 31,
+   "lost10": 3,
+   "mean_s": 24.01,
+   "coll": 0,
+   "hard": 7,
+   "ramp_lost10": 1
+  },
+  {
+   "seed": 931,
+   "passes": 31,
+   "lost10": 4,
+   "mean_s": 23.86,
+   "coll": 0,
+   "hard": 16,
+   "ramp_lost10": 0
+  },
+  {
+   "seed": 932,
+   "passes": 32,
+   "lost10": 14,
+   "mean_s": 25.12,
+   "coll": 0,
+   "hard": 45,
+   "ramp_lost10": 0
+  },
+  {
+   "seed": 933,
+   "passes": 27,
+   "lost10": 3,
+   "mean_s": 24.03,
+   "coll": 0,
+   "hard": 28,
+   "ramp_lost10": 0
+  },
+  {
+   "seed": 934,
+   "passes": 21,
+   "lost10": 6,
+   "mean_s": 25.68,
+   "coll": 0,
+   "hard": 15,
+   "ramp_lost10": 2
+  },
+  {
+   "seed": 935,
+   "passes": 26,
+   "lost10": 4,
+   "mean_s": 24.58,
+   "coll": 0,
+   "hard": 39,
+   "ramp_lost10": 0
+  },
+  {
+   "seed": 936,
+   "passes": 33,
+   "lost10": 7,
+   "mean_s": 24.72,
+   "coll": 0,
+   "hard": 32,
+   "ramp_lost10": 2
+  },
+  {
+   "seed": 937,
+   "passes": 37,
+   "lost10": 9,
+   "mean_s": 24.69,
+   "coll": 0,
+   "hard": 19,
+   "ramp_lost10": 0
+  }
+ ],
+ "09": [
+  {
+   "seed": 930,
+   "passes": 34,
+   "lost10": 3,
+   "mean_s": 23.86,
+   "coll": 0,
+   "hard": 7,
+   "ramp_lost10": 1
+  },
+  {
+   "seed": 931,
+   "passes": 31,
+   "lost10": 4,
+   "mean_s": 23.86,
+   "coll": 0,
+   "hard": 16,
+   "ramp_lost10": 0
+  },
+  {
+   "seed": 932,
+   "passes": 35,
+   "lost10": 9,
+   "mean_s": 24.66,
+   "coll": 0,
+   "hard": 15,
+   "ramp_lost10": 0
+  },
+  {
+   "seed": 933,
+   "passes": 26,
+   "lost10": 3,
+   "mean_s": 24.04,
+   "coll": 0,
+   "hard": 28,
+   "ramp_lost10": 0
+  },
+  {
+   "seed": 934,
+   "passes": 24,
+   "lost10": 5,
+   "mean_s": 25.15,
+   "coll": 0,
+   "hard": 16,
+   "ramp_lost10": 2
+  },
+  {
+   "seed": 935,
+   "passes": 27,
+   "lost10": 4,
+   "mean_s": 24.56,
+   "coll": 0,
+   "hard": 38,
+   "ramp_lost10": 0
+  },
+  {
+   "seed": 936,
+   "passes": 31,
+   "lost10": 5,
+   "mean_s": 24.22,
+   "coll": 0,
+   "hard": 66,
+   "ramp_lost10": 0
+  },
+  {
+   "seed": 937,
+   "passes": 36,
+   "lost10": 7,
+   "mean_s": 24.6,
+   "coll": 0,
+   "hard": 17,
+   "ramp_lost10": 0
+  }
+ ],
+ "12": [
+  {
+   "seed": 930,
+   "passes": 29,
+   "lost10": 2,
+   "mean_s": 24.6,
+   "coll": 0,
+   "hard": 102,
+   "ramp_lost10": 1
+  },
+  {
+   "seed": 931,
+   "passes": 30,
+   "lost10": 4,
+   "mean_s": 23.77,
+   "coll": 0,
+   "hard": 16,
+   "ramp_lost10": 0
+  },
+  {
+   "seed": 932,
+   "passes": 31,
+   "lost10": 9,
+   "mean_s": 24.87,
+   "coll": 0,
+   "hard": 18,
+   "ramp_lost10": 0
+  },
+  {
+   "seed": 933,
+   "passes": 33,
+   "lost10": 1,
+   "mean_s": 23.88,
+   "coll": 0,
+   "hard": 8,
+   "ramp_lost10": 0
+  },
+  {
+   "seed": 934,
+   "passes": 29,
+   "lost10": 4,
+   "mean_s": 24.22,
+   "coll": 0,
+   "hard": 45,
+   "ramp_lost10": 1
+  },
+  {
+   "seed": 935,
+   "passes": 32,
+   "lost10": 5,
+   "mean_s": 24.47,
+   "coll": 0,
+   "hard": 11,
+   "ramp_lost10": 0
+  },
+  {
+   "seed": 936,
+   "passes": 30,
+   "lost10": 6,
+   "mean_s": 25.07,
+   "coll": 0,
+   "hard": 18,
+   "ramp_lost10": 2
+  },
+  {
+   "seed": 937,
+   "passes": 37,
+   "lost10": 7,
+   "mean_s": 24.61,
+   "coll": 0,
+   "hard": 24,
+   "ramp_lost10": 0
+  }
+ ]
+}

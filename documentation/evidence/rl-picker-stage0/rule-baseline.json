@@ -1,0 +1,58 @@
+{
+ "930": {
+  "collisions": 0,
+  "lost10": 6,
+  "passes": 29,
+  "ramp_lost10": 0,
+  "ramp_passes_ours": 10
+ },
+ "931": {
+  "collisions": 0,
+  "lost10": 4,
+  "passes": 32,
+  "ramp_lost10": 1,
+  "ramp_passes_ours": 14
+ },
+ "932": {
+  "collisions": 0,
+  "lost10": 11,
+  "passes": 32,
+  "ramp_lost10": 0,
+  "ramp_passes_ours": 13
+ },
+ "933": {
+  "collisions": 0,
+  "lost10": 8,
+  "passes": 36,
+  "ramp_lost10": 1,
+  "ramp_passes_ours": 11
+ },
+ "934": {
+  "collisions": 0,
+  "lost10": 3,
+  "passes": 28,
+  "ramp_lost10": 0,
+  "ramp_passes_ours": 9
+ },
+ "935": {
+  "collisions": 0,
+  "lost10": 11,
+  "passes": 34,
+  "ramp_lost10": 0,
+  "ramp_passes_ours": 15
+ },
+ "936": {
+  "collisions": 0,
+  "lost10": 1,
+  "passes": 29,
+  "ramp_lost10": 0,
+  "ramp_passes_ours": 10
+ },
+ "937": {
+  "collisions": 0,
+  "lost10": 5,
+  "passes": 37,
+  "ramp_lost10": 0,
+  "ramp_passes_ours": 8
+ }
+}
