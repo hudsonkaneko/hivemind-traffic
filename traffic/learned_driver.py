@@ -48,6 +48,7 @@ INPUTS = dict(plain=dict(drop=(1, 5), back=()), full=dict(drop=(), back=()),
               scene8c=dict(drop=(), back=(5, 10), scene=(8, 6), curves=7),
               scene11=dict(drop=(), back=(5, 10), scene=(8, 6), extra=True, curves=8),
               scene12=dict(drop=(), back=(5, 10), scene=(8, 6), extra=True, curves=8, speeds=True),
+              scene13=dict(drop=(), back=(5, 10), scene=(8, 6), extra=True, curves=8, speeds=True, own=True),
               **{'plain-near': dict(drop=(1, 5), back=(), near=True)})
 # What the network's first output means. 'request': the request itself, in units of SCALE. 'change': the request
 # less the car's own measured acceleration (observation field 1), in units of BAND. The rule driver keeps its request
@@ -149,6 +150,24 @@ def speed_part(observation, extra, curves):
     return (np.clip(np.stack(columns, axis=-1), -2., 2.) / 2.).astype(np.float32)
 
 
+# The car's own merge plan (INPUTS 'scene13'), as the rule driver's cooperative layer made it this step. That layer
+# stays rules: it picks the slot a ramp car merges into and tells the cars around; the network is given the plan
+# (where, when, how fast), never the acceleration the rule driver works out from it. In round 5's development
+# drive a network car on a ramp, not given its plan, ran about 0.3 m/s^2 under the plan for ten seconds, lost its
+# slot and was hit from behind 0.8 s after entering the main road (loop, seed 873, 121.2 s); the plan's term was
+# the worst guessed of all (0.57 m/s^2 off on held-back runs, right direction in 68%).
+#   0-4   approaching a merge: 1, distance to the merge point / 250, the same / 50 (at most 1), the speed allowed
+#         on the lane it merges into / 30, that speed less its own (2 m/s either way, halved)
+#   5-11  a plan this step: 1, driving through (no slot), time to the planned arrival / 10 (at most 3), the same
+#         / 2 (at most 1), planned arrival speed / 30, a firm plan, and the steady acceleration that covers the
+#         distance in that time, 2 (d - v T) / T^2 (3 m/s^2 either way, / 4.5): arithmetic on the values before it
+#   12-15 asked by a ramp car's plan to arrive behind it: 1, the latest arrival asked / 10 (at most 3), its own
+#         distance to that merge point / 250, and the same steady acceleration for that distance and time
+#   16-18 the environment's yield-entry gate: at a yield entry, its road speed target / 30, that less its own speed
+#   19-20 the speed that ramp car plans to arrive at / 30, and that less its own speed (2 m/s either way, halved)
+OWN_SIZE = 21
+
+
 def extra_part(extra, rows):
     """The part of whole extra vectors a network with scene=(way rows, merging rows) takes."""
     extra = np.asarray(extra, np.float32)
@@ -168,7 +187,8 @@ PLAIN_TERMS = ('idm', 'free', 'bound', 'other')     # following and open road; a
 TERMS = PLAIN_TERMS + ('ramp', 'side', 'yield_ramp')
 
 
-def features(observation, past, inputs='plain', near=None, road=None, scene=None, extra=None, curves=None):
+def features(observation, past, inputs='plain', near=None, road=None, scene=None, extra=None, curves=None,
+             own=None):
     """The network's input for one car: its observation (some fields left out), then earlier observations, then
     the nearest cars (`near`, as Hook._near gives them) or the road ahead (`road`, Hook._road) where the inputs
     use them.
@@ -191,6 +211,8 @@ def features(observation, past, inputs='plain', near=None, road=None, scene=None
         parts.append(np.asarray(curves, np.float32)[..., :spec['curves']])
     if spec.get('speeds'):
         parts.append(speed_part(observation, np.asarray(extra, np.float16), curves))
+    if spec.get('own'):
+        parts.append(np.asarray(own, np.float32))
     return np.concatenate(parts)
 
 
@@ -200,7 +222,8 @@ def input_size(inputs='plain'):
             + (NEAR['cars'] * 4 if spec.get('near') else 0) + (ROAD_SIZE if spec.get('road') else 0)
             + (SCENE_BANDS + SCENE_ROW * sum(spec['scene']) if spec.get('scene') else 0)
             + (EXTRA_ROW * sum(spec['scene']) + EXTRA_SPEEDS if spec.get('extra') else 0)
-            + spec.get('curves', 0) + (SPEED_DIFFS if spec.get('speeds') else 0))
+            + spec.get('curves', 0) + (SPEED_DIFFS if spec.get('speeds') else 0)
+            + (OWN_SIZE if spec.get('own') else 0))
 
 
 WANTED_RANGE = (-4.5, 2.)       # the rule driver's own limits on a request (v15_rule_expert's compose)
@@ -334,7 +357,8 @@ class Hook:
         self._rng = random.Random(0x1ea5ed ^ int(seed))
         self._past, self._segment, self._seen = {}, {}, {}
         self.rows = dict(x=[], request=[], lane=[], term=[], car=[], t=[], driven=[], applied=[], applied_lane=[],
-                         speed=[], give_way=[], near=[], wanted=[], road=[], terms=[], scene=[], extra=[], curves=[])
+                         speed=[], give_way=[], near=[], wanted=[], road=[], terms=[], scene=[], extra=[], curves=[],
+                         own=[])
         self._posted = {}                               # lane -> its posted speed (m/s), asked once
         self._place = {}
         self.driven_cars = set()
@@ -372,9 +396,10 @@ class Hook:
         ahead = self._road(env, agent, env.states.get(agent) or {}) if self.road else None
         whole, more = self._scene(env, agent, env.states.get(agent) or {}) if self.scene else (None, None)
         bends = self._curves(env, agent, env.states.get(agent) or {}) if self.scene else None
+        mine = self._own(env, agent, env.states.get(agent) or {}) if self.scene else None
         if self._drives(agent):
             applied, applied_lane = self.network.decide(
-                features(observation, past, self.network.inputs, around, ahead, whole, more, bends), observation)
+                features(observation, past, self.network.inputs, around, ahead, whole, more, bends, mine), observation)
             driven = True
             self.driven_cars.add(agent)
             # the rule driver slows a rising free-road command against the last command it gave this car
@@ -415,6 +440,7 @@ class Hook:
                 r['scene'].append(whole)
                 r['extra'].append(more)
                 r['curves'].append(bends)
+                r['own'].append(mine)
         past.append(observation)
         del past[:-max(INPUTS['history']['back'])]
         return applied, applied_lane, record
@@ -443,6 +469,58 @@ class Hook:
             if kept is not None and env.time - kept[1] <= keep + 1e-9:
                 first = kept[0]
         return 1. if first == other else -1. if first == agent else 0.
+
+    def _own(self, env, agent, state):
+        """The car's own merge plan this step: see OWN_SIZE. Read from the rule driver after it has decided for this
+        car; nothing is written. Zeros where the driver keeps no such plan."""
+        out = np.zeros(OWN_SIZE, np.float32)
+        d, top = self.driver, ROAD['no_car_m_s']
+        s = getattr(d, 'ramp', None) or {}
+        v = float(state.get('speed', 0.))
+
+        def steady(distance, seconds):
+            return float(np.clip(2. * (distance - v * seconds) / (seconds * seconds), -3., 3.)) / SCALE
+
+        def to_point(lane):
+            try:
+                distance = d._distances(env, agent).get(lane)
+            except Exception:
+                return None
+            return None if distance is None else float(distance) - (s.get('conflict_m') or 0.)
+
+        plan = (getattr(d, '_ramp_plan', None) or {}).get(agent)
+        if plan is not None and env.time - plan.get('t', -1e9) >= .15:
+            plan = None
+        lane = (getattr(d, '_ramp_lane', None) or {}).get(agent) or (plan or {}).get('lane')
+        distance = to_point(lane) if lane else None
+        if distance is not None:
+            cap = max(0., min(SPEED_UNIT, self._posted_speed(env, lane, state.get('allowed_speed', top))) - .3)
+            out[0:5] = (1., float(np.clip(distance / 250., -.2, 1.)), float(np.clip(distance / 50., -1., 1.)),
+                        cap / top, float(np.clip(cap - v, -2., 2.)) / 2.)
+        if plan is not None:
+            left, through = float(plan.get('T', 0.)), bool(plan.get('through'))
+            speed = plan.get('speed', 0.) if through else plan.get('vf') or plan.get('speed', 0.)
+            out[5:11] = (1., float(through), min(3., left / 10.), min(1., left / 2.), speed / top,
+                         float(bool(plan.get('firm'))))
+            if not through and left > .2 and distance is not None:
+                out[11] = steady(distance, left)
+        asked = (getattr(d, '_yield_at', None) or {}).get(agent)
+        if asked is not None and abs(asked[0] - env.time) < .15:
+            left = float(asked[1] - env.time)
+            theirs = (getattr(d, '_ramp_plan', None) or {}).get(asked[2]) or {}
+            point = to_point(theirs.get('lane')) if theirs.get('lane') else None
+            out[12:14] = (1., float(np.clip(left / 10., 0., 3.)))
+            pace = theirs.get('speed', 0.) if theirs.get('through') else theirs.get('vf') or theirs.get('speed', 0.)
+            out[19:21] = (float(pace) / top, float(np.clip(pace - v, -2., 2.)) / 2.)
+            if point is not None:
+                out[14] = float(np.clip(point / 250., -.2, 1.))
+                if left > .2:
+                    out[15] = steady(point, left)
+        gate = (((getattr(env, '_v14_cache', None) or {}).get(agent) or {}).get('target') or {}).get('follow_gate') or {}
+        road = gate.get('road_target_m_s')
+        if gate.get('yield_entry') and isinstance(road, (int, float)) and np.isfinite(road):
+            out[16:19] = (1., float(road) / top, float(np.clip(road - v, -2., 2.)) / 2.)
+        return out
 
     def _curves(self, env, agent, state):
         """The curves ahead on the car's way: see CURVE_EDGES. Zeros where the driver has no map of them."""
@@ -641,7 +719,8 @@ class Hook:
             **(dict(road=np.asarray(r['road'], np.float32).reshape(-1, ROAD_SIZE)) if self.road else {}),
             **(dict(scene=np.asarray(r['scene'], np.float16).reshape(-1, SCENE_SIZE),
                     extra=np.asarray(r['extra'], np.float16).reshape(-1, EXTRA_SIZE),
-                    curves=np.asarray(r['curves'], np.float32).reshape(-1, CURVE_SIZE)) if self.scene else {}))
+                    curves=np.asarray(r['curves'], np.float32).reshape(-1, CURVE_SIZE),
+                    own=np.asarray(r['own'], np.float32).reshape(-1, OWN_SIZE)) if self.scene else {}))
 
 
 def windows(data, inputs):
@@ -655,6 +734,7 @@ def windows(data, inputs):
     around += [extra_part(data['extra'], spec['scene'])] if spec.get('extra') else []
     around += [data['curves'][:, :spec['curves']].astype(np.float32)] if spec.get('curves') else []
     around += [speed_part(data['x'], data['extra'], data['curves'])] if spec.get('speeds') else []
+    around += [data['own'].astype(np.float32)] if spec.get('own') else []
     if not spec['back']:
         return np.concatenate([x] + around, axis=1)
     car, t = data['car'], data['t']

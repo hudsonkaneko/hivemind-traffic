@@ -175,3 +175,27 @@ longer (measured) and the cap counts every run's wall seconds. The user: "i have
 used. raise cap to 65000". So wherever this file or the goal line says 15,000 s or 50,000 s, read 65,000 s. Runs
 go side by side, at most 16 workers, a loop-scene run counted as 8. Nothing else changes: the seeds, the pass
 mark and the three confirmation sets stay; a second confirmation set still needs a new yes.
+
+## 13. Change of December 9, 2026: the cap may be raised for high-impact runs; it is now 90,000 s
+
+Told that 27,530 s was left and that after round 6 and its development drive less than one confirmation set would
+remain, the user answered: "raise budget if needed for additional high impact runs". Read as: I may raise the cap
+myself when a run that matters to the goal would not fit, and only then. Each raise is recorded here and in the
+coordination record with the figure and what it pays for. High impact means: a DAgger round, a development drive,
+the unseen-seed check, a confirmation set. It does not mean repeats of runs already made, wider sweeps, or
+anything outside this file.
+
+First raise: 65,000 s to 90,000 s. It pays for round 6's development drive (about 2,400 s), the check on unseen
+development seeds 875 and 876 (about 1,500 s), one further round if round 6 misses (about 6,300 s), and
+confirmation set A run side by side (about 28,600 s). Wherever this file or the goal line names a cap, read
+90,000 s. The seeds, the pass mark and the rule that a confirmation set runs once are unchanged.
+
+## 14. Added December 9, 2026: a physics test after the goal, not part of it
+
+The user: "once u get an acceptable performance on all parts, test it in 3d using physics but with the actual
+controller aspects being in 2d so performance is better". Read as: when a network performs acceptably in every
+scene (the pass mark of section 4), drive it in the 3D LA model with PhysX moving the cars, while the network, the
+rule driver's cooperative layer and the guard keep deciding from 2D road positions as they do in SUMO. Sections 1
+to 9 stay SUMO only: this is a later step with its own record, started only after that condition, and nothing in
+it is tuned on the confirmation sets. What "acceptable" and "2D" mean here is my reading and is said so in the
+report.

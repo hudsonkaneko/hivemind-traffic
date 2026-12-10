@@ -177,6 +177,30 @@ def test_the_road_ahead_holds_the_slowest_car_by_band_and_the_cars_merging():
     own = _observation()[0] * L.SPEED_UNIT
     assert twelve[-7:-4].tolist() == pytest.approx(
         np.clip([24. - own, 30. * curves[7] - own, min(24., 30. * curves[7]) - own], -2., 2.) / 2., abs=2e-3)
+    driver.ramp = dict(conflict_m=5.)
+    driver._ramp_lane = {'agent_0': 'main_0'}
+    driver._ramp_plan['agent_0'] = dict(t=1., T=4., vf=20., lane='main_0', firm=True)
+    driver._distances = lambda env, agent: {'main_0': 105.}
+    driver._yield_at = {}
+    planned = L.Hook(driver, lambda agent: _observation(), scene=True)
+    driver.decide(env, 'agent_0', 1.)
+    own = planned.rows['own'][0]
+    speed = env.states['agent_0']['speed']
+    assert len(own) == L.OWN_SIZE and own[:3].tolist() == pytest.approx([1., .4, 1.])
+    assert own[5:11].tolist() == pytest.approx([1., 0., .4, 1., 20. / 30., 1.])
+    assert own[11] == pytest.approx(np.clip(2. * (100. - speed * 4.) / 16., -3., 3.) / 4.5, abs=1e-5)
+    assert own[12:].tolist() == [0.] * 9
+    driver._ramp_plan['agent_9'] = dict(t=1., T=3., vf=15., lane='main_0')
+    driver._yield_at = {'agent_0': (env.time, env.time + 6., 'agent_9')}
+    driver.decide(env, 'agent_0', 1.)
+    asked = planned.rows['own'][1]
+    assert asked[12:15].tolist() == pytest.approx([1., .6, .4]) and asked[19] == pytest.approx(.5)
+    assert asked[15] == pytest.approx(np.clip(2. * (100. - speed * 6.) / 36., -3., 3.) / 4.5, abs=1e-5)
+    del driver._ramp_plan['agent_9']
+    driver._yield_at = {}
+    thirteen = L.features(_observation(), [], 'scene13', scene=scene, extra=extra, curves=curves, own=own)
+    assert len(thirteen) == L.input_size('scene13') == L.input_size('scene12') + L.OWN_SIZE
+    del driver._ramp_plan['agent_0']
     nine = L.features(_observation(), [], 'scene9', scene=scene, extra=extra)
     assert len(nine) == L.input_size('scene9') == 363 + 10 + 8 * 14 + 4 * 14 + 16
     assert nine[-16:-12].tolist() == pytest.approx([1., 24. / 30., 1., 1.], abs=1e-6)
