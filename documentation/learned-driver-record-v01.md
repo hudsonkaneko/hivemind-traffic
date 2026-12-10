@@ -50,7 +50,7 @@ Other things measured here:
 - The rule driver asked for no lane move in any of the 1.9 million decisions recorded. The lane output has
   nothing to learn from.
 - A rule term the earlier logs did not have, `pace` (go no faster than the slowest car within 250 m ahead, in any
-  lane), sets the request in about 4 of 10 decisions at Adams and 3 of 10 in the loop. The observation holds the
+  lane), sets the request in 43% of decisions at Adams and 36% in the loop (seed 841). The observation holds the
   nearest cars in the car's own lane and the lanes beside it, not every car within 250 m. Whether that costs
   anything in driving is not measured.
 
