@@ -209,6 +209,12 @@ was saved. The raise pays for collecting the loop data again with the input fixe
 development drive of the network fitted on it (about 7,400 s), one more loop round with its drive if that
 network needs it (about 12,000 s), and confirmation set B (about 31,000 s).
 
+Fifth raise, December 10, 2026: 165,000 s to 175,000 s. Attempt 10 (`d10-wide`) met the pass mark on all 28
+development runs with 31,421 s left; confirmation set A cost 30,768 s. The raise pays for a loop check on four
+development seeds no network has driven (881 to 884, with the rule driver; about 3,800 s), which I promised the
+user before any confirmation set, and for the part of set B that would then not fit. It pays for no further
+round (section 15).
+
 ## 14. Added December 9, 2026: a physics test after the goal, not part of it
 
 The user: "once u get an acceptable performance on all parts, test it in 3d using physics but with the actual
