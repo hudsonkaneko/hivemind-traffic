@@ -7,13 +7,15 @@ step and after any summary of the conversation, and takes every value from here,
 The user: "we need some form of ml because the whole car was supposed to be machine larning", "ok then lets do
 true position. give me a goal statement for what ur about to try and do and where it should stop", "include
 constraints and assumptions that it shouldn't make", "this is gonna train for the big simulation loop right?",
-"make sure those things are like provided so it doesn't assume by chance".
+"make sure those things are like provided so it doesn't assume by chance", "adjust the goal so it runs until it
+finished the goal or meets a problematic stop like u mentioned".
 
 ## 1. Goal
 
 Train a neural network from random weights, by imitation learning only, to drive the policy cars of the LA loop
 as the rule driver `rule:hivemind-v20-ramp` drives them, from true positions, with the environment's safety guard
-unchanged. Score it once against that rule driver on seeds nothing was tuned on. Stop.
+unchanged. Keep improving it, by imitation only, until it meets the pass mark against that rule driver on a
+confirmation set nothing was tuned on, or until a problem stop in section 5 is reached.
 
 ## 2. Given values
 
@@ -33,7 +35,7 @@ that the user accepts by approving it.
 | Ramp scenes | Four corridors: `adams`, `centre`, `pasadena`, `nwloop`; 1,500 cars, 24 policy cars, 180 s, first 30 s left out | `traffic/la_live.py` (`CORRIDORS`); `experiments/live_merge_check.py run`; measure `experiments/live_slowdowns.py` |
 | Rule driver at the ramps, seeds 825 to 840 | Trips losing 10 mph or more: Adams 0 of 546, centre 0 of 576, Pasadena 102 of 499, NW loop 1 of 663; no collision | `documentation/merge-slowdowns-v01.md` section 41. A reference only |
 | Seeds already used | Ramp scenes up to 840; loop scene seed 1 only | `documentation/merge-slowdowns-v01.md`; `outputs/live-loop/sandbox-check/` |
-| Seeds for this goal (proposed) | Training 841 to 872. Development 873 to 888. Confirmation 889 to 904 | this file |
+| Seeds for this goal (proposed) | Training 841 to 872. Development 873 to 888. Three confirmation sets, each used once: A 889 to 904, B 905 to 920, C 921 to 936 | this file |
 | Run length (proposed) | 180 s a run in both scenes, first 30 s left out of the measures | as the ramp scenes use |
 | Existing trainer | `experiments/v15_level2_train.py`: plain PyTorch, CPU, one thread, deterministic; AdamW, 30 epochs, batch 1,024. Plan v15's DAgger mixed the learner in with probability 0.7 | that file; `documentation/highway-merge-training-plan-v15.md` |
 | What imitation did before | Plan v15: the first selected network passed 60 of 70 rows against its teacher's 62; a relabelled one reached 62 | `documentation/highway-merge-training-plan-v15.md`, Phase 3 result |
@@ -53,10 +55,15 @@ that the user accepts by approving it.
    loop scene, seed 873, all 80. Each stage is reported on its own, so a fault of one car is told apart from a
    fault that appears only when network cars drive near each other. One network is shared by every car; it is
    trained on all cars' data from the start, not on one car.
-4. **DAgger, at most 4 rounds.** The network drives with probability 0.7, the teacher labels every state, the
-   network is refitted on all data. After each round the network drives the development seeds.
-5. **Confirmation, once.** The chosen network and the rule driver each drive the confirmation seeds: the loop
-   scene on seeds 889 to 892, each ramp scene on seeds 889 to 904. No tuning after this score is seen.
+4. **DAgger rounds, as many as the cap allows.** The network drives with probability 0.7, the teacher labels
+   every state, the network is refitted on all data. After each round the network drives the development seeds.
+   Between rounds these may change, and nothing else: more teacher data on training seeds, the weight on merge
+   moments, recent history as an input, the network's size, the fit's settings. Every attempt and its
+   development result goes in the record, the failed ones too.
+5. **Confirmation.** A network that meets the pass mark on the development seeds drives confirmation set A, and
+   so does the rule driver: the loop scene on the set's first 4 seeds, each ramp scene on all 16. A pass
+   finishes the goal. A fail is reported and the work goes on; the next candidate uses set B, then C. A set is
+   never run twice and never used to choose or tune anything.
 6. **Record.** Result table, the cost table, what stayed rules, one short top-down clip of the network driving
    the loop (looked at before it is sent, labelled a kinematic SUMO run). Commit locally.
 
@@ -75,16 +82,22 @@ Network against rule driver, the same seeds, pair by pair.
 The network is judged against its teacher. The rule driver still has slowdowns at Pasadena and the NW loop and a
 queue at the funnel; a perfect copy has them too.
 
-## 5. Stop points
+## 5. When it stops
 
-Stop, report, and wait at the first of these. Do not try another method.
+**Finished:** a network meets the pass mark on a confirmation set. Report it with every earlier attempt.
+
+**Problem stops.** Stop, report and wait at the first of these:
 
 - Step 0's estimate is over the cap.
 - The summed SUMO time reaches 15,000 s, whatever state the work is in.
-- Step 1 shows the network cannot be given what the teacher uses (see section 7), or recording changes the run.
-- The network is in a collision in any rollout or evaluation.
-- 4 DAgger rounds end without the pass mark on the development seeds.
-- The confirmation score is in (pass or fail).
+- The network cannot be given what the teacher uses (section 7), recording changes the run, or going on would
+  need an edit to a protected file.
+- A car the network is driving is in a collision, in any rollout or evaluation.
+- Three attempts in a row bring no improvement on the development seeds over the best so far.
+- All three confirmation sets are used without a pass.
+
+Anything else is not a reason to stop: a round that misses the pass mark, a failed fit or a crashed run is
+diagnosed and the work goes on inside the constraints.
 
 ## 6. Constraints
 
@@ -94,7 +107,7 @@ Stop, report, and wait at the first of these. Do not try another method.
 - No edits to the environment, the guard, the rule drivers, `traffic/ramp_driver.py`, `traffic/live_loop.py`,
   the networks, gates or grades. New files, and new options that change nothing by default.
 - SUMO only. No physics, no Isaac training, no 3D-model changes, no sensor inputs.
-- Only the seeds in section 2. Benchmark and held-out rows are never run. Confirmation runs once.
+- Only the seeds in section 2. Benchmark and held-out rows are never run. Each confirmation set runs once.
 - Each run's command and expected cost go in the coordination record before it starts. Loop-scene runs are not
   stacked 16 wide: each already uses 12 helper processes.
 - Commit locally. No push, no merge into `main`, no notifications.
@@ -131,7 +144,7 @@ Stop, report, and wait at the first of these. Do not try another method.
 | Whether one run can have the network drive some policy cars and the rule driver the rest, without editing protected files | Step 3 | The one-car-first stages are skipped and the record says so |
 | Odds of meeting the pass mark | My estimate: about 50%. About 90% for no collision, because the guard stays | Not measured |
 
-## 9. The short goal line
+## 9. The goal line
 
-"Carry out `documentation/learned-driver-goal-v01.md` exactly as written, re-reading it before each step and
-after any summary. Stop at its first stop point or once the single confirmation score is reported."
+The checker of a goal reads only the goal's text and the conversation, not files, so the finish and the problem
+stops are repeated in the goal line itself. The line must say the same as sections 1 and 5.
