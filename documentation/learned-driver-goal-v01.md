@@ -48,11 +48,16 @@ that the user accepts by approving it.
    teacher's request. Check that the recording leaves the run unchanged (same trace with and without it). Fit a
    first network offline and report how much of the teacher's request it explains on development seeds.
 2. **Behaviour cloning.** Fit from random weights on the training seeds' rule-driver runs (both scenes).
-3. **DAgger, at most 4 rounds.** The network drives with probability 0.7, the teacher labels every state, the
+3. **One car first, then more.** Before any DAgger round, on the Adams ramp scene, development seed 873: the
+   network drives 1 of the 24 policy cars and the rule driver the other 23; then 6 of 24; then all 24. Then the
+   loop scene, seed 873, all 80. Each stage is reported on its own, so a fault of one car is told apart from a
+   fault that appears only when network cars drive near each other. One network is shared by every car; it is
+   trained on all cars' data from the start, not on one car.
+4. **DAgger, at most 4 rounds.** The network drives with probability 0.7, the teacher labels every state, the
    network is refitted on all data. After each round the network drives the development seeds.
-4. **Confirmation, once.** The chosen network and the rule driver each drive the confirmation seeds: the loop
+5. **Confirmation, once.** The chosen network and the rule driver each drive the confirmation seeds: the loop
    scene on seeds 889 to 892, each ramp scene on seeds 889 to 904. No tuning after this score is seen.
-5. **Record.** Result table, the cost table, what stayed rules, one short top-down clip of the network driving
+6. **Record.** Result table, the cost table, what stayed rules, one short top-down clip of the network driving
    the loop (looked at before it is sent, labelled a kinematic SUMO run). Commit locally.
 
 ## 4. Pass mark (fixed now)
@@ -123,6 +128,7 @@ Stop, report, and wait at the first of these. Do not try another method.
 | How the four ramp scenes are launched (the ramp is picked by `LaPolicyLoop(corridor=...)`; the command used in section 41 of the slowdowns note was not re-read) | Step 0 | Read it there; do not guess options |
 | What the per-car input holds and whether it carries what the teacher uses | Step 1 | Stop point |
 | Whether a network driver can be plugged into both runners without editing protected files | Step 1 | Stop point |
+| Whether one run can have the network drive some policy cars and the rule driver the rest, without editing protected files | Step 3 | The one-car-first stages are skipped and the record says so |
 | Odds of meeting the pass mark | My estimate: about 50%. About 90% for no collision, because the guard stays | Not measured |
 
 ## 9. The short goal line
