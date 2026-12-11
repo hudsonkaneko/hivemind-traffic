@@ -113,10 +113,26 @@ Isaac:
 `--vehicles outputs/live-loop/sumo-hive/layers/vehicles.usda` uses the live viewer's car layer instead of block
 cars, which gives the full car model.
 
+## Checked on Hudson's PC (December 11, afternoon)
+
+Hudson: "isaacsim viewer works fine".
+
+- **Server alone:** 600 cars, 50% share. Steps took 12 to 14 ms, and it ran at 1.00x paced, with 0 collisions.
+- **Viewer with block cars:** 61 to 75 FPS at 600 cars and about 59 at 1,682. All four role colours appeared in a
+  screenshot.
+- **Share changes in the running scene:** 50 to 20 to 100% worked. 100 to 60% failed a step (`KeyError` on cars
+  still waiting for goals from the change before). That is fixed in 668fb68, and the test fails without the fix.
+- **Asking and helping cars:** only 2 to 6 of 600 at a time, so they were hard to see. They now always carry a pin
+  (8290798).
+- **Full car at 2,500 cars:** 30 to 35 FPS, with dips to 15 to 17 FPS. The sim ran at 0.55x real time, which is the
+  real limit at that size. With the level of detail (41902a1: the nearest 150 cars as the full car, the rest as
+  block cars, `--full-cars`), the viewer held 34.6 FPS and the render took 15.7 ms a frame, against about 20 ms
+  before.
+- **The car model:** a local asset of unverified origin. `/vehicles/` is in `.gitignore`, and Hudson's rule is that
+  it is never pushed.
+
 ## Not checked
 
-- **The Isaac Sim render.** Nothing here has been seen on screen. That includes the PR 124 viewer, the replay's
-  timeline driving (`omni.timeline` `set_current_time` while stopped) and the variant switch inside Isaac.
-  Everything below the render is tested: the USD composition with usd-core, and the server over its socket.
-- **Speed on Hudson's PC.**
+- **The `--replay` mode inside Isaac.** The timeline driving and the variant switch have not been seen on screen.
+  The live view has.
 - **The 2,000-car replay.** Only a 600-car, 1-minute replay was built.
