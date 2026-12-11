@@ -51,11 +51,15 @@ authority for historical measurements and failures.
 - **Built:** `traffic/route_guard.py`: the lanes that lead along a car's route, a lane command toward them from
   1,500 m before a split, and gap seeking by speed when the environment refuses the change. Off by default; the
   travel-time run takes it as a driver hook. No training. The environment's rules are unchanged.
-- **Measured (SUMO, 600 cars, 120 policy cars, 6 minutes):** missed splits 20 to 4 and 23 to 8 in the module's own
-  scene, 130 to 58 in the travel-time scene with 61% more arrivals; no contact in any run; hard braking 1.00 to
-  1.09 times the run without the layer.
-- **Not met:** the mark set beforehand (at most 5% of the splits that need a lane change): 24% and 36%. The changes
-  are refused for the 1.5 s gap beside the car.
+- **Measured (SUMO, 600 cars, 120 policy cars, 6 minutes, two seeds):** missed splits 20 to 6 and 23 to 7 in the
+  module's own scene; 111 to 20 and 114 to 21 in the travel-time scene, with about twice the arrivals; no contact;
+  hard braking 0.96 to 1.17 times the run without the layer.
+- **Not met:** the mark set beforehand (at most 5% of the splits that need a lane change): 18% and 16% in the own
+  scene. The changes are refused for the 1.5 s gap beside the car.
+- **Found and fixed on the way:** the layer went silent on routes that need a change on a later way (the first
+  numbers reported were from that version); two policy cars changed into the same lane at one step and touched;
+  two level cars that each needed the other's lane eased off together. Hard braking at 25% and 50% policy cars in
+  the travel-time scene (1.3 and 2.0 times the plain driver in the integration smoke run) is open.
 - Note: [route-following-v01.md](route-following-v01.md).
 
 ## 2026-12-03 - Hive-mind showcase: the close line. Eight of our cars 7.9 m apart at 60 mph in SUMO
