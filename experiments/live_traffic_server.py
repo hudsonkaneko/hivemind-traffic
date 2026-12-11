@@ -43,7 +43,8 @@ PORT = 47110
 # The sandbox: 2,000 since December 9, 2026 (the user: "keep workign until we have around 2000 cars total running on
 # the sandbox simulation"); 600 before. At 2,000 the scene runs at under half of real time
 # (documentation/la-sandbox-v01.md).
-DEFAULTS = {'la': (1500, 24), 'i110': (80, 8), 'la-sandbox': (2000, 80)}
+# la-integrated: the sweep's scale (600 cars), half of them hivemind (traffic/live_integrated.py)
+DEFAULTS = {'la': (1500, 24), 'i110': (80, 8), 'la-sandbox': (2000, 80), 'la-integrated': (600, 300)}
 RATE_LIMITS = (.25, 4.)
 OVERFLOW = 10                   # cars without room after a raise before the scene starts again packed
 
@@ -98,6 +99,11 @@ class Server:
             # one SUMO run on the whole model, the policy's cars all over it, no car taken off or put back
             from traffic.la_sandbox import Sandbox
             self.loop = Sandbox(self.out, total=args.total, ours=args.ours, seed=args.seed)
+        elif args.scene == 'la-integrated':
+            # the integration stack (route layer + cooperation) as one share-sweep cell with no end
+            from traffic.live_integrated import LiveCell
+            self.loop = LiveCell(self.out, total=args.total, ours=args.ours, seed=args.seed, share=args.share,
+                                 arm=args.arm, workers=args.workers)
         elif args.scene == 'la-sumo':
             from traffic.la_live import LaLoop
             self.loop = LaLoop(self.out, total=args.total, ours=args.ours, seed=args.seed)
@@ -284,7 +290,7 @@ class Server:
                 self.health_file.flush()
             # pace: one step per 0.1 s / rate of wall time, or as fast as the step allows
             lag = simulated / self.rate - (time.perf_counter() - started)
-            if lag > 0:
+            if lag > 0 and not self.args.ahead:     # --ahead: never wait; the viewer plays from its buffer
                 time.sleep(lag)
         self.stop.set()
         self.health_file.close()
@@ -293,12 +299,20 @@ class Server:
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    parser.add_argument('--scene', choices=('la', 'la-sandbox', 'la-sumo', 'i110'), default='la',
+    parser.add_argument('--scene', choices=('la', 'la-sandbox', 'la-integrated', 'la-sumo', 'i110'), default='la',
                         help='la: the LA I-10/I-110 model (the primary road model), the policy on its Adams on-ramp '
                              'corridor inside SUMO traffic on the whole model and its loops; la-sandbox: one SUMO run '
                              'on the whole model, the policy driving cars all over it, no car taken off or put back '
                              '(traffic/la_sandbox.py); la-sumo: the same model with SUMO driving every car; i110: the '
-                             'older I-110 MLK corridor with the policy driving')
+                             'older I-110 MLK corridor with the policy driving; la-integrated: one share-sweep cell '
+                             '(route layer + cooperation) with no end (traffic/live_integrated.py)')
+    parser.add_argument('--share', type=float, help='la-integrated: hivemind share of all cars, percent (default 50)')
+    parser.add_argument('--arm', default='hive', choices=('hive', 'hive-quiet', 'rule'),
+                        help='la-integrated: the share-sweep arm')
+    parser.add_argument('--workers', type=int, default=0,
+                        help="la-integrated: the sandbox's helper processes for policy cars (0, as the sweep)")
+    parser.add_argument('--ahead', action='store_true',
+                        help='step as fast as the scene allows, never paced to the clock (for the viewer\'s --buffer)')
     parser.add_argument('--total', type=int, help='cars in the scene (default: DEFAULTS, by scene)')
     parser.add_argument('--ours', type=int, help='cars the policy drives (default: DEFAULTS, by scene)')
     parser.add_argument('--seed', type=int, default=1)
@@ -311,6 +325,8 @@ def main(argv=None):
     parser.add_argument('--exit-with-viewer', action='store_true', help='stop when the viewer disconnects')
     parser.add_argument('--out', required=True)
     args = parser.parse_args(argv)
+    if args.scene == 'la-integrated' and args.share is None and args.ours is None:
+        args.share = 50.                     # the share is kept when --total alone is given
     args.total, args.ours = defaults(args.scene, args.total, args.ours)
     try:
         import os

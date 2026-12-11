@@ -116,6 +116,11 @@ TRAFFIC_PYTHON = traffic_python()
 SIMREADY = simready_vehicle()
 PORT = 47110
 SUMO_COLOR, POLICY_COLOR = (.55, .6, .66), (1., .42, .05)
+# --scene la-integrated (experiments/share_sweep.Cell) sends each car's role in the cooperation layer: a hivemind car
+# asking for a gap (red) and one opening a gap for it (green); other hivemind cars stay orange
+ASKING_COLOR, HELPING_COLOR = (.95, .12, .15), (.15, .85, .4)
+# the prototypes, in the order of the role number a frame carries (0 SUMO, 1 hivemind, 2 asking, 3 helping)
+KINDS = (('Sumo', SUMO_COLOR), ('Policy', POLICY_COLOR), ('Asking', ASKING_COLOR), ('Helping', HELPING_COLOR))
 FLEET_MODES = ('points', 'instanceable', 'plain')
 VIEWS = ('overview', 'merge', 'follow', 'chase', 'free')
 
@@ -127,6 +132,7 @@ class Link:
     def __init__(self, port):
         self.port, self.sock, self.frames = port, None, collections.deque(maxlen=3)
         self.lock, self.alive = threading.Lock(), True
+        self.gap = None                 # wall seconds between frames as they arrive (smoothed): the blend's interval
         threading.Thread(target=self._run, daemon=True).start()
 
     def _run(self):
@@ -147,13 +153,24 @@ class Link:
                     body = self._exact(sock, struct.unpack('>I', head)[0])
                     if body is None:
                         break
-                    frame = json.loads(body)
-                    frame['_received'] = time.perf_counter()
-                    with self.lock:
-                        self.frames.append(frame)
+                    self._arrived(body)
             except OSError:
                 pass
             self.sock = None
+
+    def _arrived(self, body):
+        frame = json.loads(body)
+        frame['_received'] = now = time.perf_counter()
+        with self.lock:
+            if self.frames:
+                gap = min(max(now - self.frames[-1]['_received'], .005), 5.)
+                self.gap = gap if self.gap is None else .8 * self.gap + .2 * gap
+            self.frames.append(frame)
+
+    def tick(self, now):
+        """(frames, alpha) to draw at wall time `now`: the two newest frames, blended by the time since the newest
+        arrived over the measured interval between arrivals (alpha None: blend works it out)."""
+        return self.latest(), None
 
     @staticmethod
     def _exact(sock, size):
@@ -179,6 +196,86 @@ class Link:
     def latest(self):
         with self.lock:
             return list(self.frames)[-2:]
+
+
+class BufferedLink(Link):
+    """Buffer-ahead playback (--buffer SECONDS). The server steps as fast as it can (--ahead) and every frame is
+    kept, as the bytes received; the viewer plays them by simulated time at `speed` x real time once `preroll`
+    seconds of simulated time are in hand, blending the two frames either side of the play time, so motion is
+    smooth at the render rate whatever the server's speed. When playback catches up with the newest frame it waits
+    there ("buffering") until `preroll` is in hand again. A new scene (another share, total or a restart) empties
+    the buffer. The free camera and every view work as live: only the traffic is from a few seconds or minutes
+    before. Memory: about 35 kB per frame at 600 cars, 10 frames per simulated second (about 200 MB for 10 minutes).
+    """
+
+    def __init__(self, port, preroll=60., speed=1., keep_s=1800.):
+        self.preroll, self.speed, self.keep_s = float(preroll), float(speed), float(keep_s)
+        self.buffer = collections.deque()       # (t, scene, bytes)
+        self.play_t, self.playing, self.scene, self.last_wall = None, False, None, None
+        self.parsed = {}                         # t -> frame, for the two frames being blended
+        super().__init__(port)
+
+    def _arrived(self, body):
+        frame = json.loads(body)
+        scene = frame.get('health', {}).get('scene')
+        with self.lock:
+            if scene != self.scene:              # a new scene: what was buffered is another scene's
+                self.buffer.clear()
+                self.parsed.clear()
+                self.scene, self.play_t, self.playing = scene, None, False
+            if not self.buffer or frame['t'] > self.buffer[-1][0]:
+                self.buffer.append((float(frame['t']), scene, body))
+            while self.buffer and self.buffer[-1][0] - self.buffer[0][0] > self.keep_s:
+                self.buffer.popleft()
+
+    def _frame(self, item):
+        t, _, body = item
+        frame = self.parsed.get(t)
+        if frame is None:
+            frame = self.parsed[t] = json.loads(body)
+            frame['_received'] = time.perf_counter()
+        return frame
+
+    def status(self):
+        with self.lock:
+            if not self.buffer:
+                return dict(ahead_s=0., playing=False, preroll_s=self.preroll, speed=self.speed)
+            newest = self.buffer[-1][0]
+            at = self.buffer[0][0] if self.play_t is None else self.play_t
+            return dict(ahead_s=round(newest - at, 1), playing=self.playing, preroll_s=self.preroll,
+                        speed=self.speed)
+
+    def tick(self, now):
+        with self.lock:
+            wall, self.last_wall = self.last_wall, now
+            if not self.buffer:
+                return [], None
+            first, newest = self.buffer[0][0], self.buffer[-1][0]
+            if self.play_t is None:
+                self.play_t = first
+            if self.playing and wall is not None:
+                self.play_t += (now - wall) * self.speed
+            if self.play_t >= newest:            # caught up: wait for the server
+                self.play_t, self.playing = newest, False
+            elif not self.playing and newest - self.play_t >= min(self.preroll, self.keep_s / 2.):
+                self.playing = True
+            self.play_t = max(self.play_t, first)
+            # the frames either side of the play time; older ones are dropped after keep_s
+            items = self.buffer
+            lo, hi = 0, len(items) - 1
+            while lo < hi:                        # the last frame at or before play_t
+                mid = (lo + hi + 1) // 2
+                if items[mid][0] <= self.play_t + 1e-9:
+                    lo = mid
+                else:
+                    hi = mid - 1
+            a = items[lo]
+            b = items[lo + 1] if lo + 1 < len(items) else a
+            pair = [self._frame(a), self._frame(b)]
+            for t in [t for t in self.parsed if t not in (a[0], b[0])]:
+                del self.parsed[t]
+            alpha = 1. if b[0] <= a[0] else (self.play_t - a[0]) / (b[0] - a[0])
+            return pair, max(0., min(1., alpha))
 
 
 # --- static layers, written once ---------------------------------------------------------------------------------
@@ -250,7 +347,9 @@ def _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker=0.):
 
     cars = new('vehicles.usda', '/Vehicles')
     material = {}
-    for name, color, emissive in (('Beacon', POLICY_COLOR, POLICY_COLOR), ('Paint', POLICY_COLOR, (0, 0, 0))):
+    looks = [('Beacon', POLICY_COLOR, POLICY_COLOR), ('Paint', POLICY_COLOR, (0, 0, 0))]
+    looks += [(f'Beacon{kind}', color, color) for kind, color in KINDS[2:]]
+    for name, color, emissive in looks:
         shader_path = f'/Vehicles/Looks/{name}'
         look = UsdShade.Material.Define(cars, shader_path)
         shader = UsdShade.Shader.Define(cars, shader_path + '/Shader')
@@ -260,7 +359,7 @@ def _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker=0.):
         shader.CreateInput('roughness', Sdf.ValueTypeNames.Float).Set(.4)
         look.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), 'surface')
         material[name] = look
-    for kind, color in (('Sumo', SUMO_COLOR), ('Policy', POLICY_COLOR)):
+    for kind, color in KINDS:
         root = UsdGeom.Xform.Define(cars, f'/Vehicles/{kind}').GetPrim()
         Usd.ModelAPI(root).SetKind('component')
         variants = root.GetVariantSets().AddVariantSet('detail')
@@ -275,26 +374,33 @@ def _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker=0.):
                     model = UsdGeom.Xform.Define(cars, f'/Vehicles/{kind}/Model').GetPrim()
                     model.GetPayloads().AddPayload(prepared)          # deferred-loadable car model
         variants.SetVariantSelection('full' if prepared else 'proxy')
-        if kind == 'Policy':                                           # the policy's mark, in both details
-            beacon = cube(cars, '/Vehicles/Policy/Beacon', (-2.4, 0., 2.05), (1.5, 1.3, .16), POLICY_COLOR)
-            UsdShade.MaterialBindingAPI.Apply(beacon.GetPrim()).Bind(material['Beacon'])
-            ring = cube(cars, '/Vehicles/Policy/Underglow', (-2.3, 0., .04), (5.4, 2.4, .04), POLICY_COLOR)
-            UsdShade.MaterialBindingAPI.Apply(ring.GetPrim()).Bind(material['Beacon'])
+        if kind != 'Sumo':                                             # the policy's mark, in both details
+            glow = material['Beacon' if kind == 'Policy' else f'Beacon{kind}']
+            beacon = cube(cars, f'/Vehicles/{kind}/Beacon', (-2.4, 0., 2.05), (1.5, 1.3, .16), color)
+            UsdShade.MaterialBindingAPI.Apply(beacon.GetPrim()).Bind(glow)
+            ring = cube(cars, f'/Vehicles/{kind}/Underglow', (-2.3, 0., .04), (5.4, 2.4, .04), color)
+            UsdShade.MaterialBindingAPI.Apply(ring.GetPrim()).Bind(glow)
             if marker > 0.:                         # a pin over the car, to pick the policy's cars out from far above
                 top = 2.2 + 3. * marker
-                pole = UsdGeom.Cylinder.Define(cars, '/Vehicles/Policy/Marker/Pole')
+                pole = UsdGeom.Cylinder.Define(cars, f'/Vehicles/{kind}/Marker/Pole')
                 pole.CreateAxisAttr('Z')
                 pole.CreateHeightAttr(top - 2.2)
                 pole.CreateRadiusAttr(.12 * marker)
                 UsdGeom.XformCommonAPI(pole).SetTranslate(Gf.Vec3d(-2.3, 0., (top + 2.2) / 2.))
-                ball = UsdGeom.Sphere.Define(cars, '/Vehicles/Policy/Marker/Ball')
+                ball = UsdGeom.Sphere.Define(cars, f'/Vehicles/{kind}/Marker/Ball')
                 ball.CreateRadiusAttr(marker)
                 UsdGeom.XformCommonAPI(ball).SetTranslate(Gf.Vec3d(-2.3, 0., top + marker))
                 for item in (pole, ball):
-                    item.CreateDisplayColorAttr([Gf.Vec3f(*POLICY_COLOR)])
-                    UsdShade.MaterialBindingAPI.Apply(item.GetPrim()).Bind(material['Beacon'])
+                    item.CreateDisplayColorAttr([Gf.Vec3f(*color)])
+                    UsdShade.MaterialBindingAPI.Apply(item.GetPrim()).Bind(glow)
     cars.GetRootLayer().Save()
     return lanes, bounds, prepared is not None
+
+
+def role_index(ours):
+    """A frame's role number (0 SUMO, 1 hivemind, 2 asking, 3 helping; older scenes send 0 or 1) as a prototype."""
+    role = int(ours)
+    return role if 0 <= role < len(KINDS) else 1
 
 
 # --- the fleet ---------------------------------------------------------------------------------------------------
@@ -313,7 +419,7 @@ class Fleet:
         if mode == 'points':
             instancer = UsdGeom.PointInstancer.Define(stage, self.root)
             protos = []
-            for i, kind in enumerate(('Sumo', 'Policy')):
+            for i, (kind, _) in enumerate(KINDS):
                 path = f'{self.root}/Prototypes/{kind}'
                 prim = stage.DefinePrim(path, 'Xform')
                 prim.GetReferences().AddReference(vehicles_layer, f'/Vehicles/{kind}')
@@ -332,11 +438,11 @@ class Fleet:
                 translate, rotate = car.AddTranslateOp(), car.AddRotateZOp()
                 translate.Set(Gf.Vec3d(0., 0., -500.))
                 rotate.Set(0.)
-                for kind in ('Sumo', 'Policy'):
+                for kind, _ in KINDS:
                     model = stage.DefinePrim(f'{path}/{kind}', 'Xform')
                     model.GetReferences().AddReference(vehicles_layer, f'/Vehicles/{kind}')
                     model.SetInstanceable(mode == 'instanceable')
-                    UsdGeom.Imageable(model).CreateVisibilityAttr('invisible' if kind == 'Policy' else 'inherited')
+                    UsdGeom.Imageable(model).CreateVisibilityAttr('inherited' if kind == 'Sumo' else 'invisible')
                 UsdGeom.Imageable(car.GetPrim()).CreateVisibilityAttr('invisible')
                 self.ops.append(path)
             self.layer = stage.GetEditTarget().GetLayer()
@@ -379,8 +485,9 @@ class Fleet:
                 positions[slot] = (x, y, z)
                 yaws[slot] = yaw
                 visible.add(slot)
-                if protos[slot] != int(ours):
-                    protos[slot], changed = int(ours), True
+                role = role_index(ours)
+                if protos[slot] != role:
+                    protos[slot], changed = role, True
             self._write_arrays(positions, yaws, protos if changed else None)
             self.proto = protos
             hidden = set(range(self.capacity)) - visible
@@ -399,10 +506,12 @@ class Fleet:
                 layer.GetAttributeAtPath(f'{path}.xformOp:translate').default = Gf.Vec3d(x, y, z)
                 layer.GetAttributeAtPath(f'{path}.xformOp:rotateZ').default = math.degrees(yaw)
                 visible.add(slot)
-                if self.proto[slot] != int(ours) or slot in self.hidden:
-                    layer.GetAttributeAtPath(f'{path}/Sumo.visibility').default = 'invisible' if ours else 'inherited'
-                    layer.GetAttributeAtPath(f'{path}/Policy.visibility').default = 'inherited' if ours else 'invisible'
-                    self.proto[slot] = int(ours)
+                role = role_index(ours)
+                if self.proto[slot] != role or slot in self.hidden:
+                    for k, (kind, _) in enumerate(KINDS):
+                        layer.GetAttributeAtPath(f'{path}/{kind}.visibility').default = \
+                            'inherited' if k == role else 'invisible'
+                    self.proto[slot] = role
             for slot in visible - (set(range(self.capacity)) - self.hidden):
                 layer.GetAttributeAtPath(f'{self.ops[slot]}.visibility').default = 'inherited'
             for slot in (set(range(self.capacity)) - self.hidden) - visible:
@@ -412,7 +521,7 @@ class Fleet:
 
 
 # --- blending between SUMO frames ---------------------------------------------------------------------------------
-def blend(frames, now, interval):
+def blend(frames, now, interval, alpha=None):
     """{id: (x, y, z, yaw, ours)} at `now`: the two newest frames blended by wall-clock time (display one frame
     behind, so motion is smooth). A car that jumped more than 30 m (the loop's recycling) is drawn where it is now."""
     if not frames:
@@ -423,7 +532,8 @@ def blend(frames, now, interval):
         alpha, older = 1., {}
     else:
         older = {c[0]: c for c in frames[-2]['cars']}
-        alpha = max(0., min(1., (now - newest['_received']) / max(interval, 1e-3)))
+        if alpha is None:
+            alpha = max(0., min(1., (now - newest['_received']) / max(interval, 1e-3)))
     out = {}
     for vid, c in poses.items():
         x, y, z, angle = c[1], c[2], c[3], c[4]
@@ -707,7 +817,8 @@ class Viewer:
         self.detail = 'full' if full else 'proxy'
         self.free = F.FreeCamera(limits=F.limits_from_bounds(self.bounds))
         self._cameras()
-        self.link = Link(args.port)
+        self.link = BufferedLink(args.port, preroll=args.buffer, speed=args.play_speed) if args.buffer \
+            else Link(args.port)
         self.quit = False
         self.window_out, self.window_shot = None, None
         if args.bench:
@@ -887,6 +998,15 @@ class Viewer:
             + (f' ({self.free.speed:.0f} m/s, Shift x{F.FAST:.0f})' if self.view == 'free' else '')
             + ('   PAUSED' if frame.get('paused') else ''),
         ]
+        coop = frame.get('coop')
+        if coop is not None:
+            lines.append(f"Cooperation now: {coop['asking']} asking for a gap (red), {coop['helping']} opening one "
+                         f"(green); hivemind cars orange, SUMO grey")
+        if isinstance(self.link, BufferedLink):
+            b = self.link.status()
+            state = f"playing at {b['speed']:.1f}x" if b['playing'] else \
+                f"filling to {b['preroll_s']:.0f} s before playing"
+            lines.append(f"Buffer: {b['ahead_s']:.0f} s of traffic ahead of what is shown, {state}")
         for event in frame.get('events') or ():
             if event and event.get('event') in ('refused', 'step failed, new scene', 'new scene refused'):
                 lines.append(f"! {event.get('event')}: {event.get('error', '')[:90]}")
@@ -908,14 +1028,18 @@ class Viewer:
         return path
 
     def frame_tick(self):
-        frames = self.link.latest()
         now = time.perf_counter()
+        frames, alpha = self.link.tick(now)
         self.fps.append(now)
         if not frames:
             return None, 0
-        interval = .1 / max(frames[-1].get('rate', 1.), 1e-3) / max(frames[-1].get('realtime_factor', 1.), .05) \
-            if frames[-1].get('realtime_factor', 1.) < .95 else .1 / max(frames[-1].get('rate', 1.), 1e-3)
-        cars = blend(frames, now, interval)
+        # live: blend over the measured time between frames as they arrive (the server's real step time, slow or
+        # fast), so cars glide at the render rate between 0.1 s updates; before two have arrived, the server's word
+        interval = self.link.gap
+        if interval is None:
+            interval = .1 / max(frames[-1].get('rate', 1.), 1e-3) / max(frames[-1].get('realtime_factor', 1.), .05) \
+                if frames[-1].get('realtime_factor', 1.) < .95 else .1 / max(frames[-1].get('rate', 1.), 1e-3)
+        cars = blend(frames, now, interval, alpha)
         drawn = self.fleet.draw(cars)
         self._track(cars)
         return frames[-1], drawn
@@ -1111,7 +1235,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--out', required=True)
     parser.add_argument('--port', type=int, default=PORT)
-    parser.add_argument('--scene', choices=('la', 'la-sandbox', 'la-sumo', 'i110'), default='la',
+    parser.add_argument('--buffer', type=float, default=0., metavar='SECONDS',
+                        help='buffer-ahead playback: the server runs as fast as it can and the traffic is shown from a '
+                             'buffer at --play-speed once this many simulated seconds are in hand (0: live)')
+    parser.add_argument('--play-speed', type=float, default=1., help='with --buffer: x real time')
+    parser.add_argument('--share', type=float, help='la-integrated: hivemind share of all cars, percent (default 50)')
+    parser.add_argument('--arm', default='hive', choices=('hive', 'hive-quiet', 'rule'),
+                        help='la-integrated: the share-sweep arm')
+    parser.add_argument('--workers', type=int, default=0,
+                        help="la-integrated: the sandbox's helper processes for policy cars (0, as the sweep)")
+    parser.add_argument('--scene', choices=('la', 'la-sandbox', 'la-integrated', 'la-sumo', 'i110'), default='la',
                         help='la: the LA I-10/I-110 model and its loops, the policy on its Adams on-ramp corridor '
                              '(default); la-sandbox: one run of the whole model with policy cars all over it, '
                              'no car added or removed (traffic/la_sandbox.py); la-sumo: the whole model with SUMO '
@@ -1149,6 +1282,12 @@ def main():
     total, ours = (1500, 24) if args.scene.startswith('la') else (80, 8)
     if args.scene == 'la-sandbox':
         total, ours = SANDBOX_LEVEL
+    if args.scene == 'la-integrated':                 # the sweep's 600 cars; the server keeps the share
+        total = 600
+        if args.share is None and args.ours is None:
+            args.share = 50.
+        if args.share is not None:
+            ours = round(args.share / 100. * (total if args.total is None else args.total))
     args.total = total if args.total is None else args.total
     args.ours = ours if args.ours is None else args.ours
     global NETWORK
@@ -1180,7 +1319,10 @@ def main():
                                        '--total', str(args.total), '--ours', str(args.ours),
                                        '--physics', str(args.physics),
                                        '--port', str(args.port), '--max-total', str(args.max_total),
-                                       '--out', str(out / 'traffic'), '--exit-with-viewer'],
+                                       '--out', str(out / 'traffic'), '--exit-with-viewer']
+                                      + (['--share', str(args.share), '--arm', args.arm, '--workers', str(args.workers)]
+                                         if args.scene == 'la-integrated' else [])
+                                      + (['--ahead'] if args.buffer else []),
                                       cwd=str(ROOT), stdout=log, stderr=subprocess.STDOUT)
         viewer = Viewer(args, app)
         if viewer.window_out is not None and not args.no_window_process:
@@ -1202,7 +1344,7 @@ def main():
                 # in the desktop window on December 9, 2026). So the overview is shown first.
                 viewer.set_view('overview')
             viewer.set_view(args.view)
-            if args.view == 'free' and args.scene == 'la-sandbox':
+            if args.view == 'free' and args.scene in ('la-sandbox', 'la-integrated'):
                 viewer.set_free_pose(F.pose_from_look(*SANDBOX_FREE_START))
             script = scripted_test(json.loads(Path(args.test[1:]).read_text(encoding='utf-8') if args.test.startswith('@') else args.test)) if args.test else None
             viewer.run(script)
