@@ -110,6 +110,16 @@ of the atlas's burden J; cars keep driving to new goals whatever it is.
 | `car_ledger.csv` | one row per car on the road | window: `steps`, `distance_m`, `fuel_mg`, `mean_speed_m_s`, `rms_accel_m_s2`, `accel_work_m2_s2`, `brake_work_m2_s2`, `hard_brakes_3`, `hard_brakes_4_5`, `jerk_over_10`, `peak_decel_m_s2`, `standing_steps`, `l_per_100km`; trip: `trip_done`, `trip_s`, `trip_m`, `trip_fuel_mg`, `trip_hard_brakes_3`, `trip_hard_brakes_4_5`, `trip_jerk_over_10`, `trip_accel_work_m2_s2`, `trip_l_per_100km` |
 | `assignment.json` | the nested ranking | `ranking` (all places in order), `k`, `N`, `salt`, `seed` |
 | `treated.json` | the treated places | list of `sandbox_k` |
+| `bottlenecks.json` (also `bottlenecks` in `run.json`) | cars per hour through each bottleneck after the warm-up (traffic/bottleneck_flow.py) | per bottleneck: `past` (the road a car is counted on entering), `cars`, `cars_per_hour`, `hivemind_per_hour`, `regular_per_hour`, `hivemind_share`, `queued_share` (share of looks with a standing queue before it: the flow is a capacity only while that is near 1), `per_hour_by_block` (5-minute blocks) |
+
+Bottlenecks watched (where queues stand in all-SUMO runs on baseline-v3): `i10_eb_lane_drop` (past node n15, three
+lanes to two), `i10_eb_n104_through` and `i10_eb_n104_exit` (past junction n104), `san_pedro_connector` (past way
+148356688), `i110_nb_funnel` (past node n129). `collect` writes them to cells.csv as `flow_<name>_per_h`,
+`flow_<name>_hm_per_h`, `flow_<name>_reg_per_h`, `flow_<name>_queued`. First reading (1,000 cars, 50% av-off, seed 1,
+minutes 5 to 15): lane drop 1,518 cars/h (queued 57% of the time), n104 through 1,254 and exit 624 (queued 75%),
+San Pedro connector 1,422 (34%), funnel 2,574 (never queued, so not a capacity). The lane drop's two lanes pass
+about 760 cars an hour each, well under what a freeway lane carries (about 2,000): the limit there is the junction
+chain, not the lanes.
 | `legs.csv`, `cars.csv`, `goals.json`, `samples.csv.gz` | the goal-leg log of `traffic/goal_legs.py` | `kind` is `hivemind` or `regular`; 5 s position samples of every car |
 | `intent_coop*.json/csv` | the layer's own files | written by the layer |
 | `failed.json`, `cell.log` | a failed cell | error and trace |

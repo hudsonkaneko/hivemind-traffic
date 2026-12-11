@@ -322,6 +322,8 @@ def run_cell(seed, share, arm, out, total=600, minutes=MINUTES, legs_per_trip=LE
     burden.goals = {slot: g[-1] for slot, g in trip_goals.items()}
     legs.listeners.append(burden.on_leg)
     ledger = CarLedger(env.conn, slot_of, treated, measure_from_s=measure_from_s)
+    from traffic.bottleneck_flow import BottleneckFlow
+    flow = BottleneckFlow(env.conn, treated, measure_from_s=measure_from_s)
     last = legs_per_trip - 1
 
     closing = []
@@ -355,6 +357,7 @@ def run_cell(seed, share, arm, out, total=600, minutes=MINUTES, legs_per_trip=LE
         legs.tick(t, env.states)
         burden.tick(t, env.conn)
         ledger.tick(t)
+        flow.tick(t)
     run_s = time.time() - t0
     changed = settings_changed(before, driver_settings(vehicle, [c for c in placed if c in set(vehicle.getIDList())]),
                                set(treated))
@@ -375,7 +378,8 @@ def run_cell(seed, share, arm, out, total=600, minutes=MINUTES, legs_per_trip=LE
         measure_from_s=measure_from_s, setup_s=round(setup_s, 1), run_s=round(run_s, 1),
         ms_per_step=round(1000. * run_s / max(steps, 1), 1), quiet=quiet,
         sumo_collisions_total=int(env.stats.get('collisions', 0)), sumo_teleports=int(env.stats.get('teleports', 0)),
-        safety=safety, burden=score, code=code_version(), sumo_version=_sumo_version(env.conn))
+        safety=safety, burden=score, bottlenecks=flow.write(out), code=code_version(),
+        sumo_version=_sumo_version(env.conn))
     closing.append(True)
     summary = legs.close(t_end=H, extra=extra)
     leg_rows = ledger.write_legs(out, _csv(out / 'legs.csv'))
@@ -715,6 +719,9 @@ def cmd_collect(a):
                    **_leg_cols('hm', run['legs_score']['hivemind']), **_leg_cols('reg', run['legs_score']['regular']),
                    **_leg_cols('all', run['legs_score']['all']),
                    layer_counts=json.dumps(run.get('layer_counts') or {}, sort_keys=True))
+        for name, spot in (run.get('bottlenecks') or {}).items():      # cars per hour through each bottleneck
+            row.update({f'flow_{name}_per_h': spot['cars_per_hour'], f'flow_{name}_hm_per_h': spot['hivemind_per_hour'],
+                        f'flow_{name}_reg_per_h': spot['regular_per_hour'], f'flow_{name}_queued': spot['queued_share']})
         for prefix, other in (('vs0', _base_dir(d)), ('vsoff', d.parent / 'hive-off')):
             if other == d or not (other / 'burden.json').exists():
                 continue
