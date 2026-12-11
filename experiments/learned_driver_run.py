@@ -94,7 +94,8 @@ def _hook(args, driver, observation_of, agents):
     if network is not None and args.cars is not None:
         cars = sorted(agents, key=lambda a: int(a.rsplit('_', 1)[-1]))[:args.cars]
     return Hook(driver, observation_of, network=network, cars=cars, probability=args.probability, seed=args.seed,
-                keep=not args.no_samples, near=args.near, road=args.road, scene=args.scene)
+                keep=not args.no_samples, near=args.near, road=args.road, scene=args.scene,
+                hand_back=getattr(args, 'hand_back', None))
 
 
 class _Collisions:
@@ -113,19 +114,37 @@ class _Collisions:
                        and car.startswith('agent_') and (self.hook.cars is None or car in self.hook.cars)]
             self.events.append(dict(t=round(env.time, 1), collider=c.collider, victim=c.victim, lane=c.lane,
                                     network_cars=learned))
+            if self.hook.hand_back is not None:         # which of them the rule driver held at that moment
+                self.events[-1]['held_by_rule'] = [car for car in learned if car in self.hook._held]
             mine |= bool(learned)
         return mine
 
 
 def _who(args, hook):
-    return dict(network=args.network, cars='all' if hook.cars is None else sorted(hook.cars),
-                probability=args.probability, decisions=hook.count['decisions'],
-                network_decisions=hook.count['network'], lane_differs=hook.count['lane_differs'])
+    who = dict(network=args.network, cars='all' if hook.cars is None else sorted(hook.cars),
+               probability=args.probability, decisions=hook.count['decisions'],
+               network_decisions=hook.count['network'], lane_differs=hook.count['lane_differs'])
+    if hook.hand_back is not None:
+        # a HYBRID run: the rule driver kept these decisions (traffic/learned_driver.HAND_BACK)
+        by_lane = {}
+        for _, _, lane, *_ in hook.handed:
+            by_lane[str(lane)] = by_lane.get(str(lane), 0) + 1
+        who.update(hybrid=True, hand_back=dict(hook.hand_back), handed_decisions=hook.count['handed'],
+                   handed_cars=sorted(hook.handed_cars, key=lambda a: int(a.rsplit('_', 1)[-1])),
+                   handed_by_lane=dict(sorted(by_lane.items(), key=lambda kv: -kv[1])),
+                   handed_first=hook.handed[0] if hook.handed else None)
+    return who
 
 
 def _finish(out, args, hook, result, wall):
     if hook.keep:
         hook.save(out / 'samples.npz')
+    if hook.hand_back is not None:
+        # every decision the rule driver kept, also when no samples are: time, car, lane, speed, what the network
+        # asked, what the rule driver asked (and was applied)
+        (out / 'handed.json').write_text(json.dumps(dict(
+            rule=hook.hand_back, columns=['t', 'car', 'lane', 'speed_m_s', 'network_request', 'rule_request'],
+            rows=hook.handed)), encoding='utf-8')
     result.update(schema='learned_driver_run_v01', kind='SUMO, kinematic', seed=args.seed, drove=_who(args, hook),
                   wall_s=round(wall, 1))
     (out / 'result.json').write_text(json.dumps(result, indent=1), encoding='utf-8')
@@ -373,6 +392,20 @@ def compare(args):
         passed &= row['passes_mark']
         table[scene] = row
     result = dict(rule=args.rule, network=args.network, seeds=args.seeds, scenes=table, pass_mark=passed)
+    hybrid = {}
+    for folder in sorted((OUT / args.network).glob('*/result.json')):
+        drove = json.loads(folder.read_text(encoding='utf-8')).get('drove') or {}
+        if drove.get('hybrid'):
+            hybrid[folder.parent.name] = dict(rule=(drove.get('hand_back') or {}).get('name'),
+                                              handed_decisions=drove.get('handed_decisions'),
+                                              decisions=drove.get('decisions'))
+    if hybrid:
+        # the keys named network_* above are then the HYBRID's (network + hand-back rule), and `pass_mark` is not
+        # the goal's pass mark for a learned driver: it says only that the hybrid meets the same numbers on the
+        # scenes listed
+        result.update(hybrid=True, hybrid_note='network_* figures are of the network WITH a hand-back rule: the rule '
+                      'driver kept the decisions counted here. pass_mark is not the goal\'s pass mark.',
+                      hybrid_runs=hybrid)
     print(json.dumps(result, indent=1))
     if args.out:
         Path(args.out).write_text(json.dumps(result, indent=1), encoding='utf-8')
@@ -391,6 +424,9 @@ def main(argv=None):
         p.add_argument('--network', help='a fitted network (.npz); without it the rule driver drives')
         p.add_argument('--cars', type=int, help='the network drives only the first N policy cars')
         p.add_argument('--probability', type=float, default=1., help="the share of a car's decisions it drives")
+        p.add_argument('--hand-back', choices=('giveway-v1',),
+                       help='a rule that hands some cars back to the rule driver (traffic/learned_driver.HAND_BACK): '
+                            'the run is then a HYBRID, network + rule, and its result says so')
         p.add_argument('--no-samples', action='store_true')
         p.add_argument('--keep-going', action='store_true',
                        help='a collision of a network car is recorded and the run goes on (DAgger rollouts)')

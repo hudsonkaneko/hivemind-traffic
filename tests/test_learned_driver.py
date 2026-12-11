@@ -308,3 +308,63 @@ def test_the_fit_reads_the_same_inputs_the_hook_gives_and_learns_a_simple_rule(t
     weight, event = L.weights(dict(term=np.array([0, L.TERMS.index('ramp')]), lane=np.array([0, 0]),
                                    give_way=np.array([False, False])))
     assert weight.tolist() == [1., 5.] and event.tolist() == [False, True]
+
+
+class _Graph:
+    """Four entries: a true give-way lane, a zipper, a guarded give-way lane, and one with no conflict point."""
+    yield_entries = {'give_0': dict(target='main_0', via=':j_0_0', zipper=False),
+                     'zip_0': dict(target='main_1', via=':z_0_0', zipper=True),
+                     'held_0': dict(target='main_2', via=':h_0_0', zipper=False),
+                     'lone_0': dict(target='main_3', via=':l_0_0', zipper=False)}
+    conflict_m = {'main_0': 6., 'main_1': 20., 'main_2': 6.}
+    guarded = {'held_0': 0., ':h_0_0': 0., 'feeder_0': 300.}
+
+
+def test_the_hand_back_zone_is_the_true_give_way_lanes_and_their_junction_lanes():
+    assert L.hand_back_lanes(_Graph()) == {'give_0', ':j_0_0'}
+    assert L.hand_back_lanes(_Env().graph) == frozenset() and L.hand_back_lanes(None) == frozenset()
+
+    class Unmarked:                                           # the benchmark's graphs do not mark zippers
+        yield_entries = {'ramp_0': dict(target='main_0', via=':j_0_0')}
+        conflict_m = {'main_0': 6.}
+    assert L.hand_back_lanes(Unmarked()) == frozenset()
+
+
+def test_off_the_hand_back_changes_nothing_and_on_the_rule_driver_keeps_a_slow_car_at_a_give_way_line():
+    def drive(hand_back, states):
+        env, driver = _Env(), _Driver()
+        env.graph = _Graph()
+        hook = L.Hook(driver, lambda agent: _observation(), network=_network(-2.), hand_back=hand_back)
+        driver._last_request = {}
+        out = []
+        for k, state in enumerate(states):
+            env.time = .1 * k
+            env.states = {'agent_1': state}
+            out.append(driver.decide(env, 'agent_1', 1.))
+        return hook, driver, out
+
+    slow, fast = dict(speed=2., lane_id='give_0'), dict(speed=10., lane_id='main_0')
+    # off: the network drives every decision; no new count, row or array
+    hook, driver, out = drive(None, [slow, fast])
+    assert [a[0] for a in out] == pytest.approx([-2., -2.]) and hook.count == dict(decisions=2, network=2, lane_differs=0)
+    assert 'handed' not in hook.rows and 'handed' not in out[0][2]['learned']
+    # on, slow on the give-way lane: the rule driver's request and lane, its memory left alone
+    hook, driver, out = drive('giveway-v1', [slow])
+    assert out[0][0] == 1. and out[0][2]['learned']['handed'] and out[0][2]['learned']['network_request'] == -2.
+    assert hook.count == dict(decisions=1, network=0, lane_differs=0, handed=1) and driver._last_request == {}
+    assert hook.rows['driven'] == [False] and hook.rows['handed'] == [True] and hook.rows['applied'] == [1.]
+    assert hook.rows['asked'] == pytest.approx([-2.]) and hook.handed[0][1:3] == ('agent_1', 'give_0')
+    # held until it is both fast and off the zone: the junction lane, then slow on the main lane, then fast there
+    states = [slow, dict(speed=6., lane_id=':j_0_0'), dict(speed=4., lane_id='main_0'), fast, fast]
+    hook, driver, out = drive('giveway-v1', states)
+    assert [a[0] for a in out] == pytest.approx([1., 1., 1., -2., -2.])
+    assert hook.count == dict(decisions=5, network=2, lane_differs=0, handed=3)
+    # not taken: at 3 m/s or more on the give-way lane, or slow on a zipper, a guarded or a lone entry
+    for state in (dict(speed=3., lane_id='give_0'), dict(speed=1., lane_id='zip_0'), dict(speed=1., lane_id='held_0'),
+                  dict(speed=1., lane_id=':h_0_0'), dict(speed=1., lane_id='lone_0'), dict(speed=1., lane_id='main_0')):
+        hook, driver, out = drive('giveway-v1', [state])
+        assert out[0][0] == pytest.approx(-2.) and hook.count['handed'] == 0, state
+    # a car put back on the road (a gap in its decisions) is no longer held
+    hook, driver, out = drive('giveway-v1', [slow])
+    hook.forget('agent_1')
+    assert not hook._held

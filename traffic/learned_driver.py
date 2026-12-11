@@ -402,14 +402,49 @@ def binding_term(record):
     return min(terms, key=terms.get) if terms else 'other'
 
 
+# Hand-back rules: the rule driver keeps the cars a rule names, the network drives the rest. A run with one of them
+# on is a HYBRID ("network + rule"), not the network alone, and its results are labelled so.
+#
+# giveway-v1 (December 10, 2026; documentation/learned-driver-giveway-v01.md). At a true give-way line the network
+# creeps or stands with the road open (documentation/learned-driver-share-v01.md): the rule driver's go from a
+# standstill comes from a one-second timer the network cannot see, and the fit holds no standing car at the line
+# that failed. The rule: a car slower than `zone_speed_m_s` on a give-way lane or its junction lane is the rule
+# driver's, and stays so until it is at `release_m_s` or more and off those lanes. The lanes: every entry of the
+# scene's `yield_entries` that is marked not a zipper, has a conflict point (another lane leads into its target)
+# and is not a stretch where the scene's guard has SUMO drive the car (`graph.guarded`), with its junction lane.
+# In the loop scene that is eight lanes; in the ramp scenes, whose entries are all zippers, none.
+HAND_BACK = {
+    'giveway-v1': dict(zone_speed_m_s=3., release_m_s=5.),
+}
+
+
+def hand_back_lanes(graph):
+    """The lanes of the hand-back rule's zone on this scene's lane graph (see HAND_BACK); empty for a graph that
+    does not mark its entries."""
+    entries = getattr(graph, 'yield_entries', None)
+    guarded = getattr(graph, 'guarded', None) or {}
+    conflicts = getattr(graph, 'conflict_m', None) or {}
+    lanes = set()
+    if isinstance(entries, dict) and isinstance(conflicts, dict):
+        for source, entry in entries.items():
+            if (not isinstance(entry, dict) or entry.get('zipper') is not False or source in guarded
+                    or entry.get('target') not in conflicts):
+                continue
+            lanes.add(source)
+            if entry.get('via'):
+                lanes.add(entry['via'])
+    return frozenset(lanes)
+
+
 class Hook:
     """In front of one driver's `decide`. `observation_of(agent)` gives the environment's current observation of a
     car. `network` None: the rule driver drives every car (recording only). `cars`: the cars the network may
     drive (None: every car). `probability`: the share of a car's decisions the network drives, in segments of
-    MIXING['segment_decisions'] (1.: all of them). `keep`: False keeps no samples."""
+    MIXING['segment_decisions'] (1.: all of them). `keep`: False keeps no samples. `hand_back`: the name of a
+    HAND_BACK rule (None, the default: none, and nothing here differs from before the rules existed)."""
 
     def __init__(self, driver, observation_of, network=None, cars=None, probability=1., seed=0, keep=True,
-                 near=False, road=False, scene=False):
+                 near=False, road=False, scene=False, hand_back=None):
         self.driver, self.observation_of = driver, observation_of
         self.network, self.cars, self.probability = network, None if cars is None else set(cars), float(probability)
         needs = network is not None and bool(INPUTS[network.inputs].get('near'))
@@ -434,6 +469,14 @@ class Hook:
         self.driven_cars = set()
         self.term_names = list(TERMS)              # grows with the names the rule driver's records bring
         self.count = dict(decisions=0, network=0, lane_differs=0)
+        self.hand_back = None if hand_back is None else dict(HAND_BACK[hand_back], name=hand_back)
+        if self.hand_back is not None:
+            self.count['handed'] = 0
+            self.rows.update(handed=[], asked=[])
+            self._zone = None                           # (the lane graph it was read from, its lanes)
+            self._held = set()                          # the cars the rule driver holds now
+            self.handed = []                            # (time, car, lane, speed, the network's request, the rule's)
+            self.handed_cars = set()
         driver.decide = self.decide
 
     def release(self):
@@ -442,6 +485,25 @@ class Hook:
     def forget(self, agent):
         self._past.pop(agent, None)
         self._segment.pop(agent, None)
+        if self.hand_back is not None:
+            self._held.discard(agent)
+
+    def _hands_back(self, env, agent, state, speed):
+        """Whether the rule driver keeps this car now (HAND_BACK): slow on a zone lane, or held since and not yet
+        fast and clear of the zone."""
+        graph = getattr(env, 'graph', None)
+        if self._zone is None or self._zone[0] is not graph:
+            self._zone = (graph, hand_back_lanes(graph))
+        inside = state.get('lane_id') in self._zone[1]
+        if agent in self._held:
+            if speed >= self.hand_back['release_m_s'] and not inside:
+                self._held.discard(agent)
+                return False
+            return True
+        if inside and speed < self.hand_back['zone_speed_m_s']:
+            self._held.add(agent)
+            return True
+        return False
 
     def _drives(self, agent):
         if self.network is None or (self.cars is not None and agent not in self.cars):
@@ -470,10 +532,24 @@ class Hook:
         # the conflict distance the rule driver has just used for this car (see MERGE_ROW); 0 for a driver without one
         conflict = float((getattr(self.driver, 'ramp', None) or {}).get('conflict_m') or 0.)
         speed = float((env.states.get(agent) or {}).get('speed', 0.))
+        asked, handed = None, False
         if self._drives(agent):
-            applied, applied_lane = self.network.decide(
+            asked = self.network.decide(
                 features(observation, past, self.network.inputs, around, ahead, whole, more, bends, mine,
                          (speed, conflict)), observation)
+            handed = self.hand_back is not None and self._hands_back(env, agent, env.states.get(agent) or {}, speed)
+        if handed:
+            # the rule driver's answer stands, untouched, and so does its own memory of the command it gave
+            self.count['handed'] += 1
+            self.handed_cars.add(agent)
+            self.handed.append((round(float(env.time), 1), agent, (env.states.get(agent) or {}).get('lane_id'),
+                                round(speed, 3), round(float(asked[0]), 4), round(float(request), 4)))
+            record = dict(record or {}, learned=dict(
+                handed=True, rule=self.hand_back['name'], request=round(applied, 4), lane=applied_lane,
+                rule_request=round(float(request), 4), rule_lane=int(lane or 0),
+                network_request=round(float(asked[0]), 4), network_lane=int(asked[1])))
+        elif asked is not None:
+            applied, applied_lane = asked
             driven = True
             self.driven_cars.add(agent)
             # the rule driver slows a rising free-road command against the last command it gave this car
@@ -516,6 +592,9 @@ class Hook:
                 r['curves'].append(bends)
                 r['own'].append(mine)
                 r['conflict'].append(conflict)
+            if self.hand_back is not None:
+                r['handed'].append(handed)
+                r['asked'].append(float(asked[0]) if asked is not None else float(request))
         past.append(observation)
         del past[:-max(INPUTS['history']['back'])]
         return applied, applied_lane, record
@@ -797,7 +876,9 @@ class Hook:
                     extra=np.asarray(r['extra'], np.float16).reshape(-1, EXTRA_SIZE),
                     curves=np.asarray(r['curves'], np.float32).reshape(-1, CURVE_SIZE),
                     own=np.asarray(r['own'], np.float32).reshape(-1, OWN_SIZE),
-                    conflict=np.asarray(r['conflict'], np.float32)) if self.scene else {}))
+                    conflict=np.asarray(r['conflict'], np.float32)) if self.scene else {}),
+            **(dict(handed=np.asarray(r['handed'], bool), asked=np.asarray(r['asked'], np.float32))
+               if self.hand_back is not None else {}))
 
 
 def windows(data, inputs):
