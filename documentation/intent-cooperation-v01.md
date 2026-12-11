@@ -4,8 +4,8 @@ December 11, 2026 (America/Los_Angeles). Branch `claude/project-thread-uicn80`, 
 backend (`claude/project-thread-todnd7`, PR 115) merged with the route layer (`claude/project-thread-7oe3cz`).
 Kinematic SUMO, not physics. Nothing was trained. **Status: built for the sandbox's policy cars (the rule driver
 with the route layer), safe in smoke runs, plugged into the metric backend with on / off / communication-off arms.
-In smoke runs it does not lower missed splits; it shortens the wait behind another hivemind car (one seed, 8 jobs:
-a direction, not a size). The smoke runs are below.**
+In a test scene of 20 policy cars it cuts the wait for a gap by 37% and missed splits from 31 to 18 (10 seeds);
+on the whole model at an 80% and 100% share the wait is about halved (one seed each). Below.**
 
 **Who is a hivemind car.** Only the policy-controlled cars: the sandbox's rule driver with the route layer
 (`traffic/route_guard.py`). SUMO's own cars are regular traffic: they never ask, never help and never hear (the
@@ -90,7 +90,79 @@ agree and end) and `intent_coop_trace.csv` (every job every 0.5 s: gaps and spee
 report is the backend's: `python experiments/goal_legs_report.py` on an off and an on folder of the same seed.
 Requests made and received are on each leg row.
 
-## Policy-car smoke runs
+## The section scene: where cooperation is tested and tuned (not a result)
+
+`experiments/coop_section.py`: 20 cars, **all policy cars**, started 400 to 600 m before a 5-lane split
+(`w9000000001`, the first of `--list`), so nearly every refused lane change is refused behind another hivemind car.
+It is `goal_legs_run.py` with the start places limited to that zone; a run of 60 s takes under a minute.
+
+    python experiments/coop_section.py --list
+    python experiments/coop_section.py --arm on --seed 1 --out outputs/intent/section/on-s1
+    python experiments/coop_section.py --arms --seeds 1 2 3 4 5 6 7 8 9 10 --out outputs/intent/section/final
+
+10 seeds, 60 s each, the layer as it is now (route layer at 4067916):
+
+| | off | communication off | on |
+| --- | --- | --- | --- |
+| collisions / teleports | 0 / 0 | 0 / 0 | 0 / 0 |
+| missed splits | 31 | 31 | 18 |
+| seconds a needed change waited for a gap | not counted | 1,467.5 | 930.5 |
+| asks / jobs / asker changed lane during the job | | 178 / 0 / 0 | 161 / 161 / 123 |
+
+The wait is lower with the layer on in all 10 seeds (by 4 to 48%), missed splits are lower in 8 and equal in 2. Off
+and communication off miss the same splits in every seed (they drive alike).
+
+### What was wrong, and the fix (the engineering read)
+
+- **Symptom.** In this scene the first version cut the wait by 11% (668 s to 596 s, 5 seeds). Two rounds of
+  settings (queue zone 80, 40, 20, 0 m; easing 1.0 or 1.5 m/s^2; pull 0.8 or 1.2 m/s^2; the helper margin) moved it
+  between 553 and 625 s: nothing.
+- **Evidence.** 70% of the waiting (400 of 567 s) passed while the car was in a job, so who is asked was not the
+  limit; what helpers do was. Read from the environment's own gap checks during jobs (two seeds): of the moments
+  the car ahead refused the change, it was the job's front helper in 35 to 38%; of the moments the car behind
+  refused it, it was the job's rear helper in 31 to 40%, and in 36 to 39% it was the job's FRONT helper.
+- **Root cause.** Roles were given once, at the ask, from the positions at that moment. The asker's own route layer
+  then moves it against its neighbours (it eases off behind a car beside it, or pulls ahead of the car behind), so
+  half a second later the "car ahead" is often behind. A front helper that is behind and still pulling ahead closes
+  the gap it was to open. The protocol was sound; the controller acted on stale geometry.
+- **Fix.** `IntentCoopPolicy._update_job`: at every decision (0.5 s) the helpers are chosen again from who is in the
+  way now: the car whose gap ahead refuses the change pulls ahead, the car behind in the wanted lane eases off under
+  the asker's speed until it is 1.8 s behind. Both agree with what the route layer has the asker do. The queue zone
+  is 20 m when every car is ours (80 m left a third of the waiting in the queue).
+- **A bug of mine on the way.** One edit dropped the policy cars' `_command`, so for three runs helper wishes went
+  to SUMO's `setSpeed` and not to the driver's bound; two runs with different settings gave identical numbers, which
+  is how it showed. Restored, with a test (`test_a_policy_car_wish_goes_to_the_driver_bound_and_never_to_sumo`).
+  Those three runs are not in the table.
+- **Not done.** Position lost by a helper per job, hard braking and jerk are not measured yet. A helper eases off
+  at most 1 m/s^2 for the layer's sake and never below 3 m/s under the asker.
+
+## The whole model at an 80% and 100% share, regular cars mixed in (smoke runs: one seed, 2 minutes)
+
+LA sandbox, 300 cars, seed 1, warm-up 0, route layer at 4067916, the layer as it is now.
+`python experiments/goal_legs_run.py --driver policy --driver-hook traffic.intent_coop:install --total 300 --share 80
+--seed 1 --minutes 2 --warmup 0 --behaviour traffic.intent_coop:IntentCoopPolicy` (and `...Silent`, and `--share 100`).
+
+| | 80%: comm. off | 80%: on | 100%: comm. off | 100%: on |
+| --- | --- | --- | --- | --- |
+| policy / regular cars | 240 / 60 | 240 / 60 | 300 / 0 | 300 / 0 |
+| collisions / teleports | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| missed splits | 9 | 8 | 16 | 13 |
+| arrivals | 8 | 8 | 11 | 11 |
+| seconds a needed change waited for a gap | 195 | 91 | 203 | 112 |
+| lost time, hivemind / regular (s) | 6,476 / 420 | 6,497 / 421 | 8,384 / 0 | 8,456 / 0 |
+| asks / jobs / asker changed lane during the job | 19 / 0 / 0 | 18 / 17 / 14 | 24 / 0 / 0 | 25 / 24 / 18 |
+
+The wait for a gap is about halved with regular cars in the traffic and without; missed splits are 1 and 3 lower;
+lost time is the same within 1%. One seed each: the direction agrees with the section scene's 10 seeds, the sizes
+are not established. The paired delay report over seeds and shares is the share sweep's
+(`experiments/share_sweep.py`, another branch), not run here.
+
+**Pass marks now:** 0 collisions: met in every run. Missed splits not worse: met (lower or equal in every pair
+since the fix). Visibly opening gaps: met in the section scene (10 of 10 seeds) and in both whole-model pairs.
+Missed splits clearly below the route layer alone: met in the section scene (31 to 18); on the whole model the two
+pairs point the same way but one seed does not show it.
+
+## Earlier policy-car smoke runs on the whole model at a 50% share (before the fix above)
 
 Smoke runs, not results: one seed, minutes long, warm-up 0, in the cloud container. LA sandbox, policy cars
 (`rule:hivemind-v20-ramp`) with the route layer as hivemind cars at a 50% share, SUMO's cars as regular traffic.

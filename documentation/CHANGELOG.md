@@ -4,7 +4,7 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
-## 2026-12-11 - Intent cooperation v01: policy cars make room for each other's route lane changes (rules; built and safe, no gain in missed splits)
+## 2026-12-11 - Intent cooperation v01: policy cars make room for each other's route lane changes (rules; built, safe, and opening gaps in the test scene)
 
 - **Asked:** cars near their exit broadcast the lane change they need, nearby hivemind cars make room by easing off
   or pulling ahead, in a priority order, one manoeuvre at a time; "rl isn't necessary but hivemind cooperation is";
@@ -15,11 +15,16 @@ authority for historical measurements and failures.
   arms off (`none`), communication off (`IntentCoopPolicySilent`) and on (`IntentCoopPolicy`) for
   `experiments/goal_legs_run.py`. A helper's wish only bounds its driver's acceleration request. SUMO's cars are
   regular traffic. 15 tests. Details and how to run: `documentation/intent-cooperation-v01.md`.
-- **Smoke runs (not results, one seed):** 0 collisions and 0 teleports in every policy-car run. Missed splits 45
-  with communication off and 45 on (400 cars, 50% share, 3 minutes). 4 of 8 helped cars changed lane during the
-  help; decisions refused behind a hivemind car 131 to 62, behind a regular car unchanged.
-- **Not met:** missed splits clearly below the route layer alone. In a traced run 13 of 15 misses came from cars
-  that were not asking for a change beforehand, and three in four cars in the way were regular.
+- **Test scene:** `experiments/coop_section.py`: 20 cars, all policy cars, started before a 5-lane split; for testing
+  and debugging, not a result. 10 seeds: 0 collisions; missed splits 31 off, 31 communication off, 18 on; seconds a
+  needed change waited for a gap 1,467 to 931, lower in all 10 seeds.
+- **Found and fixed:** helpers kept the role given at the ask while the asker moved against them; a "front" helper
+  that had fallen behind pulled ahead into the gap. Helpers are now chosen again at every decision from who is in
+  the way.
+- **Whole model, 300 cars, one seed, 2 minutes:** at an 80% share (60 regular cars) the wait 195 s to 91 s, missed
+  splits 9 to 8; at 100% 203 s to 112 s, 16 to 13; 0 collisions; lost time equal within 1%.
+- **Before the fix, at a 50% share:** missed splits 45 and 45; most cars in the way were regular cars.
+- **Not measured yet:** position lost per help, hard braking and jerk; a paired delay report over seeds.
 - **Development record:** the layer was first tried on SUMO-driven stand-in cars (23 runs, 0 collisions, missed
   splits higher with it on). Not a configuration; kept in the note as where the manoeuvre's design came from.
 
