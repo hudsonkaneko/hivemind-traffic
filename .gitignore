@@ -13,3 +13,6 @@ runtimes/
 hivemind.local.json
 results/*
 !results/README.md
+# Local vehicle assets (e.g. the Americano i7 EV from Collected_vehicles): never pushed; licence unverified (Hudson,
+# December 11, 2026: "never push that to github")
+/vehicles/

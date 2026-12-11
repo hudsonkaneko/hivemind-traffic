@@ -120,6 +120,7 @@ SUMO_COLOR, POLICY_COLOR = (.55, .6, .66), (1., .42, .05)
 # asking for a gap (red) and one opening a gap for it (green); other hivemind cars stay orange
 ASKING_COLOR, HELPING_COLOR = (.95, .12, .15), (.15, .85, .4)
 # the prototypes, in the order of the role number a frame carries (0 SUMO, 1 hivemind, 2 asking, 3 helping)
+FAR = 'Far'             # name suffix of the far (block car) copy of each role's prototype
 COOP_PIN_M = 1.5        # radius of the pin always drawn over asking (red) and helping (green) cars
 KINDS = (('Sumo', SUMO_COLOR), ('Policy', POLICY_COLOR), ('Asking', ASKING_COLOR), ('Helping', HELPING_COLOR))
 FLEET_MODES = ('points', 'instanceable', 'plain')
@@ -415,9 +416,14 @@ def role_index(ours):
 class Fleet:
     """Car slots on the stage. `points`: one PointInstancer; `instanceable`/`plain`: one prim per slot."""
 
-    def __init__(self, stage, mode, capacity, vehicles_layer):
+    def __init__(self, stage, mode, capacity, vehicles_layer, near_cars=0):
         from pxr import Sdf, UsdGeom
         self.stage, self.mode, self.capacity = stage, mode, capacity
+        # level of detail by distance (`points` only): the `near_cars` cars nearest the camera use the prototypes as
+        # they are (the full car when detail is full); every other car uses a copy of its role's prototype held at
+        # the `proxy` detail. 0: every car as the prototypes are. Hudson, December 11: 17 FPS with the full car at
+        # 2,500 cars, against about 60 with block cars.
+        self.near_cars, self.eye = int(near_cars), None
         self.root = '/World/Traffic/Fleet'
         if stage.GetPrimAtPath(self.root):
             stage.RemovePrim(self.root)
@@ -432,6 +438,15 @@ class Fleet:
                 prim = stage.DefinePrim(path, 'Xform')
                 prim.GetReferences().AddReference(vehicles_layer, f'/Vehicles/{kind}')
                 protos.append(path)
+            if self.near_cars > 0:                   # prototypes len(KINDS)..: the far copies, always the block car
+                for kind, _ in KINDS:
+                    path = f'{self.root}/Prototypes/{kind}{FAR}'
+                    prim = stage.DefinePrim(path, 'Xform')
+                    prim.GetReferences().AddReference(vehicles_layer, f'/Vehicles/{kind}')
+                    detail = prim.GetVariantSets().GetVariantSet('detail')
+                    if detail:
+                        detail.SetVariantSelection('proxy')
+                    protos.append(path)
             instancer.CreatePrototypesRel().SetTargets([Sdf.Path(p) for p in protos])
             self.instancer = instancer
             self._write_arrays([(0., 0., -500.)] * capacity, [0.] * capacity, force_proto=True)
@@ -465,6 +480,19 @@ class Fleet:
                 self.slot_of[vid] = self.free.pop()
         return self.slot_of
 
+    def far_cars(self, cars):
+        """The cars drawn with the far (block car) prototypes: all but the `near_cars` nearest the camera."""
+        if self.near_cars <= 0 or self.eye is None or len(cars) <= self.near_cars:
+            return frozenset()
+        import numpy as np
+        ids = list(cars)
+        xy = np.array([cars[v][:2] for v in ids], np.float64)
+        d = np.hypot(xy[:, 0] - self.eye[0], xy[:, 1] - self.eye[1])
+        near = np.argpartition(d, self.near_cars - 1)[:self.near_cars]
+        keep = np.ones(len(ids), bool)
+        keep[near] = False
+        return frozenset(ids[i] for i in np.flatnonzero(keep))
+
     def _write_arrays(self, positions, yaws, protos=None, force_proto=False):
         from pxr import Gf, Vt
         import numpy as np
@@ -486,6 +514,7 @@ class Fleet:
             positions[:, 2] = -500.
             yaws = [0.] * self.capacity
             protos, changed = list(self.proto), False
+            far = self.far_cars(cars)
             for vid, (x, y, z, yaw, ours) in cars.items():
                 slot = slots.get(vid)
                 if slot is None:
@@ -493,7 +522,7 @@ class Fleet:
                 positions[slot] = (x, y, z)
                 yaws[slot] = yaw
                 visible.add(slot)
-                role = role_index(ours)
+                role = role_index(ours) + (len(KINDS) if vid in far else 0)
                 if protos[slot] != role:
                     protos[slot], changed = role, True
             self._write_arrays(positions, yaws, protos if changed else None)
@@ -910,7 +939,8 @@ class Viewer:
             self.fleet = None
             self.link = self.replay = ReplayLink(stage, args.replay, args.play_speed)
         else:
-            self.fleet = Fleet(stage, args.fleet_mode, args.capacity, self.vehicles_layer)
+            self.fleet = Fleet(stage, args.fleet_mode, args.capacity, self.vehicles_layer,
+                               near_cars=args.full_cars if full else 0)
         self.detail = 'full' if full else 'proxy'
         self.free = F.FreeCamera(limits=F.limits_from_bounds(self.bounds))
         self._cameras()
@@ -1162,9 +1192,21 @@ class Viewer:
             interval = .1 / max(frames[-1].get('rate', 1.), 1e-3) / max(frames[-1].get('realtime_factor', 1.), .05) \
                 if frames[-1].get('realtime_factor', 1.) < .95 else .1 / max(frames[-1].get('rate', 1.), 1e-3)
         cars = blend(frames, now, interval, alpha)
+        self.fleet.eye = self._eye()
         drawn = self.fleet.draw(cars)
         self._track(cars)
         return frames[-1], drawn
+
+    def _eye(self):
+        """Where the camera shown is (model metres), for the fleet's level of detail; None if it cannot be read."""
+        try:
+            from omni.kit.viewport.utility import get_active_viewport
+            from pxr import Usd, UsdGeom
+            prim = self.stage.GetPrimAtPath(str(get_active_viewport().camera_path))
+            t = UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(Usd.TimeCode.Default()).ExtractTranslation()
+            return float(t[0]), float(t[1]), float(t[2])
+        except Exception:
+            return None
 
     def run(self, script):
         """The main loop: render, take frames, blend, draw, poll the sliders; `script` drives a scripted test."""
@@ -1391,6 +1433,9 @@ def main():
     parser.add_argument('--physics', type=int, default=0, help='with --launch-server --scene la: this many cars of ours drive as PhysX cars (a second Isaac process)')
     parser.add_argument('--capacity', type=int, default=640, help='car slots (more than the most cars at once)')
     parser.add_argument('--fleet-mode', choices=FLEET_MODES, default='points')
+    parser.add_argument('--full-cars', type=int, default=150,
+                        help='with the full car: this many cars nearest the camera are drawn as the full car, the rest '
+                             'as block cars in the same role colours (0: every car full; points fleet only)')
     parser.add_argument('--vehicle', choices=('full', 'proxy'), default='full')
     parser.add_argument('--launch-server', action='store_true', help='start experiments/live_traffic_server.py')
     parser.add_argument('--test', help='a JSON list of [seconds, action, value] steps, or @file holding one: a scripted test')
