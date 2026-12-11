@@ -419,6 +419,8 @@ def cmd_run(a):
     todo = [c for c in cells(range(1, a.seeds + 1), a.shares, a.arms)
             if not (cell_dir(a.tag, *c) / 'run.json').exists()]
     print(f'{len(todo)} cells to run, {a.jobs} at a time', flush=True)
+    if todo:
+        prepare_networks()      # once, before cells start in parallel (they would all build the same files at once)
     running = []
     for seed, share, arm in todo:
         while len(running) >= a.jobs:
@@ -440,6 +442,17 @@ def cmd_run(a):
     a.alt = ()
     if getattr(a, 'shares', None) and any(s != 0 for s in a.shares):
         cmd_report(a)
+
+
+def prepare_networks():
+    """Build the sandbox's network files (and the derived reference, road model and route shares) once in this
+    process. Every cell does this on its own when the files are missing; on a fresh checkout parallel cells would
+    write the same files at the same time."""
+    from traffic import la_sandbox as S
+    S.sandbox_network(ROOT)
+    S.priority_reference(ROOT)
+    S.road_model_manifest(ROOT)
+    S.route_shares(ROOT)
 
 
 def _trips(d):

@@ -68,9 +68,15 @@ than 0.5 s, and the same for untreated cars only (did the treated cars gain at o
 gives the mean, SD and median of D over seeds for each (share, arm). The seed is the unit: nothing pools cars across
 seeds.
 
-Not yet in the report: helpers vs helped (needs per-car counts from the cooperation layer; `legs.csv` has
-requests_made/received where a layer counts them), demand levels (one density only), and 20 seeds (the atlas's
-pilot).
+Added December 11 (readiness check): `worse_off` split four ways (`treated_worse_off`, `untreated_worse_off`, and by
+where the car started, `ramp_worse_off` / `mainline_worse_off`, from each cell's `groups.json`: a ramp lane is one
+that gives way at a merge, or leads only to one), and in `summary.csv` a 95% Student-t interval of D with the seed
+as the unit (`D_ci95_low/high`) and the mean p90 of b_i. Presets take `--seeds` (the atlas's pilot is 20) and
+`--total` (cars in the cohort, i.e. the demand level; each level gets its own tag, e.g. `pilot-800cars`). The `full`
+preset now includes 80%.
+
+Still not in the report: helpers vs helped (needs per-car counts from the cooperation layer; `legs.csv` has
+requests_made/received where a layer counts them).
 
 ## How to run it later
 
@@ -181,6 +187,8 @@ switch stays in (`--exact-rewards` restores the original) because it is harmless
   part of any treated car's delay is missed splits. This hits all three policy arms alike, so `hive` vs `rule` vs
   `hive-quiet` at the same share is fair; any arm vs share 0 includes it. Report `missed_splits` beside J.
 - At 100% the places that can take a policy car may be fewer than N; the actual share is reported, not assumed.
-- Different shares change which ids SUMO draws speed factors for (the atlas's "policy-dependent RNG consumption").
+- SUMO cars' own traits (speed factor, tau, accel, decel) are drawn by seed and place (`la_sandbox.sumo_driver`), so
+  they are the same at every share. SUMO's own random stream (lane-change draws) is shared by seed but is consumed
+  differently when fewer SUMO cars are on the road: the atlas's "policy-dependent RNG consumption", inherent.
 - The atlas's pilot is 20 seeds and 3 demand levels; this round is about 10 seeds at one density.
 - No I-110 single-merge scene in this round.

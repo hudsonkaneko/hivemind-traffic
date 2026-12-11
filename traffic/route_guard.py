@@ -471,6 +471,7 @@ def goal_plan(env, agent, state):
 
 
 OPENING_GAP = True    # the softer following bound behind a faster car that moved in close ahead (traffic/opening_gap.py)
+MERGE_LIMIT_AHEAD = True    # a merge's 45 mph reached by braking distance, not kilometres early (traffic/merge_limit_ahead.py)
 
 
 def install(box):
@@ -483,4 +484,9 @@ def install(box):
         # Hudson, December 11, 2026: on, strict version (documentation/hard-braking-v01.md)
         from traffic import opening_gap
         opening_gap.install(box)
+    if MERGE_LIMIT_AHEAD:
+        # readiness check, December 11, 2026 (documentation/readiness-v1.md): policy cars cruised at 45 mph on
+        # 60 mph lanes because an entry kilometres ahead capped their target at its target lane's limit
+        from traffic import merge_limit_ahead
+        merge_limit_ahead.install(box)
     return box.driver
