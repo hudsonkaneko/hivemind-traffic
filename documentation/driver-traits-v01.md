@@ -1,8 +1,10 @@
 # Driver traits on the SUMO base, v01
 
 December 11, 2026. Thread "Add realistic driver variation to SUMO cars", branch `claude/project-thread-vzd8p3`
-(off the SUMO-base branch `claude/project-thread-wubp25` with the sweep runner). Status: **built, switch-gated, off by
-default.** Nothing measured before this note changes unless `--drivers` is given.
+(off the SUMO-base branch `claude/project-thread-wubp25` with the sweep runner). Status: **built; `baseline-v3` is the
+default of the SUMO build** (experiments/sumo_sweep.py, experiments/goal_legs_run.py --driver sumo) since the user
+approved it on December 11 ("yes" to realistic drivers, a uniform AV, random starts and 65 mph limits, reaction
+times off). `--drivers v2` is the scene of every earlier run; those numbers are not comparable with new ones.
 
 The user's asks, in order: drivers that differ the way real drivers do ("some accelerate faster, brake sooner or
 later, average higher or lower speeds"); whether waves should not form at higher densities; hivemind cars as one
@@ -16,8 +18,9 @@ at different speeds"; and cars that do not "spawn in so uniformly".
 | Human trait sets | `traffic/driver_traits.py` (`SETS`, `draw`) | Each car's IDM settings drawn from (set, seed, place slot, trait name). Independent of share, arm, car id. |
 | Uniform AV type | `traffic/driver_traits.py` (`AV`, `UniformAV`) | A behaviour layer that gives every treated car one fixed parameter set, once. |
 | Random start places | `traffic/la_sandbox.place(start=...)`, `driver_traits.START_RANDOM` | Seeded uniform places along each lane, 8 m smallest gap, SUMO's fastest safe start speed. |
-| Switch | `experiments/sumo_sweep.py --drivers NAME` | `v2` (default: what every run so far used), `human-v3`, `human-v3r`, `krauss`, `eidm`, and each with `+random`. |
-| Arms | `experiments/sumo_sweep.py` | `av-off` = UniformAV alone; `av-hive` = UniformAV + the hivemind stack. `hive-off` and `hive` are unchanged. |
+| Switch | `experiments/sumo_sweep.py --drivers NAME`, `experiments/goal_legs_run.py --drivers NAME` | `baseline-v3` (default: fitted drivers + random starts + network limits), `v2` (every run before December 11), parts alone: `human-v3`, `human-v3r`, `v2+random`, `v2+limits`, `krauss`, `eidm`. |
+| Speed limits | `la_sandbox.SandboxEnv._apply_episode_speed_limit`, `limits='network'` | The network file's limits (65 mph mainline on 93 lane-km, 45 mph ramps and connectors on 19 lane-km, OpenStreetMap's tags) instead of the merge benchmark's 60 mph ceiling on every lane. Read back in a run: 184 lanes at 65, 157 at 45; fastest car 77.6 mph. |
+| Arms | `experiments/sumo_sweep.py` | `av-off` = UniformAV alone; `av-hive` = UniformAV + the hivemind stack. `hive-off` and `hive` are unchanged. Default arms of `run`: hive-off, av-off, av-hive. |
 | Input hash | `inputs` in burden.json | `drivers`, `drivers_sha` (the set), `traits_sha` (every car's settings as SUMO reports them, by slot, before any layer). Start places were already hashed (`starts_sha`). |
 | Wave probe | `experiments/wave_probe.py` | Slow patches on the long roads, standing or travelling; stop-and-go cycles; a time-space picture. |
 | Tests | `tests/test_driver_traits.py` | Same slot, same traits; adding a trait moves no other draw; ranges; old set untouched; AV layer treats every car alike. |
@@ -83,10 +86,91 @@ It is the same IDM as the human cars with other numbers, so nothing about SUMO's
 
 ## Results
 
-RESULTS_PLACEHOLDER
+All runs: cloud container (4 cores), all-SUMO (share 0), seed 1, every car goal-routed (`sumo_sweep.py cell`), SUMO
+1.27.1. **One seed**: seed-to-seed spread on this scene is about 25%, so these show direction, not size. Outputs
+under `outputs/driver-traits/` (not committed).
+
+### Old scene against the new baseline, 30 minutes, measured from minute 10
+
+`v2` = the scene every earlier run used. `baseline-v3` = fitted drivers + random starts + network speed limits.
+
+| | 1,000 cars, v2 | 1,000, baseline-v3 | 1,400, v2 | 1,400, baseline-v3 |
+|---|---|---|---|---|
+| Mean speed (mph) | 40.5 | 35.2 | 31.6 | 27.0 |
+| Fuel (L/100 km) | 7.35 | 8.34 | 8.21 | 9.40 |
+| Hard-braking steps per 1,000 car-steps, -3 m/s² | 4.15 | 0.13 | 4.77 | 0.17 |
+| ... at -4.5 m/s² | 0.78 | 0.016 | 0.61 | 0.016 |
+| Jerk steps per 1,000 | 4.51 | 2.94 | 4.96 | 2.57 |
+| Share of car-time standing | 5.8% | 15.0% | 11.8% | 23.0% |
+| Share of car-time under 30 mph | 23% | 40% | 42% | 55% |
+| Goal legs finished | 1,947 | 1,677 | 2,024 | 1,671 |
+| Missed splits | 61 | 78 | 125 | 71 |
+| Collision events | 5 | 2 | 6 | 2 |
+| Emergency-braking warnings | 31 | 42 | 28 | 63 |
+| Mean speed by 2 minutes, from 0 (mph) | 48 46 43 42 41 42 43 43 42 40 39 39 39 39 40 39 | 50 44 43 40 38 38 36 35 34 34 35 35 33 36 36 34 | 45 42 40 37 36 34 33 32 32 32 31 30 30 31 30 31 | 45 36 36 34 34 31 29 28 28 26 26 26 26 26 25 26 |
+
+- **Every collision, in both scenes, is at one junction (node n104, internal lanes `:n104_0`/`:n104_1`), between cars
+  at 0 to 2.9 m/s** in a standing queue: SUMO's lane-change model in a junction, not a driving-speed crash. It is a
+  property of the map there, not of the drivers; told to the main build thread.
+- The new baseline at 1,000 cars is about as congested as the old scene at 1,400. Raising the limit does not offset
+  the fitted drivers: the queues at the junctions discharge more slowly with acceleration 1.2 m/s² than with 2.2 to
+  3.0. The car counts that mean "free", "busy" and "congested" (memory: congestion from about 1,400) have to be
+  re-chosen on the new baseline; from these runs busy is somewhere between 600 and 1,000.
+- Speed settles after about 14 minutes at 1,000 cars and after about 18 to 20 minutes at 1,400 (both scenes). A
+  10-minute warm-up is not enough at 1,400.
+- Fuel per 100 km is higher on the new baseline mostly because more of the time is spent in queues.
+
+### The parts one at a time, 20 minutes, measured from minute 2
+
+| 1,400 cars | v2 | v2 + random start | human-v3 | human-v3 + random start | human-v3r (reaction) | Krauss sigma |
+|---|---|---|---|---|---|---|
+| Cars SUMO accepted | 1,400 | 1,400 | 1,397 | 1,400 | 1,398 | 1,297 |
+| Mean speed (mph) | 35.5 | 35.5 | 30.7 | 30.6 | 28.0 | 35.0 |
+| Fuel (L/100 km) | 7.67 | 7.70 | 8.21 | 8.24 | 8.75 | 7.74 |
+| Hard braking per 1,000 (-3) | 4.68 | 4.73 | 0.10 | 0.11 | 0.41 | 0.10 |
+| Jerk per 1,000 | 5.5 | 5.2 | 3.2 | 3.2 | 4.8 | 58.6 |
+| Collisions (SUMO's count) | 0 | 2 | 2 | 0 | 0 | 0 |
+| Emergency-braking warnings | 24 | - | 27 | - | 95 | 2 |
+| Stop-and-go cycles per car-hour | 7.7 | 7.4 | 7.7 | 8.1 | 8.1 | 6.3 |
+
+600 cars, 20 minutes: v2 48.1 mph, 6.88 L/100 km, hard braking 3.45; human-v3 47.1 mph, 7.00, 0.08; no collisions;
+missed splits 0 against 14.
+
+- **Random start places change no aggregate.** They remove the lattice look, and with SUMO's safe start speed every
+  car asked for is accepted (the lattice at 12 m/s loses up to 3 cars with the fitted drivers and 103 with Krauss).
+  The slow build-up of the first 15 minutes is the junction queues filling, not the start pattern.
+- **Hard braking nearly disappears with fitted drivers** (comfortable braking 1.8 m/s² instead of 4.5: the IDM then
+  brakes early and gently). On this baseline hard braking leaves almost no room for hivemind to improve; a gain has
+  to show in speed, delay, fuel and queue length.
+
+### Waves
+
+Time-space pictures (`wave_probe.py --png`; copies of two in project files `driver-traits/`): in every variant the
+long roads run free at 50 mph and more, and all slow traffic is a queue standing back from the junction at a road's
+end, with stop-and-go stripes travelling upstream inside the queue. No slow patch starts in open road and grows.
+The probe's "moving" patches (0 to 7 a run, 1% to 13% of slow cells, about -6 to -9 km/h) are the upstream edges of
+those queues growing, not free-standing waves, which travel at -15 to -20 km/h. Neither fitted drivers, nor
+decision intervals of 0.3 to 1.0 s, nor Krauss noise changed this, which agrees with the wave smoothing thread's
+four runs. Reason: the junctions meter the flow, so the open stretches carry about 10 cars per lane-km at 1,400
+cars, far below the density where a wave can grow. Waves in open road would need a bottleneck inside a long stretch
+(a lane drop or a busy on-ramp), which is a map change.
+
+### The uniform AV arms
+
+600 cars, 50% share, 2 minutes, `baseline` drivers with random starts: `none`, `hive-off`, `av-off` and `av-hive`
+have the same `inputs_sha`, `traits_sha` and `starts_sha`; `hive-off` changes no setting; `av-off` changes the
+settings of exactly the 300 treated cars and of no other; `av-hive` adds the stack's own two (`lane_change_mode`,
+`lcStrategic`). No effect size was measured: that is the sweep's job.
+
+### Not done
+
+- More than one seed, and runs longer than 30 minutes (60-minute runs at 1,000 and 1,400 on the user's PC: asked).
+- Posted limits were not checked against Caltrans: the 55 mph downtown stretches, if any, are 65 here (OSM's tags).
+- The AV type's numbers are a design choice; no sweep of them.
+
 
 ## Commands
 
     python experiments/sumo_sweep.py cell --seed 1 --share 0 --total 1400 --minutes 20 --sample-s 2 --drivers human-v3 --out outputs/driver-traits/n1400-human-v3
     python experiments/wave_probe.py outputs/driver-traits/n1400-human-v3 --png outputs/driver-traits/n1400-human-v3.png
-    python experiments/sumo_sweep.py run --drivers human-v3+random --totals 600 1000 --shares 0 50 100 --arms hive-off av-off av-hive --seeds 3 --tag traits-v01
+    python experiments/sumo_sweep.py run --totals 600 1000 --shares 0 50 100 --arms hive-off av-off av-hive --seeds 3 --tag traits-v01

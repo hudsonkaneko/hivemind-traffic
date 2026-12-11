@@ -38,7 +38,8 @@ def test_ranges_and_population():
 def test_old_set_is_untouched_and_default():
     from traffic import la_sandbox as S
     from experiments import sumo_sweep as W
-    assert T.resolve(W.DRIVERS) is S.DRIVERS and not S.DRIVERS.get('traits')
+    assert W.DRIVERS == T.DEFAULT == 'baseline-v3' and T.resolve('v2') is S.DRIVERS and not S.DRIVERS.get('traits')
+    assert not T.resolve(T.DEFAULT).get('action_step') and T.resolve(T.DEFAULT)['limits'] == 'network'
     profile = dict(tau=1.1, accel=2.6, decel=4.5, speedFactor=.97)
     assert S.sumo_driver(profile, 1, 'sandbox_5') == S.sumo_driver(profile, 1, 'sandbox_5', S.DRIVERS)
     assert 'carFollowModel' not in S.sumo_driver(profile, 1, 'sandbox_5')

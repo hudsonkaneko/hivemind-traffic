@@ -87,7 +87,7 @@ ARMS = {
     'av-off': 'traffic.driver_traits:UniformAV',
     'av-hive': 'traffic.driver_traits:UniformAV+' + HIVE,
 }
-DRIVERS = 'v2'               # the trait set of SUMO's drivers (traffic/driver_traits.sets): 'v2' is la_sandbox.DRIVERS
+DRIVERS = 'baseline-v3'      # the trait set of SUMO's drivers (traffic/driver_traits.DEFAULT); 'v2' is the old scene
 BASE = 'none'
 # measured ms per 0.1 s step, one core, 4-core cloud container (documentation/sumo-sweep-v01.md); `plan` scales by it
 MS_PER_STEP = {600: 22.3, 1000: 43.1, 1400: 66.6}   # 100% hive, first 2 minutes, 3 runs at once
@@ -790,13 +790,13 @@ def main():
                        help='add or replace an arm (one layer at a time, or any stack); repeatable')
         p.add_argument('--verbose', action='store_true', help='keep the debug output quiet mode drops')
         p.add_argument('--drivers', default=DRIVERS,
-                       help="trait set of SUMO's drivers (traffic/driver_traits.py): v2 (as before), human-v3, ...")
+                       help="trait set of SUMO's drivers (traffic/driver_traits.py): baseline-v3, v2 (before December 11), ...")
 
     def grid(p):
         p.add_argument('--totals', type=int, nargs='+', default=[600], help=f'car counts, e.g. {TOTALS}')
         p.add_argument('--seeds', type=int, default=SEEDS, help='seeds 1..N')
         p.add_argument('--shares', type=int, nargs='+', default=list(SHARES))
-        p.add_argument('--arms', nargs='+', default=['hive-off', 'hive'])
+        p.add_argument('--arms', nargs='+', default=['hive-off', 'av-off', 'av-hive'])
         p.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 2))
         p.add_argument('--tag', default='v01')
 
