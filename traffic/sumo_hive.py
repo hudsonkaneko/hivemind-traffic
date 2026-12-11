@@ -354,6 +354,7 @@ class IntentAhead(IntentCoop):
                                   rear_gap=None, front_gap=None, anchor=None, anchor_gap=None,
                                   v0=states[rear]['speed'])
             self.helping[rear] = car
+            self._claim(rear)
             c['agreed'] += 1
             c['helpers_rear'] += 1
             self.legs.count(car, 'requests_made')
@@ -470,7 +471,16 @@ class IntentAhead(IntentCoop):
         self.counts[f'ended_{why}'] += 1
         self.log.append((round(self.env.time, 1), f'end:{why}', asker, helper, '', job['delta'], '', ''))
 
+    def _claim(self, car, on=True):
+        """Tell other layers (traffic/sumo_zipper.py) that this layer is steering the car's speed."""
+        claims = self.env.__dict__.setdefault('speed_claims', {})
+        if on:
+            claims[car] = self.name
+        else:
+            claims.pop(car, None)
+
     def _release(self, helper):
+        self._claim(helper, False)
         self.wish.pop(helper, None)
         try:
             self.v.setSpeed(helper, -1)
@@ -628,6 +638,8 @@ class IntentAheadGuard(IntentAhead):
                 continue
             self.guarded[car] = dict(follower=f, since=t, delta=w['delta'], mode=mode, tau=tau)
             self.following[f] = car
+            self._claim(car)
+            self._claim(f)
             self.counts['guarded'] += 1
             self.log.append((round(t, 1), 'guard', car, f, '', w['delta'], round(w['slack'], 1), int(w['ahead_m'])))
 
@@ -635,6 +647,8 @@ class IntentAheadGuard(IntentAhead):
         r = self.guarded.pop(car)
         f = r['follower']
         self.following.pop(f, None)
+        self._claim(car, False)
+        self._claim(f, False)
         try:
             self.v.setSpeedMode(car, r['mode'])
             self.v.setSpeed(car, -1)
