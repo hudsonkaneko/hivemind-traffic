@@ -1,0 +1,12 @@
+  48587 samples left out: inputs not known
+  wanted epoch 1: loss 0.03471
+  wanted epoch 10: loss 0.00650
+  wanted epoch 20: loss 0.00339
+  wanted epoch 30: loss 0.00167
+  wanted epoch 40: loss 0.00107
+  request epoch 1: loss 0.27817
+  request epoch 10: loss 0.00974
+  request epoch 20: loss 0.00522
+  request epoch 30: loss 0.00264
+  request epoch 40: loss 0.00149
+{"out": "outputs/learned-driver/nets/d10-wide.npz", "samples": 4211985, "seconds": 1562.3}
