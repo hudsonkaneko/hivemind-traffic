@@ -37,7 +37,7 @@ class Conn:
 
 class Env:
     def __init__(self, graph, lane, position, route):
-        self.graph, self.maneuvers = graph, {}
+        self.graph, self.maneuvers, self.time = graph, {}, 0.
         self.states = {'car': dict(lane_id=lane, lane_position=position, route=route, speed=25.)}
         self.conn = Conn({'car': route})
 
@@ -132,3 +132,19 @@ def test_a_lane_that_begins_on_a_short_way_is_still_a_plan():
     assert need is not None
     assert (need['total'], need['changes'], need['side'], need['delta'], need['way']) == (1, 1, 1, 0, 1)
     assert need['distance_m'] == 1100.
+
+
+def test_two_cars_do_not_ask_for_the_same_lane_at_the_same_place_in_one_step():
+    """A car in A's left lane and one in its right lane, side by side, both need the middle lane (routes to B from the
+    left, and a made-up need from the right): the first is given it, the second waits a step."""
+    graph = Graph()
+    graph.links.update(A_0=[], A_1=['B_1'], A_2=['C_0'])                     # only the middle lane leads to B
+    guard = R.RouteGuard(R.RouteLanes(graph, {'A', 'B', 'C', 'D'}))
+    env = Env(graph, 'A_2', 1500., ['A', 'B', 'D'])
+    env.time = 1.
+    env.states['other'] = dict(lane_id='A_0', lane_position=1510., route=['A', 'B', 'D'], speed=25.)
+    env.conn.vehicle.routes['other'] = ['A', 'B', 'D']
+    assert guard.lane(env, 'car', 0) == -1
+    assert guard.lane(env, 'other', 0) == 0 and guard.stats['claimed'] == 1
+    env.time = 1.1
+    assert guard.lane(env, 'other', 0) == 1

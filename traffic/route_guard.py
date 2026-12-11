@@ -48,6 +48,8 @@ LATE_UNDER_M_S = 8.
 DROP_FLOOR_M_S = 8.   # and never under this speed
 BESIDE_M = 10.        # a car behind in the lane beside it and this near is "right beside it"
 PULL_M_S2 = 0.8       # with only a slower car behind in the way, it asks for at least this to pull ahead
+CLAIM_S = 1.5         # two cars may not ask for the same lane at one step within this much travel of each other
+CLAIM_MIN_M = 30.
 MISS_MIN_M = 40.      # a split is missed when the car is still outside its lanes this near the deadline...
 MISS_S = 2.           # ...or within this many seconds of it at its speed
 GOAL_WAYS = 16        # a goal route is drawn this many ways long
@@ -208,7 +210,8 @@ class RouteGuard:
         # SUMO's route for the car. A scene that sets SUMO's route along the car's lane (traffic/goal_legs.py)
         # gives the goal's ways here.
         self.lanes, self.plan = route_lanes, plan or _ahead
-        self.stats = dict(decisions=0, commanded=0, overridden=0, vetoed=0, needed=0, eased=0, held=0, pulled=0)
+        self.stats = dict(decisions=0, commanded=0, overridden=0, vetoed=0, needed=0, eased=0, held=0, pulled=0, claimed=0)
+        self._claims_at, self._claims = None, {}
         self._need = None
         self.why = {}                    # per car, what the layer last made of its route (for a trace)
         self.diagnose = False            # count the environment's reasons for refusing a route change (slow)
@@ -256,6 +259,23 @@ class RouteGuard:
             note['speed'] = 'pull'
         return command, request, note
 
+    def _claim(self, env, agent, state, delta):
+        """True when no car has asked, at this step, for the same lane within CLAIM_S of travel (CLAIM_MIN_M at
+        least) of this car's place. The environment checks the cars in the lane a change goes to, not a car two lanes
+        over that starts a change into that lane at the same step: two policy cars did so, from both sides, 2 s into
+        a run (December 11, 2026), and touched."""
+        if self._claims_at != env.time:
+            self._claims_at, self._claims = env.time, {}
+        lane = env.graph.lanes[state['lane_id']]
+        key = (lane['edge'], lane['index'] + delta)
+        reach = max(CLAIM_MIN_M, CLAIM_S * state['speed'])
+        places = self._claims.setdefault(key, [])
+        if any(who != agent and abs(state['lane_position'] - other) < max(reach, far)
+               for other, far, who in places):
+            return False
+        places.append((state['lane_position'], reach, agent))
+        return True
+
     def lane(self, env, agent, requested):
         requested = int(requested)
         self.stats['decisions'] += 1
@@ -277,6 +297,10 @@ class RouteGuard:
         self.why[agent] = (need['changes'], need['side'], round(need['distance_m']), need['way'], need['total'])
         if need['changes'] and need['delta'] and need['distance_m'] < start_m(need['changes']):
             self.stats['needed'] += 1
+            if not self._claim(env, agent, state, need['delta']):
+                self.stats['claimed'] += 1           # another car asked for that lane there at this step
+                self._need = None
+                return 0
             if requested != need['delta']:
                 self.stats['commanded'] += 1
                 self.stats['overridden'] += int(requested != 0)
