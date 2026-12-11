@@ -30,6 +30,7 @@ from pathlib import Path
 
 BINS_M = (2000., 5000.)
 SCHEMA = 'goal_legs_report_v01'
+COVERAGE_MIN = .5      # a run should count at least half the legs that start after its warm-up
 # two-sided 95% t quantiles by degrees of freedom (1..30); beyond, 1.96
 T95 = [12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131,
        2.120, 2.110, 2.101, 2.093, 2.086, 2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042]
@@ -120,6 +121,8 @@ def pair(on, off, bins=BINS_M):
             why = r['excluded_by'] or ('counted' if r['counted'] else 'unknown')
             ex[why] = ex.get(why, 0) + 1
         ex['counted_in_this_run_only'] = sum(1 for k in (a if name == 'on' else b) if k not in set(both))
+        after = ex.get('counted', 0) + ex.get('late_start', 0)
+        ex['coverage'] = round(ex.get('counted', 0) / after, 3) if after else None
         excluded[name] = ex
     return dict(seed=on['run'].get('seed'), paired_legs=len(both), on=fa, off=fb, diff=diff,
                 per_leg_delay_diff_median_s=quantile(per_leg, .5) if per_leg else None,
@@ -174,6 +177,12 @@ def markdown(report, labels=('on', 'off')):
     for s in report['seeds']:
         lines.append(f"- seed {s['seed']}: {labels[0]} {s['legs_by_status']['on']}; "
                      f"{labels[1]} {s['legs_by_status']['off']}")
+    low = [(s['seed'], n, s['legs_by_status'][n]['coverage']) for s in report['seeds'] for n in ('on', 'off')
+           if (s['legs_by_status'][n]['coverage'] or 0.) < COVERAGE_MIN]
+    if low:
+        lines += ['', f'**Warning:** under {COVERAGE_MIN:.0%} of the legs started after the warm-up count in '
+                  + ', '.join(f'seed {seed} {n} ({c})' for seed, n, c in low)
+                  + '. The counted legs are the short ones; run longer (30 measured minutes or more).']
     lines += ['', '## Delay median by route length', '']
     for s in report['seeds']:
         parts = [f"{b}: {_f(s['on']['bins'][b]['delay_median_s'])} vs {_f(s['off']['bins'][b]['delay_median_s'])} "

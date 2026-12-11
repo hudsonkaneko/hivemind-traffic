@@ -35,7 +35,9 @@ authority for historical measurements and failures.
   and 1.008 (mark 1.00 ± 0.02); A/A runs byte-identical; policy-car mode clean.
 - **Found:** B0 (SUMO drives goal cars) is about 30% over free flow at 2,000 cars (TTI median 1.31 to 1.36), so the
   plan's Gate 1 has time to win at this density (2 seeds). With 10 measured minutes only about 10% of legs count
-  under the 3x rule, the short ones: paper runs need a longer window.
+  under the 3x rule, the short ones: the runner now defaults to 30 measured minutes (about 65% counted) and the
+  report warns under 50%.
+
 ## 2026-12-11 - Route following for the policy cars: a route layer on the rule driver
 
 - **Asked:** the learned driver to follow its route to a goal; then, for time, "just use the rule based policy".
