@@ -63,8 +63,11 @@ MIN_GOAL_EDGE_M = 60.        # ...on a way at least this long
 # end of the first way of the route where the route chooses among ways, at least NOTICE_BASE_M plus NOTICE_LANE_M
 # for each lane the worst-placed lane there has to cross to a lane that leads on. Depends only on the origin and the
 # road, not on the car, so the goal sequence stays the same in every run.
-NOTICE_BASE_M = 100.
-NOTICE_LANE_M = 250.
+# Set with the route-following layer (its thread, December 11): it asks for a lane change 1,500 m + 500 m a lane
+# before the split and still fails 16 to 18% of needed changes in dense traffic, waiting on the 1.5 s gap rule; 250 m
+# a lane would build misses into the draw that no driver could avoid.
+NOTICE_BASE_M = 1000.
+NOTICE_LANE_M = 500.
 TAIL_EDGES = 12              # ways appended after the goal, so SUMO never ends the car's route at its goal
 LATE_M = 100.                # a missed split: standing within this far of a lane's end...
 LATE_MPS = 1.                # ...slower than this, on a lane that does not lead to the route's next way
@@ -74,7 +77,7 @@ WARMUP_S = 120.              # the plan: legs that start in the first 2 minutes 
 LEG_FIELDS = ('car', 'kind', 'leg', 'goal_edge', 'goal_pos', 'start_t', 'start_edge', 'start_pos', 'end_t',
               'status', 'counted', 'excluded_by', 'travel_s', 'freeflow_s', 'delay_s', 'tti', 'route_m',
               'distance_m', 'speed_factor', 'max_speed', 'lane_changes', 'missed_splits', 'reroutes', 'teleports',
-              'lost_s', 'min_miss_notice_m', 'requests_made', 'requests_received', 'route')
+              'lost_s', 'first_split_notice_m', 'first_split_lanes', 'min_miss_notice_m', 'requests_made', 'requests_received', 'route')
 CAR_FIELDS = ('car', 'kind', 'speed_factor', 'max_speed', 'time_s', 'distance_m', 'lost_s', 'freeflow_s',
               'delay_s_per_km', 'lane_changes', 'teleports', 'legs_started', 'legs_arrived')
 
@@ -300,7 +303,7 @@ class GoalSequence:
     def _draw(self, k, origin):
         rng = random.Random(f'{SALT}:{self.seed}:{self.car}:{k}')
         import bisect
-        last = None
+        last = best = None
         for _ in range(400):
             e = self._cands[bisect.bisect_left(self._cum, rng.random() * self._cum[-1])]
             pos = rng.uniform(EDGE_MARGIN_M, self.roads.length[e] - EDGE_MARGIN_M)
@@ -317,14 +320,17 @@ class GoalSequence:
                 # ...and the goal, the origin of the next leg, is not so near a split that no next goal could give
                 # notice, whichever way that goal lies
                 ahead, ahead_lanes = self.roads.room_ahead(e, pos)
-                if room < base + per_lane * lanes or ahead < base + per_lane * ahead_lanes:
+                short = max(base + per_lane * lanes - room, base + per_lane * ahead_lanes - ahead)
+                if short > 0.:
                     self.rejected_notice += 1
+                    if best is None or short < best[0]:
+                        best = (short, last)      # the fallback: the draw in range that falls least short
                     continue
             return last
         if last is None:
             raise ValueError(f'No reachable goal from {origin}')
         self.fallbacks += 1
-        return last                       # a network with nothing in range: the last reachable draw
+        return best[1] if best is not None else last                       # a network with nothing in range: the last reachable draw
 
     def __getitem__(self, k):
         while len(self.goals) <= k:
@@ -373,6 +379,7 @@ class Leg:
     end_odo: float = None
     left_start: bool = False
     tail: list = field(default_factory=list)
+    first_split: tuple = (math.inf, 0)   # RoadMap.notice of the route at the leg's start: (metres, lanes to cross)
     counters: dict = field(default_factory=dict)
 
 
@@ -507,6 +514,7 @@ class GoalLegs:
                   len(ways) - 1)
         leg.tail = tail
         leg.route_odo = odo
+        leg.first_split = self.roads.notice(ways, pos)
         self.legs[car] = leg
         self._set_route(car, self._lane_of(car, edge), ways, tail)
         b.legs_started += 1
@@ -660,6 +668,8 @@ class GoalLegs:
                 lane_changes=leg.lane_changes, missed_splits=leg.missed_splits, reroutes=leg.reroutes,
                 teleports=leg.teleports, lost_s=round(leg.lost_s, 3),
                 requests_made=leg.counters.get('requests_made', 0),
+                first_split_notice_m=round(leg.first_split[0], 1) if math.isfinite(leg.first_split[0]) else '',
+                first_split_lanes=leg.first_split[1],
                 min_miss_notice_m=round(min(leg.miss_notice_m), 1) if leg.miss_notice_m else '',
                 requests_received=leg.counters.get('requests_received', 0), route=' '.join(leg.route)))
         rows.sort(key=lambda r: (r['car'], r['leg']))
