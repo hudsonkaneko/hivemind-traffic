@@ -22,7 +22,8 @@ The same cap sits in the v14 gap plan (traffic/highway_flow_rl_v14_rewards.gap_p
 the entry's target-lane limit), which `merge_speed_target` takes the minimum with. Measured after the first change
 alone: the bound above no longer bound, but the cars' targets stayed at 20.1 m/s through the plan. So the plan, which
 prepares a gap for the merge, is used only within `PLAN_RANGE_M` of the entry (11 s at 60 mph); farther out the
-target is the relaxed one above. On the corridors the plan was written for, entries are within that range.
+target is the relaxed one above, worked out without the merge's front and rear cars (as `merge_speed_target` does
+for its own longitudinal target; with them, two policy cars braked for traffic 360 m ahead and stopped for good). On the corridors the plan was written for, entries are within that range.
 
 Nothing changes in the environments used for training: `install` patches the speed target of the process it runs in
 (one sandbox cell).
@@ -75,7 +76,10 @@ def install(box=None):
     def merge_speed_target(state, context, preview):
         line = (context.get('entry') or {}).get('distance_to_start_m')
         if line is not None and math.isfinite(line) and line > PLAN_RANGE_M:
-            return R14.safe_speed_target(state, context, preview), \
+            # as merge_speed_target does for its longitudinal target: the merge's own front and rear cars matter
+            # only when the car prepares the merge (with them, two cars braked for traffic 360 m ahead and stopped)
+            far = dict(context, entry=dict(context['entry'], front=None, rear=None))
+            return R14.safe_speed_target(state, far, preview), \
                 dict(known=False, required=False, potential=1., reason='entry_beyond_plan_range'), None
         return original_merge(state, context, preview)
 

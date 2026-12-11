@@ -100,7 +100,7 @@ def test_fleet_safety_counts_hard_braking_jerk_and_collisions_by_kind():
     step = {'k': 0}
     conn = SimpleNamespace(
         vehicle=SimpleNamespace(getIDList=lambda: ['agent_0', 'sumo_1'],
-                                getAcceleration=lambda car: accel[car][step['k']]),
+                                getAcceleration=lambda car: accel[car][step['k']], getSpeed=lambda car: 10.),
         simulation=SimpleNamespace(getCollidingVehiclesIDList=lambda: hits[step['k']]))
     s = FleetSafety(conn, ['agent_0'])
     for k in range(3):
@@ -156,3 +156,21 @@ def test_report_splits_worse_off_by_group_and_gives_a_seed_interval(tmp_path, mo
     # D per seed: (100 - 100) / 4 = 0 and (100 - 102) / 4 = -0.5; mean -0.25, sd .3536, t(1) = 12.706
     assert float(summary['hive']['D_ci95_low']) == pytest.approx(-.25 - 12.706 * .35355 / 2 ** .5, abs=.01)
     assert SW.t95(10) == 2.262 and SW.t95(25) == 2.064
+
+
+def test_fleet_safety_reports_cars_standing_a_minute():
+    """`check` missed a deadlock (two policy cars stopped for good, 42 queued behind): standing time is counted."""
+    from traffic.sweep_safety import FleetSafety
+    speed = {'agent_0': 0., 'sumo_1': 0.}
+    conn = SimpleNamespace(
+        vehicle=SimpleNamespace(getIDList=lambda: ['agent_0', 'sumo_1'], getAcceleration=lambda car: 0.,
+                                getSpeed=lambda car: speed[car]),
+        simulation=SimpleNamespace(getCollidingVehiclesIDList=lambda: []))
+    s = FleetSafety(conn, ['agent_0'])
+    for k in range(700):                       # 70 s
+        if k == 300:
+            speed['sumo_1'] = 5.               # the SUMO car moves off after 30 s
+        s.tick(.1 * k)
+    out = s.summary()
+    assert out['hivemind']['cars_standing_over_60s'] == 1 and out['hivemind']['longest_stand_s'] >= 69.9
+    assert out['regular']['cars_standing_over_60s'] == 0 and 29.9 <= out['regular']['longest_stand_s'] <= 30.1

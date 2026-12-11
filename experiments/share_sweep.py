@@ -544,6 +544,9 @@ def cell_checks(d):
         problems.append(f"{collisions} collisions ({safety.get('collision_events', [])[:3]})")
     if run.get('sumo_teleports', 0) or b.get('teleported', 0):
         problems.append(f"{run.get('sumo_teleports', 0)} teleports")
+    stuck = sum((safety.get(k) or {}).get('cars_standing_over_60s', 0) for k in ('hivemind', 'regular'))
+    if stuck:
+        problems.append(f'{stuck} cars stood still for {LONG_STAND_S:g} s or more without moving (a jam or a deadlock)')
     if run.get('reroute_failures', 0):
         problems.append(f"{run['reroute_failures']} reroute failures")
     hm, rg, pl = safety.get('hivemind', {}), safety.get('regular', {}), run.get('policy_car_log') or {}
@@ -554,6 +557,8 @@ def cell_checks(d):
                hm_peak_decel=hm.get('peak_decel_m_s2'),
                reg_hard_brakes_per_1k=rg.get('hard_brakes_per_1k'), reg_jerk_over_10_per_1k=rg.get('jerk_over_10_per_1k'),
                reg_peak_decel=rg.get('peak_decel_m_s2'),
+               hm_longest_stand_s=hm.get('longest_stand_s'), reg_longest_stand_s=rg.get('longest_stand_s'),
+               cars_standing_over_60s=stuck,
                policy_safety_override_share=pl.get('safety_override_share'),
                coop_asks=(run.get('layer_counts') or {}).get('asks', 0),
                coop_agreed=(run.get('layer_counts') or {}).get('agreed', 0),
@@ -580,7 +585,7 @@ def cmd_check(a):
         w = csv.DictWriter(f, keys)
         w.writeheader()
         w.writerows(rows)
-    show = ('cell', 'trips_done', 'collisions', 'teleports', 'hm_hard_brakes_per_1k', 'hm_jerk_over_10_per_1k',
+    show = ('cell', 'trips_done', 'collisions', 'teleports', 'cars_standing_over_60s', 'hm_hard_brakes_per_1k', 'hm_jerk_over_10_per_1k',
             'reg_hard_brakes_per_1k', 'reg_jerk_over_10_per_1k', 'missed_splits', 'ok')
     print(' | '.join(show))
     for r in rows:
@@ -589,6 +594,8 @@ def cmd_check(a):
     if bad:
         raise SystemExit(1)
 
+
+from traffic.sweep_safety import LONG_STAND_S   # noqa: E402
 
 SMOKE = dict(seeds=1, shares=[0, 25, 50], total=300, minutes=3., legs=1)
 

@@ -35,9 +35,12 @@ def test_other_cases_unchanged():
 def test_install_skips_the_gap_plan_far_from_the_entry(monkeypatch):
     from traffic import highway_flow_rl_v14_rewards as R14
     calls = []
-    monkeypatch.setattr(R14, 'safe_speed_target', lambda s, c, p: audit())
+    seen = []
+    monkeypatch.setattr(R14, 'safe_speed_target', lambda s, c, p: seen.append(c['entry']) or audit())
     monkeypatch.setattr(R14, 'merge_speed_target', lambda s, c, p: calls.append(1) or ('near', {}, None))
     M.install()
     far = R14.merge_speed_target({}, dict(entry=dict(distance_to_start_m=2000.)), {})
     assert far[0]['target_m_s'] == 26.8224 and far[1]['required'] is False and not calls
+    far = R14.merge_speed_target({}, dict(entry=dict(distance_to_start_m=2000., front={'x': 1}, rear={'x': 2})), {})
+    assert seen[-1]['front'] is None and seen[-1]['rear'] is None
     assert R14.merge_speed_target({}, dict(entry=dict(distance_to_start_m=100.)), {})[0] == 'near' and calls
