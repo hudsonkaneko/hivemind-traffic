@@ -4,6 +4,14 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-11 - Hard braking at 50% and 80% policy cars: cause and a first fix
+
+- Most hard braking of policy cars is the environment's following bound reacting to a faster SUMO car that has
+  begun moving into the lane close ahead; the route layer is not the cause (documentation/hard-braking-v01.md).
+- `traffic/opening_gap.py`: sandbox-only softer bound (-2 m/s^2) when the leader is at least as fast and the gap
+  covers the worst-case stopping distance. Hard braking 1.08 to 0.77 at 50% and 0.83 to 0.53 at 80% per 1,000
+  car-steps, 0 collisions, one seed of 3 minutes each. Not on by default; a driver hook turns it on.
+
 ## 2026-12-11 - Route following for the policy cars: a route layer on the rule driver
 
 - **Asked:** the learned driver to follow its route to a goal; then, for time, "just use the rule based policy".
