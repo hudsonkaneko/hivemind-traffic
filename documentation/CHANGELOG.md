@@ -4,6 +4,19 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-11 - Scale stress v01: the LA sandbox with up to 1,814 policy cars (speed-ups, a lane-change contact fixed)
+
+- **Asked:** how the simulation performs with about 2,000 policy cars and 80 to 100% share; no collisions, minimal
+  hard braking and jerk; every speed change reported as before/after.
+- **Found:** the step grows with policy cars times the cars around each (1.8 ms per policy car at 200 cars, 9.4 ms
+  at 2,000); 2,000 cars at 100% took 17 s per 0.1 s step (1/170 of real time), start-up 198 s, 3.5 GB.
+- **Speed-ups, byte-identical:** `allowed(route)` by index, the cached `distances` cut by halving, the merge
+  context's pair search stopped at its limit. Step 20 to 22% less (1.25x to 1.29x), start-up 27 to 71% less.
+- **Safety:** policy cars level with each other two lanes apart both moved into the lane between them (contacts at
+  600 cars 50%, 1,000 and 2,000 cars 100%). Lane claims (`LANE_CLAIMS`): the second car waits. Contacts 0 with it.
+- **Not practical:** a 10-minute cell at 2,000 cars, 100% is still about 22 CPU hours. Details, profile and the cost
+  table: `documentation/scale-stress-v01.md`.
+
 ## 2026-12-11 - Intent cooperation v01: policy cars make room for each other's route lane changes (rules; built and safe, no gain in missed splits)
 
 - **Asked:** cars near their exit broadcast the lane change they need, nearby hivemind cars make room by easing off

@@ -42,6 +42,7 @@ class Probe:
                              stood_over=set()) for side in ('policy', 'sumo')}
         self.step_ms = []
         self.contacts = []
+        self.seen = set()
 
     def record(self, states, ours):
         for vid, s in states.items():
@@ -128,6 +129,10 @@ def install(S, probe, warm=10):
         probe.record(self.env.states, probe.ours)
         if getattr(self.env, 'collisions', None):
             for c in self.env.conn.simulation.getCollisions():
+                seen = (c.collider, c.victim, round(c.pos, 1))     # libsumo can hand back an earlier contact again
+                if seen in probe.seen:
+                    continue
+                probe.seen.add(seen)
                 probe.contacts.append(dict(t=round(self.env.time, 1), collider=c.collider, victim=c.victim,
                                            type=c.type, lane=c.lane, pos=round(c.pos, 1),
                                            collider_speed=round(c.colliderSpeed, 2), victim_speed=round(c.victimSpeed, 2)))
