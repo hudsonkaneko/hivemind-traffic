@@ -59,6 +59,12 @@ MIN_GOAL_M = 2000.           # the plan: a goal at least 2 km of driving away
 MAX_GOAL_M = 8000.           # ...and at most this far (the loop model has 30 km of circulating road)
 EDGE_MARGIN_M = 20.          # a goal lies at least this far from either end of its way
 MIN_GOAL_EDGE_M = 60.        # ...on a way at least this long
+# A goal leaves the car notice for the lane changes its route needs: from the goal's origin (the last goal) to the
+# end of the first way of the route where the route chooses among ways, at least NOTICE_BASE_M plus NOTICE_LANE_M
+# for each lane the worst-placed lane there has to cross to a lane that leads on. Depends only on the origin and the
+# road, not on the car, so the goal sequence stays the same in every run.
+NOTICE_BASE_M = 100.
+NOTICE_LANE_M = 250.
 TAIL_EDGES = 12              # ways appended after the goal, so SUMO never ends the car's route at its goal
 LATE_M = 100.                # a missed split: standing within this far of a lane's end...
 LATE_MPS = 1.                # ...slower than this, on a lane that does not lead to the route's next way
@@ -94,12 +100,13 @@ class RoadMap:
         net = sumolib.net.readNet(str(net_file), withInternal=True)
         edges = [e for e in net.getEdges() if e.getFunction() != 'internal']
         keep = set(keep) if keep is not None else {e.getID() for e in edges}
-        self.length, self.speed, self.after, self.lane_to = {}, {}, {}, {}
+        self.length, self.speed, self.after, self.lane_to, self.lanes_of = {}, {}, {}, {}, {}
         for e in edges:
             eid = e.getID()
             if eid not in keep:
                 continue
             self.length[eid] = e.getLength()
+            self.lanes_of[eid] = [l.getID() for l in sorted(e.getLanes(), key=lambda l: l.getIndex())]
             self.speed[eid] = max(l.getSpeed() for l in e.getLanes())
             nxt = {}
             for to, cons in e.getOutgoing().items():
@@ -217,6 +224,44 @@ class RoadMap:
         ways.reverse()
         return (ways, *metres_secs(ways))
 
+    def notice(self, ways, start_pos):
+        """(metres from the start to the end of the first way of `ways` where the route chooses among ways, the
+        most lanes a car on that way has to cross to reach a lane that leads to the route's next way); (inf, 0)
+        when the route makes no such choice."""
+        metres = -start_pos
+        for k, e in enumerate(ways[:-1]):
+            metres += self.length[e]
+            nxt = ways[k + 1]
+            if len(self.after.get(e, {})) > 1:
+                lanes = self.lanes_of[e]
+                good = [i for i, l in enumerate(lanes) if nxt in self.lane_to.get(l, ())]
+                worst = max(min(abs(i - j) for j in good) for i in range(len(lanes))) if good else len(lanes)
+                return metres, worst
+            metres += self.after[e][nxt][0]
+        return math.inf, 0
+
+    def room_ahead(self, edge, pos):
+        """From a place, along the only way on, to the end of the first way where a route can choose: (metres,
+        the most lanes a car there may have to cross for any of the choices)."""
+        metres, seen = -pos, set()
+        while edge not in seen:
+            seen.add(edge)
+            metres += self.length[edge]
+            nxt = self.after.get(edge, {})
+            if len(nxt) > 1:
+                lanes = self.lanes_of[edge]
+                worst = 0
+                for way in nxt:
+                    good = [i for i, l in enumerate(lanes) if way in self.lane_to.get(l, ())]
+                    worst = max(worst, max(min(abs(i - j) for j in good) for i in range(len(lanes)))
+                                if good else len(lanes))
+                return metres, worst
+            if not nxt:
+                break
+            (edge, (via, _)), = nxt.items()
+            metres += via
+        return math.inf, 0
+
     def tail(self, edge, rng, count=TAIL_EDGES):
         """`count` ways that follow `edge`, drawn at random (so a route never ends at its goal)."""
         out = []
@@ -235,11 +280,15 @@ class GoalSequence:
     """One car's goals, drawn from (seed, car, leg) alone: the same in every run of the seed, whatever happens on the
     road. Goal k is drawn from goal k-1 (goal 0 from the car's start place)."""
 
-    def __init__(self, roads, seed, car, start_edge, start_pos, min_m=MIN_GOAL_M, max_m=MAX_GOAL_M, weights=None):
+    def __init__(self, roads, seed, car, start_edge, start_pos, min_m=MIN_GOAL_M, max_m=MAX_GOAL_M, weights=None,
+                 notice=(NOTICE_BASE_M, NOTICE_LANE_M)):
         self.roads, self.seed, self.car = roads, seed, car
+        self.notice = notice             # (base m, m a lane) or None: no notice rule
         self.min_m, self.max_m = float(min_m), float(max_m)
         self.origin = (start_edge, float(start_pos))
         self.goals = []
+        self.rejected_notice = 0
+        self.fallbacks = 0               # goals that met no rule in 400 draws (the last reachable draw is used)
         cands = [e for e in roads.goal_edges if roads.length[e] >= MIN_GOAL_EDGE_M]
         w = [roads.length[e] * (1. if weights is None else weights.get(e, 0.)) for e in cands]
         self._cands, self._cum = cands, []
@@ -256,14 +305,25 @@ class GoalSequence:
             e = self._cands[bisect.bisect_left(self._cum, rng.random() * self._cum[-1])]
             pos = rng.uniform(EDGE_MARGIN_M, self.roads.length[e] - EDGE_MARGIN_M)
             try:
-                _, metres, _ = self.roads.route(origin[0], origin[1], e, pos)
+                ways, metres, _ = self.roads.route(origin[0], origin[1], e, pos)
             except ValueError:
                 continue
             last = Goal(e, round(pos, 2), k)
-            if self.min_m <= metres <= self.max_m:
-                return last
+            if not self.min_m <= metres <= self.max_m:
+                continue
+            if self.notice is not None:
+                base, per_lane = self.notice
+                room, lanes = self.roads.notice(ways, origin[1])
+                # ...and the goal, the origin of the next leg, is not so near a split that no next goal could give
+                # notice, whichever way that goal lies
+                ahead, ahead_lanes = self.roads.room_ahead(e, pos)
+                if room < base + per_lane * lanes or ahead < base + per_lane * ahead_lanes:
+                    self.rejected_notice += 1
+                    continue
+            return last
         if last is None:
             raise ValueError(f'No reachable goal from {origin}')
+        self.fallbacks += 1
         return last                       # a network with nothing in range: the last reachable draw
 
     def __getitem__(self, k):
@@ -360,7 +420,7 @@ class GoalLegs:
 
     def __init__(self, conn, roads, hive, seed, out, *, starts, dt=.1, warmup_s=WARMUP_S, min_m=MIN_GOAL_M,
                  max_m=MAX_GOAL_M, sample_s=1., weights=None, sample_cars=None, early=(),
-                 lane_router=None):
+                 lane_router=None, notice=(NOTICE_BASE_M, NOTICE_LANE_M)):
         self.conn, self.roads, self.seed, self.dt = conn, roads, seed, dt
         self.hive = frozenset(hive)
         # cars whose driver takes the way its lane leads to and does not change lane for a route (the sandbox's
@@ -373,7 +433,7 @@ class GoalLegs:
         self.out = Path(out)
         self.out.mkdir(parents=True, exist_ok=True)
         self.sequences = {car: GoalSequence(roads, seed, car, *starts[car], min_m=min_m, max_m=max_m,
-                                            weights=weights) for car in sorted(self.hive)}
+                                            weights=weights, notice=notice) for car in sorted(self.hive)}
         self.legs, self.done, self.books = {}, [], {}
         self.listeners = []
         self.sample_cars = None if sample_cars is None else set(sample_cars)
@@ -626,6 +686,8 @@ class GoalLegs:
                        counted=sum(r['counted'] for r in rows),
                        arrived_counted=sum(r['counted'] and r['status'] == 'arrived' for r in rows),
                        unfinished_counted=sum(r['counted'] and r['status'] == 'unfinished' for r in rows),
+                       goals_rejected_for_notice=sum(q.rejected_notice for q in self.sequences.values()),
+                       goal_fallbacks=sum(q.fallbacks for q in self.sequences.values()),
                        **self.stats, **(extra or {}))
         (self.out / 'run.json').write_text(json.dumps(summary, indent=1, default=str) + '\n', encoding='utf-8')
         return summary

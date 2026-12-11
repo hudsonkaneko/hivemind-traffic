@@ -34,6 +34,14 @@ This is the backend and Phase 0 (the B0 baseline) of that plan. No negotiation l
   - Missed split, policy cars (`early`): the environment needs a policy car's route to follow its lane's links, so
     the route is set with `SandboxGraph.lane_route`, keeping to the goal route wherever the lane leads that way. A
     car that drives onto a way off its goal route has missed the split, and it gets the fastest way back (counted).
+  - Notice (December 11): a goal leaves room for the lane changes its route needs. From the goal's origin to the
+    end of the route's first way with a choice of next ways there must be at least 100 m + 250 m for each lane that
+    the worst-placed lane there has to cross. The goal itself must also not sit so near a split that the next goal
+    could not give that notice. The rule depends only on the origin and the road, so pairing holds. It applies in
+    both driver modes and is set with `--goal-notice BASE LANE` or `off`. Draws that break it are redrawn: about 4
+    draws per goal on the sandbox. A goal that meets no rule in 400 draws takes the last reachable one (`goal_fallbacks`
+    in run.json): 29 of 1,600 in an offline check, 22 of them leg 0, whose origin is the car's start place, so
+    they're in the warm-up. The distances are a first choice, to be confirmed with the route-following layer.
   - Policy-car routes use only the way-to-way steps that the lanes policy cars keep to (`SandboxGraph.going_on`)
     can make. 11 steps of the circulating network are made only by the lanes they keep off, and routing over them
     sent a car that was in the right lane the other way: about half the misses left after the route-following

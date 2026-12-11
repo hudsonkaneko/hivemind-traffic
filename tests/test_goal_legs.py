@@ -4,6 +4,7 @@ branch coming back round to the start. Needs SUMO (netconvert and libsumo)."""
 from __future__ import annotations
 
 import csv
+import math
 import shutil
 import subprocess
 import sys
@@ -230,3 +231,32 @@ def test_transitions_limit_routes_and_goal_ways(net):
     assert all(seq[k].edge in roads.goal_edges for k in range(10))
     with pytest.raises(ValueError):
         roads.route('main', 10., 'lback', 100.)
+
+
+def test_goals_leave_notice_for_lane_changes(net):
+    """A goal's route gives the car room for the lane changes at its first split, and no goal sits so near the end
+    of a splitting way that the next one could not."""
+    roads = G.RoadMap(net['net'])
+    room, lanes = roads.notice(['main', 'left', 'lback'], 900.)
+    assert lanes == 1 and room == pytest.approx(roads.length['main'] - 900.)
+    assert roads.notice(['right', 'rback'], 10.) == (math.inf, 0)
+    ahead, lanes = roads.room_ahead('rback', 100.)          # rback -> main, which splits
+    assert lanes == 1 and ahead == pytest.approx(roads.length['rback'] - 100. + roads.after['rback']['main'][0]
+                                                 + roads.length['main'])
+
+    def violations(notice, seed):
+        seq = G.GoalSequence(roads, seed, 'c', 'rback', 100., min_m=500., max_m=4000., notice=notice)
+        origin, bad = ('rback', 100.), 0
+        for k in range(20):
+            g = seq[k]
+            ways, _, _ = roads.route(*origin, g.edge, g.pos)
+            room, lanes = roads.notice(ways, origin[1])
+            ahead, ahead_lanes = roads.room_ahead(g.edge, g.pos)
+            bad += room < 100. + 250. * lanes or ahead < 100. + 250. * ahead_lanes
+            origin = (g.edge, g.pos)
+        return bad, seq
+    without = sum(violations(None, seed)[0] for seed in range(1, 11))
+    assert without > 0                                   # the rule has something to do on this road
+    for seed in range(1, 11):
+        bad, seq = violations((100., 250.), seed)
+        assert bad == 0 and seq.fallbacks == 0
