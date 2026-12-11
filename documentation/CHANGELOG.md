@@ -4,6 +4,21 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-11 - Intent cooperation v01: hivemind cars make room for each other's route lane changes (rules; built and safe, not yet a gain)
+
+- **Asked:** cars near their exit broadcast the lane change they need, nearby hivemind cars make room by easing off
+  or pulling ahead, in a priority order, one manoeuvre at a time; "rl isn't necessary but hivemind cooperation is";
+  ready for metrics to be run later.
+- **Built:** `traffic/intent_coop.py` (window, priority in seconds, queue, anchor / hole / pull, the ends), a
+  behaviour layer for `experiments/goal_legs_run.py` with arms on, off and communication off, ablations, a noise
+  check, and an adapter for the sandbox's policy cars with the route layer (`--driver-hook
+  traffic.intent_coop:install`). 13 tests. Details and how to run: `documentation/intent-cooperation-v01.md`.
+- **Smoke runs (not results):** 0 collisions and 0 teleports in 23 runs of 2,000 cars. Communication off drives as
+  off. 75 to 86 askers per 5 minutes change lane during a job.
+- **Not met:** on SUMO-driven cars missed splits are higher with the layer on (17 to 19) than off (8 to 16) on 3
+  seeds, and lost time 3 to 9% higher. SUMO's own lane changing already does this job and outside speed wishes work
+  against it. The policy cars with the route layer are the case it is for; one clean 2-minute run so far.
+
 ## 2026-12-10 - Travel time to goal: goal legs, the per-leg log and the paired delay report (LA sandbox)
 
 - **Asked:** a metric for the paper, travel time to a goal point; a branch with its backend: goal points for the

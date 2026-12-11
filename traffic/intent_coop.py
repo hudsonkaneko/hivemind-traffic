@@ -159,6 +159,8 @@ class IntentCoop:
     """Built by experiments/goal_legs_run.py as IntentCoop(env, legs, seed); `tick()` after every SUMO step."""
     name = 'intent-coop-v01'
     comm = True
+    roles = ('rear', 'front')      # which helpers act (ablations below)
+    slot = True                    # whether the asker is given its place behind the anchor
 
     def __init__(self, env, legs, seed, settings=None):
         self.env, self.legs, self.seed = env, legs, seed
@@ -358,7 +360,7 @@ class IntentCoop:
             if front and front[1] >= s['min_gap_m'] + s['gap_front_s'] * states[car]['speed']:
                 front = None                                     # the car ahead is already far enough: no pull
             for role, got in (('rear', rear), ('front', front)):
-                if not got:
+                if not got or role not in self.roles:
                     continue
                 helper, gap = got
                 why = self._refuses(helper, car, w, gap, role, states)
@@ -442,7 +444,8 @@ class IntentCoop:
                 if wish is not None:
                     self.counts[f'steps_{role}'] += 1
             anchor = states.get(job['anchor']) if job['anchor'] else None
-            if anchor is not None and job['anchor_gap'] is not None and not a['lane_id'].startswith(':'):
+            if self.slot and anchor is not None and job['anchor_gap'] is not None \
+                    and not a['lane_id'].startswith(':'):
                 # the asker goes to its place behind the anchor; the hole and the pull are measured to the same car,
                 # so the three do not work against each other. Its lane change stays SUMO's.
                 self._command(asker, slot_wish(a['speed'], anchor['speed'], job['anchor_gap'], s), 'asker')
@@ -471,6 +474,18 @@ class IntentCoop:
     def summary(self):
         return dict(schema=SCHEMA, name=self.name, comm=self.comm, settings=dict(self.s),
                     counts=dict(self.counts), open_jobs=len(self.jobs))
+
+
+class IntentCoopHoleOnly(IntentCoop):
+    """Ablation: only the rear helper acts (it opens the hole); no pull, and the asker is left to SUMO."""
+    name = 'intent-coop-v01-hole-only'
+    roles, slot = ('rear',), False
+
+
+class IntentCoopHoleSlot(IntentCoop):
+    """Ablation: the rear helper opens the hole and the asker goes to its place; no car pulls ahead."""
+    name = 'intent-coop-v01-hole-slot'
+    roles = ('rear',)
 
 
 class IntentCoopSilent(IntentCoop):
@@ -604,3 +619,22 @@ class IntentCoopPolicySilent(IntentCoopPolicy):
     """The communication-off arm for the policy cars."""
     name = 'intent-coop-v01-policy-silent'
     comm = False
+
+
+class NullNudge:
+    """Not hivemind: the noise check. One hivemind car is asked to drive 0.3 m/s slower for one step, 30 s into the
+    run, and nothing else happens. Traffic is chaotic, so even this changes a run; the spread between `none` and
+    this is what a difference between two arms has to exceed (the chain-formation headroom check used the same)."""
+    name = 'null-nudge'
+
+    def __init__(self, env, legs, seed):
+        self.env, self.car, self.steps = env, sorted(legs.hive)[0], 0
+
+    def tick(self):
+        self.steps += 1
+        if self.steps == 300:
+            st = self.env.states.get(self.car)
+            if st is not None:
+                self.env.conn.vehicle.setSpeed(self.car, max(0., st['speed'] - .3))
+        elif self.steps == 301:
+            self.env.conn.vehicle.setSpeed(self.car, -1)
