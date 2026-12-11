@@ -86,7 +86,10 @@ class RoadMap:
     """The ways of a SUMO network that cars may use, with their lengths, speed limits and the junction lanes between
     them; fastest and shortest routes over them (Dijkstra on ways)."""
 
-    def __init__(self, net_file, keep=None):
+    def __init__(self, net_file, keep=None, transitions=None):
+        """`transitions`: if given, the only way-to-way steps a route may take (e.g. those a lane-following driver
+        can make on the lanes it is kept to); goals are then drawn only on the ways of the largest set that can all
+        reach each other by them (`goal_edges`)."""
         import sumolib
         net = sumolib.net.readNet(str(net_file), withInternal=True)
         edges = [e for e in net.getEdges() if e.getFunction() != 'internal']
@@ -109,7 +112,49 @@ class RoadMap:
                 lane = min(via, key=lambda l: l.getLength()) if via else None
                 nxt[to.getID()] = (lane.getLength(), lane.getSpeed()) if lane is not None else (0., 1.)
             self.after[eid] = nxt
+        if transitions is not None:
+            allowed = set(transitions)
+            self.after = {e: {n: v for n, v in nxt.items() if (e, n) in allowed} for e, nxt in self.after.items()}
         self.edges = sorted(self.length)
+        self.goal_edges = self._largest_strong_set()
+
+    def _largest_strong_set(self):
+        """The largest set of ways that can all reach each other (Kosaraju)."""
+        order, seen = [], set()
+        for start in self.edges:
+            if start in seen:
+                continue
+            seen.add(start)
+            stack = [(start, iter(sorted(self.after.get(start, {}))))]
+            while stack:
+                node, it = stack[-1]
+                nxt = next(it, None)
+                if nxt is None:
+                    stack.pop()
+                    order.append(node)
+                elif nxt not in seen:
+                    seen.add(nxt)
+                    stack.append((nxt, iter(sorted(self.after.get(nxt, {})))))
+        back = {e: [] for e in self.edges}
+        for e, nxt in self.after.items():
+            for n in nxt:
+                back[n].append(e)
+        best, seen = set(), set()
+        for start in reversed(order):
+            if start in seen:
+                continue
+            part, stack = set(), [start]
+            seen.add(start)
+            while stack:
+                node = stack.pop()
+                part.add(node)
+                for prev in back[node]:
+                    if prev not in seen:
+                        seen.add(prev)
+                        stack.append(prev)
+            if len(part) > len(best):
+                best = part
+        return sorted(best)
 
     def leads_to(self, lane_id):
         """The ways a lane's own links lead to (kept or not: an exit-only lane leads off the kept road)."""
@@ -195,7 +240,7 @@ class GoalSequence:
         self.min_m, self.max_m = float(min_m), float(max_m)
         self.origin = (start_edge, float(start_pos))
         self.goals = []
-        cands = [e for e in roads.edges if roads.length[e] >= MIN_GOAL_EDGE_M]
+        cands = [e for e in roads.goal_edges if roads.length[e] >= MIN_GOAL_EDGE_M]
         w = [roads.length[e] * (1. if weights is None else weights.get(e, 0.)) for e in cands]
         self._cands, self._cum = cands, []
         acc = 0.
@@ -392,7 +437,11 @@ class GoalLegs:
         k = 0 if car not in self.legs else self.legs[car].leg + 1
         goal = self.sequences[car][k]
         b = self._book(car)
-        ways, metres, secs = self.roads.route(edge, pos, goal.edge, goal.pos, lambda lim: self._free(b, lim))
+        try:
+            ways, metres, secs = self.roads.route(edge, pos, goal.edge, goal.pos, lambda lim: self._free(b, lim))
+        except ValueError:                 # no allowed route from here yet (tried again next step)
+            self.stats['start_failures'] = self.stats.get('start_failures', 0) + 1
+            return None
         tail = self.roads.tail(goal.edge, random.Random(f'{SALT}:tail:{self.seed}:{car}:{k}'))
         leg = Leg(car, b.kind, k, goal, t, edge, pos, ways, metres, secs, b.speed_factor, b.max_speed, odo,
                   len(ways) - 1)
@@ -482,7 +531,7 @@ class GoalLegs:
             if car not in self.hive:
                 continue
             leg = self.legs.get(car)
-            if leg is None:
+            if leg is None or leg.end_t is not None:   # no leg yet, or its next one could not be routed yet
                 if internal:
                     self.stats['deferred_starts'] += 1
                     continue
