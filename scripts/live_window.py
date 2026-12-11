@@ -77,7 +77,8 @@ class Window:
         self.total.pack(anchor='w')
         tk.Label(side, text='Cars the policy drives', fg=fg, bg='#1d1f22', font=('Segoe UI', 11, 'bold')).pack(anchor='w', pady=(8, 0))
         most = args.max_total if sandbox else 24
-        tk.Label(side, text=f'0-{most}; a change starts a new scene', fg='#9aa0a6', bg='#1d1f22',
+        tk.Label(side, text=f'0-{most}; ' + ('changes the share in the running scene' if args.scene == 'la-sumo-hive'
+                                              else 'a change starts a new scene'), fg='#9aa0a6', bg='#1d1f22',
                  font=font).pack(anchor='w')
         self.ours = tk.Scale(side, from_=0, to=most, orient='horizontal', length=300, fg=fg, bg='#1d1f22',
                              highlightthickness=0, troughcolor='#3a3d42',
@@ -87,7 +88,7 @@ class Window:
         tk.Label(side, text='Policy cars: share of all cars (%)' if sandbox else
                  'Policy share of the section it drives (%)', fg=fg, bg='#1d1f22',
                  font=('Segoe UI', 11, 'bold')).pack(anchor='w', pady=(8, 0))
-        tk.Label(side, text=SANDBOX_SHARE_HINT if sandbox else
+        tk.Label(side, text=(SUMO_HIVE_SHARE_HINT if args.scene == 'la-sumo-hive' else SANDBOX_SHARE_HINT) if sandbox else
                  'same cars on the section, the policy takes over a share; at most 24 policy cars; a change starts a new scene',
                  fg='#9aa0a6', bg='#1d1f22', font=font, justify='left', wraplength=300).pack(anchor='w')
         self.share_pct = tk.Scale(side, from_=0, to=100, resolution=SHARE_STEP if sandbox else 1,
@@ -294,6 +295,8 @@ class Window:
 
 
 SHARE_STEP = 10         # the sandbox's share slider: 0 to 100% of all cars in steps of this
+# --scene la-sumo-hive (traffic/live_sumo_hive.py): every car is SUMO's, so the share changes in the running scene
+SUMO_HIVE_SHARE_HINT = '0 to 100% of all cars in steps of 10; changes in the running scene, within a second'
 SANDBOX_SHARE_HINT = ('0 to 100% of all cars in steps of 10; a change starts a new scene (about half a minute at '
                       '2,000 cars). The more policy cars, the slower the scene runs.')
 

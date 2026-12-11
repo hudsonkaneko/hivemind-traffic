@@ -120,6 +120,7 @@ SUMO_COLOR, POLICY_COLOR = (.55, .6, .66), (1., .42, .05)
 # asking for a gap (red) and one opening a gap for it (green); other hivemind cars stay orange
 ASKING_COLOR, HELPING_COLOR = (.95, .12, .15), (.15, .85, .4)
 # the prototypes, in the order of the role number a frame carries (0 SUMO, 1 hivemind, 2 asking, 3 helping)
+COOP_PIN_M = 1.5        # radius of the pin always drawn over asking (red) and helping (green) cars
 KINDS = (('Sumo', SUMO_COLOR), ('Policy', POLICY_COLOR), ('Asking', ASKING_COLOR), ('Helping', HELPING_COLOR))
 FLEET_MODES = ('points', 'instanceable', 'plain')
 SHARE_SCENES = ('la-integrated', 'la-sumo-hive')    # scenes whose frames carry roles and whose share is of all cars
@@ -381,7 +382,12 @@ def _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker=0.):
             UsdShade.MaterialBindingAPI.Apply(beacon.GetPrim()).Bind(glow)
             ring = cube(cars, f'/Vehicles/{kind}/Underglow', (-2.3, 0., .04), (5.4, 2.4, .04), color)
             UsdShade.MaterialBindingAPI.Apply(ring.GetPrim()).Bind(glow)
-            if marker > 0.:                         # a pin over the car, to pick the policy's cars out from far above
+            # a pin over the car, to pick the policy's cars out from far above; asking and helping cars always get
+            # one (Hudson, December 11: only yellow and grey could be told apart at 600 cars, with 3 to 6 cars in a
+            # job at a time, their colour only on the roof plate and underglow)
+            size = marker if kind == 'Policy' else max(marker, COOP_PIN_M)
+            if size > 0.:
+                marker_was, marker = marker, size
                 top = 2.2 + 3. * marker
                 pole = UsdGeom.Cylinder.Define(cars, f'/Vehicles/{kind}/Marker/Pole')
                 pole.CreateAxisAttr('Z')
@@ -394,6 +400,7 @@ def _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker=0.):
                 for item in (pole, ball):
                     item.CreateDisplayColorAttr([Gf.Vec3f(*color)])
                     UsdShade.MaterialBindingAPI.Apply(item.GetPrim()).Bind(glow)
+                marker = marker_was
     cars.GetRootLayer().Save()
     return lanes, bounds, prepared is not None
 
