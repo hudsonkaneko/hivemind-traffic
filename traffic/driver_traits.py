@@ -25,7 +25,9 @@ What this adds.
   cooperation adds; the difference between `av-off` and share 0 is what replacing human drivers with a uniform AV
   adds. A cooperation layer after it may still change a setting deliberately, inside its own code.
 
-Nothing here is on by default: experiments/sumo_sweep.py --drivers picks the set (default 'v2', the old one).
+`DEFAULT` ('baseline-v3') is the SUMO build's baseline since the user approved it on December 11, 2026;
+`--drivers v2` is the scene every earlier run used. la_sandbox.Sandbox's own default is still v2 (the policy-driver
+scenes are not changed).
 """
 from __future__ import annotations
 
@@ -87,6 +89,10 @@ AV = dict(name='hive-av-v1', tau=1.5, accel=1.5, decel=2.0, minGap=2.5, speedFac
 # lane-km), 45 mph on ramps and connectors (19 lane-km). Every scene so far cut all lanes to the merge benchmark's
 # 60 mph ceiling. A set with limits='network' gives the lanes the file's limits back (la_sandbox.SandboxEnv) and
 # lets a car's top speed be its speed draw times 65 mph. Ramps and connectors stay at 45 mph.
+# The default of the SUMO build since December 11, 2026 (the user's "yes" to realistic drivers, a uniform AV, random
+# starts and 65 mph limits as the new baseline, reaction times off): experiments/sumo_sweep.py and
+# experiments/goal_legs_run.py --driver sumo use it; --drivers v2 gives the old scene back.
+DEFAULT = 'baseline-v3'
 LIMITS_NETWORK = 'network'
 TOP_MPH = 65.
 TOP = TOP_MPH * .44704
