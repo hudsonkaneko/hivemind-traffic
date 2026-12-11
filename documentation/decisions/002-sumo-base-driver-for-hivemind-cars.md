@@ -42,7 +42,21 @@ background traffic.
 
 ## 3. Why the rule driver was replaced
 
-### 3.1 It could not reach parity with SUMO on speed without using more fuel
+### 3.1 One baseline for every car makes the comparison clean (main reason)
+
+1. The paper compares hivemind cars with plain cars in the same traffic. With the rule driver, hivemind cars and
+   SUMO cars had **two different base drivers**, so any difference in speed, fuel, braking or travel time mixed two
+   effects: the hivemind layer, and the gap between the rule driver and SUMO's driver. Section 3.2 shows that gap
+   was large (up to 10 mph slower and 2 to 13% more fuel on matched trips) and that it came from the base driver,
+   not from cooperation.
+2. With every car on SUMO's driver, a hivemind car with its layers switched off is the same driver as a plain car.
+   Any measured difference between hivemind and plain cars, or between cooperation on and off, can then be
+   attributed to the hivemind layer alone.
+3. This is the same fact as Consequence 1 in section 5, seen from the other side: parity and collision-freedom of the
+   base come largely by construction, which removes the base driver as a confound and leaves the hivemind layer as
+   the only thing being tested.
+
+### 3.2 It could not reach parity with SUMO on speed without using more fuel
 
 Source: [policy-speed-parity-v01](https://github.com/hudsonkaneko/hivemind-traffic/blob/940e4aa8ad952fab22b821b0f124cfdf778e3200/documentation/policy-speed-parity-v01.md)
 (branch `claude/project-thread-du0y66`, commit `940e4aa`).
@@ -81,7 +95,7 @@ uses more fuel than the SUMO-driven reference, from +4.7% to +12.5%.)
 6. Consequence for the paper: on this driver, no measured variant matched SUMO's speed without extra fuel, so a
    fuel or speed claim for the hivemind layer would have been confounded by a worse base driver.
 
-### 3.2 It was too slow for the data plan and the live view
+### 3.3 It was too slow for the data plan and the live view
 
 1. Step time at 100% share was about 1.2 to 1.7 s at 600 cars and 9.9 s at 2,000 cars after vectorization
    ([vectorization-plan-v01](https://github.com/hudsonkaneko/hivemind-traffic/blob/219361d42bace4aed33155fdbf5a7d5258752aa9/documentation/vectorization-plan-v01.md),
@@ -95,7 +109,7 @@ uses more fuel than the SUMO-driven reference, from +4.7% to +12.5%.)
 5. At 600 cars a run took on the order of 6 hours (project estimate), so about 1,000 runs per variable was not
    feasible.
 
-### 3.3 It was not collision-clean over longer runs
+### 3.4 It was not collision-clean over longer runs
 
 Release v1 ([PR 125](https://github.com/hudsonkaneko/hivemind-traffic/pull/125),
 [readiness-v1](https://github.com/hudsonkaneko/hivemind-traffic/blob/1f8818f786ce13c7a0d4f83ce0389383b8decc0c/documentation/readiness-v1.md))
@@ -132,7 +146,7 @@ Measured in a 4-core container, 1-minute runs, seed 1, three runs in parallel:
 1. **Parity and collision-freedom become largely true by construction.** Hivemind cars drive like SUMO cars when no
    layer acts. The paper cannot present parity or zero collisions as findings of the hivemind work; its claims must
    rest on what the hivemind layers add over the same SUMO driver (cooperation on against cooperation off, and the
-   radio-off arm, at matched trips).
+   radio-off arm, at matched trips). This is the intended effect of the decision, not a side effect (see 3.1).
 2. **Some manoeuvres fight SUMO's safety checks.** SUMO waits for a safe gap before a lane change and makes its own
    junction decisions, so forced lane changes and ramp slot planning do not map cleanly. Earlier tests on SUMO
    drivers: all safety checks off gave a collision and 1.8x the hard braking; letting TraCI slow cars to open a gap
@@ -140,7 +154,7 @@ Measured in a 4-core container, 1-minute runs, seed 1, three runs in parallel:
    step-time cost and its effect on collisions and hard braking still have to be measured.
 3. **Close following is bounded by SUMO's safe gap** (per-car time gap through `setTau`) unless the ported guard takes
    over during the manoeuvre. Very tight following such as the 0.2 s close line of December 3 would rely on the guard.
-4. The ported guard may carry the same gap as the untraced junction collision in 3.3, so validation must include
+4. The ported guard may carry the same gap as the untraced junction collision in 3.4, so validation must include
    10-minute-plus runs at junctions, not only 2-minute smokes.
 5. Results from the rule driver (release v1, the share sweep, the parity record) stay valid as records of that
    driver, but they are not comparable with results on the SUMO base and should not be pooled.

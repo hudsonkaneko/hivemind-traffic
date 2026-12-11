@@ -10,7 +10,8 @@ authority for historical measurements and failures.
 - **Recorded:** [ADR 002](decisions/002-sumo-base-driver-for-hivemind-cars.md). Hivemind cars use SUMO's
   car-following and lane-change models; route, cooperation and the later layers adjust them through TraCI, with
   SUMO's checks off per car only during a manoeuvre and the ported rule guard in charge then.
-- **Why, as measured before the change:** on matched trips the rule driver never matched SUMO's 51.5 mph without
+- **Why:** one baseline driver for every car, so differences between hivemind and plain cars come from the
+  hivemind layer alone, not from two base drivers. **As measured before the change:** on matched trips the rule driver never matched SUMO's 51.5 mph without
   4.7 to 12.5% more fuel (about 4 to 5 times SUMO's acceleration work per km; root cause not established);
   vectorization gave 1.33 to 1.39x; a 10-minute release-v1 run had one untraced junction collision. The SUMO base
   ran 600 cars at 30 to 41 ms a step on a partial stack.
