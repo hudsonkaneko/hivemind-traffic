@@ -193,8 +193,12 @@ def main():
     p.add_argument('--exact-crossing', action='store_true')
     p.add_argument('--without', nargs='*', default=(), choices=('allowed', 'distances', 'progress'),
                    help='turn off speed-ups of scale-stress-v01 for a before/after timing (driving is the same)')
+    p.add_argument('--no-lane-claims', action='store_true', help='la_sandbox.LANE_CLAIMS off (driving as before it)')
     a = p.parse_args()
     without(a.without)
+    if a.no_lane_claims:
+        from traffic import la_sandbox
+        la_sandbox.LANE_CLAIMS = False
 
     from experiments import share_sweep as SW
     from traffic import la_sandbox as S
@@ -206,6 +210,7 @@ def main():
     def restart(self, *args, **kw):
         r = orig_restart(self, *args, **kw)
         probe.ours = set(self.agents_all)
+        probe.env = self.env
         return r
     S.Sandbox.restart = restart
 
@@ -233,7 +238,9 @@ def main():
                  real_time_factor=round(100. / cell_ms, 3),
                  peak_rss_mb=round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024., 0),
                  contacts=run['sumo_collisions_total'], teleports=run['sumo_teleports'],
-                 safety=probe.summary(probe.ours), contact_events=probe.contacts, wall_s=round(wall, 1))
+                 safety=probe.summary(probe.ours), contact_events=probe.contacts,
+                 loop={k: v for k, v in getattr(probe.env, '_loop', {}).items() if isinstance(v, int)},
+                 lane_claims=S.LANE_CLAIMS, wall_s=round(wall, 1))
     (Path(a.out) / 'bench.json').write_text(json.dumps(bench, indent=1) + '\n')
     print(json.dumps(bench, indent=1))
 

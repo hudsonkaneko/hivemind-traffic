@@ -127,3 +127,29 @@ def test_signed_progress_with_a_limited_search_is_the_cached_original(graph):
             found += a is not None
     print("found", found, "of", calls)
     assert calls == 9000 and found > 500
+
+
+def test_a_policy_car_waits_while_a_car_level_with_it_moves_into_the_same_lane(graph):
+    from types import SimpleNamespace
+    from traffic.la_sandbox import SandboxEnv
+    g, _ = graph
+    edge = next(e for e, ids in sorted(g.edges.items()) if len(ids) >= 3 and not g.lanes[ids[0]]['internal'])
+    right, middle, left = (sorted(g.edges[edge], key=lambda lid: g.lanes[lid]['index']))[:3]
+
+    def car(lane, position, speed=20.):
+        return dict(lane_id=lane, lane_position=position, speed=speed, length=4.8)
+    env = SimpleNamespace(graph=g, maneuvers={'a': dict(target_lane=middle)},
+                          states={'a': car(right, 100.), 'b': car(left, 100.), 'c': car(left, 160.),
+                                  'd': car(left, 100., speed=0.)})
+    claimed = SandboxEnv._lane_claimed
+    assert g.adjacent(left, -1)[0] == middle and g.adjacent(right, 1)[0] == middle
+    assert claimed(env, 'b', -1) == 'a'                 # level with it: waits
+    assert claimed(env, 'c', -1) is None                # 60 m ahead at 20 m/s: 55.2 m > 5 + 20 m
+    assert claimed(env, 'b', 1) is None                 # the other way: not that lane
+    env.states['a']['speed'] = 0.
+    env.states['d']['lane_position'] = 110.             # standing, 5.2 m apart: more than 5 m
+    assert claimed(env, 'd', -1) is None
+    env.states['d']['lane_position'] = 109.             # 4.2 m: waits
+    assert claimed(env, 'd', -1) == 'a'
+    env.maneuvers = {}
+    assert claimed(env, 'b', -1) is None

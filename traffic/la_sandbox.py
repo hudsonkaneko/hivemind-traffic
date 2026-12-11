@@ -570,6 +570,8 @@ CONTEXT_M = 150.               # a car's lane neighbours are searched among the 
 FOCUS_M = 600.                 # ...and everything else a policy car is told about lies this near
 CELL_M = 200.
 CACHE_ROUTES = 20000           # the lane graph's per-route caches are emptied past this many entries
+LANE_CLAIMS = True             # a policy car does not move into a lane another policy car is moving into beside it
+LANE_CLAIM_M, LANE_CLAIM_S = 5., 1.   # ...within this bumper gap plus this many seconds at the slower car's speed
 PROGRESS_REACH_M = 800.        # the merge context's searches between two cars go at least this far (_install_signed_progress)
 RAMP_TRIP_M = 400.             # a give-way lane's "ramp" reaches this far back along the lanes that lead only to it
 TRACKER_S = 300.               # a car's trip record is started afresh after this long without a merge
@@ -1697,6 +1699,46 @@ class SandboxEnv(LiveLoopEnv):
             self.obs = self._observations()
             self._loop['kept_after_contact'] += 1
         return result
+
+    def _lane_rejection_causes(self, agent, context, delta):
+        """The environment's own reasons to refuse a lane change, and one more with LANE_CLAIMS on: another policy car
+        is already moving into the same lane beside this one ('lane_claimed'). Each policy car checks the target
+        lane's cars, but a car that is still in the next lane over, on its way into the same lane, is not in the
+        target lane yet. At 100% share with 1,000 and 2,000 cars, pairs of policy cars placed level with each other
+        two lanes apart both moved into the empty lane between them and touched 2.4 s in (scale-stress-v01). The
+        environment starts each car's manoeuvre in turn within a step, so the first car to ask keeps the lane and
+        a car level with it waits; it may ask again next step."""
+        causes = super()._lane_rejection_causes(agent, context, delta)
+        if delta and LANE_CLAIMS and not causes and self.maneuvers:
+            claim = self._lane_claimed(agent, delta)
+            if claim is not None:
+                causes = list(causes) + ['lane_claimed']
+                loop = getattr(self, '_loop', None)
+                if loop is not None:
+                    loop['lane_claimed'] = loop.get('lane_claimed', 0) + 1
+        return causes
+
+    def _lane_claimed(self, agent, delta):
+        """The policy car already moving into the lane this car would move into, level with it (bumper to bumper
+        within LANE_CLAIM_S of the slower car's speed plus LANE_CLAIM_M), or None."""
+        state = self.states[agent]
+        target, known = self.graph.adjacent(state['lane_id'], delta)
+        if target is None:
+            return None
+        lanes = self.graph.lanes
+        edge = lanes[state['lane_id']]['edge']
+        for other, maneuver in self.maneuvers.items():
+            if other == agent or maneuver['target_lane'] != target:
+                continue
+            o = self.states.get(other)
+            if o is None or lanes[o['lane_id']]['edge'] != edge:
+                continue
+            ahead = o['lane_position'] - state['lane_position']
+            length = o['length'] if ahead >= 0. else state['length']
+            gap = abs(ahead) - length
+            if gap < LANE_CLAIM_M + LANE_CLAIM_S * min(state['speed'], o['speed']):
+                return other
+        return None
 
     def _merged_for(self, agent):
         """Seconds since the car's merge was complete (0 if it is not a merging car, or has not merged yet)."""
