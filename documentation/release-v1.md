@@ -48,6 +48,24 @@ Outputs: `outputs/share-sweep/<tag>/seed-NN/pSSS/<arm>/` (`trips.csv`, `burden.j
 `groups.json`, `run.json`), and per tag `cells.csv` (per seed, paired with share 0) and `summary.csv` (mean, SD and
 95% interval of D over seeds). `run` skips finished cells, so a stopped sweep resumes.
 
+## Output files (for the analysis scripts)
+
+The seed is the statistical unit: compare arms and shares within a seed, never pool cars across seeds.
+
+| File | One row / object per | Columns that matter |
+| --- | --- | --- |
+| `<cell>/trips.csv` | car (the source of truth) | `slot` (the car's place: the same car at every share and arm), `treated`, `arm`, `share`, `requested_s`, `entered_s`, `finished_s`, `state` (finished / on_road / waiting_to_enter / removed), `teleported`, `b_s` (its burden in the window, s) |
+| `<cell>/burden.json` | cell | `J_s`, `B_s`, `J_per_request_s`, `completed`, `waiting`, `active`, `removed`, `J_treated_s`, `J_untreated_s`, `J_by_state_s`, `inputs` and `inputs_sha` (what a pair must share), `checks` |
+| `<cell>/run.json` | cell | `safety` (collisions; hard brakes, jerk and peak deceleration for hivemind and regular cars), `radio` (messages, calls, close-following decisions), `layer_counts`, `missed_splits`, `ms_per_step` |
+| `<cell>/assignment.json`, `treated.json`, `groups.json` | cell | the saved nested ranking, the treated places, each place's start group (ramp / mainline) |
+| `<cell>/legs.csv`, `cars.csv`, `samples.csv.gz` | leg / car / 5 s sample | per-leg travel and delay, per-car totals, positions and speeds of every car |
+| `<cell>/intent_coop.json` | cell (`hive`, `hive-quiet`) | the cooperation layer's counts: asks, agreed, helpers, help costs, blocked time |
+| `<tag>/cells.csv` | (seed, share, arm), paired with that seed's share 0 | `D_s_per_request`, `x`, `percent`, `b_median_s`, `b_p90_s`, `paired_median_s`, `paired_p90_s`, `worse_off` and its `treated_` / `untreated_` / `ramp_` / `mainline_` splits, `D_at_<m>min` (second window) |
+| `<tag>/summary.csv` | (share, arm) | `D_mean`, `D_sd`, `D_ci95_low`, `D_ci95_high` (Student t over seeds), `b_p90_mean`, `x_mean`, `worse_off_mean` |
+| `<tag>/checks.csv` | cell | collisions, teleports, hard braking and jerk per 1,000 car-steps (hivemind and regular), missed splits, `ok` |
+
+D is seconds saved per requested trip against share 0: positive means less outstanding time.
+
 ## Arms
 
 | Arm | Policy cars | Radio |

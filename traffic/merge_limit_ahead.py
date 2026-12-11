@@ -16,8 +16,16 @@ The rule here: that one bound becomes the profile the same function already uses
     sqrt(limit^2 + 4 max(0, distance - 2.5))      (2 m/s^2 of braking to reach the limit at the entry)
 
 so the car still arrives at the entry at the target lane's limit, and is not held under it kilometres before. Every
-other bound is unchanged, and so is a target the function abstained on. Nothing changes in the environments used for
-training: `install` patches the speed target of the process it runs in (one sandbox cell).
+other bound is unchanged, and so is a target the function abstained on.
+
+The same cap sits in the v14 gap plan (traffic/highway_flow_rl_v14_rewards.gap_plan: its candidate speeds go up to
+the entry's target-lane limit), which `merge_speed_target` takes the minimum with. Measured after the first change
+alone: the bound above no longer bound, but the cars' targets stayed at 20.1 m/s through the plan. So the plan, which
+prepares a gap for the merge, is used only within `PLAN_RANGE_M` of the entry (11 s at 60 mph); farther out the
+target is the relaxed one above. On the corridors the plan was written for, entries are within that range.
+
+Nothing changes in the environments used for training: `install` patches the speed target of the process it runs in
+(one sandbox cell).
 """
 from __future__ import annotations
 
@@ -25,6 +33,7 @@ import math
 
 BRAKING_TERM = 4.        # the profile's 2 x 2 m/s^2, as safe_speed_target's 'upcoming_limit'
 MIN_GAP_M = 2.5
+PLAN_RANGE_M = 300.   # the gap plan prepares a merge only this close to the entry
 
 
 def profile(limit, distance):
@@ -61,3 +70,13 @@ def install(box=None):
 
     safe_speed_target.merge_limit_ahead = True
     R14.safe_speed_target = safe_speed_target
+    original_merge = R14.merge_speed_target
+
+    def merge_speed_target(state, context, preview):
+        line = (context.get('entry') or {}).get('distance_to_start_m')
+        if line is not None and math.isfinite(line) and line > PLAN_RANGE_M:
+            return R14.safe_speed_target(state, context, preview), \
+                dict(known=False, required=False, potential=1., reason='entry_beyond_plan_range'), None
+        return original_merge(state, context, preview)
+
+    R14.merge_speed_target = merge_speed_target

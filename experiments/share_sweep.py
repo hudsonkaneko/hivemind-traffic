@@ -173,6 +173,11 @@ def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=
     arm_settings = apply_arm(box, arm) if treated else dict(note='share 0: no treated car')
     if not exact_rewards:
         skip_unused_reward_work(env)
+    if treated:
+        # every arm, plain included: an environment bug, not a layer (policy cars held at 45 mph on 60 mph lanes by
+        # an entry kilometres ahead; traffic/merge_limit_ahead.py, documentation/readiness-v1.md)
+        from traffic import merge_limit_ahead
+        merge_limit_ahead.install(box)
     if driver_hook and treated and arm != PLAIN:
         # e.g. the route layer (traffic/route_guard:install) or the route layer with the cooperation layer's
         # wrapper (traffic/intent_coop:install): every policy arm gets it, so arms differ only in cooperation
