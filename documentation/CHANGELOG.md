@@ -4,6 +4,20 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-11 - New baseline on the SUMO build: fitted human drivers, uniform AV arms, random starts, 65 mph (default)
+
+- **Asked:** SUMO cars that "act more similar to real drivers"; hivemind cars as "uniform base drivers"; drivers that
+  "react at different speeds"; cars that do not "spawn in so uniformly"; "raise the speed limit ... to match the
+  actual speed limit"; then "yes" to all of it as the new baseline, reaction times off.
+- **Built:** `traffic/driver_traits.py` (trait sets per place slot from IDM fits, `UniformAV` layer, random start,
+  network limits), `--drivers` in `experiments/sumo_sweep.py` and `experiments/goal_legs_run.py` (default
+  `baseline-v3`; `v2` is the old scene), sweep arms `av-off` and `av-hive`, traits in the input hash,
+  `experiments/wave_probe.py`, `tests/test_driver_traits.py`.
+- **Measured (one seed, all-SUMO):** at 1,000 cars 40.5 -> 35.2 mph, hard braking 4.15 -> 0.13 per 1,000 car-steps,
+  fuel 7.35 -> 8.34 L/100 km; at 1,400 cars 31.6 -> 27.0 mph. No spontaneous waves under any driver set; every
+  collision is at junction n104 at walking pace, in both scenes. Earlier numbers are not comparable with new ones.
+- **Note:** `documentation/driver-traits-v01.md`.
+
 ## 2026-12-11 - Integration test branch: goal legs, route layer, cooperation and share sweep in one branch
 
 - **Asked:** one branch that runs like the final version, so metrics can be run later; then "make sure thertes no

@@ -1501,7 +1501,10 @@ def sumo_driver(profile, seed, slot, drivers=None):
     on a main lane and a slow one slower: with the one top speed every type has, a draw over 1 changed nothing there
     (the environment sets every lane's limit to 60 mph at most)."""
     d = DRIVERS if drivers is None else drivers
-    rng = random.Random(f'{DRIVER_SALT}:{d["name"]}:{int(seed)}:{slot}')
+    if d.get('traits'):          # a trait set of traffic/driver_traits.py: drawn there, from the set alone
+        from traffic import driver_traits
+        return driver_traits.draw(d, profile, seed, slot)
+    rng = random.Random(f'{DRIVER_SALT}:{d.get("draws", d["name"])}:{int(seed)}:{slot}')
     while True:
         f = rng.gauss(1., d['speed_dev'])
         if d['speed_cut'][0] <= f <= d['speed_cut'][1]:
@@ -1516,7 +1519,7 @@ def sumo_driver(profile, seed, slot, drivers=None):
     return out
 
 
-def place(graph, keep, total, ours, seed, road_share=None, cars_per_km=None):
+def place(graph, keep, total, ours, seed, road_share=None, cars_per_km=None, start=None):
     """Start places for `total` cars over every circulating lane, `ours` of them the policy's, spread evenly, or,
     with `road_share` (low, high), each way's places taken with its own weight drawn between the two, so some roads
     start fuller than others. With `cars_per_km` ({way: cars per lane-km}, `route_shares`) a way's places are
@@ -1537,9 +1540,27 @@ def place(graph, keep, total, ours, seed, road_share=None, cars_per_km=None):
             usable = length - 2 * pitch
             if usable <= 0:
                 continue
+            if start is not None:
+                # random places (traffic/driver_traits.START_RANDOM): anywhere along the lane's usable stretch, each
+                # lane with as many candidates as cars `min_gap_m` apart would fit; `free` below keeps that gap
+                scatter = random.Random(f'{DRIVER_SALT}:{start["name"]}:{int(seed)}:{lane}')
+                for k in range(int(usable // (LENGTH + start['min_gap_m'])) + 1):
+                    spots.append((lane, round(pitch + LENGTH + scatter.uniform(0., usable), 2)))
+                continue
             for k in range(int(usable // pitch) + 1):
                 spots.append((lane, pitch + k * pitch + LENGTH))
     rng.shuffle(spots)
+    taken = {}
+
+    def free(lane, position):
+        """Random places only: no car already placed on the lane within a car's length plus the smallest gap."""
+        if start is None:
+            return True
+        near = LENGTH + start['min_gap_m']
+        if any(abs(position - other) < near for other in taken.get(lane, ())):
+            return False
+        taken.setdefault(lane, []).append(position)
+        return True
     if road_share is not None or cars_per_km is not None:
         weights = random.Random(f'{DRIVER_SALT}:roads:{int(seed)}')
         weight = {edge: (weights.uniform(*road_share) if road_share is not None else 1.)
@@ -1549,7 +1570,7 @@ def place(graph, keep, total, ours, seed, road_share=None, cars_per_km=None):
         spots = [spot for _, spot in sorted(
             ((-math.log(1. - order.random()) / weight[graph.lanes[spot[0]]['edge']], spot) for spot in spots),
             key=lambda pair: pair[0])]
-    def start(lane, position):
+    def start_row(lane, position):
         length = graph.lanes[lane]['length']
         if length - position < START_END_M:
             return None
@@ -1574,8 +1595,8 @@ def place(graph, keep, total, ours, seed, road_share=None, cars_per_km=None):
         if len(chosen) == total:
             used = at
             break
-        row = start(lane, position)
-        if row is not None:
+        row = start_row(lane, position)
+        if row is not None and free(lane, position):
             chosen.append(row)
     # the policy's cars start on lanes that go on around the model (no lane change is forced on them at the start)
     on = graph.going_on(keep)
@@ -1589,8 +1610,8 @@ def place(graph, keep, total, ours, seed, road_share=None, cars_per_km=None):
                 break
             if lane not in on:
                 continue
-            row = start(lane, position)
-            if row is not None:
+            row = start_row(lane, position)
+            if row is not None and free(lane, position):
                 k = spare.pop()
                 chosen[k] = row
                 able.append(k)
@@ -1605,6 +1626,8 @@ def place(graph, keep, total, ours, seed, road_share=None, cars_per_km=None):
                          lane=graph.lanes[lane]['index'], lane_id=lane, position=float(position), speed=float(speed),
                          depart=0., initial_cohort=True, driver_profile=None if controlled else profiles[k % 3],
                          vehicle_id=vid, controlled=controlled, ways=list(ways)))
+        if start is not None and start.get('speed'):
+            rows[-1]['depart_speed'] = start['speed']      # e.g. 'max': SUMO's fastest safe speed behind its leader
     return rows
 
 
@@ -1632,7 +1655,7 @@ def write_demand(path, rows, seed, *, controlled_car_follow_model='ACC', profile
         kind = 'controlled' if row['controlled'] else row.get('driver', {}).get('type', row['driver_profile'])
         vehicle = ET.SubElement(root, 'vehicle', id=row['vehicle_id'], type=kind,
                                 depart='0.0', departLane=str(row['lane']), departPos=f'{row["position"]:.2f}',
-                                departSpeed=f'{row["speed"]:.2f}')
+                                departSpeed=row.get('depart_speed') or f'{row["speed"]:.2f}')
         ET.SubElement(vehicle, 'route', edges=' '.join(ways))
         for key, value in (('research.origin', 'sandbox'), ('research.population_slot', row['slot']),
                            ('research.initial_cohort', 'true')):
@@ -1656,6 +1679,24 @@ class SandboxEnv(LiveLoopEnv):
 
     def _controlled_agents(self):
         return tuple(r['vehicle_id'] for r in self.sandbox_rows if r['controlled'])
+
+    def _apply_episode_speed_limit(self):
+        """With a driver set whose `limits` is 'network' (traffic/driver_traits.LIMITS_NETWORK), every lane gets the
+        network's own limit back after the benchmark's 60 mph ceiling was applied: the model's mainline is 65 mph
+        and its ramps and connectors 45 mph (OpenStreetMap's tags), which the ceiling had cut to 60 and 45."""
+        super()._apply_episode_speed_limit()
+        if (self.sandbox_drivers or {}).get('limits') != 'network' or getattr(self, '_network_limits', False):
+            return
+        if not getattr(self, '_speed_limits_applied', False):
+            return
+        import xml.etree.ElementTree as ET
+        native = {lane.get('id'): float(lane.get('speed')) for lane in ET.parse(self.network).getroot().iter('lane')}
+        lane_api = self.conn.lane
+        for lane_id in lane_api.getIDList():
+            if lane_id in native and abs(lane_api.getMaxSpeed(lane_id) - native[lane_id]) > 1e-6:
+                lane_api.setMaxSpeed(lane_id, native[lane_id])
+                self.graph.speed_limits[lane_id] = native[lane_id]
+        self._network_limits = True
 
     def _sumo_extra_args(self):
         args = list(super()._sumo_extra_args())
@@ -2005,6 +2046,7 @@ class Sandbox(LiveLoop):
             if rows is None:
                 rows = place(env.graph, set(self.manifest['circulating_edges']), total, ours, seed,
                              road_share=None if self.drivers is None else self.drivers.get('road_share'),
+                             start=None if self.drivers is None else self.drivers.get('start'),
                              cars_per_km=None if self.routes is None else self.routes['cars_per_km'])
             env.sandbox_rows, env.sandbox_manifest, env.sandbox_drivers = rows, self.manifest, self.drivers
             env.sandbox_shares = None if self.routes is None else self.routes['shares']
