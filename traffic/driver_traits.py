@@ -1,0 +1,161 @@
+"""Driver traits on the SUMO base: human drivers that differ the way measured drivers do, and one uniform AV type.
+
+December 11, 2026, thread "Add realistic driver variation to SUMO cars" (the user: "add variation to the sumo vehicles
+so they act more similar to real drivers ... some accelerate faster, brake sooner or later, average higher or lower
+speeds"; and "wouldn't it make sense for the hivemind cars to be uniform base drivers? since realistically they would
+be autonomous and probably use the same policy"). documentation/driver-traits-v01.md has the sources, the runs and
+what is not known.
+
+What was there. traffic/la_sandbox.DRIVERS ('sandbox-drivers-v2') already gives every SUMO car its own speed, time
+gap, acceleration, braking and lcSpeedGain, as shares of three driver types whose acceleration is 2.2 to 3.0 m/s^2
+with braking 4.5 m/s^2, deterministic, deciding every 0.1 s. Fits of the IDM to measured trajectories give an
+acceleration of about 1.0 to 1.6 m/s^2 and the IDM does not amplify a disturbance above about 1.5 m/s^2 (sources in
+the note), so that population cannot grow a stop-and-go wave.
+
+What this adds.
+
+- `SETS`: named trait sets. A set is a `drivers` dict for traffic/la_sandbox.Sandbox; one with `traits=True` is drawn
+  here (`draw`), through la_sandbox.sumo_driver. Every value of a car depends on (set name, seed, place slot, trait
+  name) only: never on the share, the arm, the car's id or which cars are hivemind, and adding a trait to a set does
+  not move the other draws. `road_share` and `pass_on_right` are la_sandbox.DRIVERS's, so a seed's start places are
+  the same under every set.
+- `UniformAV`: a behaviour layer (Class(env, legs, seed) + tick(), as traffic/sumo_hive's) that gives every treated
+  car the one AV parameter set `AV`, once, when it is built. Alone it is the sweep's `av-off` arm (a uniform AV, no
+  cooperation); in front of a cooperation layer it is `av-hive`. The difference between those two arms is what
+  cooperation adds; the difference between `av-off` and share 0 is what replacing human drivers with a uniform AV
+  adds. A cooperation layer after it may still change a setting deliberately, inside its own code.
+
+Nothing here is on by default: experiments/sumo_sweep.py --drivers picks the set (default 'v2', the old one).
+"""
+from __future__ import annotations
+
+import math
+import random
+
+from traffic.highway_v05_demand import CAP
+
+SALT = 20261211
+DIGITS = 3
+
+# la_sandbox.DRIVERS's scene settings, kept so that a seed's start places do not depend on the trait set
+_SCENE = dict(road_share=(.5, 1.5), pass_on_right=True)
+
+# A trait is (median, sigma of ln, low, high): lognormal, drawn again outside [low, high]. Sources (the note has the
+# links and the tables):
+#   tau      IDM time gap T. Kesting & Treiber 2008 (three drivers followed by radar): 1.03 to 1.51 s. Treiber &
+#            Kesting, Traffic Flow Dynamics, table 11.2: 1.0 s. Median 1.2 s here; with length + gap of 7.3 m a lane
+#            of such drivers carries about 2,400 cars an hour at 60 mph (Highway Capacity Manual: 2,300).
+#   accel    IDM acceleration a. Kesting & Treiber 2008: 0.96 to 1.58 m/s^2; book: 1.0; Treiber, Hennecke & Helbing
+#            2000: 0.73.
+#   decel    IDM comfortable braking b. Kesting & Treiber 2008: 0.61 to 3.73 m/s^2; book: 1.5 ("below 2").
+#   min_gap  IDM standstill gap s0. Kesting & Treiber 2008: 1.04 to 3.40 m; book: 2 m.
+#   speed    desired speed as a share of the limit: normal, deviation 0.10, cut at 0.8 and 1.2: SUMO's own default
+#            for passenger cars (unchanged from sandbox-drivers-v2).
+#   action_step  seconds between a driver's decisions (SUMO's actionStepLength): a reaction time. A choice of
+#            mechanism, not a calibrated value (see the note); None leaves SUMO's every-step decisions.
+#   lc_speed_gain, lc_assertive  SUMO lane-change model settings, uniform. No calibration was found for them: a
+#            choice, and lc_assertive is narrow on purpose.
+# The widths (sigma of ln) are a choice: the sources give ranges over a few drivers, not a population's spread.
+HUMAN_V3 = dict(_SCENE, name='human-drivers-v3', traits=True, model='IDM', speed_dev=.10, speed_cut=(.8, 1.2),
+                tau=(1.2, .25, .7, 2.2), accel=(1.2, .25, .7, 2.0), decel=(1.8, .25, 1.0, 3.5),
+                min_gap=(2.5, .20, 1.5, 4.0), action_step=None, lc_speed_gain=(0., 1.), lc_assertive=(.8, 1.3))
+# the same drivers deciding every 0.3 to 1.0 s instead of every 0.1 s
+HUMAN_V3R = dict(HUMAN_V3, name='human-drivers-v3r', action_step=(.3, 1.0))
+# for comparison only: SUMO's Krauss model with its random slow-downs (sigma), the same draws otherwise
+KRAUSS = dict(HUMAN_V3, name='krauss-sigma-v1', model='Krauss', sigma=(.3, .7))
+# for comparison only: SUMO's Extended IDM (Salles, Kaufmann & Reuss 2020) with its defaults for the driver's errors
+EIDM = dict(HUMAN_V3, name='eidm-v1', model='EIDM')
+
+# The one AV type of hivemind cars. A design choice, kept conservative, not a measured vehicle: a 1.5 s gap is the
+# middle of what seven commercial ACC systems keep (0.54 to 2.05 s between their shortest and longest setting, Gunter
+# et al. 2020); acceleration 1.5 m/s^2 is where the IDM stops amplifying disturbances, braking 2.0 m/s^2 the top of
+# comfortable; it drives at the limit, decides every step and has no randomness.
+AV = dict(name='hive-av-v1', tau=1.5, accel=1.5, decel=2.0, minGap=2.5, speedFactor=1.0, maxSpeed=CAP,
+          actionStepLength=.1, imperfection=0., lcSpeedGain=.5, lcAssertive=1.0)
+
+
+def sets():
+    from traffic import la_sandbox as S
+    return {'v2': S.DRIVERS, 'human-v3': HUMAN_V3, 'human-v3r': HUMAN_V3R, 'krauss': KRAUSS, 'eidm': EIDM}
+
+
+def resolve(name):
+    """The `drivers` dict of a set's name (or the dict itself)."""
+    if isinstance(name, dict):
+        return name
+    table = sets()
+    if name not in table:
+        raise ValueError(f'Unknown driver set {name!r}: {sorted(table)}')
+    return table[name]
+
+
+def _rng(d, seed, slot, trait):
+    return random.Random(f'{SALT}:{d["name"]}:{int(seed)}:{slot}:{trait}')
+
+
+def _lognormal(rng, median, sigma, low, high):
+    while True:
+        x = median * math.exp(rng.gauss(0., sigma))
+        if low <= x <= high:
+            return x
+
+
+def draw(d, profile, seed, slot):
+    """One car's vType attributes under the trait set `d`. `profile` (the car's old driver type) is not used: the
+    values come from the set alone, so the three types' own settings do not leak into it."""
+    r = lambda trait: _rng(d, seed, slot, trait)
+    rng = r('speed')
+    while True:
+        f = rng.gauss(1., d['speed_dev'])
+        if d['speed_cut'][0] <= f <= d['speed_cut'][1]:
+            break
+    out = dict(carFollowModel=d['model'], speedFactor=round(f, DIGITS), maxSpeed=round(CAP * f, DIGITS),
+               tau=round(_lognormal(r('tau'), *d['tau']), DIGITS),
+               accel=round(_lognormal(r('accel'), *d['accel']), DIGITS),
+               decel=round(_lognormal(r('decel'), *d['decel']), DIGITS),
+               minGap=round(_lognormal(r('min_gap'), *d['min_gap']), DIGITS),
+               lcSpeedGain=round(r('lc_speed_gain').uniform(*d['lc_speed_gain']), DIGITS),
+               lcAssertive=round(r('lc_assertive').uniform(*d['lc_assertive']), DIGITS))
+    if d.get('action_step'):
+        # a multiple of the 0.1 s step, as SUMO wants
+        out['actionStepLength'] = round(round(r('action_step').uniform(*d['action_step']), 1), 1)
+    if d.get('sigma'):
+        out['sigma'] = round(r('sigma').uniform(*d['sigma']), DIGITS)
+    out['draw'] = round(f, 4)
+    return out
+
+
+def table(d, seed, slots):
+    """{slot: traits} for a seed: what `draw` gives, without building a scene (tests, the input hash)."""
+    d = resolve(d)
+    return {slot: draw(d, None, seed, slot) for slot in slots}
+
+
+class UniformAV:
+    """Every treated car becomes the one AV type `AV`, once, when the layer is built. No command afterwards."""
+
+    name = 'UniformAV'
+
+    def __init__(self, env, legs, seed, av=None):
+        self.av = dict(AV if av is None else av)
+        v = env.conn.vehicle
+        self.counts = dict(av_cars=0)
+        for car in sorted(legs.hive):
+            apply_av(v, car, self.av)
+            self.counts['av_cars'] += 1
+
+    def tick(self):
+        pass
+
+
+def apply_av(vehicle, car, av=AV):
+    vehicle.setTau(car, av['tau'])
+    vehicle.setAccel(car, av['accel'])
+    vehicle.setDecel(car, av['decel'])
+    vehicle.setMinGap(car, av['minGap'])
+    vehicle.setMaxSpeed(car, av['maxSpeed'])
+    vehicle.setSpeedFactor(car, av['speedFactor'])
+    vehicle.setImperfection(car, av['imperfection'])
+    vehicle.setActionStepLength(car, av['actionStepLength'])
+    vehicle.setParameter(car, 'laneChangeModel.lcSpeedGain', str(av['lcSpeedGain']))
+    vehicle.setParameter(car, 'laneChangeModel.lcAssertive', str(av['lcAssertive']))

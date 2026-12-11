@@ -1501,6 +1501,9 @@ def sumo_driver(profile, seed, slot, drivers=None):
     on a main lane and a slow one slower: with the one top speed every type has, a draw over 1 changed nothing there
     (the environment sets every lane's limit to 60 mph at most)."""
     d = DRIVERS if drivers is None else drivers
+    if d.get('traits'):          # a trait set of traffic/driver_traits.py: drawn there, from the set alone
+        from traffic import driver_traits
+        return driver_traits.draw(d, profile, seed, slot)
     rng = random.Random(f'{DRIVER_SALT}:{d["name"]}:{int(seed)}:{slot}')
     while True:
         f = rng.gauss(1., d['speed_dev'])
