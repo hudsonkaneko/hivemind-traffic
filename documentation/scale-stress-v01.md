@@ -111,7 +111,7 @@ cars.
 
 **Contacts.** Before the fix, policy cars touched at 100% share with 1,000 cars (2 pairs) and 2,000 cars (3 pairs),
 at 2,000 cars, 50% (1 pair), and at 600 cars, 50% (1 pair, the share sweep's own scene); none at 200 or 500 cars at
-100%, none at 2,000 cars at 10% or 25%. Every one was the same: two policy
+100%, none at 2,000 cars at 10% or 25%. All but one were the same: two policy
 cars side by side, at the same position (SUMO's gap −7.3 m = car length plus minimum gap), at about 2 m/s, 2.4 to
 2.5 s after the start, "side collision, stage laneChange". The start places put cars level with each other on
 neighbouring lanes. Two cars two lanes apart both moved into the empty lane between them: each checks the cars in
@@ -139,8 +139,15 @@ the near-misses around the two contacts braked hard too.
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 200 cars, 178 policy, 3 min | 0 | 0 | 0 | 8.7 (2.5) | 39 of 178 | 7.1 (16.9) | −4.5 m/s² |
 | 500 cars, 442 policy, 2 min | 0 | 0 | 0 | 6.3 (6.5) | 59 of 442 | 7.6 (29.9) | −5.4 m/s² |
+| 1,000 cars, 885 policy, 1 min | 3 pairs (2.5 s, 9.9 s) | 0 | 0 | 10.2 (5.8) | 73 of 885 | 6.0 (30.7) | −4.5 m/s² |
+| **1,000 cars, 885 policy, 1 min, lane claims** | **0** | 0 | 0 | **5.9 (6.7)** | **55 of 885** | 5.4 (31.6) | −4.5 m/s² |
+| 2,000 cars, 1,814 policy, 30 s | 4 pairs (2.5 s, 9.3 s) | 0 | 0 | 7.8 (3.0) | 34 of 1,814 | 5.9 (69.2) | −4.5 m/s² |
 
-- **No contact, no teleport, no gridlock** at 200 and 500 cars at 100% share in 2 and 3 minutes.
+- **No contact, no teleport, no gridlock** at 200 and 500 cars at 100% share in 2 and 3 minutes. No teleport and
+  no car standing over 30 s at any count.
+- **Lane claims at 1,000 cars, 1 minute:** contacts 3 pairs to 0 (also the later one, two standing cars at 9.9 s),
+  hard braking 42% less (10.2 to 5.9 per 1,000 car-seconds, 73 to 55 cars), jerk 10% less, longest stand 14.2 s to
+  0.8 s. 6 lane changes were held.
 - **Hard braking:** a policy car brakes at the 4.5 m/s² line about once every 2 minutes of driving at 200 cars,
   3.5 times as often as SUMO's cars there; at 500 cars both are alike. Between a fifth and a seventh of policy cars
   braked hard at least once. The policy's own braking is capped at 4.5 m/s²; the −5.4 m/s² at 500 cars is a policy
@@ -153,12 +160,12 @@ A sweep cell is 10 minutes of driving (H = 10 min, 6,000 steps) plus start-up.
 
 | Scene | Per step, before | Per step, now | One 10-min cell, now | 10 seeds × 3 arms, now |
 | --- | ---: | ---: | ---: | ---: |
-| 2,000 cars, 100% (1,814 policy) | 17.0 s | about 13 s | about 22 h | about 650 CPU-h (7 days on 4 cores) |
+| 2,000 cars, 100% (1,814 policy) | 17.0 s | 12.0 s (30 s run) | about 20 h | about 600 CPU-h (6 days on 4 cores) |
 | 2,000 cars, 50% (1,000 policy) | 10.3 s | about 8 s | about 13 h | about 400 CPU-h |
 | 1,000 cars, 100% (885 policy) | 6.65 s | 5.3 s | about 9 h | about 270 CPU-h |
 | 600 cars, 100% (533 policy) | 2.7 s (share-sweep note) | about 2.2 s | about 3.7 h | about 110 CPU-h |
 
-**2,000 cars at 80 to 100% share is not practical for a sweep on this code**: about 22 hours per 10-minute cell
+**2,000 cars at 80 to 100% share is not practical for a sweep on this code**: about 20 hours per 10-minute cell
 per core. The share sweep's 600-car design (pilot about 90 CPU-h before these changes) stays the practical
 one; with these changes about 20% less.
 
@@ -178,7 +185,9 @@ What would make 2,000 policy cars practical, in order of gain:
 
 - One seed. Runs of 5 s to 3 minutes. Hard braking in the first seconds is inflated by the start (cars are placed
   at rest and accelerate together).
-- The 2,000-car 30-s and 1,000-car 60-s runs are reported in the change log entry and the PR when they finish.
+- The 2,000-car 30 s run was made without lane claims (the fix came while it ran); with them, 5 s only.
+- One more contact kind at 1,000 and 2,000 cars (two standing policy cars, side, 9.3 to 9.9 s) also went with lane
+  claims at 1,000 cars; not checked at 2,000 cars over 30 s.
 - Hard braking of policy cars at 200 cars (3.5x SUMO's) is reported, not investigated: where it happens (close
   following at 0.6 s, merges, the junction rule) is the next step.
 - The integration branch (`claude/project-thread-4p1z0m`) was not on GitHub when this started; this branch holds
