@@ -28,13 +28,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 MARK_STEPS = 600
 
 
-def run(out, total, ours, seed, minutes, guard, workers=None, diagnose=False, view=False):
+def run(out, total, ours, seed, minutes, guard, workers=None, diagnose=False):
     import traffic.la_sandbox as M
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     scene = M.Sandbox(out / 'scene', total=total, ours=ours, seed=seed, workers=workers, goals=True,
-                      route_guard=guard, route_view=view)
+                      route_guard=guard)
     env = scene.env
     goals = env.route_goals
     if scene.route_guard is not None and diagnose:
@@ -65,7 +65,7 @@ def run(out, total, ours, seed, minutes, guard, workers=None, diagnose=False, vi
     ms = env.motion_stats
     rate = goals.rate()
     summary = dict(
-        total=total, ours=ours, seed=seed, minutes=minutes, guard=bool(guard), view=bool(view), built_s=round(built, 1),
+        total=total, ours=ours, seed=seed, minutes=minutes, guard=bool(guard), built_s=round(built, 1),
         wall_s=round(time.time() - t0, 1), routes=dict(goals.stats), missed_share=rate[0], missed_of_needed=rate[1],
         collisions=scene.health['collisions'], teleports=scene.health['teleports'],
         hard_brakes_ours=scene.health['hard_brakes_ours'],
@@ -94,10 +94,9 @@ def main():
     parser.add_argument('--minutes', type=float, default=10.)
     parser.add_argument('--workers', type=int, default=None)
     parser.add_argument('--guard', action='store_true')
-    parser.add_argument('--view', action='store_true', help='show each car its route up to its next split')
     parser.add_argument('--diagnose', action='store_true', help="count the environment's reasons for refusing")
     args = parser.parse_args()
-    summary = run(args.out, args.total, args.ours, args.seed, args.minutes, args.guard, args.workers, args.diagnose, args.view)
+    summary = run(args.out, args.total, args.ours, args.seed, args.minutes, args.guard, args.workers, args.diagnose)
     print(json.dumps({k: v for k, v in summary.items() if k != 'marks'}, indent=1))
 
 

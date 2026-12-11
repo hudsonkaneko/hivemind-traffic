@@ -36,8 +36,6 @@ import math
 LOOK_M = 3000.        # how far ahead along the route the lanes are worked out
 START_BASE_M = 1500.  # a route lane change is commanded this far before the deadline, plus...
 START_PER_M = 500.    # ...this much per lane change still needed
-REVEAL_BASE_M = 600.  # the route is shown past a split the car must change lane for from this far before the
-REVEAL_PER_M = 400.   # deadline, plus this much per lane change (1,000 m for one change)
 VETO_M = 2500.        # within this of a split, a change that leaves the route's lanes is cancelled
 DROP_M_S2 = -1.0      # blocked from a route change by the cars beside it, the car eases off at this rate...
 DROP_LATE_M_S2 = -2.0 # ...and at this rate within LATE_M of the deadline
@@ -55,10 +53,6 @@ FIRST_WAYS = 3        # a new goal route keeps the car's next ways along its lan
 
 def start_m(changes):
     return START_BASE_M + START_PER_M * changes
-
-
-def reveal_m(changes):
-    return REVEAL_BASE_M + REVEAL_PER_M * changes
 
 
 def miss_m(speed):
@@ -141,8 +135,7 @@ def _ahead(env, agent, state):
     lane = env.graph.lanes[state['lane_id']]
     if lane['internal']:
         return None
-    whole = getattr(env.conn.vehicle, 'whole_route', None)       # the route itself, not the part shown (GoalRoutes)
-    route = state['route'] if whole is None else whole(agent)
+    route = state['route']
     at = env.conn.vehicle.getRouteIndex(agent)
     ahead = list(route[at:])
     if not ahead or ahead[0] != lane['edge']:
@@ -280,9 +273,8 @@ class GoalRoutes:
     """Fixed routes for the policy cars, and the splits they pass and miss. `draw(ways, n)` lengthens a route to
     `n` ways (the sandbox's `next_ways`); `along(lane)` is the sandbox's route along a lane (`SandboxGraph.lane_route`)."""
 
-    def __init__(self, route_lanes, keep, draw, along, min_ahead=4, view=False):
+    def __init__(self, route_lanes, keep, draw, along, min_ahead=4):
         self.lanes, self.keep, self.draw, self.along = route_lanes, set(keep), draw, along
-        self.view = bool(view)
         self.min_ahead = min_ahead
         self.entry_edges = set(getattr(route_lanes.graph, 'entry_edges', ()))
         self.assigned, self.last_way, self.missed_way, self.needed = set(), {}, {}, {}
@@ -365,31 +357,6 @@ class GoalRoutes:
                 self.stats['goals'] += 1
             return new
         return None
-
-    def show(self, env, agent, state):
-        """With `view`: show the environment and the driver the car's route only as far as its next decision. They
-        call a lane "reachable" when it leads to the last way of the route they are shown, and the driver changes
-        lane when its own is not and one beside it is (its "mandatory" change, as on an ending ramp lane). So:
-        within `reveal_m` of a split the car must change lane for, the route is shown through the way after the split
-        (the car's lane is then not reachable, the route's lanes are); before that, and when no change is needed, it
-        is shown up to the split or to LOOK_M (every lane that gets there is reachable)."""
-        if not self.view:
-            return
-        vehicle = env.conn.vehicle
-        ahead = _ahead(env, agent, state)
-        if ahead is None:
-            return
-        need = self.lanes.need(state['lane_id'], state['lane_position'], ahead)
-        if need is None:
-            vehicle.show_route(agent, None)
-            return
-        if need['changes']:
-            count = need['way'] + (2 if need['distance_m'] < reveal_m(need['changes']) else 1)
-        else:
-            count = len(self.lanes.horizon(ahead, state['lane_position']))
-        while count < len(ahead) and ahead[count - 1] in self.entry_edges:
-            count += 1
-        vehicle.show_route(agent, vehicle.getRouteIndex(agent) + count)
 
     def rate(self):
         """(missed / splits passed, missed / splits that needed a lane change)"""
