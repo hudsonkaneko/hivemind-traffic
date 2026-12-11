@@ -1,5 +1,7 @@
 """Share sweep and window burden: the parts that need no SUMO run."""
 import math
+
+import pytest
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -118,3 +120,39 @@ def test_plain_arm_is_the_rule_driver_without_layers():
     SW.apply_arm(box, SW.PLAIN)
     assert hive['calls'] is False and hive['gaps'] is None and box.env.hive_radio_off is False
     assert SW.PLAIN not in SW.ARMS          # a reference for the smoke test, not a sweep arm
+
+
+def test_report_splits_worse_off_by_group_and_gives_a_seed_interval(tmp_path, monkeypatch):
+    """The report pairs each cell with its seed's share 0 and splits 'worse off' by treated/untreated and by
+    ramp/mainline start; the summary's interval uses the seed as the unit (Student t)."""
+    import argparse
+    import csv
+    import json
+    monkeypatch.setattr(SW, 'OUT', tmp_path)
+    burden = dict(cohort_sha='c', H_s=60., inputs_sha='i', requests=4, B_s=240., comparison_valid=True,
+                  treated_share=.5, completed=4)
+    base_b = {'s_0': 10., 's_1': 20., 's_2': 30., 's_3': 40.}
+    for seed, shift in ((1, 1.), (2, 3.)):
+        cells = {('p000', 'none'): (base_b, []), ('p050', 'hive'): ({'s_0': 10. + shift, 's_1': 20., 's_2': 29., 's_3': 40.}, ['s_0', 's_1'])}
+        for (p, arm), (b, treated) in cells.items():
+            d = tmp_path / 'tag' / f'seed-{seed:02d}' / p / arm
+            d.mkdir(parents=True)
+            with open(d / 'trips.csv', 'w', newline='') as f:
+                w = csv.DictWriter(f, ['slot', 'b_s'])
+                w.writeheader()
+                w.writerows(dict(slot=k, b_s=v) for k, v in b.items())
+            (d / 'burden.json').write_text(json.dumps(dict(burden, J_s=sum(b.values()),
+                                                           J_per_request_s=sum(b.values()) / 4)))
+            (d / 'treated.json').write_text(json.dumps(treated))
+            (d / 'groups.json').write_text(json.dumps({'s_0': 'ramp', 's_1': 'mainline', 's_2': 'ramp', 's_3': 'mainline'}))
+    SW.cmd_report(argparse.Namespace(tag='tag', alt=()))
+    rows = list(csv.DictReader(open(tmp_path / 'tag' / 'cells.csv')))
+    hive = [r for r in rows if r['arm'] == 'hive']
+    assert [float(r['treated_worse_off']) for r in hive] == [.5, .5]        # s_0 worse, s_1 same
+    assert [float(r['untreated_worse_off']) for r in hive] == [0., 0.]      # s_2 better, s_3 same
+    assert [float(r['ramp_worse_off']) for r in hive] == [.5, .5]
+    assert [float(r['mainline_worse_off']) for r in hive] == [0., 0.]
+    summary = {r['arm']: r for r in csv.DictReader(open(tmp_path / 'tag' / 'summary.csv'))}
+    # D per seed: (100 - 100) / 4 = 0 and (100 - 102) / 4 = -0.5; mean -0.25, sd .3536, t(1) = 12.706
+    assert float(summary['hive']['D_ci95_low']) == pytest.approx(-.25 - 12.706 * .35355 / 2 ** .5, abs=.01)
+    assert SW.t95(10) == 2.262 and SW.t95(25) == 2.064

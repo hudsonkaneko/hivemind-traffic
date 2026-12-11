@@ -56,7 +56,7 @@ PLAIN = 'plain'
 SEEDS = 10
 MINUTES = 30.
 LEGS = 3
-TOTAL = 2000
+TOTAL = 600       # the design's cohort (presets, smoke at 300); 2,000 only for stress runs
 SALT = 'share-sweep-v01'
 OUT = ROOT / 'outputs' / 'share-sweep'
 # cost of one cell, CPU-minutes per simulated minute at 2,000 cars: SUMO-only measured by the goal-legs backend
@@ -70,7 +70,8 @@ PRESETS = dict(
     # the atlas pilot, cut to fit: 3 shares, 1-leg trips, H from the share-0 runs (90% of trips done)
     pilot=dict(seeds=10, shares=[0, 25, 50], total=600, legs=1, window_minutes=30., finished=.9, alt=.75),
     # the full design: 4 shares (100% is what the places allow: 89% at 600 cars), same window rule
-    full=dict(seeds=10, shares=[0, 25, 50, 100], total=600, legs=1, window_minutes=30., finished=.9, alt=.75),
+    # the full design: 0/25/50 plus the high shares (80%, and 100% = what the places allow: 89% at 600 cars)
+    full=dict(seeds=10, shares=[0, 25, 50, 80, 100], total=600, legs=1, window_minutes=30., finished=.9, alt=.75),
 )
 COOP = dict(driver_hook='traffic.intent_coop:install', behaviour='traffic.intent_coop:IntentCoopPolicy')
 
@@ -104,8 +105,12 @@ def install_placement(S, share, seed, record):
                 r = dict(r, controlled=True, vehicle_id=f'agent_{agent}', driver_profile=None)
                 agent += 1
             out.append(r)
+        ramp = getattr(graph, 'ramp_lanes', {}) or {}
         record.update(ranking=nested_treated(eligible, seed, len(eligible)), asked=[dict(slot=r['slot'], edge=r['edge']) for r in out], eligible=len(eligible),
-                      treated_slots=sorted(treated))
+                      treated_slots=sorted(treated),
+                      # where each car starts, for the report's ramp vs mainline split (a ramp lane: one that gives
+                      # way at a merge, and the lanes leading only to it; SandboxGraph.ramp_lanes)
+                      start_group={r['slot']: 'ramp' if r['lane_id'] in ramp else 'mainline' for r in out})
         return out
 
     S.place = place
@@ -243,6 +248,7 @@ def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=
                  policy_car_log=_policy_log(box), radio=_radio_log(box.driver), burden=score)
     summary = legs.close(t_end=H, extra=extra)
     (out / 'treated.json').write_text(json.dumps(record['treated_slots']) + '\n', encoding='utf-8')
+    (out / 'groups.json').write_text(json.dumps(record['start_group'], sort_keys=True) + '\n', encoding='utf-8')
     (out / 'assignment.json').write_text(json.dumps(dict(
         rule='sorted eligible places, random.Random(f"{SALT}:assign:{seed}").shuffle, first k treated', salt=SALT,
         seed=seed, k=len(treated), N=total, ranking=record['ranking'])) + '\n', encoding='utf-8')
@@ -364,8 +370,13 @@ def cmd_plan(a):
 def cmd_preset(a):
     """One command for a whole design: share-0 runs for the window, the window, the sweep at H, the report.
     `--dry-run` prints the steps and the cost and runs nothing."""
-    p = PRESETS[a.cmd]
-    tag = a.tag or a.cmd
+    p = dict(PRESETS[a.cmd])
+    # overrides: more seeds (the atlas's pilot is 20), or another demand level (cars in the cohort); a demand level
+    # gets its own tag, so levels never mix in one report
+    for k in ('seeds', 'total'):
+        if getattr(a, k, None):
+            p[k] = getattr(a, k)
+    tag = a.tag or (a.cmd if not getattr(a, 'total', None) else f"{a.cmd}-{p['total']}cars")
     win = argparse.Namespace(tag=f'{tag}-window', seeds=p['seeds'], shares=[0], arms=list(ARMS), total=p['total'],
                              minutes=p['window_minutes'], legs=p['legs'], jobs=a.jobs, behaviour='none',
                              driver_hook=None, finished=p['finished'])
@@ -590,7 +601,11 @@ def cmd_report(a):
             t = _trips(d)
             diff = [t[k] - t0[k] for k in t0]          # same car (place), this cell minus share 0: + is worse
             treated = set(json.loads((d / 'treated.json').read_text())) if (d / 'treated.json').exists() else set()
-            dt = [t[k] - t0[k] for k in t0 if k not in treated]
+            groups = json.loads((d / 'groups.json').read_text()) if (d / 'groups.json').exists() else {}
+
+            def worse(keys):
+                xs = [t[k] - t0[k] for k in keys]
+                return round(sum(x > .5 for x in xs) / len(xs), 4) if xs else None
             rows.append(dict(seed=seed, share=int(d.parent.name[1:]), arm=d.name, treated_share=s['treated_share'],
                              J_s=s['J_s'], J_per_request_s=s['J_per_request_s'], completed=s['completed'],
                              unfinished=s['requests'] - s['completed'], D_s_per_request=round(c['D_s_per_request'], 3),
@@ -598,7 +613,11 @@ def cmd_report(a):
                              b_median_s=round(_q(list(t.values()), .5), 1), b_p90_s=round(_q(list(t.values()), .9), 1),
                              paired_median_s=round(_q(diff, .5), 2), paired_p90_s=round(_q(diff, .9), 2),
                              worse_off=round(sum(x > .5 for x in diff) / len(diff), 4),
-                             untreated_worse_off=round(sum(x > .5 for x in dt) / len(dt), 4) if dt else None,
+                             untreated_worse_off=worse([k for k in t0 if k not in treated]),
+                             treated_worse_off=worse([k for k in t0 if k in treated]),
+                             ramp_worse_off=worse([k for k in t0 if groups.get(k) == 'ramp']) if groups else None,
+                             mainline_worse_off=worse([k for k in t0 if groups.get(k) == 'mainline']) if groups else None,
+                             ramp_cars=sum(v == 'ramp' for v in groups.values()) if groups else None,
                              valid=int(s['comparison_valid'] and base['comparison_valid']),
                              **_alt(a, b0, d, s['requests'])))
     if not rows:
@@ -612,8 +631,12 @@ def cmd_report(a):
     for share, arm in sorted({(r['share'], r['arm']) for r in rows}):
         g = [r for r in rows if r['share'] == share and r['arm'] == arm]
         D = [r['D_s_per_request'] for r in g]
+        half = t95(len(D)) * statistics.stdev(D) / math.sqrt(len(D)) if len(D) > 1 else None
         summary.append(dict(share=share, arm=arm, seeds=len(g), D_mean=round(statistics.mean(D), 2),
                             D_sd=round(statistics.stdev(D), 2) if len(D) > 1 else None,
+                            D_ci95_low=round(statistics.mean(D) - half, 2) if half is not None else None,
+                            D_ci95_high=round(statistics.mean(D) + half, 2) if half is not None else None,
+                            b_p90_mean=round(statistics.mean(r['b_p90_s'] for r in g), 1),
                             D_median=round(_q(D, .5), 2), x_mean=round(statistics.mean(r['x'] for r in g), 5),
                             worse_off_mean=round(statistics.mean(r['worse_off'] for r in g), 4),
                             all_valid=all(r['valid'] for r in g)))
@@ -623,6 +646,15 @@ def cmd_report(a):
         w.writerows(summary)
     for r in summary:
         print(r)
+
+
+def t95(n):
+    """Two-sided 95% Student-t quantile for n seeds (n - 1 degrees of freedom): the seed is the unit."""
+    table = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262, 10: 2.228,
+             11: 2.201, 12: 2.179, 13: 2.160, 14: 2.145, 15: 2.131, 16: 2.120, 17: 2.110, 18: 2.101, 19: 2.093,
+             20: 2.086, 24: 2.064, 29: 2.045, 39: 2.023, 59: 2.001}
+    df = max(n - 1, 1)
+    return table.get(df) or table[min((k for k in table if k >= df), default=59)]
 
 
 def main():
@@ -666,6 +698,9 @@ def main():
         p.add_argument('--tag', default=None)
         p.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
         p.add_argument('--dry-run', action='store_true', help='print the steps and the cost, run nothing')
+        p.add_argument('--seeds', type=int, default=None, help='seeds (default: the preset\'s 10; the atlas pilot: 20)')
+        p.add_argument('--total', type=int, default=None,
+                       help='cars in the cohort, i.e. the demand level (default 600; e.g. 400 / 600 / 800 as 3 levels)')
     p = sub.add_parser('check', help='records add up, no collision, no teleport, safety and comfort per cell')
     p.add_argument('--tag', default='v01')
     p = sub.add_parser('smoke', help='integration check: 1 seed, shares 0/25/50, every arm + plain rule, then check')
