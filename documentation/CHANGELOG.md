@@ -4,6 +4,19 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-11 - Integration test branch: goal legs, route layer, cooperation and share sweep in one branch
+
+- **Asked:** one branch that runs like the final version, so metrics can be run later; then "make sure thertes no
+  collisions, mimmal hard breakign and jerking".
+- **Built:** merges PRs 115, 117, 116, 118 in that order; `traffic/sweep_safety.py` (collisions, hard braking and
+  jerk for every car, hivemind and regular); `share_sweep.py check` (records add up, no collision) and `smoke` (the
+  integration test in one command); a `plain` rule-driver reference arm. Details and how to run:
+  `documentation/integration-test-v01.md`.
+- **Smoke (one seed, 300 cars, 3 minutes, shares 0/25/50, 4 arms):** 0 collisions, 0 teleports, records add up in
+  all 9 cells. The route layer cuts missed splits about in half. Cooperation shows no effect on this seed. Policy
+  cars brake hard more often with the route layer than the plain driver (mostly SUMO cars cutting in ahead);
+  SUMO's own cars brake no more than with no hivemind car.
+
 ## 2026-12-11 - Intent cooperation v01: policy cars make room for each other's route lane changes (rules; built and safe, no gain in missed splits)
 
 - **Asked:** cars near their exit broadcast the lane change they need, nearby hivemind cars make room by easing off

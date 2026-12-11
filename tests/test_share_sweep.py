@@ -89,3 +89,32 @@ def test_pairs_with_different_inputs_are_refused():
     base = dict(cohort_sha='a', H_s=10., inputs_sha='x', J_s=10., requests=2, B_s=20.)
     with pytest.raises(ValueError):
         paired(base, dict(base, inputs_sha='y'))
+
+
+def test_fleet_safety_counts_hard_braking_jerk_and_collisions_by_kind():
+    from traffic.sweep_safety import FleetSafety
+    accel = {'agent_0': [0., -5., -5.], 'sumo_1': [0., 0., -1.]}
+    hits = [[], [], ['agent_0', 'sumo_1']]
+    step = {'k': 0}
+    conn = SimpleNamespace(
+        vehicle=SimpleNamespace(getIDList=lambda: ['agent_0', 'sumo_1'],
+                                getAcceleration=lambda car: accel[car][step['k']]),
+        simulation=SimpleNamespace(getCollidingVehiclesIDList=lambda: hits[step['k']]))
+    s = FleetSafety(conn, ['agent_0'])
+    for k in range(3):
+        step['k'] = k
+        s.tick(.1 * k)
+    out = s.summary()
+    assert out['collisions'] == 1 and out['collision_events'][0]['cars'] == ['agent_0', 'sumo_1']
+    assert out['hivemind']['hard_brakes'] == 2 and out['hivemind']['jerk_over_10'] == 1
+    assert out['hivemind']['peak_decel_m_s2'] == -5.
+    assert out['regular']['hard_brakes'] == 0 and out['regular']['jerk_over_10'] == 0
+    assert out['regular']['car_steps'] == 3
+
+
+def test_plain_arm_is_the_rule_driver_without_layers():
+    hive = dict(calls=True, gaps={'x': 1})
+    box = SimpleNamespace(driver=SimpleNamespace(hive=hive), env=SimpleNamespace(), agents_all=['agent_0'])
+    SW.apply_arm(box, SW.PLAIN)
+    assert hive['calls'] is False and hive['gaps'] is None and box.env.hive_radio_off is False
+    assert SW.PLAIN not in SW.ARMS          # a reference for the smoke test, not a sweep arm
