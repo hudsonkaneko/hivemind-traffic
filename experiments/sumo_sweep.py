@@ -83,7 +83,11 @@ ARMS = {
     'hive': HIVE,
     'hive-silent': 'traffic.sumo_hive:SumoHiveSilent',
     'null-nudge': 'traffic.intent_coop:NullNudge',
+    # hivemind cars as one uniform AV type (traffic/driver_traits.py): alone, and in front of the hivemind stack
+    'av-off': 'traffic.driver_traits:UniformAV',
+    'av-hive': 'traffic.driver_traits:UniformAV+' + HIVE,
 }
+DRIVERS = 'v2'               # the trait set of SUMO's drivers (traffic/driver_traits.sets): 'v2' is la_sandbox.DRIVERS
 BASE = 'none'
 # measured ms per 0.1 s step, one core, 4-core cloud container (documentation/sumo-sweep-v01.md); `plan` scales by it
 MS_PER_STEP = {600: 22.3, 1000: 43.1, 1400: 66.6}   # 100% hive, first 2 minutes, 3 runs at once
@@ -96,6 +100,7 @@ def arm_table(extra=(), behaviour=None):
     arms = dict(ARMS)
     if behaviour:
         arms['hive'] = behaviour
+        arms['av-hive'] = 'traffic.driver_traits:UniformAV+' + behaviour
     for item in extra or ():
         name, sep, spec = item.partition('=')
         if not sep or not name or name == BASE:
@@ -192,7 +197,8 @@ def strict_goals():
 # -------------------------------------------------------------------------------------------------- one cell
 
 SETTINGS = ('type', 'tau', 'accel', 'decel', 'emergency_decel', 'min_gap', 'speed_factor', 'max_speed',
-            'speed_mode', 'lane_change_mode', 'lcAssertive', 'lcStrategic', 'lcCooperative', 'lcSpeedGain')
+            'speed_mode', 'lane_change_mode', 'lcAssertive', 'lcStrategic', 'lcCooperative', 'lcSpeedGain',
+            'imperfection', 'action_step')
 
 
 def driver_settings(vehicle, cars):
@@ -208,7 +214,8 @@ def driver_settings(vehicle, cars):
                     round(vehicle.getDecel(car), 6), round(vehicle.getEmergencyDecel(car), 6),
                     round(vehicle.getMinGap(car), 6), round(vehicle.getSpeedFactor(car), 6),
                     round(vehicle.getMaxSpeed(car), 6), vehicle.getSpeedMode(car), vehicle.getLaneChangeMode(car),
-                    lc('lcAssertive'), lc('lcStrategic'), lc('lcCooperative'), lc('lcSpeedGain'))
+                    lc('lcAssertive'), lc('lcStrategic'), lc('lcCooperative'), lc('lcSpeedGain'),
+                    round(vehicle.getImperfection(car), 6), round(vehicle.getActionStepLength(car), 6))
     return out
 
 
@@ -240,12 +247,15 @@ def _sha(obj):
 
 
 def run_cell(seed, share, arm, out, total=600, minutes=MINUTES, legs_per_trip=LEGS, arms=None,
-             measure_from_s=MEASURE_FROM_S, sample_s=5., quiet=True, goal_km=GOAL_KM, goal_notice=GOAL_NOTICE_M):
+             measure_from_s=MEASURE_FROM_S, sample_s=5., quiet=True, goal_km=GOAL_KM, goal_notice=GOAL_NOTICE_M,
+             drivers=DRIVERS):
     from experiments import share_sweep as W
     from traffic import la_sandbox as S
     from traffic.car_ledger import CarLedger
     from traffic.goal_legs import RoadMap
     from traffic.window_burden import WindowBurden
+    from traffic import driver_traits
+    driver_set = driver_traits.resolve(drivers)
 
     arms = arm_table() if arms is None else arms
     if share == 0:
@@ -266,7 +276,7 @@ def run_cell(seed, share, arm, out, total=600, minutes=MINUTES, legs_per_trip=LE
 
     S.place = place
     try:
-        box = S.Sandbox(out / 'scene', total=total, ours=0, seed=seed, workers=0)
+        box = S.Sandbox(out / 'scene', total=total, ours=0, seed=seed, workers=0, drivers=driver_set)
         box.restart(total, 0, seed=seed)
     finally:
         S.place = original
@@ -297,7 +307,11 @@ def run_cell(seed, share, arm, out, total=600, minutes=MINUTES, legs_per_trip=LE
     trip_goals = {slot_of[car]: [(g.edge, g.pos) for g in (legs.sequences[car][i] for i in range(legs_per_trip))]
                   for car in placed}
     H = minutes * 60.
-    inputs = dict(seed=seed, total=total, H_s=H, legs_per_trip=legs_per_trip,
+    vehicle = env.conn.vehicle
+    before = driver_settings(vehicle, placed)        # every car's driver, before any layer exists
+    inputs = dict(drivers=driver_set['name'], drivers_sha=_sha(driver_set),
+                  traits_sha=_sha(sorted((slot_of[c], *before[c][1:]) for c in placed)),
+                  seed=seed, total=total, H_s=H, legs_per_trip=legs_per_trip,
                   network_sha=hashlib.sha256(Path(env.network).read_bytes()).hexdigest()[:16],
                   places_sha=_sha(sorted((a['slot'], a['edge']) for a in asked)),
                   starts_sha=_sha(sorted((slot_of[c], *starts[c]) for c in placed)),
@@ -323,9 +337,7 @@ def run_cell(seed, share, arm, out, total=600, minutes=MINUTES, legs_per_trip=LE
             ledger.trip_done(car)
 
     legs.listeners.append(trip_end)
-    vehicle = env.conn.vehicle
     emission_class = vehicle.getEmissionClass(placed[0]) if placed else None
-    before = driver_settings(vehicle, placed)
     layers = build_layers(spec, env, legs, seed, treated)
     if quiet:
         from traffic import quiet_mode
@@ -355,7 +367,7 @@ def run_cell(seed, share, arm, out, total=600, minutes=MINUTES, legs_per_trip=LE
     safety = ledger.summary(ledger_rows)
     extra = dict(
         runner='experiments/sumo_sweep.py', sweep_schema=SCHEMA, scene='la-sandbox', driver='sumo', share=share, arm=arm,
-        total=total, placed=len(placed), treated=len(treated), behaviour=spec or 'none',
+        total=total, placed=len(placed), treated=len(treated), behaviour=spec or 'none', drivers=driver_set['name'],
         layers=[getattr(x, 'name', type(x).__name__) for x in layers],
         layer_counts={getattr(x, 'name', type(x).__name__): {k_: int(v) for k_, v in dict(getattr(x, 'counts', {}) or {}).items()}
                       for x in layers},
@@ -465,7 +477,8 @@ def cmd_cell(a):
     try:
         s = run_cell(a.seed, a.share, a.arm, a.out, a.total, a.minutes, a.legs, arm_table(a.arm_spec, a.behaviour),
                      measure_from_s=a.measure_from, sample_s=a.sample_s, quiet=not a.verbose,
-                     goal_km=a.goal_km, goal_notice=None if a.goal_notice == ['off'] else [float(x) for x in a.goal_notice])
+                     goal_km=a.goal_km, goal_notice=None if a.goal_notice == ['off'] else [float(x) for x in a.goal_notice],
+                     drivers=a.drivers)
     except Exception as e:
         # a failed run is kept, with why (the atlas: every failed run stays in the inventory)
         Path(a.out).mkdir(parents=True, exist_ok=True)
@@ -498,7 +511,8 @@ def cmd_run(a):
         cmd = [sys.executable, str(Path(__file__).resolve()), 'cell', '--seed', str(seed), '--share', str(share),
                '--arm', arm, '--out', str(d), '--total', str(total), '--minutes', str(a.minutes),
                '--legs', str(a.legs), '--measure-from', str(a.measure_from),
-               '--goal-km', *map(str, a.goal_km), '--goal-notice', *map(str, a.goal_notice)]
+               '--goal-km', *map(str, a.goal_km), '--goal-notice', *map(str, a.goal_notice),
+               '--drivers', a.drivers]
         cmd += ['--behaviour', a.behaviour] if a.behaviour else []
         for spec in a.arm_spec or ():
             cmd += ['--arm-spec', spec]
@@ -775,6 +789,8 @@ def main():
         p.add_argument('--arm-spec', action='append', default=[], metavar='NAME=module:Class[+...]',
                        help='add or replace an arm (one layer at a time, or any stack); repeatable')
         p.add_argument('--verbose', action='store_true', help='keep the debug output quiet mode drops')
+        p.add_argument('--drivers', default=DRIVERS,
+                       help="trait set of SUMO's drivers (traffic/driver_traits.py): v2 (as before), human-v3, ...")
 
     def grid(p):
         p.add_argument('--totals', type=int, nargs='+', default=[600], help=f'car counts, e.g. {TOTALS}')
