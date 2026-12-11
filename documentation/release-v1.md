@@ -75,6 +75,18 @@ D is seconds saved per requested trip against share 0: positive means less outst
 | `hive-quiet` | same code as `hive` | every message lost |
 | `plain` (smoke only) | the rule driver as shipped, no layers | not used |
 
+## Fixes in this release (beyond the integration branch, PR 119)
+
+- **Speed**: policy cars were held at 45 mph on 60 mph lanes by an entry kilometres ahead (the speed target's merge
+  bound and the v14 gap plan). `traffic/merge_limit_ahead.py` reaches the entry's limit by braking distance and
+  prepares the merge only within 300 m; on in every policy arm. +4 to 5 mph. The driver's own pace rule is not
+  changed here (the slow-cars thread's work, for a later release).
+- **Hard braking**: the softer following bound behind a faster car that moved in close ahead
+  (`traffic/opening_gap.py`, strict version), on with the route layer (from the integration branch).
+- **Checks**: `check` fails a cell where any car stands still 60 s or more (a jam the collision check misses).
+- **Report**: worse-off split by treated/untreated and ramp/mainline start, a 95% interval over seeds, 80% in
+  `full`, `--seeds` and `--total` on the presets; network files built once before parallel cells.
+
 ## Readiness against the research atlas
 
 See `documentation/readiness-v1.md` for the requirement-by-requirement checklist with file and line evidence and

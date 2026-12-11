@@ -50,28 +50,46 @@ the cloud container, 80% on the 16-core workstation. Hard braking: car-steps at 
 jerk: car-steps above 10 m/s^3 per 1,000. Speeds: mean from 30 to 120 s. One seed and two minutes: this checks the
 pipeline, it is not a result.
 
-**50% policy cars, before → after the 45 mph fix**
+Before = the integration branch as merged (486a1c8). After = the release (6eedbc7): far-merge fix, its standstill
+fix, and the standing check. 50% in the cloud container (4 cores), 80% on the 16-core workstation.
+
+**50% policy cars (300 of 600)**
 
 | Arm | Policy mph | SUMO mph | Policy time at 45 mph | HM hard brake | HM jerk | Reg hard brake | Missed splits | D s/request |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| plain | 44.6 → 48.4 | 50.7 → 51.5 | 22% → 8% | 0.76 → 0.97 | 0.79 → 0.76 | 0.46 → 0.57 | 90 → 112 | -0.43 → -0.33 |
-| rule | 43.6 → 47.7 | 50.2 → 51.0 | 18% → 7% | 0.76 → 1.04 | 0.92 → 1.03 | 0.46 → 0.83 | 33 → 45 | -0.44 → -0.40 |
-| hive-quiet | 43.8 → 47.7 | 50.5 → 51.4 | 17% → 7% | 0.81 → 1.10 | 0.82 → 0.88 | 0.52 → 0.49 | 32 → 44 | -0.48 → -0.31 |
-| hive | 42.2 → 46.2 | 50.6 → 51.4 | 10% → 8% | 1.13 → 1.28 | 1.28 → 0.99 | 0.58 → 0.63 | 28 → 36 | -0.41 → -0.33 |
+| plain | 44.6 → 48.7 | 50.7 → 51.6 | 22% → 9% | 0.76 → 0.87 | 0.79 → 0.80 | 0.46 → 0.49 | 90 → 117 | -0.43 → -0.31 |
+| rule | 43.6 → 48.0 | 50.2 → 51.1 | 18% → 8% | 0.76 → 1.29 | 0.92 → 0.99 | 0.46 → 0.82 | 33 → 44 | -0.44 → -0.39 |
+| hive-quiet | 43.8 → 48.0 | 50.5 → 51.3 | 17% → 7% | 0.81 → 1.40 | 0.82 → 1.10 | 0.52 → 0.80 | 32 → 48 | -0.48 → -0.42 |
+| hive | 42.2 → 46.2 | 50.6 → 51.3 | 10% → 8% | 1.13 → 1.08 | 1.28 → 0.91 | 0.58 → 0.65 | 28 → 36 | -0.41 → -0.33 |
 
-Share 0 (all SUMO): SUMO cars 52.1 mph, regular hard braking 0.73, jerk 3.51.
+**80% policy cars (480 of 600)**
 
-**80% policy cars**: PENDING_80.
+| Arm | Policy mph | SUMO mph | Policy time at 45 mph | HM hard brake | HM jerk | Reg hard brake | Missed splits |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| plain | 44.3 → 48.3 | 50.1 → 50.9 | 27% → 9% | 0.60 → 0.65 | 0.55 → 0.61 | 0.29 → 0.43 | 139 → 168 |
+| rule | 42.7 → 47.8 | 49.3 → 50.0 | 18% → 7% | 0.43 → 0.85 | 0.75 → 0.83 | 0.93 → 1.61 | 41 → 61 |
+| hive-quiet | 42.5 → 47.8 | 48.3 → 49.9 | 16% → 7% | 0.48 → 0.70 | 0.61 → 0.77 | 0.85 → 2.17 | 41 → 66 |
+| hive | 41.3 → 45.1 | 49.1 → 49.6 | 10% → 9% | 0.75 → 0.57 | 0.76 → 0.83 | 0.66 → 1.38 | 37 → 47 |
+
+Share 0 (all SUMO): SUMO cars 52.1 mph, regular hard braking 0.73, jerk 3.51. All 13 cells: 0 collisions,
+0 teleports, no car standing 60 s or more. D is negative in every arm (policy cars still slower than SUMO's), and
+2 minutes is far too short to score trips: this is a pipeline check, not a result.
 
 ## Open items for the sweep (not blockers for collecting pilot data)
 
-- **Policy cars are still about 3 to 4 mph slower than SUMO's.** The rest is the driver's "pace" rule and its gap
-  and curve caps (the slow-cars thread's fix, merged when it lands: PENDING_PACE).
-- **Hard braking rose with the speed fix** (faster cars meet more cut-ins). Still 0 collisions; the policy cars'
-  rate is within 1.5x of SUMO's own cars at share 0 (0.73).
-- **Cooperation brakes hard more than rule-only** at both shares (50%: 1.28 vs 1.04 after the fix; 80% before the
-  fix: 0.75 vs 0.43). Turning the 0.6 s close following off took the 50% `hive` rate from 1.13 to 0.91 (before the
-  speed fix), so about 60% of the excess is close following. Worth a look before reading `hive` vs `rule` safety.
+- **Policy cars are still 2 to 5 mph slower than SUMO's cars** (`hive` the slowest). The rest is traced by the
+  slow-cars thread to the driver's pace rule and its other speed bounds; its fix is for a later release. Until then
+  every arm's D against share 0 includes this, while arm-vs-arm comparisons at one share are like for like.
+- **Hard braking rose with the speed fix** in `rule` and `hive-quiet` (50%: 0.76 → 1.29 and 0.81 → 1.40 per 1,000
+  car-steps; SUMO's own cars at share 0: 0.73), and SUMO's cars brake hard more often beside 80% policy cars (up to
+  2.2). Still 0 collisions. Faster cars meet more cut-ins; the hard-braking thread's junction and ending-lane work
+  is for a later release. This is the main gap to Hudson's "minimal hard braking" bar.
+- **Cooperation**: before the speed fix `hive` braked hard more than `rule` (50%: 1.13 vs 0.76; close following off
+  took it to 0.91); after it, `hive` brakes less than `rule` at both shares (1.08 vs 1.29; 0.57 vs 0.85). One seed.
+- **Missed splits rose** with faster cars (e.g. `rule` 33 → 44 at 50%, 41 → 61 at 80%).
+- **Slow queues**: at the end of the 2-minute 80% cells a few policy cars had stood 20 to 40 s on two roads
+  (`w148356720`, `w519308884`), with cars behind them. The 10-minute run at 0/50/80% (every arm) checks whether those
+  clear: PENDING_LONG.
 - **Missed splits** are not a start-placement artifact (median 1.1 km of notice before a miss), so no warm-up was
   added: the atlas's window starts at t = 0 with every car's trip, as designed.
 - 7 tests fail in the cloud container and on `main` alike (missing fonts, Linux-built network hashes, a Windows
