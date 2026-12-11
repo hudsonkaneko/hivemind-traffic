@@ -72,7 +72,7 @@ def hive_cars(cars, share, seed):
 
 
 def run(share, seed, total, minutes, warmup_s, out, behaviour='none', min_km=2., max_km=8., sample_s=1.,
-        driver='sumo', driver_hook=None):
+        driver='sumo', driver_hook=None, notice=None):
     from traffic import la_sandbox as S
     from traffic.goal_legs import GoalLegs, RoadMap, SCHEMA
     out = Path(out)
@@ -112,7 +112,8 @@ def run(share, seed, total, minutes, warmup_s, out, behaviour='none', min_km=2.,
             return graph.lane_route(lane_id, route_rng, env._keep, planned=plan, edges=max(S.ROUTE_EDGES, len(plan)))[0]
     legs = GoalLegs(env.conn, roads, hive, seed, out, starts=starts, warmup_s=warmup_s, min_m=1000. * min_km,
                     max_m=1000. * max_km, sample_s=sample_s, early=hive if driver == 'policy' else (),
-                    lane_router=lane_router)
+                    lane_router=lane_router,
+                    **({} if notice is None else dict(notice=None if notice == 'off' else tuple(notice))))
     if driver == 'policy':
         env.goal_plan = legs.plan_ahead
     layer = behaviour_for(behaviour, env, legs, seed)
@@ -153,10 +154,14 @@ def main():
                     help="who drives the goal cars: SUMO's own drivers, or the sandbox's policy driver")
     ap.add_argument('--driver-hook', default=None, help='module:function(box) that installs another policy driver, '
                     'e.g. the learned one; with --driver policy')
+    ap.add_argument('--goal-notice', nargs='*', default=None,
+                    help="BASE_M LANE_M: a goal's first split needs BASE + LANE x lanes to cross of road before it "
+                         "(default 100 250, traffic/goal_legs.NOTICE_*); 'off' for none")
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
+    notice = None if a.goal_notice is None else ('off' if a.goal_notice == ['off'] else [float(x) for x in a.goal_notice])
     s = run(a.share, a.seed, a.total, a.minutes, a.warmup, a.out, a.behaviour, *a.goal_km, a.sample_s, a.driver,
-            a.driver_hook)
+            a.driver_hook, notice)
     print(json.dumps(s, indent=1))
 
 
