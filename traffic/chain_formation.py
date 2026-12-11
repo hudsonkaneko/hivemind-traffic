@@ -49,7 +49,8 @@ SCHEMA = 'chain_formation_v01'
 LOOKING, APPROACHING, IN_CHAIN, LEAVING = 'looking', 'approaching', 'in_chain', 'leaving'
 DT = .1
 MPH = .44704
-LC_MODE_CHAIN = 1541            # SUMO's default 1621 without lane changes for speed gain and keeping right
+LC_MODE_CHAIN = 1793            # strategic changes only; a TraCI change only into a safe gap, never slowing down to make one
+                                # (sweep v02: with SUMO's speed adaptation, 1541, chains jammed the road at 30-50%)
 
 SETTINGS = dict(
     join_range_m=300.,          # a peer this far ahead along the route at most
@@ -392,63 +393,84 @@ class ChainLayer:
                 self.v.setLaneChangeMode(h, 1621)
         self.heads = want
 
-    def _search(self):
-        env, s, states = self.env, self.s, self.env.states
-        cell = s['join_range_m']
+    def _grid(self):
+        cell = self.s['join_range_m']
         grid = defaultdict(list)
         for h in self.hive:
-            st = states.get(h)
+            st = self.env.states.get(h)
             if st is not None:
                 grid[(int(st['x'] // cell), int(st['y'] // cell))].append(h)
+        return grid
+
+    def options(self, h, grid, reach_m=None, count=True):
+        """Every peer the car could go after now, with the rule's verdict: dicts of peer, distance, lane_diff,
+        shared route, flow speed, catch time and `why` (join_check's reason; 'ok' passes). `reach_m` widens the
+        search beyond `join_range_m` (the headroom check's alternatives)."""
+        env, s, states = self.env, self.s, self.env.states
+        st = states.get(h)
+        where = None if st is None else self._where(st)
+        if where is None:
+            return []
+        cell = s['join_range_m']
+        reach = max(cell, reach_m or cell)
+        ahead = self._ahead(h)
+        if not ahead or ahead[0] != where[0]:
+            return []
+        out = []
+        cx, cy, k = int(st['x'] // cell), int(st['y'] // cell), int(math.ceil(reach / cell))
+        for ix in range(cx - k, cx + k + 1):
+            for iy in range(cy - k, cy + k + 1):
+                for p in grid.get((ix, iy), ()):
+                    if p == h or p in self.claimed or self.cars[p]['role'] == LEAVING:
+                        continue
+                    ps = states[p]
+                    if (ps['x'] - st['x']) ** 2 + (ps['y'] - st['y']) ** 2 > reach * reach:
+                        continue
+                    pw = self._where(ps)
+                    if pw is None or self.place(p) + 1 >= s['line_max']:
+                        continue
+                    d = along_route_m(ahead, self.edge_m, where[0], st['lane_position'], pw[0],
+                                      ps['lane_position'], reach + 50.)
+                    if d is None:
+                        continue
+                    shared = shared_route_m(ahead, self._ahead(p), self.edge_m, ps['lane_position'])
+                    flow = self.flow.get(where[0], st['speed'])
+                    ok, t, why = join_check(d, pw[1] - where[1], ps['speed'], flow, shared, s)
+                    if count:
+                        self.counts[f'check_{why}'] += 1
+                    out.append(dict(peer=p, distance=d, lane_diff=pw[1] - where[1], shared=shared, flow=flow,
+                                    catch_s=t, why=why, peer_speed=ps['speed']))
+        return out
+
+    def choice(self, h, options):
+        """The rule's pick among `options`: the soonest caught that passes and has a clear path, or None."""
+        for o in sorted((o for o in options if o['why'] == 'ok'), key=lambda o: (o['catch_s'], o['peer'])):
+            if self._clear(h, o['peer'], o['lane_diff']):
+                return o
+            self.counts['check_blocked'] += 1
+        return None
+
+    def claim(self, h, p, flow, over=None):
+        """The car starts approaching peer `p`, at most `over` (default `over_flow_m_s`) above the flow speed."""
+        env, s, st, c = self.env, self.s, self.env.states[h], self.cars[h]
+        over = s['over_flow_m_s'] if over is None else over
+        self.claimed[p] = h
+        c.update(role=APPROACHING, peer=p, since=env.time, changes=0, best=math.inf, best_t=env.time,
+                 lane=self._where(st), cap=flow + over, over=over)
+        self.v.setLaneChangeMode(h, self.s['lc_mode_chain'])
+        self._desire(h, c['cap'], st)
+        self.counts['approaches'] += 1
+
+    def _search(self):
+        env = self.env
+        grid = self._grid()
         for h in self.hive:
-            c, st = self.cars[h], states.get(h)
+            c, st = self.cars[h], env.states.get(h)
             if st is None or c['role'] != LOOKING or env.time < c['cool']:
                 continue
-            where = self._where(st)
-            if where is None:
-                continue
-            ahead = None
-            options = []
-            cx, cy = int(st['x'] // cell), int(st['y'] // cell)
-            for ix in (cx - 1, cx, cx + 1):
-                for iy in (cy - 1, cy, cy + 1):
-                    for p in grid.get((ix, iy), ()):
-                        if p == h or p in self.claimed or self.cars[p]['role'] == LEAVING:
-                            continue
-                        ps = states[p]
-                        if (ps['x'] - st['x']) ** 2 + (ps['y'] - st['y']) ** 2 > cell * cell:
-                            continue
-                        pw = self._where(ps)
-                        if pw is None or self.place(p) + 1 >= s['line_max']:
-                            continue
-                        if ahead is None:
-                            ahead = self._ahead(h)
-                            if not ahead or ahead[0] != where[0]:
-                                break
-                        d = along_route_m(ahead, self.edge_m, where[0], st['lane_position'], pw[0],
-                                          ps['lane_position'], s['join_range_m'] + 50.)
-                        if d is None:
-                            continue
-                        shared = shared_route_m(ahead, self._ahead(p), self.edge_m, ps['lane_position'])
-                        flow = self.flow.get(where[0], st['speed'])
-                        ok, t, why = join_check(d, pw[1] - where[1], ps['speed'], flow, shared, s)
-                        self.counts[f'check_{why}'] += 1
-                        if ok:
-                            options.append((t, p, flow, pw[1] - where[1]))
-            best = None
-            for option in sorted(options):
-                if self._clear(h, option[1], option[3]):
-                    best = option
-                    break
-                self.counts['check_blocked'] += 1
+            best = self.choice(h, self.options(h, grid))
             if best is not None:
-                _, p, flow, _ = best
-                self.claimed[p] = h
-                c.update(role=APPROACHING, peer=p, since=env.time, changes=0, best=math.inf, best_t=env.time,
-                         lane=where, cap=flow + s['over_flow_m_s'])
-                self.v.setLaneChangeMode(h, self.s['lc_mode_chain'])
-                self._desire(h, c['cap'], st)
-                self.counts['approaches'] += 1
+                self.claim(h, best['peer'], best['flow'])
 
     def _approach(self, h, c):
         env, s, st = self.env, self.s, self.env.states[h]
@@ -497,7 +519,7 @@ class ChainLayer:
         if self.steps % s['search_every_steps'] == 1:
             # the driver's own wish is raised to flow + 5 mph; SUMO's car-following (IDM) does the rest, so the car
             # closes on whatever is ahead, the peer included, as smoothly as any of SUMO's drivers
-            c['cap'] = self.flow.get(where[0], st['speed']) + s['over_flow_m_s']
+            c['cap'] = self.flow.get(where[0], st['speed']) + c.get('over', s['over_flow_m_s'])
             self._desire(h, c['cap'], st)
 
     def _follow(self, h, c, check):
@@ -524,7 +546,7 @@ class ChainLayer:
                 same_lane = ps['lane_id'] == st['lane_id']
                 why = 'cut_in' if same_lane and other else 'lane' if not same_lane else 'lost'
                 where, pw = self._where(st), self._where(ps)
-                if (why == 'lane' and where and pw and where[0] == pw[0] and abs(where[1] - pw[1]) == 1
+                if (why == 'lane' and s['regroup_s'] > 0. and where and pw and where[0] == pw[0] and abs(where[1] - pw[1]) == 1
                         and ps['lane_position'] > st['lane_position']
                         and (c.get('regroup') is None or env.time - c['regroup'] < s['regroup_s'])):
                     # regroup: the follower follows its peer into the peer's lane (the radio says it is
@@ -641,6 +663,7 @@ class ChainMetrics:
         self.roles_time = defaultdict(int)
         self.timeline = []
         self._changed = {}
+        self.stopped_lanes, self.stopped_roles = defaultdict(int), defaultdict(int)
         self.why = defaultdict(int)          # hard-braking onsets by who brakes and what is ahead
 
     def _why(self, vid, mine, st):
@@ -690,6 +713,10 @@ class ChainMetrics:
                     self._why(vid, mine, st)
             if not mine and st['speed'] < .5:
                 reg['stopped'] += 1
+            if st['speed'] < .5:
+                self.stopped_lanes[st['lane_id']] += 1
+                if mine and self.layer is not None and self.layer.enabled:
+                    self.stopped_roles[self.layer.cars[vid]['role']] += 1
             edge, lane = st['lane_id'].rsplit('_', 1)[0], st['lane_id']
             before = self._lane.get(vid)
             if before is not None and before[0] == edge and before[1] != lane and not edge.startswith(':'):
@@ -805,6 +832,8 @@ class ChainMetrics:
             hive_emergency_per_car_h=round(self.hive_m['emergency'] / max(hours_hive, 1e-9), 3),
             hive_lane_changes_per_car_h=round(self.hive_m['lane_changes'] / max(hours_hive, 1e-9), 2),
             collisions=dict(self.collisions),
+            stopped_lanes_top=dict(sorted(self.stopped_lanes.items(), key=lambda kv: -kv[1])[:8]),
+            stopped_hive_roles=dict(self.stopped_roles),
             hard_brake_onsets=dict(sorted(self.why.items(), key=lambda kv: -kv[1])),
             roles_share={k: round(v / max(1, self.hive_m['car_steps']), 4) for k, v in self.roles_time.items()},
         )

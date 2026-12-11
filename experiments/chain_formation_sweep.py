@@ -20,24 +20,38 @@ KEYS = ('linked_share_mean', 'chain_len_mean', 'chain_len_max', 'link_lifetime_m
         'hive_lane_changes_per_car_h', 'regular_lane_changes_per_car_h')
 
 
+# Rule variants: name -> chain_formation SETTINGS overrides ('off': the layer off, the no-chaining baseline)
+VARIANTS = {
+    'off': None,
+    'on': {},
+    # lane changes for the chain without slowing down to make them, and regroup behind a peer that changed lane
+    'a': {'lc_mode_chain': 1793},
+    # SUMO's lane-change speed adaptation kept, no regroup: a follower whose peer changed lane approaches it again
+    'c': {'regroup_s': 0.},
+}
+
+
 def one(args):
     share, chain, seed, a = args
     out = Path(a.out) / f'share{share:02d}-{chain}-seed{seed}'
     if (out / 'summary.json').exists():
         return out
-    cmd = [sys.executable, str(ROOT / 'experiments/chain_formation_run.py'), '--share', str(share), '--chain', chain,
-           '--seed', str(seed), '--minutes', str(a.minutes), '--warmup', str(a.warmup), '--total', str(a.total),
-           '--out', str(out)]
+    variant = VARIANTS[chain]
+    cmd = [sys.executable, str(ROOT / 'experiments/chain_formation_run.py'), '--share', str(share), '--chain',
+           'off' if variant is None else 'on', '--seed', str(seed), '--minutes', str(a.minutes), '--warmup',
+           str(a.warmup), '--total', str(a.total), '--out', str(out)]
+    if variant:
+        cmd += ['--set'] + [f'{k}={v}' for k, v in variant.items()]
     out.mkdir(parents=True, exist_ok=True)
     with open(out / 'run.log', 'w') as log:
         subprocess.run(cmd, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=False)
     return out
 
 
-def table(out, shares, seeds):
+def table(out, shares, seeds, variants=('off', 'on')):
     rows, results = [], {}
     for share in shares:
-        for chain in ('off', 'on'):
+        for chain in variants:
             runs = []
             for seed in seeds:
                 f = Path(out) / f'share{share:02d}-{chain}-seed{seed}' / 'summary.json'
@@ -67,7 +81,7 @@ def table(out, shares, seeds):
     return results
 
 
-def plot(out, results, shares):
+def plot(out, results, shares, variants=('off', 'on')):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
@@ -76,10 +90,11 @@ def plot(out, results, shares):
               ('regular_mean_mph', 'Regular cars: mean speed (mph)', 1.),
               ('regular_hard_brakes_per_car_h', 'Regular cars: hard brakes per car-hour', 1.))
     for ax, (key, title, scale) in zip(axes, panels):
-        for chain, color in (('off', '#8a8a8a'), ('on', '#1a9e3f')):
+        palette = ['#8a8a8a', '#1a9e3f', '#2f6fdb', '#f08c00', '#8a3fd1']
+        for chain, color in zip(variants, palette):
             xs = [s for s in shares if f'{s}-{chain}' in results]
             ys = [scale * results[f'{s}-{chain}'][key] for s in xs]
-            ax.plot(xs, ys, 'o-', color=color, label='chaining on' if chain == 'on' else 'no chaining (baseline)')
+            ax.plot(xs, ys, 'o-', color=color, label='no chaining (baseline)' if chain == 'off' else f'rules {chain}')
             for s in xs:
                 per = results[f'{s}-{chain}']['per_seed']
                 ax.scatter([s] * len(per), [scale * v[key] for v in per.values()], color=color, s=10, alpha=.5)
@@ -100,15 +115,16 @@ def main():
     ap.add_argument('--warmup', type=float, default=120.)
     ap.add_argument('--total', type=int, default=2000)
     ap.add_argument('--jobs', type=int, default=4)
+    ap.add_argument('--variants', nargs='+', default=['off', 'on'], choices=sorted(VARIANTS))
     ap.add_argument('--table-only', action='store_true')
     a = ap.parse_args()
     if not a.table_only:
-        work = [(s, c, seed, a) for seed in a.seeds for s in a.shares for c in ('on', 'off')]
+        work = [(s, c, seed, a) for seed in a.seeds for s in a.shares for c in a.variants]
         with ThreadPoolExecutor(a.jobs) as pool:
             for out in pool.map(one, work):
                 print('done', out, flush=True)
-    results = table(a.out, a.shares, a.seeds)
-    plot(a.out, results, a.shares)
+    results = table(a.out, a.shares, a.seeds, a.variants)
+    plot(a.out, results, a.shares, a.variants)
     print((Path(a.out) / 'table.md').read_text())
 
 
