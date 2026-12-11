@@ -531,3 +531,181 @@ class IntentAheadRelax(IntentAhead):
 
     def __init__(self, env, legs, seed, settings=None):
         super().__init__(env, legs, seed, dict(settings or {}, relax=True))
+
+
+# ------------------------------------------------------------------------------------ the guarded late manoeuvre
+GUARD = dict(
+    from_s=15.,            # an intent car this short of slack, still blocked, with a hivemind car as its new follower
+    min_speed_m_s=3.,      # ...both moving at least this fast
+    hold_s=10.,            # one guarded manoeuvre lasts at most this long
+    # the intent car, while SUMO's safe-speed check is off for it (the rule driver's bound, ported:
+    # environments/highway_stage1_env.acceleration_constraints)
+    tau_s=1.0,             # following bound: safe speed = leader speed + 0.5 x (gap - min_m - tau_s x speed)
+    min_m=2.5,
+    lane_end_m_s2=3.0,     # it can always stop this gently before the end of its lane (less end_margin_m)
+    end_margin_m=8.,
+    accel_m_s2=1.0,        # it holds its speed or gains at most this
+    brake_m_s2=4.5,        # the bound may ask for at most this
+    # the follower: opens the gap to the intent car as if that car were already ahead of it in its lane
+    gap_s=0.8,             # the time gap it opens (a pair that shares the plan)
+    k_gap=0.25, k_speed=0.6,   # acceleration = k_gap x (gap - wanted) + k_speed x (speed difference)
+    ease_m_s2=2.0,         # ...never braking harder than this for the plan
+    restore_s=10.,         # afterwards its time gap goes from gap_s back to its own over this long
+)
+SAFE_SPEED_BIT = 0b1
+
+
+def guard_speed(v, allowed, leaders, end_m, g=GUARD):
+    """The intent car's speed for the next step while it is guarded: its speed held (or raised toward `allowed`),
+    under the following bound for every (gap m, speed) in `leaders` and the lane-end bound for `end_m` of lane left."""
+    top = min(allowed, v + g['accel_m_s2'] * DT)
+    for gap, lv in leaders:
+        top = min(top, max(0., lv + .5 * (gap - g['min_m'] - g['tau_s'] * v)))
+    if end_m is not None:
+        import math
+        top = min(top, math.sqrt(2. * g['lane_end_m_s2'] * max(0., end_m - g['end_margin_m'])))
+    return max(top, v - g['brake_m_s2'] * DT, 0.)
+
+
+def follower_speed(v, gap, lead_v, g=GUARD):
+    """The follower's speed for the next step: toward `gap_s` behind the intent car (gap m bumper to bumper along
+    the road, negative when they overlap), never above its own speed now + a step, never braking past ease_m_s2."""
+    want = g['min_m'] + g['gap_s'] * v
+    a = g['k_gap'] * (gap - want) + g['k_speed'] * (lead_v - v)
+    a = max(-g['ease_m_s2'], min(0., a))            # the plan only ever slows it; SUMO's own driving does the rest
+    return max(0., v + a * DT)
+
+
+class IntentAheadGuard(IntentAhead):
+    """IntentAhead plus a guarded manoeuvre for the last seconds before a split (the user, December 11: "is it
+    possible to turn off the sumo guard for hivemind cars then adapt the rule based guard for it?").
+
+    SUMO's checks go off for one car, for seconds, and only as far as needed: the intent car's safe-speed check
+    (speed mode bit 0), because with it on SUMO slows a blocked car and a slow car is not let in. Junction right of
+    way, acceleration limits and every lane-change gap check stay on. While it is off the car's speed is this
+    layer's: held, under the rule driver's following bound (toward the car ahead in its lane and the car ahead in
+    the lane it wants) and a lane-end bound. Its new follower, a hivemind car, keeps all of SUMO's checks: it is
+    only told to slow (to `gap_s` behind the intent car, as if that car were already in its lane), and its time
+    gap is shortened for the manoeuvre so SUMO's own gap check lets the car in at that gap, then restored.
+    Only between two hivemind cars."""
+    name = 'intent-ahead-v02-guard'
+
+    def __init__(self, env, legs, seed, settings=None, guard=None):
+        super().__init__(env, legs, seed, settings)
+        self.g = dict(GUARD, **(guard or {}))
+        self.guarded = {}          # intent car -> dict(follower, since, delta, mode, tau)
+        self.following = {}        # follower -> intent car
+
+    def _decide(self, states):
+        super()._decide(states)
+        g, t = self.g, self.env.time
+        if not self.comm:
+            return
+        for car, w in self.windows.items():
+            if car in self.guarded or car in self.following or car in self.helping or w['slack'] > g['from_s']:
+                continue
+            st = states[car]
+            if st['speed'] < g['min_speed_m_s'] or st['lane_id'].startswith(':'):
+                continue
+            rear, front, blocked = self._neighbours(car, w['delta'])
+            if not blocked or rear is None or rear[0] not in self.hive:
+                continue
+            f = rear[0]
+            fs = states.get(f)
+            if fs is None or f in self.guarded or f in self.following or f in self.helping or f in self.relaxed \
+                    or fs['speed'] < g['min_speed_m_s'] or fs['lane_id'].startswith(':'):
+                continue
+            try:
+                mode, tau = self.v.getSpeedMode(car), self.v.getTau(f)
+                self.v.setSpeedMode(car, mode & ~SAFE_SPEED_BIT)
+                if tau > g['gap_s']:
+                    self.v.setTau(f, g['gap_s'])
+            except Exception:
+                continue
+            self.guarded[car] = dict(follower=f, since=t, delta=w['delta'], mode=mode, tau=tau)
+            self.following[f] = car
+            self.counts['guarded'] += 1
+            self.log.append((round(t, 1), 'guard', car, f, '', w['delta'], round(w['slack'], 1), int(w['ahead_m'])))
+
+    def _unguard(self, car, why):
+        r = self.guarded.pop(car)
+        f = r['follower']
+        self.following.pop(f, None)
+        try:
+            self.v.setSpeedMode(car, r['mode'])
+            self.v.setSpeed(car, -1)
+        except Exception:
+            pass
+        try:
+            self.v.setSpeed(f, -1)
+        except Exception:
+            pass
+        if r['tau'] > self.g['gap_s']:        # back to its own time gap gradually (IntentAhead._restore)
+            self.relaxed[f] = dict(own=r['tau'], until=self.env.time, partner=None, base=self.g['gap_s'],
+                                   over=self.g['restore_s'])
+        self.counts[f'guard_ended_{why}'] += 1
+        self.log.append((round(self.env.time, 1), f'unguard:{why}', car, f, '', r['delta'], '', ''))
+
+    def _restore(self, t):
+        for x, r in list(self.relaxed.items()):
+            if 'base' not in r:
+                continue
+            share = min(1., (t - r['until']) / r['over'])
+            try:
+                self.v.setTau(x, r['base'] + share * (r['own'] - r['base']))
+            except Exception:
+                share = 1.
+            if share >= 1.:
+                self.relaxed.pop(x)
+        if any('base' not in r for r in self.relaxed.values()):
+            super()._restore(t)
+
+    def tick(self):
+        super().tick()
+        if self.relaxed and self.steps % self.every == 0 and not self.a['relax']:
+            self._restore(self.env.time)
+        states, g, t = self.env.states, self.g, self.env.time
+        for car, r in list(self.guarded.items()):
+            st, fs, w = states.get(car), states.get(r['follower']), self.windows.get(car)
+            lane = st['lane_id'] if st is not None else ''
+            if st is None or fs is None:
+                self._unguard(car, 'gone')
+                continue
+            index = lane.rsplit('_', 1)
+            if 'lane' in r and not lane.startswith(':') and lane != r['lane'] and index[0] == r['lane'].rsplit('_', 1)[0]:
+                self._unguard(car, 'changed')
+                continue
+            if not lane.startswith(':'):
+                r['lane'] = r.get('lane', lane) if lane.rsplit('_', 1)[0] == r.get('lane', lane).rsplit('_', 1)[0] else lane
+            if t - r['since'] > g['hold_s']:
+                self._unguard(car, 'timeout')
+                continue
+            if w is None or w['delta'] != r['delta']:
+                self._unguard(car, 'window_gone')
+                continue
+            rear, front, _ = self._neighbours(car, r['delta'])
+            leaders = []
+            own = self._leader(car)
+            if own is not None and own[0] in states:
+                leaders.append((own[1], states[own[0]]['speed']))
+            if front is not None and front[0] in states:
+                leaders.append((front[1], states[front[0]]['speed']))
+            try:
+                self.v.setSpeed(car, guard_speed(st['speed'], st['allowed_speed'], leaders, w['ahead_m'], g))
+            except Exception:
+                pass
+            if rear is not None and rear[0] == r['follower']:
+                try:
+                    self.v.setSpeed(r['follower'], follower_speed(fs['speed'], rear[1], st['speed'], g))
+                except Exception:
+                    pass
+            else:
+                try:
+                    self.v.setSpeed(r['follower'], -1)
+                except Exception:
+                    pass
+
+    def release(self):
+        for car in list(self.guarded):
+            self._unguard(car, 'released')
+        super().release()
