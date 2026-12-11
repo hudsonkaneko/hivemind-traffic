@@ -12,10 +12,12 @@ authority for historical measurements and failures.
   jerk for every car, hivemind and regular); `share_sweep.py check` (records add up, no collision) and `smoke` (the
   integration test in one command); a `plain` rule-driver reference arm. Details and how to run:
   `documentation/integration-test-v01.md`.
-- **Smoke (one seed, 300 cars, 3 minutes, shares 0/25/50, 4 arms):** 0 collisions, 0 teleports, records add up in
-  all 9 cells. The route layer cuts missed splits about in half. Cooperation shows no effect on this seed. Policy
-  cars brake hard more often with the route layer than the plain driver (mostly SUMO cars cutting in ahead);
-  SUMO's own cars brake no more than with no hivemind car.
+- **Fixed:** the lane graph's neighbour scan skipped a car exactly level with ego (float noise), so two level
+  policy cars side-collided in a lane change (smoke seed 1, 25%). Quiet mode (PR 120) merged too.
+- **Smoke, final (one seed, 300 cars, 3 minutes, shares 0/25/50, 4 arms):** 0 collisions, 0 teleports, records add
+  up in all 9 cells. Missed splits about a third of the plain rule driver's. Cooperation shows no effect on this
+  seed. Policy-car hard braking 1.0 to 1.5 per 1,000 car-steps, close to the plain driver's 0.95 to 1.36; SUMO's
+  cars brake no more than with no hivemind car.
 
 ## 2026-12-11 - Quiet mode for share-sweep runs: debug output off, car behaviour byte-identical (3.6-6.6% faster)
 
