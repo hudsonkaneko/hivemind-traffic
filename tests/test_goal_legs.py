@@ -217,3 +217,16 @@ def test_lane_following_driver_misses_are_replanned(net, tmp_path):
     assert r['route'].split()[0] == 'right' and r['route'].split()[-2:] == ['left', 'lback']   # round to the goal
     assert r['status'] == 'unfinished' and float(r['travel_s']) > 0.
     assert all(int(x['missed_splits']) == 0 for x in rows if x['goal_edge'] != 'lback' and x['status'] == 'arrived')
+
+
+def test_transitions_limit_routes_and_goal_ways(net):
+    """With only some way-to-way steps allowed (a lane-following driver kept off some lanes), routes use only those
+    and goals lie only on ways that can all reach each other by them."""
+    full = G.RoadMap(net['net'])
+    steps = {(e, n) for e, nxt in full.after.items() for n in nxt} - {('main', 'left')}
+    roads = G.RoadMap(net['net'], transitions=steps)
+    assert roads.goal_edges == ['main', 'rback', 'right']
+    seq = G.GoalSequence(roads, 1, 'c', 'main', 10., min_m=500., max_m=4000.)
+    assert all(seq[k].edge in roads.goal_edges for k in range(10))
+    with pytest.raises(ValueError):
+        roads.route('main', 10., 'lback', 100.)

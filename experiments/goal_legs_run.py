@@ -90,7 +90,15 @@ def run(share, seed, total, minutes, warmup_s, out, behaviour='none', min_km=2.,
     # sumo: a seeded share of SUMO's cars; policy: the sandbox's policy cars (the learned driver's)
     hive = hive_cars(env.states, share, seed) if driver == 'sumo' else sorted(box.agents_all)
     env.committed = set(hive) if driver == 'sumo' else set()   # policy cars: replanned by the sandbox, see below
-    roads = RoadMap(env.network, keep=box.manifest['circulating_edges'])
+    transitions = None
+    if driver == 'policy':
+        # policy cars keep to the lanes that go on around the model (SandboxGraph.going_on), so their routes may
+        # only step from way to way where such a lane links to such a lane (11 steps of the circulating network
+        # are made only by lanes they keep off; routing over them sent a car in the right lane the other way)
+        g = env.graph
+        on = g.going_on(set(box.manifest['circulating_edges']))
+        transitions = {(g.lanes[a]['edge'], g.lanes[b]['edge']) for a in on for b in g.links[a] if b in on}
+    roads = RoadMap(env.network, keep=box.manifest['circulating_edges'], transitions=transitions)
     starts = {r['vehicle_id']: (r['edge'], float(r['position'])) for r in env.sandbox_rows}
     lane_router = None
     if driver == 'policy':
@@ -123,7 +131,7 @@ def run(share, seed, total, minutes, warmup_s, out, behaviour='none', min_km=2.,
         placed=len(env.sandbox_rows), minutes=minutes, goal_km=[min_km, max_km], sample_s=sample_s,
         setup_s=round(setup_s, 1), run_s=round(run_s, 1), ms_per_step=round(1000. * run_s / max(steps, 1), 1),
         sumo_collisions_total=int(env.stats.get('collisions', 0)), sumo_teleports=int(env.stats.get('teleports', 0)),
-        goal_legs_schema=SCHEMA,
+        goal_legs_schema=SCHEMA, goal_ways=len(roads.goal_edges), ways=len(roads.edges),
         driver_hook_stats=dict(getattr(getattr(box, 'route_guard', None), 'stats', {}) or {}) or None))
     box.close()
     return summary
