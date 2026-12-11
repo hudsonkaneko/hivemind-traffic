@@ -51,6 +51,8 @@ INPUTS = dict(plain=dict(drop=(1, 5), back=()), full=dict(drop=(), back=()),
               scene13=dict(drop=(), back=(5, 10), scene=(8, 6), extra=True, curves=8, speeds=True, own=True),
               scene14=dict(drop=(), back=(5, 10), scene=(8, 6), extra=True, curves=8, speeds=True, own=True,
                            merge=True),
+              **{'scene14-route': dict(drop=(), back=(5, 10), scene=(8, 6), extra=True, curves=8, speeds=True,
+                                       own=True, merge=True, route=True)},
               **{'plain-near': dict(drop=(1, 5), back=(), near=True)})
 # What the network's first output means. 'request': the request itself, in units of SCALE. 'change': the request
 # less the car's own measured acceleration (observation field 1), in units of BAND. The rule driver keeps its request
@@ -229,6 +231,29 @@ def merge_part(scene, speed, conflict, rows):
                            parts.reshape(lead_shape + (-1,)), least.astype(np.float32)], axis=-1)
 
 
+# Where the car's route needs it to be (INPUTS 'scene14-route'; December 11, 2026). A car with a goal has to be in
+# one of the lanes that lead to it before the road splits; the route-aware teacher (the rule driver with a
+# navigation layer over traffic/goal_legs.GoalLegs.lanes_ahead) changes lanes toward them, and the plain rule
+# driver never did. Kept with each sample as `route`, raw: (lanes to move to the nearest lane that leads on, left
+# positive as LANES; metres along the road until it must be there). No route, or no split ahead: (0, inf).
+# The network is given two values, last of its inputs: the lanes to move / 2 (4 lanes either way at most), and how
+# near the split is, 1 - metres / `far_m` (0 from `far_m` out and with no route, 1 at the split). So a car without a
+# route reads (0, 0), as does every sample kept before routes existed.
+# Map and goal only: no answer of the teacher.
+ROUTE = dict(far_m=500., lanes=4.)
+ROUTE_SIZE = 2
+NO_ROUTE = (0., float('inf'))
+
+
+def route_part(route):
+    """The route inputs (see ROUTE) from raw rows of (lanes to move, metres until it must be there)."""
+    route = np.asarray(route, np.float32)
+    lanes = np.clip(np.nan_to_num(route[..., 0]), -ROUTE['lanes'], ROUTE['lanes']) / 2.
+    metres = np.where(np.isnan(route[..., 1]), np.inf, route[..., 1])
+    near = 1. - np.clip(metres / ROUTE['far_m'], 0., 1.)
+    return np.stack([lanes, near], axis=-1).astype(np.float32)
+
+
 def extra_part(extra, rows):
     """The part of whole extra vectors a network with scene=(way rows, merging rows) takes."""
     extra = np.asarray(extra, np.float32)
@@ -249,7 +274,7 @@ TERMS = PLAIN_TERMS + ('ramp', 'side', 'yield_ramp')
 
 
 def features(observation, past, inputs='plain', near=None, road=None, scene=None, extra=None, curves=None,
-             own=None, merge=None):
+             own=None, merge=None, route=None):
     """The network's input for one car: its observation (some fields left out), then earlier observations, then
     the nearest cars (`near`, as Hook._near gives them) or the road ahead (`road`, Hook._road) where the inputs
     use them.
@@ -276,6 +301,8 @@ def features(observation, past, inputs='plain', near=None, road=None, scene=None
         parts.append(np.asarray(own, np.float32))
     if spec.get('merge'):                                 # `merge`: (this car's speed in m/s, the conflict distance)
         parts.append(merge_part(scene, merge[0], merge[1], spec['scene']))
+    if spec.get('route'):                                 # `route`: (lanes to move, metres); None: no route
+        parts.append(route_part(NO_ROUTE if route is None else route))
     return np.concatenate(parts)
 
 
@@ -287,7 +314,8 @@ def input_size(inputs='plain'):
             + (EXTRA_ROW * sum(spec['scene']) + EXTRA_SPEEDS if spec.get('extra') else 0)
             + spec.get('curves', 0) + (SPEED_DIFFS if spec.get('speeds') else 0)
             + (OWN_SIZE if spec.get('own') else 0)
-            + (1 + MERGE_ROW * spec['scene'][1] + MERGE_LEAST if spec.get('merge') else 0))
+            + (1 + MERGE_ROW * spec['scene'][1] + MERGE_LEAST if spec.get('merge') else 0)
+            + (ROUTE_SIZE if spec.get('route') else 0))
 
 
 WANTED_RANGE = (-4.5, 2.)       # the rule driver's own limits on a request (v15_rule_expert's compose)
@@ -441,16 +469,20 @@ class Hook:
     car. `network` None: the rule driver drives every car (recording only). `cars`: the cars the network may
     drive (None: every car). `probability`: the share of a car's decisions the network drives, in segments of
     MIXING['segment_decisions'] (1.: all of them). `keep`: False keeps no samples. `hand_back`: the name of a
-    HAND_BACK rule (None, the default: none, and nothing here differs from before the rules existed)."""
+    HAND_BACK rule (None, the default: none, and nothing here differs from before the rules existed).
+    `route_of(env, agent)`: where the car's route needs it, as (lanes to move, metres until it must be there) or
+    None for a car with no route (see ROUTE); without it (the default) no route is kept and a network that takes
+    the route inputs reads 'no route'."""
 
     def __init__(self, driver, observation_of, network=None, cars=None, probability=1., seed=0, keep=True,
-                 near=False, road=False, scene=False, hand_back=None):
+                 near=False, road=False, scene=False, hand_back=None, route_of=None):
         self.driver, self.observation_of = driver, observation_of
         self.network, self.cars, self.probability = network, None if cars is None else set(cars), float(probability)
         needs = network is not None and bool(INPUTS[network.inputs].get('near'))
         self.keep, self.near = keep, near or needs      # `near`: also keep the nearest cars with each sample
         self.road = road or (network is not None and bool(INPUTS[network.inputs].get('road')))
         self.scene = scene or (network is not None and bool(INPUTS[network.inputs].get('scene')))
+        self.route_of = route_of
         # (time, the states they were read from, names, x, y) of every car, gathered once for each set of states.
         # The loop scene (traffic/la_sandbox.py) gives the driver its own nearby set of cars for each car it decides
         # for, in the same step: until December 10, 2026 this was kept by time alone, so in the loop every car but
@@ -464,6 +496,8 @@ class Hook:
         self.rows = dict(x=[], request=[], lane=[], term=[], car=[], t=[], driven=[], applied=[], applied_lane=[],
                          speed=[], give_way=[], near=[], wanted=[], road=[], terms=[], scene=[], extra=[], curves=[],
                          own=[], conflict=[])
+        if route_of is not None:
+            self.rows['route'] = []
         self._posted = {}                               # lane -> its posted speed (m/s), asked once
         self._place = {}
         self.driven_cars = set()
@@ -533,10 +567,15 @@ class Hook:
         conflict = float((getattr(self.driver, 'ramp', None) or {}).get('conflict_m') or 0.)
         speed = float((env.states.get(agent) or {}).get('speed', 0.))
         asked, handed = None, False
+        way = NO_ROUTE
+        if self.route_of is not None:
+            found = self.route_of(env, agent)
+            if found is not None:
+                way = (float(found[0]), float(found[1]))
         if self._drives(agent):
             asked = self.network.decide(
                 features(observation, past, self.network.inputs, around, ahead, whole, more, bends, mine,
-                         (speed, conflict)), observation)
+                         (speed, conflict), way), observation)
             handed = self.hand_back is not None and self._hands_back(env, agent, env.states.get(agent) or {}, speed)
         if handed:
             # the rule driver's answer stands, untouched, and so does its own memory of the command it gave
@@ -592,6 +631,8 @@ class Hook:
                 r['curves'].append(bends)
                 r['own'].append(mine)
                 r['conflict'].append(conflict)
+            if self.route_of is not None:
+                r['route'].append(way)
             if self.hand_back is not None:
                 r['handed'].append(handed)
                 r['asked'].append(float(asked[0]) if asked is not None else float(request))
@@ -877,6 +918,7 @@ class Hook:
                     curves=np.asarray(r['curves'], np.float32).reshape(-1, CURVE_SIZE),
                     own=np.asarray(r['own'], np.float32).reshape(-1, OWN_SIZE),
                     conflict=np.asarray(r['conflict'], np.float32)) if self.scene else {}),
+            **(dict(route=np.asarray(r['route'], np.float32).reshape(-1, 2)) if self.route_of is not None else {}),
             **(dict(handed=np.asarray(r['handed'], bool), asked=np.asarray(r['asked'], np.float32))
                if self.hand_back is not None else {}))
 
@@ -894,6 +936,9 @@ def windows(data, inputs):
     around += [speed_part(data['x'], data['extra'], data['curves'])] if spec.get('speeds') else []
     around += [data['own'].astype(np.float32)] if spec.get('own') else []
     around += [merge_part(data['scene'], data['speed'], data['conflict'], spec['scene'])] if spec.get('merge') else []
+    if spec.get('route'):         # a run that kept no route (the rule driver without goals): 'no route' in every row
+        around += [route_part(data['route']) if 'route' in data
+                   else np.zeros((len(x), ROUTE_SIZE), np.float32)]
     if not spec['back']:
         return np.concatenate([x] + around, axis=1)
     car, t = data['car'], data['t']
@@ -913,14 +958,25 @@ def windows(data, inputs):
     return np.concatenate(parts + around, axis=1)
 
 
-def weights(data, event=5., urgent=1., urgent_below=-1.):
+def before_split(data, within_m=None):
+    """The decisions before a split the car's route cares about: it has lanes to move, or is within `within_m`
+    (default ROUTE['far_m']) of where it must be in its lane. All False for samples kept without a route."""
+    if 'route' not in data:
+        return np.zeros(len(data['request']), bool)
+    route = np.asarray(data['route'], np.float32)
+    reach = ROUTE['far_m'] if within_m is None else float(within_m)
+    return (np.nan_to_num(route[:, 0]) != 0) | (np.nan_to_num(route[:, 1], nan=np.inf) < reach)
+
+
+def weights(data, event=5., urgent=1., urgent_below=-1., split=1.):
     """A sample's weight in the fit: `event` for a merge moment (a term of the merge set the rule driver's request,
     a lane move was asked, or the car was on a give-way lane), 1 otherwise. `urgent`: that weight times this where
     the rule driver was making room for another car at a merge and wanted to brake by 1 m/s^2 or more (its `side`
     or `yield_ramp` term set the request): a few hundred decisions in a loop run of 144,000, and the ones a
     network-driven car collided in (development loop 880, rounds 8 and 9). `urgent_below`: the wanted acceleration
     at or under which that holds (-1 as first used; -0.3 takes in the gentle braking before a ramp car merges ahead,
-    where the round 10 network braked 0.2 m/s^2 too little in 19% of decisions at the NW loop)."""
+    where the round 10 network braked 0.2 m/s^2 too little in 19% of decisions at the NW loop). `split`: the weight
+    times this for the decisions `before_split` names (the lane moves a route asks for are few among all decisions)."""
     names = [str(n) for n in data['term_names']] if 'term_names' in data else list(TERMS)
     terms = np.array([name not in PLAIN_TERMS for name in names])
     is_event = terms[data['term']] | (data['lane'] != 0) | data['give_way']
@@ -928,6 +984,8 @@ def weights(data, event=5., urgent=1., urgent_below=-1.):
     if urgent != 1. and 'wanted' in data:
         making_room = np.array([name in ('side', 'yield_ramp') for name in names])[data['term']]
         weight = np.where(making_room & (data['wanted'] <= float(urgent_below)), weight * float(urgent), weight).astype(np.float32)
+    if split != 1.:
+        weight = np.where(before_split(data), weight * float(split), weight).astype(np.float32)
     return weight, is_event
 
 
@@ -954,15 +1012,26 @@ def load(path):
     return out
 
 
-def _train(x, heads, weight, sizes, epochs, batch, rate, seed, log, name):
-    """Fit one stack of layers from random weights. `heads(model output, picked rows)` gives each row's loss.
-    Returns the torch model."""
+def _train(x, heads, weight, sizes, epochs, batch, rate, seed, log, name, start=None, device='cpu'):
+    """Fit one stack of layers, from random weights or from `start` (layers of (weight, bias) as Network keeps
+    them, of the same sizes). `heads(model output, picked rows)` gives each row's loss. `device`: where the layers
+    and each batch are put ('cpu', or 'cuda' with a PyTorch built for it); the samples stay in main memory.
+    Returns the torch model, on the CPU."""
     import torch
     torch.manual_seed(seed)
     layers = []
     for a, b in zip(sizes[:-2], sizes[1:-1]):
         layers += [torch.nn.Linear(a, b), torch.nn.ReLU()]
     model = torch.nn.Sequential(*layers, torch.nn.Linear(sizes[-2], sizes[-1]))
+    if start is not None:
+        linear = [m for m in model if isinstance(m, torch.nn.Linear)]
+        if [tuple(m.weight.shape) for m in linear] != [np.asarray(w).T.shape for w, _ in start]:
+            raise ValueError(f'{name}: the network to start from does not have these layers')
+        with torch.no_grad():
+            for m, (w, b) in zip(linear, start):
+                m.weight.copy_(torch.tensor(np.asarray(w, np.float32).T))
+                m.bias.copy_(torch.tensor(np.asarray(b, np.float32)))
+    model.to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=rate)
     generator = torch.Generator().manual_seed(seed)
     steps = epochs * ((len(x) + batch - 1) // batch)
@@ -972,7 +1041,7 @@ def _train(x, heads, weight, sizes, epochs, batch, rate, seed, log, name):
         total = 0.
         for i in range(0, len(x), batch):
             pick = order[i:i + batch]
-            loss = (weight[pick] * heads(model(x[pick]), pick)).mean()
+            loss = (weight[pick].to(device) * heads(model(x[pick].to(device)), pick)).mean()
             opt.zero_grad()
             loss.backward()
             opt.step()
@@ -980,7 +1049,7 @@ def _train(x, heads, weight, sizes, epochs, batch, rate, seed, log, name):
             total += float(loss.detach()) * len(pick)
         if epoch in (0, epochs - 1) or (epoch + 1) % 10 == 0:
             log(f'  {name} epoch {epoch + 1}: loss {total / len(x):.5f}')
-    return model
+    return model.to('cpu')
 
 
 def _layers(model):
@@ -991,9 +1060,9 @@ def _layers(model):
 
 def fit(files, out, inputs='full', hidden=(256, 256), epochs=30, batch=1024, rate=1e-3, seed=0, event=5.,
         lane_weight=1., target='change', huber=2., wanted=False, forced=False, threads=1, aux=0., ceiling=False,
-        urgent=1., urgent_below=-1., log=print):
-    """Fit a network from random weights to the rule driver's requests in the sample files. Plain PyTorch, CPU,
-    one thread, deterministic for a seed. Loss: Huber on the first output (see `target`) plus cross-entropy on the
+        urgent=1., urgent_below=-1., log=print, init=None, split=1., thin=1, device='cpu'):
+    """Fit a network to the rule driver's requests in the sample files, from random weights or from another
+    network (`init`). Plain PyTorch, CPU, one thread, deterministic for a seed. Loss: Huber on the first output (see `target`) plus cross-entropy on the
     lane, each sample weighted by `weights`. `wanted`: fit a first stage to the rule driver's wanted acceleration
     (samples that carry it), and give its answer to the main layers (see Network). `forced`: while fitting, the
     main layers are given the rule driver's own wanted value where a sample carries it, not the first stage's
@@ -1003,23 +1072,45 @@ def fit(files, out, inputs='full', hidden=(256, 256), epochs=30, batch=1024, rat
     weight where a sample carries the term; a term is present far more often than it is the lowest (side: 26% of
     round 4's decisions against 5%), so the layers see more of each rule. Only the wanted value is used on.
     `urgent`: see `weights`. A sample whose inputs cannot be worked out (a merging car shown but the merge's conflict
-    distance not kept) is left out."""
+    distance not kept) is left out.
+    `init`: a Network (or its file) to go on from, with the same inputs (see `widen` for one that gains the route
+    inputs): its layers are the starting weights of both stages, and its input means and spreads are kept, so that
+    before the first step the fitted network answers exactly as `init` does. `hidden`, `wanted`, `ceiling` and
+    `aux` are then `init`'s. `split`: see `weights`. `thin` above 1: of the decisions that are neither a merge moment
+    nor before a split, one in `thin` is kept (by row number within each file, the same for a seed), each with
+    `thin` times its weight: fewer rows a pass, the same total weight. `device`: see `_train` ('cuda' is not
+    deterministic to the last bit)."""
     import torch
     torch.set_num_threads(int(threads))
-    torch.use_deterministic_algorithms(True)
+    torch.use_deterministic_algorithms(device == 'cpu')
+    started_from = None
+    if init is not None:
+        if not isinstance(init, Network):
+            started_from, init = str(init), Network.load(init)
+        if init.inputs != inputs or init.target != target:
+            raise ValueError(f"the network to go on from takes '{init.inputs}' and gives '{init.target}'")
+        hidden = tuple(len(b) for _, b in init.layers[:-1])
+        wanted, ceiling = bool(init.first), bool(init.meta.get('stage_ceiling'))
+        aux = float(init.meta.get('aux', 0.)) if init.first and len(init.first[-1][1]) > 1 else 0.
     xs, ys, ls, ws, wants, owns, parts, tops, left_out = [], [], [], [], [], [], [], [], 0
     for path in files:
         data = load(path)
         rows = windows(data, inputs)
         good = ~np.isnan(rows).any(axis=1)
         left_out += int((~good).sum())
+        row_weight, is_event = weights(data, event, urgent, urgent_below, split)
+        if thin > 1:
+            plain = ~is_event & ~before_split(data)
+            kept = (np.arange(len(plain)) + seed) % int(thin) == 0
+            good &= ~plain | kept
+            row_weight = np.where(plain, row_weight * float(thin), row_weight).astype(np.float32)
         xs.append(rows[good])
         if target == 'change':
             ys.append(((data['request'] - SCALE * data['x'][:, OWN_ACCELERATION]) / BAND)[good])
         else:
             ys.append(np.clip(data['request'] / SCALE, -1., 1.)[good])
         ls.append(data['lane'].astype(np.int64)[good] + 1)
-        ws.append(weights(data, event, urgent, urgent_below)[0][good])
+        ws.append(row_weight[good])
         wants.append((data['wanted'] if 'wanted' in data else np.full(len(data['request']), np.nan, np.float32))[good])
         owns.append(data['x'][good, OWN_ACCELERATION])
         tops.append(data['x'][good, CEILING])
@@ -1028,8 +1119,13 @@ def fit(files, out, inputs='full', hidden=(256, 256), epochs=30, batch=1024, rat
     x, y, lane, w, want, own, part = (np.concatenate(a) for a in (xs, ys, ls, ws, wants, owns, parts))
     if left_out:
         log(f'  {left_out} samples left out: inputs not known')
-    mean, std = x.mean(0), x.std(0)
-    std = np.where(std < 1e-6, 1., std).astype(np.float32)
+    if init is not None:
+        mean, std = init.mean, init.std
+        if len(mean) != x.shape[1]:
+            raise ValueError('the network to go on from has another number of inputs')
+    else:
+        mean, std = x.mean(0), x.std(0)
+        std = np.where(std < 1e-6, 1., std).astype(np.float32)
     tx = torch.tensor((x - mean) / std, dtype=torch.float32)
     ty, tl, tw = torch.tensor(y, dtype=torch.float32), torch.tensor(lane), torch.tensor(w)
     first = None
@@ -1044,14 +1140,14 @@ def fit(files, out, inputs='full', hidden=(256, 256), epochs=30, batch=1024, rat
         th = torch.tensor(has, dtype=torch.float32)
 
         def first_loss(o, pick):
-            loss = loss_w(o[:, 0], tt[pick])
+            loss = loss_w(o[:, 0], tt[pick].to(o.device))
             if aux > 0.:
-                loss = loss + aux * (th[pick] * loss_w(o[:, 1:], tp[pick])).sum(1)
+                loss = loss + aux * (th[pick].to(o.device) * loss_w(o[:, 1:], tp[pick].to(o.device))).sum(1)
             return loss
 
         stage = _train(tx, first_loss, tw * torch.tensor(known, dtype=torch.float32),
                        (x.shape[1],) + tuple(hidden) + (1 + (len(TERM_COLUMNS) if aux > 0. else 0),), epochs, batch,
-                       rate, seed, log, 'wanted')
+                       rate, seed, log, 'wanted', start=init.first if init is not None else None, device=device)
         first = _layers(stage)
         with torch.no_grad():
             guess = np.concatenate([stage(tx[i:i + 65536])[:, 0].numpy() for i in range(0, len(tx), 65536)])
@@ -1062,19 +1158,47 @@ def fit(files, out, inputs='full', hidden=(256, 256), epochs=30, batch=1024, rat
     loss_of = torch.nn.HuberLoss(reduction='none', delta=float(huber) if target == 'change' else .1)
 
     def heads(o, pick):
-        return (loss_of(o[:, 0], ty[pick])
-                + lane_weight * torch.nn.functional.cross_entropy(o[:, 1:], tl[pick], reduction='none'))
+        return (loss_of(o[:, 0], ty[pick].to(o.device))
+                + lane_weight * torch.nn.functional.cross_entropy(o[:, 1:], tl[pick].to(o.device), reduction='none'))
 
-    model = _train(tx, heads, tw, (tx.shape[1],) + tuple(hidden) + (4,), epochs, batch, rate, seed + 1, log, 'request')
+    model = _train(tx, heads, tw, (tx.shape[1],) + tuple(hidden) + (4,), epochs, batch, rate, seed + 1, log, 'request',
+                   start=init.layers if init is not None else None, device=device)
     meta = dict(schema=SCHEMA, inputs=inputs, target=target, hidden=list(hidden), epochs=epochs, batch=batch, rate=rate,
                 seed=seed, event_weight=event, lane_weight=lane_weight, huber=huber, wanted=bool(wanted),
                 forced=bool(forced), threads=int(threads), aux=float(aux), stage_ceiling=bool(ceiling and wanted),
-                urgent_weight=float(urgent), urgent_below=float(urgent_below), left_out=left_out, samples=int(len(x)), files=[str(f) for f in files], mean=mean.tolist(), std=std.tolist())
+                urgent_weight=float(urgent), urgent_below=float(urgent_below), left_out=left_out, samples=int(len(x)), files=[str(f) for f in files], mean=np.asarray(mean).tolist(), std=np.asarray(std).tolist())
+    if init is not None or split != 1. or thin > 1 or device != 'cpu':
+        meta.update(split_weight=float(split), thin=int(thin), device=str(device),
+                    started_from=started_from, fine_tuned=init is not None)
     network = Network(_layers(model), meta, first)
     if out is not None:
         Path(out).parent.mkdir(parents=True, exist_ok=True)
         network.save(out)
     return network
+
+
+def widen(network, inputs='scene14-route'):
+    """The same network with the inputs `inputs` adds after its own (today: the route inputs after 'scene14'). The
+    new inputs get weights of zero in both stages, a mean of 0 and a spread of 1, so the widened network answers
+    exactly as the one given whatever the new inputs hold; a fit that goes on from it (`fit(..., init=...)`) is
+    what gives them weights."""
+    added = input_size(inputs) - input_size(network.inputs)
+    old, new = INPUTS[network.inputs], INPUTS[inputs]
+    if added <= 0 or {k: v for k, v in new.items() if k != 'route'} != dict(old) or not new.get('route'):
+        raise ValueError(f"'{inputs}' is not '{network.inputs}' with the route inputs added")
+    at = input_size(network.inputs)
+
+    def wider(layers):
+        (w, b), rest = layers[0], layers[1:]
+        if w.shape[0] < at:
+            raise ValueError('the first layer is narrower than the inputs')
+        w = np.concatenate([w[:at], np.zeros((added, w.shape[1]), np.float32), w[at:]])     # stage inputs stay last
+        return [(w, b)] + list(rest)
+
+    meta = dict(network.meta, inputs=inputs, widened_from=network.inputs,
+                mean=np.concatenate([network.mean, np.zeros(added, np.float32)]).tolist(),
+                std=np.concatenate([network.std, np.ones(added, np.float32)]).tolist())
+    return Network(wider(network.layers), meta, wider(network.first) if network.first else None)
 
 
 def score(network, files):

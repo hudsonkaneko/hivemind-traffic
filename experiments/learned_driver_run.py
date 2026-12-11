@@ -5,6 +5,8 @@
     python experiments/learned_driver_run.py ramp ... --network NET.npz [--cars 1] [--probability .7]
     python experiments/learned_driver_run.py batch JOBS.json [--workers 8]
     python experiments/learned_driver_run.py fit OUT.npz SAMPLES.npz [...] [--inputs plain] [--event 5]
+    python experiments/learned_driver_run.py widen NET.npz OUT.npz [--inputs scene14-route]
+    python experiments/learned_driver_run.py fit OUT.npz SAMPLES.npz [...] --init WIDENED.npz [--split 5] [--thin 4]
     python experiments/learned_driver_run.py score NET.npz SAMPLES.npz [...]
     python experiments/learned_driver_run.py compare RULE_PREFIX NET_PREFIX --seeds 873-888
     python experiments/learned_driver_run.py cost
@@ -98,7 +100,7 @@ def apply_geometry(C, g):
                       if g['conflict_m'] + g['total_after'] < 280. else 250.)
 
 
-def _hook(args, driver, observation_of, agents):
+def _hook(args, driver, observation_of, agents, route_of=None):
     from traffic.learned_driver import Hook, Network
     network = Network.load(args.network) if args.network else None
     cars = None
@@ -106,7 +108,7 @@ def _hook(args, driver, observation_of, agents):
         cars = sorted(agents, key=lambda a: int(a.rsplit('_', 1)[-1]))[:args.cars]
     return Hook(driver, observation_of, network=network, cars=cars, probability=args.probability, seed=args.seed,
                 keep=not args.no_samples, near=args.near, road=args.road, scene=args.scene,
-                hand_back=getattr(args, 'hand_back', None))
+                hand_back=getattr(args, 'hand_back', None), route_of=route_of)
 
 
 class _Collisions:
@@ -531,6 +533,18 @@ def main(argv=None):
     f.add_argument('--urgent-below', type=float, default=-1.,
                    help='the wanted acceleration at or under which --urgent applies (default -1)')
     f.add_argument('--seed', type=int, default=0)
+    f.add_argument('--init', help='a network to go on from (same inputs; see `widen`): its weights and input scaling '
+                                  'are the start, and --hidden, --wanted, --ceiling and --aux are taken from it')
+    f.add_argument('--rate', type=float, default=1e-3, help='the highest learning rate of the fit')
+    f.add_argument('--split', type=float, default=1.,
+                   help="weight of the decisions before a split the car's route cares about")
+    f.add_argument('--thin', type=int, default=1,
+                   help='keep one in N of the decisions that are neither a merge moment nor before a split')
+    f.add_argument('--device', default='cpu', help="'cuda' with a PyTorch built for it")
+    w = sub.add_parser('widen', help='the same network with the route inputs added, their weights zero')
+    w.add_argument('network')
+    w.add_argument('out')
+    w.add_argument('--inputs', default='scene14-route')
     s = sub.add_parser('score')
     s.add_argument('network')
     s.add_argument('samples', nargs='+')
@@ -560,8 +574,12 @@ def main(argv=None):
         network = L.fit(args.samples, args.out, inputs=args.inputs,
                         hidden=tuple(int(x) for x in args.hidden.split(',')), epochs=args.epochs, event=args.event, urgent=args.urgent, urgent_below=args.urgent_below,
                         seed=args.seed, target=args.target, huber=args.huber, wanted=args.wanted, forced=args.forced,
-                threads=args.threads, batch=args.batch, aux=args.aux, ceiling=args.ceiling)
+                threads=args.threads, batch=args.batch, aux=args.aux, ceiling=args.ceiling,
+                        init=args.init, rate=args.rate, split=args.split, thin=args.thin, device=args.device)
         print(json.dumps(dict(out=args.out, samples=network.meta['samples'], seconds=round(time.perf_counter() - started, 1))))
+    elif args.command == 'widen':
+        L.widen(L.Network.load(args.network), args.inputs).save(args.out)
+        print(json.dumps(dict(out=args.out, inputs=args.inputs, size=L.input_size(args.inputs))))
     else:
         print(json.dumps(L.score(L.Network.load(args.network), args.samples), indent=1))
 
