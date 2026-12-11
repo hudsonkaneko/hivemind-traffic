@@ -1,0 +1,115 @@
+# Travel time to goal v01: goal legs and the delay metric on the LA sandbox
+
+December 10-11, 2026 (America/Los_Angeles). Branch `claude/project-thread-todnd7`, from `2026-12-03-la-live-loop`.
+
+## Asked
+
+The user: the paper needs a metric, and the time a car takes to reach its goal point is a good one. Then "start a new
+branch that basically is for implementing the backend for the travel time to goal metric. it should add the target
+points, keep track of every datapoint thats necessary", and "dont stop until the hivemind cars all have the
+capability to receive randomized normalized goal points that they work towards, changing lanes etc. once they get to
+that point they should receive another one and the data should be logged according to the document brief". Scene:
+"the 110 loop with the central bits and the 4 loop around return loops", the LA sandbox (`traffic/la_sandbox.py`).
+The spec is the metric section of the design plan "Hivemind intent negotiation: design plan v01" (Claude Doc).
+Implement in steps, each with a pass mark set up front.
+
+This is the backend and Phase 0 (the B0 baseline) of that plan. No negotiation logic is built here.
+
+## What was built
+
+- `traffic/goal_legs.py`: the goals, the routing to them, and the log.
+  - `RoadMap` holds the circulating ways of the network (exit and entry stubs are left out, so every goal can be
+    reached and left), with lengths, speed limits and junction lanes, and finds fastest and shortest routes.
+  - `GoalSequence` draws car i's goal k from (seed, car, k) with its own random generator. Goal 0 is drawn from
+    the car's start place and goal k from goal k-1, so the sequence is the same in every run of the seed, whatever
+    the cars do. A goal is a point on a way (at least 20 m from either end, on a way of at least 60 m), drawn
+    uniformly over the road by length, and kept when its shortest route is 2 to 8 km. There is no standard distance.
+  - `GoalLegs` routes each goal car by the fastest way to its goal (with 12 random ways after it, so SUMO never ends
+    the route there) and starts the next leg on arrival. It logs every leg and integrates every car's lost time each
+    step. Free-flow time is fixed at the start of the leg: the fastest route, each way driven at min(speed limit ×
+    the car's speed factor, its top speed), junction lanes included.
+  - Missed split, SUMO drivers: the car stands (< 1 m/s) within 100 m of the end of a lane that does not lead to its
+    route's next way. It is routed on by the way its lane leads to, then by the fastest way back to the same goal,
+    and the miss is counted. No teleport, no failure.
+  - Missed split, policy cars (`early`): the environment needs a policy car's route to follow its lane's links, so
+    the route is set with `SandboxGraph.lane_route`, keeping to the goal route wherever the lane leads that way. A
+    car that drives onto a way off its goal route has missed the split, and it gets the fastest way back (counted).
+  - Accessors for a behaviour layer (intent negotiation, route following): `hive`, `goal(car)`, `route(car)`,
+    `plan_ahead(car, edge)`, `leg(car)`, `lanes_ahead(car)` (SUMO's best lanes on the goal route),
+    `reroute(car, via)`, `count(car, key)` (requests made and received go to the leg row), `listeners`.
+- `experiments/goal_legs_run.py`: one sandbox run. `--driver sumo` (default) makes a seeded `--share` of SUMO's cars
+  the goal cars, the same draw as the chain-formation runs. `--driver policy` uses the sandbox's policy cars, and
+  `--driver-hook` installs another policy driver (e.g. the learned one on `d10-wide-policy`). `--behaviour` is
+  `none` (B0), `sumo-eager` (a plumbing check, not hivemind: lcStrategic 4, lcCooperative 1 for goal cars), or
+  `module:Class` for a layer.
+- `experiments/goal_legs_report.py`: the paired report, hivemind on against off, by seed.
+- `traffic/la_sandbox.py`, `loop_tick`: an optional `committed` set (the sandbox's own route choices leave those
+  cars alone; the same line as the chain-formation branch) and an optional `goal_plan` that a policy car's replanning
+  keeps to. Both are off unless a layer sets them.
+- `tests/test_goal_legs.py`: 8 tests on a small network of their own.
+
+## Definitions (the plan's)
+
+- Leg: one car's trip from receiving a goal to reaching it.
+- Delay = travel time − free-flow time. Travel time index (TTI) = travel time / free-flow time.
+- Lost time, every car, every step: dt × (1 − v / v_free), with v_free = min(lane's allowed speed × speed factor, top
+  speed). This gives regular cars a delay figure (seconds lost per km), and summed over all cars, the total delay.
+- Warm-up 120 s: legs that start in it are logged but not counted. A leg counts only if it starts early enough to
+  finish at 3× its free-flow time before the run ends. A counted leg still open at the end is kept at its delay so
+  far, as a lower bound (status `unfinished`). Every leg is a row and nothing is dropped.
+- Paired report: legs are matched by (car, leg number) and compared only if they count in both runs, and a
+  mismatch of goals is an error. The unit is the seed: one paired difference per seed and figure, with the mean,
+  sd and 95% t interval across seeds. Figures: median, p90 and mean delay; TTI median and p90; missed-split rate;
+  unfinished legs; goals per car-hour; total lost time of all cars; regular cars' delay per km; delay by route
+  length (under 2, 2-5, over 5 km).
+
+## Output of a run
+
+`legs.csv` (one row per leg: car, kind, leg, goal, start and end time and place, status, counted and why not,
+travel, free-flow, delay, TTI, route length, distance driven, speed factor, lane changes, missed splits, reroutes,
+teleports, lost time, requests made and received, the route), `cars.csv` (per car: time, distance and lost time in
+the measured window, delay per km, lane changes, legs), `samples.csv.gz` (every car every second: time, way, lane,
+position, speed, odometer, enough to recompute everything), `goals.json` (every goal drawn), `run.json`.
+
+## Steps and pass marks
+
+| Step | Pass mark | Result |
+| --- | --- | --- |
+| 1. Goals fixed by seed, car, leg | the same goals with the behaviour on and off | pass: 0 of 1,702 shared goals differ (seed 1, none vs sumo-eager) |
+| 2. Route to goals, new goal on arrival | 0 reroute failures, 0 teleports | pass: 0 and 0 (2,000 cars, 600 goal cars, 2 seeds, 4 runs); 1,143 to 1,190 arrivals a run in 12 min |
+| 3. Calibration | lone car on the empty sandbox: TTI 1.00 ± 0.02 | pass: 1.007 and 1.008 (two arrived legs; small network test: within ± 0.01) |
+| 4. A/A pairing | two runs of the same seed and driver give identical logs | pass: legs.csv, cars.csv and all position samples byte-identical |
+| 5. Leg coverage | at least half of the legs started after the warm-up are counted | fail at 10 measured minutes (see below); 40-minute runs: see "Coverage" |
+| 6. Policy-car mode | runs clean; misses counted and rerouted | pass: 600 cars, 60 policy cars (rule driver), 4 min: 0 collisions, 0 teleports, 0 reroute failures, 45 misses, 10 arrivals |
+
+The calibration's 0.7% is the car easing to a lower limit before it reaches the way where the limit changes, which
+the free-flow time does not include. It is within the mark.
+
+## Smoke run (2,000 cars, 30% goal cars, 2 minutes warm-up + 10 measured, seeds 1 and 2)
+
+`sumo-eager` vs `none` (B0): a plumbing check that two drivers that differ give a report, not a hivemind result.
+
+- Paired counted legs: 123 (seed 1) and 104 (seed 2).
+- B0 delay median 44.9 and 33.7 s, p90 170.6 and 100.9 s, TTI median 1.36 and 1.31. Over all arrived legs of a
+  run (counted or not) the TTI median is 1.32 to 1.34. **The plan's Gate 1 asks whether B0 is within about 3% of
+  free flow. At 2,000 cars it is about 30% over, so there is time to win at this density.** One density and two
+  seeds: a description, not a result.
+- Missed-split rate in B0: about 4% of legs.
+- sumo-eager − none: no difference beyond seed noise on any figure (2 seeds).
+- About 107 ms a step with 2,000 cars, 13 min a run.
+
+**Coverage, the finding of the smoke run:** only 130 and 110 of about 1,100 legs started after the warm-up count.
+The median free-flow time of a leg is about 195 s, so with the 3× rule a leg must start more than about 10 minutes
+before the end, and 10 measured minutes leave almost nothing. The legs that do count are the short ones, which
+biases the result. Runs for the paper need a longer measured window, or shorter goals: see the 40-minute runs below.
+
+## What this does not do
+
+- No hivemind behaviour: that is the intent-negotiation work, which plugs in through `--behaviour module:Class`.
+- The sandbox's policy driver (rule or learned) does not change lane for its route. With goals it misses most
+  splits that need a lane change, and its delay is mostly that. Making it follow its route is the separate thread
+  "Make learned policy follow its route to goals" (branch `route-aware-learned-policy`), which reads
+  `lanes_ahead`, `route` and `plan_ahead`.
+- Demand-weighted goals (the plan's second goal draw) are not built yet: `GoalSequence` takes per-way `weights`,
+  and no weights are passed.
+- Kinematic SUMO, not physics.

@@ -4,6 +4,20 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-10 - Travel time to goal: goal legs, the per-leg log and the paired delay report (LA sandbox)
+
+- **Asked:** a metric for the paper, travel time to a goal point; a branch with its backend: goal points for the
+  hivemind cars, a new one on arrival, every data point logged per the design plan's metric section.
+- **Built:** `traffic/goal_legs.py` (goals drawn from seed, car and leg; fastest-route routing; missed splits
+  rerouted and counted; per-leg rows; lost time of every car), `experiments/goal_legs_run.py` (SUMO goal cars or the
+  sandbox's policy cars, a behaviour slot for intent negotiation), `experiments/goal_legs_report.py` (paired on/off by
+  seed), 8 tests. Details: `documentation/travel-time-to-goal-v01.md`.
+- **Pass marks met:** same goals on and off; 0 reroute failures and 0 teleports at 2,000 cars; lone-car TTI 1.007
+  and 1.008 (mark 1.00 ± 0.02); A/A runs byte-identical; policy-car mode clean.
+- **Found:** B0 (SUMO drives goal cars) is about 30% over free flow at 2,000 cars (TTI median 1.31 to 1.36), so the
+  plan's Gate 1 has time to win at this density (2 seeds). With 10 measured minutes only about 10% of legs count
+  under the 3x rule, the short ones: paper runs need a longer window.
+
 ## 2026-12-03 - Hive-mind showcase: the close line. Eight of our cars 7.9 m apart at 60 mph in SUMO
 
 - **Asked:** "Yes, build it", in answer to "Build the close line first, about 8 m apart at 60 mph, with up to 200 s
