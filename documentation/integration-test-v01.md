@@ -14,7 +14,7 @@ switch works and nothing collides, far too little to say whether cooperation hel
 | 4 | 118 | `claude/project-thread-f67q1t` (a7c8105) | share sweep runner, fixed-window J, pilot and full presets; radio-off arm uses `IntentCoopPolicySilent` |
 | 5 | 120 | `claude/project-thread-eif6zd` (a651aaf) | quiet mode: per-car debug log and unread report copies off in sweep cells (`--verbose` keeps them); driving byte-identical |
 | 6 | 121 | `claude/project-thread-sj9d90` (c5763af, ab62b7b, f35a819, 0f793a3; cherry-picked) | scale speed-ups (byte-identical) and lane claims: a policy car does not move into a lane another policy car is moving into beside it |
-| 7 | 117 | `claude/project-thread-7oe3cz` (49b8499) | `traffic/opening_gap.py`: a softer following bound when the gap ahead is opening (route thread's hard-braking fix). **Off by default**; `--soft-following` on `smoke`, `pilot`, `full` turns it on. Hudson's call |
+| 7 | 117 | `claude/project-thread-7oe3cz` (9c07104) | `traffic/opening_gap.py`: a softer following bound when a faster car moves in close ahead and the gap is opening (strict version: leader braking 9 m/s², floor −2). **On** with the route layer, Hudson's decision; `traffic.route_guard.OPENING_GAP = False` turns it off; the plain arm has neither |
 
 Conflicts: `documentation/CHANGELOG.md` (entries kept) and `experiments/share_sweep.py` (118's radio-off class, 120's
 quiet mode and this branch's safety counts kept together). Hivemind cars are the policy cars only
@@ -62,9 +62,6 @@ per cell `run.json`, `trips.csv`, `legs.csv`, `cars.csv`). `--seeds`, `--shares`
     python experiments/share_sweep.py full  --jobs N      # adds share 100
     python experiments/share_sweep.py check --tag pilot   # the same records and safety checks on the pilot
 
-Add `--soft-following` to `smoke`, `pilot` or `full` to turn on the route thread's softer following bound
-(traffic/opening_gap.py, documentation/hard-braking-v01.md; off by default). Checked here only that it runs: one
-1-minute cell at 25%, hive arm, 0 collisions, records add up.
 
 The three cooperation switches, as named in the cooperation thread and in the sweep:
 
@@ -77,7 +74,7 @@ The three cooperation switches, as named in the cooperation thread and in the sw
 In the sweep the `hive` arm also turns on the sandbox's own merge calls and 0.6 s close following, and
 `hive-quiet` drops every message, so close following falls back to 1.5 s.
 
-## High-density safety check (scale_bench, seed 1, 1 simulated minute, branch with every merge)
+## High-density safety check (scale_bench, seed 1, 1 simulated minute; branch at ecae849, before the softer following bound)
 
 | Cars | Policy share | Arm | Contacts | Teleports | Policy hard brake / 1,000 car-steps | SUMO hard brake / 1,000 car-steps | Note |
 | ---: | ---: | --- | ---: | ---: | ---: | ---: | --- |
@@ -86,36 +83,37 @@ In the sweep the `hive` arm also turns on the sandbox's own merge calls and 0.6 
 
 ## Smoke results (seed 1, 300 cars, 3 minutes; descriptive only)
 
-Final run on the branch head after every merge above (with and without 121 the nine cells drive identically: at
-300 cars no lane claim was needed). Hard braking: car-steps at or below −4.5 m/s²; jerk:
-car-steps above 10 m/s³; both per 1,000 car-steps. HM = hivemind (policy) cars, Reg = SUMO's regular cars.
-`check`: 9 cells, 0 problems (records add up, 0 collisions, 0 teleports, 0 reroute failures).
+Final run on the branch head after every merge above, softer following bound on. Hard braking: car-steps at or
+below −4.5 m/s²; jerk: car-steps above 10 m/s³; both per 1,000 car-steps. HM = hivemind (policy) cars, Reg =
+SUMO's regular cars. `check`: 9 cells, 0 problems (records add up, 0 collisions, 0 teleports, 0 reroute failures).
+In brackets: the run before the softer following bound.
 
 | Share | Arm | Policy cars | Collisions | HM hard brake | HM jerk | Reg hard brake | Reg jerk | Missed splits | Trips done (of 300) | Coop asks / agreed | D s/request |
 | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | ---: |
 | 0 | (none) | 0 | 0 | | | 0.55 | 2.16 | 0 | 97 | | 0 |
 | 25 | plain | 75 | 0 | 1.36 | 0.87 | 0.39 | 1.81 | 50 | 80 | | −2.22 |
-| 25 | rule (coop off) | 75 | 0 | 1.49 | 1.27 | 0.54 | 2.07 | 17 | 83 | | −2.13 |
-| 25 | hive-quiet (comm off) | 75 | 0 | 1.20 | 1.08 | 0.53 | 2.03 | 15 | 82 | 35 / 0 | −1.90 |
-| 25 | hive (coop on) | 75 | 0 | 1.36 | 1.12 | 0.55 | 2.09 | 16 | 83 | 27 / 22 | −1.94 |
+| 25 | rule (coop off) | 75 | 0 | 1.75 (1.49) | 1.24 | 0.52 | 2.11 | 17 | 84 | | −2.08 |
+| 25 | hive-quiet (comm off) | 75 | 0 | 0.81 (1.20) | 1.01 | 0.57 | 2.10 | 15 | 85 | 40 / 0 | −1.87 |
+| 25 | hive (coop on) | 75 | 0 | 1.38 (1.36) | 1.11 | 0.56 | 2.09 | 16 | 83 | 29 / 25 | −1.90 |
 | 50 | plain | 150 | 0 | 0.95 | 0.64 | 0.34 | 1.70 | 81 | 68 | | −3.88 |
-| 50 | rule (coop off) | 150 | 0 | 1.08 | 0.86 | 0.41 | 1.86 | 22 | 72 | | −3.42 |
-| 50 | hive-quiet (comm off) | 150 | 0 | 1.03 | 0.88 | 0.52 | 2.11 | 23 | 72 | 51 / 0 | −3.52 |
-| 50 | hive (coop on) | 150 | 0 | 1.08 | 0.89 | 0.52 | 2.20 | 24 | 67 | 49 / 54 | −3.66 |
+| 50 | rule (coop off) | 150 | 0 | 0.77 (1.08) | 0.87 | 0.57 | 1.92 | 24 | 72 | | −3.32 |
+| 50 | hive-quiet (comm off) | 150 | 0 | 0.94 (1.03) | 0.94 | 0.51 | 1.94 | 23 | 71 | 55 / 0 | −3.58 |
+| 50 | hive (coop on) | 150 | 0 | 0.92 (1.08) | 0.87 | 0.61 | 1.95 | 26 | 70 | 52 / 56 | −3.60 |
 
-Peak deceleration of a policy car: −4.5 to −5.05 m/s² in every arm. A SUMO car reached its emergency −9 m/s² once
-in some arms (hive and rule at 25%, hive at 50%) and not at share 0; a single event each, not traced.
+Peak deceleration of a policy car: −4.5 to −5.05 m/s². A SUMO car reached its emergency −9 m/s² once in some
+arms (not at share 0, not with the plain driver); single events, not traced.
 
-1. **Safe.** 0 collisions and 0 teleports in all 9 cells (the earlier run's one contact is fixed, above).
-2. **The route layer works.** Missed splits 50 → 17 (25%) and 81 → 22 (50%) against the plain rule driver.
-3. **Cooperation shows no effect on this seed.** On vs off: missed splits 16 vs 17 and 24 vs 22, trips done 83 vs 83
-   and 67 vs 72. One seed of three minutes cannot settle it either way; the pilot can.
-4. **Hard braking is now close to the plain driver's.** 1.2 to 1.5 vs 1.36 at 25%, 1.03 to 1.08 vs 0.95 at 50%
-   (the first run, before the tie-break and the newer cooperation, had 1.7 vs 1.3 and 1.3 vs 0.6). The earlier trace
-   found the events mostly SUMO cars cutting in ahead of a policy car, none from a layer's own command (the route
-   layer eases at most −2 m/s², the cooperation layer at most −1).
-5. **Regular traffic.** SUMO's cars brake hard 0.39 to 0.55 per 1,000 car-steps with hivemind cars on the road
-   against 0.55 with none. Policy cars are smoother than SUMO's (jerk 0.6 to 1.3 vs 1.7 to 2.2).
+1. **Safe.** 0 collisions and 0 teleports in all 9 cells. An earlier run's one contact is fixed (above).
+2. **The route layer works.** Missed splits 50 → 15 to 17 (25%) and 81 → 23 to 26 (50%) against the plain driver.
+3. **Cooperation shows no effect on this seed.** On vs off: missed splits 16 vs 17 and 26 vs 24, trips done 83 vs
+   84 and 70 vs 72. One seed of three minutes cannot settle it either way; the pilot can.
+4. **Hard braking.** At 50% every route arm is now at or under the plain driver (0.77 to 0.94 vs 0.95). At 25% it
+   moved both ways by arm (0.81 to 1.75 vs 1.36); the mean over the three arms is 1.31 against 1.35 before. One seed:
+   read it as "not worse", not as a measured gain. The route thread's own before/after is in
+   documentation/hard-braking-v01.md.
+5. **Regular traffic.** SUMO's cars brake hard 0.51 to 0.61 per 1,000 car-steps with hivemind cars on the road
+   against 0.55 with none (0.34 to 0.39 with the plain driver). Policy cars are smoother than SUMO's (jerk 0.9 to
+   1.2 vs 1.9 to 2.1).
 
 ## Known limits
 
