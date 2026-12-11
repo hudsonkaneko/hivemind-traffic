@@ -79,7 +79,7 @@ position, speed, odometer, enough to recompute everything), `goals.json` (every 
 | 2. Route to goals, new goal on arrival | 0 reroute failures, 0 teleports | pass: 0 and 0 (2,000 cars, 600 goal cars, 2 seeds, 4 runs); 1,143 to 1,190 arrivals a run in 12 min |
 | 3. Calibration | lone car on the empty sandbox: TTI 1.00 ± 0.02 | pass: 1.007 and 1.008 (two arrived legs; small network test: within ± 0.01) |
 | 4. A/A pairing | two runs of the same seed and driver give identical logs | pass: legs.csv, cars.csv and all position samples byte-identical |
-| 5. Leg coverage | at least half of the legs started after the warm-up are counted | fail at 10 measured minutes (see below); 40-minute runs: see "Coverage" |
+| 5. Leg coverage | at least half of the legs started after the warm-up are counted | fails at 10 measured minutes (measured 9.4 to 11.5%); estimated 65% at 30 minutes, so the runner's default is now 30 measured minutes and the report warns under 50% (see "Coverage") |
 | 6. Policy-car mode | runs clean; misses counted and rerouted | pass: 600 cars, 60 policy cars (rule driver), 4 min: 0 collisions, 0 teleports, 0 reroute failures, 45 misses, 10 arrivals |
 
 The calibration's 0.7% is the car easing to a lower limit before it reaches the way where the limit changes, which
@@ -98,10 +98,24 @@ the free-flow time does not include. It is within the mark.
 - sumo-eager − none: no difference beyond seed noise on any figure (2 seeds).
 - About 107 ms a step with 2,000 cars, 13 min a run.
 
-**Coverage, the finding of the smoke run:** only 130 and 110 of about 1,100 legs started after the warm-up count.
-The median free-flow time of a leg is about 195 s, so with the 3× rule a leg must start more than about 10 minutes
-before the end, and 10 measured minutes leave almost nothing. The legs that do count are the short ones, which
-biases the result. Runs for the paper need a longer measured window, or shorter goals: see the 40-minute runs below.
+**Coverage, the finding of the smoke run:** only 9.4 to 11.5% of the legs started after the warm-up count. The
+median free-flow time of a leg is about 210 s, so under the 3× rule a leg must start about 10 minutes before the end,
+and 10 measured minutes leave almost nothing. The legs that do count are the short ones, which biases the result.
+
+Expected share counted against the measured window. Legs start evenly over time, with the free-flow times of the
+3,533 smoke-run legs, and a leg counts over a share max(0, W − 3·ff) / W of the window. This estimate gives 12.2%
+at 10 minutes, against 9.4 to 11.5% measured:
+
+| measured minutes | 10 | 20 | 30 | 40 | 60 | 90 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| legs counted | 12% | 48% | 65% | 74% | 83% | 89% |
+| mean free-flow of counted legs (all: 210 s) | 124 s | 185 s | 197 s | 200 s | 203 s | 205 s |
+
+**Recommended:** at least 30 measured minutes a run (the runner's default now), 40 to 60 for the paper's numbers.
+At about 107 ms a step with 2,000 cars, a 30-minute run (plus 2 minutes of warm-up) takes about 35 minutes of wall
+time on one core; the plan's 10 seeds per cell, on and off, is about 12 core-hours a cell. The report states each
+run's coverage and warns under 50%. Per the user (December 10, 22:39 PST), the pipeline is to be ready, not the
+numbers, so no long validation runs were kept (40-minute runs were started and stopped at about 17 minutes).
 
 ## What this does not do
 

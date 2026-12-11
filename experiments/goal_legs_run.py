@@ -133,7 +133,9 @@ def main():
     ap.add_argument('--share', type=float, default=30., help='hivemind cars, percent of all cars')
     ap.add_argument('--seed', type=int, default=1)
     ap.add_argument('--total', type=int, default=2000)
-    ap.add_argument('--minutes', type=float, default=10., help='measured minutes after the warm-up')
+    # 30 measured minutes count about 65% of the legs that start after the warm-up (10 minutes: about 12%, and only
+    # the short legs): documentation/travel-time-to-goal-v01.md, "Coverage"
+    ap.add_argument('--minutes', type=float, default=30., help='measured minutes after the warm-up')
     ap.add_argument('--warmup', type=float, default=120., help='seconds')
     ap.add_argument('--behaviour', default='none', help=f"{', '.join(BEHAVIOURS)} or module:Class")
     ap.add_argument('--goal-km', nargs=2, type=float, default=(2., 8.), help='a goal is this far by its route')
