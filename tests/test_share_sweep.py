@@ -112,6 +112,36 @@ def test_fleet_safety_counts_hard_braking_jerk_and_collisions_by_kind():
     assert out['regular']['car_steps'] == 3
 
 
+def test_fleet_safety_fuel_and_firm_braking_by_kind():
+    from traffic.sweep_safety import FleetSafety
+    conn = SimpleNamespace(
+        vehicle=SimpleNamespace(getIDList=lambda: ['agent_0', 'sumo_1'],
+                                getAcceleration=lambda car: -3.5 if car == 'agent_0' else 0.,
+                                getFuelConsumption=lambda car: 745. if car == 'agent_0' else 1490.,   # mg/s
+                                getCO2Emission=lambda car: 2000.,
+                                getSpeed=lambda car: 10.),
+        simulation=SimpleNamespace(getCollidingVehiclesIDList=lambda: []))
+    s = FleetSafety(conn, ['agent_0'])
+    for k in range(10):
+        s.tick(.1 * k)
+    out = s.summary()
+    h, r = out['hivemind'], out['regular']
+    assert h['firm_brakes'] == 10 and r['firm_brakes'] == 0
+    assert h['distance_km'] == .01 and h['fuel_g'] == .7     # 745 mg/s for 1 s = 1 mL over 10 m
+    assert h['fuel_l_per_100km'] == 10. and r['fuel_l_per_100km'] == 20.
+    assert h['co2_g_per_km'] == 200.
+
+
+def test_smooth_arms_set_the_driver_smoothing_and_leave_the_sweep_plans_alone():
+    for arm, mode in (('hive-smooth', 'horizon'), ('hive-smooth-local', 'local')):
+        hive = dict(calls=True, gaps={'x': 1}, smooth=None)
+        box = SimpleNamespace(driver=SimpleNamespace(hive=hive), env=SimpleNamespace(), agents_all=['agent_0'])
+        out = SW.apply_arm(box, arm)
+        assert hive['smooth'] == dict(mode=mode) and out['smooth'] == dict(mode=mode)
+        assert hive['calls'] is True and hive['gaps'] == {'x': 1} and box.env.hive_radio_off is False
+        assert arm not in SW.ARMS
+
+
 def test_plain_arm_is_the_rule_driver_without_layers():
     hive = dict(calls=True, gaps={'x': 1})
     box = SimpleNamespace(driver=SimpleNamespace(hive=hive), env=SimpleNamespace(), agents_all=['agent_0'])

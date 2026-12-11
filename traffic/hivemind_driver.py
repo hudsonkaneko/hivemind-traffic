@@ -98,6 +98,8 @@ HIVE = dict(
     call_timeout_s=None,       # plan v02, decision H-22: how long an agreed call may last before the asker cancels it.
                                # None: the call's own 15 s (traffic/hivemind_call), or with `order` on the order
                                # settings' 30 s. A number is that limit and changes nothing else
+    smooth=None,               # wave smoothing (traffic/wave_layer.py): dict(mode='horizon' or 'local', ...), or None
+                               # (off: no term, no message, every decision as before)
 )
 _NOW = {}                      # the terms the cooperative layer adds for the car being decided (read by compose)
 
@@ -193,6 +195,11 @@ class RuleExpert(v12.RuleExpert):
         if self.chooser is not None:
             self.chooser.reset()
         self._tick, self._tick_time, self._silenced = 0, None, None
+        if self.hive['smooth']:
+            from traffic.wave_layer import WaveLayer
+            self._wave = WaveLayer(self.hive['smooth'])
+        else:
+            self._wave = None
 
     def _new_episode(self, env):
         new = str(getattr(env, 'directory', id(env))) != self._episode
@@ -239,6 +246,10 @@ class RuleExpert(v12.RuleExpert):
             extra.update(close.get('extra') or {})
             _NOW.update(drop=close.get('drop'), ease=close.get('ease'), lift=close.get('lift'),
                         line=close.get('line'))
+        if getattr(self, '_wave', None) is not None:     # wave smoothing: a gentle cap, never a lane command
+            smooth = self._wave.term(env, self, agent, state, follower=bool(close) and close.get('lift') is not None)
+            if smooth is not None:
+                extra['smooth'] = smooth
         _NOW['extra'] = extra or None
         _NOW['agent'] = agent                            # v06: `_junction` may add a term for this car's decision
         try:
@@ -1287,11 +1298,14 @@ class RuleExpert(v12.RuleExpert):
         """The episode's measurements (traffic/hivemind_metrics), for the environment's report. No side effects."""
         events = sorted((e for m in self.managers.values() for e in m.events), key=lambda e: (e['t'], e['car']))
         report = dict(driver=self.name, settings={k: (list(v) if isinstance(v, (tuple, set)) else v)
-                                               for k, v in sorted(self.hive.items())},
+                                               for k, v in sorted(self.hive.items())
+                                               if not (k == 'smooth' and v is None)},
                       events=events, close_following=dict(self._close_log) if self._gaps else None,
                       **self.measure.report(C.tally(self.managers.values()), self.channel.report()))
         if self.chooser is not None:                     # only then: the rule drivers' reports stay as they were
             report['choices'] = self.chooser.report()
         if self._order is not None:                      # v06: run-ups on a bond, bonds lost, holds without a call
             report['order'] = dict(self._order_log)
+        if getattr(self, '_wave', None) is not None:
+            report['wave'] = self._wave.report()
         return report

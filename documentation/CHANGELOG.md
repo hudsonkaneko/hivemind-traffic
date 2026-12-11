@@ -4,6 +4,15 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-11 - Wave smoothing v01: built behind a switch, not measured
+
+- **Asked:** "next target should be wave smoothing bc then we can also look at fuel efficiency"; then build only,
+  no measurements until the base driver matches SUMO's cars.
+- **Built:** `traffic/wave_smooth.py`, `traffic/wave_layer.py` (road reports on the call channel, a gentle speed cap
+  in the hivemind driver, off by default), share-sweep arms `hive-smooth` and `hive-smooth-local`, and fuel, CO2 and
+  firm braking for every car in `traffic/sweep_safety.py`. Details: `documentation/wave-smoothing-v01.md`.
+- **Found first:** the LA loop at 600 cars (share 0) forms no moving waves, only fixed slowdowns at ramp merges.
+
 ## 2026-12-11 - Integration test branch: goal legs, route layer, cooperation and share sweep in one branch
 
 - **Asked:** one branch that runs like the final version, so metrics can be run later; then "make sure thertes no

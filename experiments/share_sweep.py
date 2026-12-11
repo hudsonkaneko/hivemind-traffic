@@ -50,6 +50,11 @@ sys.path.insert(0, str(ROOT))
 
 SHARES = (0, 25, 50, 100)
 ARMS = ('rule', 'hive', 'hive-quiet')
+# wave smoothing (traffic/wave_layer.py): the hive arm plus the speed cap. Not in ARMS, so the existing plans and
+# presets are unchanged; name them with --arms / --arm. 'hive-smooth': road reports on the radio, cap toward the
+# slow zone ahead; 'hive-smooth-local': no road reports, PI with saturation on the car's own speed and gap (what
+# smoothing does without the radio). Calls and cooperation are on in both, as in 'hive'.
+SMOOTH_ARMS = {'hive-smooth': dict(mode='horizon'), 'hive-smooth-local': dict(mode='local')}
 # not a sweep arm: the rule driver exactly as the sandbox ships it, no route layer and no cooperation (the reference
 # the smoke test compares safety and comfort against)
 PLAIN = 'plain'
@@ -128,6 +133,8 @@ def apply_arm(box, arm):
         hive['gaps'] = None
     elif arm == 'hive':
         pass
+    elif arm in SMOOTH_ARMS:
+        hive['smooth'] = dict(SMOOTH_ARMS[arm])                 # the driver builds its layer when its episode starts
     elif arm == 'hive-quiet':
         hive['loss'] = 1.                                       # every call message lost
         hive['silent'] = tuple(sorted(box.agents_all))          # ...and no car sends or hears one
@@ -136,8 +143,11 @@ def apply_arm(box, arm):
         box.env.hive_radio_off = True
     else:
         raise ValueError(f'Unknown arm {arm}')
-    return dict(calls=hive.get('calls'), gaps=hive.get('gaps'), loss=hive.get('loss'),
-                silent=len(hive.get('silent') or ()))
+    out = dict(calls=hive.get('calls'), gaps=hive.get('gaps'), loss=hive.get('loss'),
+               silent=len(hive.get('silent') or ()))
+    if hive.get('smooth'):
+        out['smooth'] = dict(hive['smooth'])
+    return out
 
 
 # -------------------------------------------------------------------------------------------------- one cell
@@ -288,7 +298,8 @@ def _radio_log(driver):
     ch, m = getattr(driver, 'channel', None), getattr(driver, 'measure', None)
     return dict(messages=dict(ch.counts) if ch is not None else None,
                 calls=(len(m.calls) + len(m.live)) if m is not None else None,
-                close=dict(getattr(driver, '_close_log', {}) or {}))
+                close=dict(getattr(driver, '_close_log', {}) or {}),
+                **({'wave': driver._wave.report()} if getattr(driver, '_wave', None) is not None else {}))
 
 
 def _slot_goal_legs():
@@ -648,7 +659,7 @@ def main():
     def grid(p):
         p.add_argument('--seeds', type=int, default=SEEDS)
         p.add_argument('--shares', type=int, nargs='+', default=list(SHARES))
-        p.add_argument('--arms', nargs='+', default=list(ARMS), choices=ARMS + (PLAIN,))
+        p.add_argument('--arms', nargs='+', default=list(ARMS), choices=ARMS + (PLAIN,) + tuple(SMOOTH_ARMS))
         p.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
         p.add_argument('--tag', default='v01')
 
@@ -658,7 +669,7 @@ def main():
     p = sub.add_parser('cell'); common(p)
     p.add_argument('--seed', type=int, required=True)
     p.add_argument('--share', type=int, required=True)
-    p.add_argument('--arm', default='hive', choices=ARMS + ('none', PLAIN))
+    p.add_argument('--arm', default='hive', choices=ARMS + ('none', PLAIN) + tuple(SMOOTH_ARMS))
     p.add_argument('--out', required=True)
     p.add_argument('--sample-s', type=float, default=5., help='seconds between position samples of every car')
     p.add_argument('--workers', type=int, default=0, help="the sandbox's helper processes for policy cars' flow "
