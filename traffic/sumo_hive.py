@@ -151,6 +151,18 @@ class SumoHive(IntentCoop):
             self._mode(car, True)
             held.discard(car)
 
+    def release(self):
+        """Put back every per-car SUMO setting this layer changed."""
+        for asker in list(self.jobs):
+            self._end(asker, 'released')
+        for car in list(self.__dict__.get('_modes', {})):
+            self._mode(car, True)
+        for car in self.hive:
+            try:
+                self.v.setSpeed(car, -1)
+            except Exception:
+                pass
+
     def tick(self):
         super().tick()
         if self.c['gate']:
@@ -178,7 +190,8 @@ AHEAD = dict(
     help_from_s=45.,       # helpers act for intents with less slack than this (and more than late_s is not required)
     reach_m=250.,          # ...heard within this distance
     drift_m_s2=0.5,        # it drifts back at most this fast (a lift of the foot, not a brake)...
-    under_m_s=1.5,         # ...to at most this far under the intent car's speed...
+    under_m_s=1.5,         # ...to at most this far under the speed it had when the help began...
+    asker_slow_m_s=3.,     # the help ends when the intent car is this far under that speed (SUMO is slowing it)
     floor_m_s=8.,          # ...never under this speed (no help in slow traffic: a moving hole is no use there)
     behind_s=1.5,          # refused with any car closer than this behind it
     hold_s=20.,            # one help lasts at most this long
@@ -222,10 +235,12 @@ class IntentAhead(IntentCoop):
         self.a = dict(AHEAD, **(settings or {}))
         self.every = max(1, int(round(self.a['decide_s'] / DT)))
         self.pinned, self.rest, self.wish = {}, {}, {}
-        self._base_mode = {}
+        self._base_mode, self._first_mode = {}, {}
         for car in self.hive:      # a requested change never slows the car down to find a gap (chain formation, v8)
             try:
-                mode = self._base_mode[car] = self.v.getLaneChangeMode(car) | TRACI_NO_SPEED_ADAPT
+                first = self.v.getLaneChangeMode(car)
+                self._first_mode[car] = first & TRACI_NO_SPEED_ADAPT
+                mode = self._base_mode[car] = first | TRACI_NO_SPEED_ADAPT
                 self.v.setLaneChangeMode(car, mode)
             except Exception:
                 pass
@@ -299,14 +314,7 @@ class IntentAhead(IntentCoop):
             short_front, short_rear, rear = self._room(car, w['delta'], states)
             if short_front <= 0. and short_rear <= 0.:
                 if a['early'] and w['slack'] > a['late_s'] and car not in self.helping:
-                    try:
-                        self.v.changeLaneRelative(car, w['delta'], a['decide_s'] + DT)
-                        c['early_requests'] += 1
-                        if car not in self.pinned:
-                            self._pin(car, True)
-                        self.pinned[car] = t + a['pin_s']
-                    except Exception:
-                        pass
+                    self._early(car, w, states)
                 continue
             c['blocked_decisions'] += 1
             if car in self.jobs or not self.comm or w['slack'] > a['help_from_s']:
@@ -319,13 +327,38 @@ class IntentAhead(IntentCoop):
                 c[f'refused_{why}'] += 1
                 continue
             self.jobs[car] = dict(asker=car, since=t, need=w['need'], delta=w['delta'], rear=rear, front=None,
-                                  rear_gap=None, front_gap=None, anchor=None, anchor_gap=None)
+                                  rear_gap=None, front_gap=None, anchor=None, anchor_gap=None,
+                                  v0=states[rear]['speed'])
             self.helping[rear] = car
             c['agreed'] += 1
             c['helpers_rear'] += 1
             self.legs.count(car, 'requests_made')
             self.legs.count(rear, 'requests_received')
             self.log.append((round(t, 1), 'agree', car, rear, '', w['delta'], round(w['slack'], 1), int(w['ahead_m'])))
+
+    def _early(self, car, w, states):
+        """The intent car's early lane change, with a comfortable hole beside it (a lane planner overrides this)."""
+        try:
+            self.v.changeLaneRelative(car, w['delta'], self.a['decide_s'] + DT)
+        except Exception:
+            return
+        self.counts['early_requests'] += 1
+        if car not in self.pinned:
+            self._pin(car, True)
+        self.pinned[car] = self.env.time + self.a['pin_s']
+
+    def release(self):
+        """Put back every per-car SUMO setting this layer changed (the live view calls it before it builds a new
+        layer on the same scene): helpers' speed wishes and every hivemind car's lane-change mode."""
+        for asker in list(self.jobs):
+            self._end(asker, 'released')
+        self.pinned.clear()
+        for car, mode in self._base_mode.items():
+            try:
+                self.v.setSpeed(car, -1)
+                self.v.setLaneChangeMode(car, mode & ~TRACI_NO_SPEED_ADAPT | self._first_mode.get(car, 0))
+            except Exception:
+                pass
 
     def _helper_refusal(self, car, w, rear, states, t):
         a = self.a
@@ -393,7 +426,13 @@ class IntentAhead(IntentCoop):
                 self._end(asker, 'gone')
                 continue
             v = h['speed']
-            low = max(a['floor_m_s'], st['speed'] - a['under_m_s'])
+            # The helper drifts to under_m_s under the speed IT had when the help began, not under the intent car's:
+            # SUMO slows a blocked car, and a helper that followed that speed down slowed with it (v01, and v02's
+            # first runs: 6 missed splits a run with helpers against 1.7 without, 600 cars, 100%, 3 seeds).
+            if st['speed'] < job['v0'] - a['asker_slow_m_s']:
+                self._end(asker, 'asker_slowed')
+                continue
+            low = max(a['floor_m_s'], job['v0'] - a['under_m_s'])
             if v <= low:
                 # far enough under the intent car's speed: the hole grows by itself; SUMO drives (it will not go
                 # faster than this wish, and is free to go slower)
