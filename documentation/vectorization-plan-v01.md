@@ -105,6 +105,63 @@ steps 1 to 4 reach about 2x. Getting to 3 to 4x on 4 cores needs step 5. Going p
 environment step rewritten as array code over all cars, which is weeks of work. It would not be byte-identical to
 the current code, so its driving would have to be checked again as a new controller.
 
+## Update, later on December 11: steps 3 and 4, helpers, culling
+
+All runs use 100% share and seed 1 unless a row says otherwise. "Before" and "after" were run side by side.
+
+| Change | Exact? | Run | Before | After | Change | Kept? |
+| --- | --- | --- | ---: | ---: | ---: | --- |
+| Step 3: gap-plan crossing checks in one numpy batch (`traffic/fast_gap_plan.py`) | yes (bit-for-bit tests; same state hash at 100 of 100 steps) | 1,000 cars, 10 s | 3.49 s | 3.35 s | 4% less | yes (`FAST_GAP_PLAN`) |
+| Step 4a: the near-cars list from numpy arrays | yes | 2,000 cars, 3 s | 10.33 s | 10.71 s | none (noise) | removed |
+| Step 4b: second-lane entries built once a step | yes | 2,000 cars, 3 s | 8.91 s | 8.93 s | none | removed |
+| Helper processes (existing `WORKERS`), 3 on 4 cores | yes (same state hash) | 2,000 cars, 3 s | 9.11 s | 7.25 s | 20% less, 1.26x | option only; Hudson dropped scaling them |
+| Spatial culling: no slot search or gap plan for a merge more than 600 m ahead (`traffic/far_merge_cull.py`) | **no** | 2,000 cars, 5 s | 9.44 s | 7.89 s | 16% less | **off by default** |
+| same | no | 600 cars, 60 s, seed 1 | 1.50 s | 1.28 s | 15% less | |
+| same | no | 600 cars, 60 s, seed 2 | 1.79 s | 1.56 s | 13% less | |
+
+Step 3 gained less than estimated (4%, not 10 to 13%): the batched arithmetic got faster, but building the
+candidates in Python stayed.
+
+**Why culling is off.** It changes driving. Policy cars more than 600 m before a merge no longer adjust their speed
+to a slot there, so they drive faster: the mean speed of all cars rose 6% (seed 1) and 9% (seed 2). With 600 cars
+over one minute:
+
+| | Seed 1, off | Seed 1, on | Seed 2, off | Seed 2, on |
+| --- | ---: | ---: | ---: | ---: |
+| Contacts | 0 | 0 | 0 | 0 |
+| Policy cars' hard braking (car-steps at −4.5 m/s²) | 177 | 146 | 200 | 209 |
+| Policy cars' jerk over 10 m/s³ | 196 | 211 | 221 | 214 |
+| **SUMO cars' hard braking** (67 cars) | **10** | **55** | **2** | **57** |
+| SUMO cars that braked hard | 1 | 5 | 1 | 3 |
+
+SUMO's own cars braked hard many times more often in both seeds. The likely cause is policy cars arriving at merges
+faster and less lined up. That goes against the acceptance bar (minimal hard braking), so culling stays a switch
+(`la_sandbox.FAR_MERGE_M = 600.`), off by default. The far-out gap planning was doing real work for the traffic
+around it, not just costing time. Before using culling, try a larger cut-off (1,000 to 1,500 m) and find out where
+the SUMO braking happens.
+
+## Step time for the live view (route and cooperation on)
+
+The live server (experiments/live_traffic_server.py) streams poses every 0.1 s, so a step under 100 ms is real
+time. These timings come from `scale_bench.py` (the sweep's scene: route layer, cooperation, quiet mode) with
+steps 1 to 3 on and culling off, 5 s runs, seed 1. Helpers are the sandbox's existing processes (3 on this
+4-core container). Driving was identical with and without helpers. The "no helpers" rows at 300 to 1,000 cars
+ran three at a time, so they are a little slower than they would be alone (about 10 to 20%).
+
+| Cars | Share | Policy cars | No helpers | 3 helpers | Real-time factor with helpers |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | 100% | 91 | | 141 ms (median 116) | 0.7x |
+| 600 | 10% | 60 | 236 ms | 183 ms | 0.55x |
+| 300 | 100% | 263 | 783 ms | 491 ms | 1/5 |
+| 600 | 100% | 533 | 1,664 ms | 1,164 ms | 1/12 |
+| 1,000 | 100% | 885 | 3,420 ms | 2,423 ms | 1/24 |
+
+**Near real time is about 60 to 90 policy cars**, depending on the scene: about 100 cars in total at 100% share
+(0.7x), or 600 cars with 60 policy cars (0.55x). The cost follows the number of policy cars, not the total. For the
+live view, the helpers are worth turning on: 22 to 37% less per step here, and more on a machine with more cores.
+They are on by default in the live server's sandbox (`la_sandbox.WORKERS`, from 24 policy cars). The
+other thread adding the route and cooperation layers should check the timing with its own settings.
+
 ## Not done, and limits
 
 - One seed, runs of 10 s (1,000 cars) and 5 s (2,000 cars). Timings are from a shared 4-core container (±15%).
