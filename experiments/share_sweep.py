@@ -288,7 +288,8 @@ def _slot_goal_legs():
             self._slot_of, self._treated = slot_of, frozenset(treated)
             super().__init__(conn, roads, hive, seed, out, **kw)
             self.sequences = {car: GoalSequence(roads, seed, slot_of[car], *kw['starts'][car],
-                                                min_m=self.sequences[car].min_m, max_m=self.sequences[car].max_m)
+                                                min_m=self.sequences[car].min_m, max_m=self.sequences[car].max_m,
+                                                notice=getattr(self.sequences[car], 'notice', None))
                               for car in self.sequences}
 
         def _book(self, car):
