@@ -47,7 +47,7 @@ def _samples(path, n=600, seed=0, route=True):
 
 def test_the_route_inputs_read_no_route_as_zeros():
     assert L.route_part(L.NO_ROUTE).tolist() == [0., 0.]
-    assert L.route_part((2., 250.)).tolist() == [1., .5]
+    assert L.route_part((2., 750.)).tolist() == [1., .5]
     assert L.route_part((-9., 0.)).tolist() == [-2., 1.]
     assert L.route_part((1., 5000.)).tolist() == [.5, 0.]
     assert L.route_part((float('nan'), float('nan'))).tolist() == [0., 0.]

@@ -239,8 +239,11 @@ def merge_part(scene, speed, conflict, rows):
 # The network is given two values, last of its inputs: the lanes to move / 2 (4 lanes either way at most), and how
 # near the split is, 1 - metres / `far_m` (0 from `far_m` out and with no route, 1 at the split). So a car without a
 # route reads (0, 0), as does every sample kept before routes existed.
+# `far_m` is 1,500 m because the teacher starts to act 600 m plus 400 m for each lane change before a split
+# (traffic/route_guard.py on the route thread's branch); a nearer limit would read 0 while it is already moving.
+# The values come from that module's `route_of(RouteLanes(...))`, the same reading the teacher uses.
 # Map and goal only: no answer of the teacher.
-ROUTE = dict(far_m=500., lanes=4.)
+ROUTE = dict(far_m=1500., lanes=4.)
 ROUTE_SIZE = 2
 NO_ROUTE = (0., float('inf'))
 

@@ -1,6 +1,6 @@
 {
   "schema": "learned_driver_route_config_v01",
-  "status": "DRAFT for the user's sign-off. Nothing here has been run. No rollout and no fit starts before the user approves it.",
+  "status": "DRAFT, ON HOLD at the user's word (2026-12-11: unsure there is time for the retrain). Nothing here has been run. No rollout and no fit starts before the user approves it.",
   "written": "2026-12-11",
   "branch": "d10-wide-policy",
   "goal": "The learned driver gets into the lanes its route needs before each split, by copying the route-aware teacher, and keeps what d10-wide already does.",
@@ -17,9 +17,9 @@
     "inputs": "scene14-route (637 values): d10-wide's 635 inputs, then two route inputs",
     "route_inputs": [
       "lanes to move to the nearest lane that leads on, left positive, divided by 2 (4 lanes either way at most)",
-      "how near the split is: 1 - metres until it must be in that lane / 500 (0 from 500 m out and with no route)"
+      "how near the split is: 1 - metres until it must be in that lane / 1500 (0 from 1,500 m out and with no route; the teacher starts to act 600 m plus 400 m a lane change before a split)"
     ],
-    "source": "traffic/goal_legs.GoalLegs.lanes_ahead(car), on the route thread's branch; map and goal only, no answer of the teacher",
+    "source": "traffic/route_guard.route_of(RouteLanes(env.graph, circulating_edges)) on the route thread's branch claude/project-thread-7oe3cz: the same reading the teacher uses; map and goal only, no answer of the teacher",
     "without_a_route": "both inputs 0; every sample kept before routes existed is fitted that way"
   },
 
@@ -30,8 +30,8 @@
   },
 
   "labels": {
-    "teacher": "the route-aware teacher: rule driver rule:hivemind-v20-ramp with the navigation layer (owned by the route thread). Its request and lane at every decision are the labels.",
-    "requirement": "the teacher has met its own pass mark (missed splits) before any of its runs is used as labels",
+    "teacher": "the route-aware teacher: traffic/route_guard.RouteTeacher around rule driver rule:hivemind-v20-ramp (owned by the route thread; Sandbox(goals=True, route_guard=True)). Its request and lane at every decision are the labels; it changes the acceleration request too (eases off or pulls ahead to find a gap).",
+    "requirement": "the teacher has met its own pass mark before any of its runs is used as labels: misses at most 5% of splits needing a change, no contact, hard braking at most 1.25 times the no-route baseline, mean speed within 2 mph (600 cars, 120 policy, 6 minutes, seeds 1 and 2). NOT met as of 2026-12-11.",
     "old_samples": "the 54 sample files d10-wide was fitted on (rounds 6 to 10) stay in every fit, as 'no route', so the merge behaviour is not forgotten"
   },
 
@@ -39,7 +39,7 @@
     "mixing": "the learner drives 70% of a car's decisions in segments of five (as rounds 1 to 11); the teacher's answer is kept at every decision",
     "before_splits": {
       "split_weight": 4.0,
-      "means": "decisions where the route asks for a lane move, or within 500 m of where the car must be in its lane, count 4 times",
+      "means": "decisions where the route asks for a lane move, or within 1,500 m of where the car must be in its lane, count 4 times",
       "thin": 4,
       "thin_means": "of the decisions that are neither a merge moment nor before a split, one in four is kept, each counted four times"
     },
@@ -62,7 +62,7 @@
       "training": "1001-1032",
       "development": "1041-1056",
       "confirmation": "1061-1076, driven once",
-      "note": "PROPOSED ranges; to be checked against the route thread's seeds before a run"
+      "note": "the route thread confirms 1001 to 1076 are unused (2026-12-11)"
     }
   },
 
