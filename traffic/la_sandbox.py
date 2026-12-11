@@ -1754,12 +1754,13 @@ class SandboxEnv(LiveLoopEnv):
             if cache is not None and len(cache) > CACHE_ROUTES:      # routes never repeat on a loop: keep it bounded
                 cache.clear()
         ours = set(self.agents)
+        committed = getattr(self, 'committed', ())  # cars whose routes another layer plans (traffic/chain_formation)
         for vid, state in self.states.items():
             route = state['route']
             at = v.getRouteIndex(vid)
             if vid not in ours:
                 plan = None
-                if self.sandbox_approaches is not None:
+                if self.sandbox_approaches is not None and vid not in committed:
                     lane = graph.lanes[state['lane_id']]
                     if not lane['internal']:
                         plan = self.sandbox_approaches.get(lane['edge'])
