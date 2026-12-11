@@ -98,13 +98,3 @@ def install(box, *, soft=SOFT_M_S2, leader_braking=LEADER_BRAKING_M_S2):
     env._drive_limited = limited
     return count
 
-
-def install_with_route(box):
-    """One driver hook for the goal-leg and share-sweep runners: the route layer (with the cooperation wrapper
-    where that module is present) and then this bound."""
-    try:
-        from traffic import intent_coop as layer
-    except ImportError:
-        from traffic import route_guard as layer
-    layer.install(box)
-    return install(box)
