@@ -50,6 +50,9 @@ sys.path.insert(0, str(ROOT))
 
 SHARES = (0, 25, 50, 100)
 ARMS = ('rule', 'hive', 'hive-quiet')
+# not a sweep arm: the rule driver exactly as the sandbox ships it, no route layer and no cooperation (the reference
+# the smoke test compares safety and comfort against)
+PLAIN = 'plain'
 SEEDS = 10
 MINUTES = 30.
 LEGS = 3
@@ -114,7 +117,7 @@ def apply_arm(box, arm):
     starts: traffic/hivemind_driver.RuleExpert._start)."""
     hive = box.driver.hive
     box.env.hive_radio_off = False
-    if arm == 'rule':
+    if arm in ('rule', PLAIN):
         hive['calls'] = False
         hive['gaps'] = None
     elif arm == 'hive':
@@ -159,7 +162,7 @@ def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=
     arm_settings = apply_arm(box, arm) if treated else dict(note='share 0: no treated car')
     if not exact_rewards:
         skip_unused_reward_work(env)
-    if driver_hook and treated:
+    if driver_hook and treated and arm != PLAIN:
         # e.g. the route layer (traffic/route_guard:install) or the route layer with the cooperation layer's
         # wrapper (traffic/intent_coop:install): every policy arm gets it, so arms differ only in cooperation
         import importlib
@@ -201,9 +204,11 @@ def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=
                           labels=dict(arm=arm if treated else 'none', share=share))
     burden.goals = {slot: g[-1] for slot, g in trip_goals.items()}
     legs.listeners.append(burden.on_leg)
-    layer = behaviour_for(behaviour, env, legs, seed) if treated and arm != 'rule' else None
+    layer = behaviour_for(behaviour, env, legs, seed) if treated and arm not in ('rule', PLAIN) else None
     if layer is not None and arm == 'hive-quiet':
         layer.comm = False         # traffic/intent_coop: windows and asks counted, nobody hears, nobody helps
+    from traffic.sweep_safety import FleetSafety
+    safety = FleetSafety(env.conn, treated)
     H = minutes * 60.
     steps = int(round(H / .1))
     setup_s = time.time() - started
@@ -215,16 +220,19 @@ def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=
         t = round(env.time - env.start_time, 1)
         legs.tick(t, env.states)
         burden.tick(t, env.conn)
+        safety.tick(t)
     run_s = time.time() - t0
     score = burden.close(H, out)
     extra = dict(runner='experiments/share_sweep.py', scene='la-sandbox', share=share, arm=arm,
-                 behaviour=behaviour if layer is not None else 'none', driver_hook=driver_hook if treated else None,
+                 behaviour=behaviour if layer is not None else 'none',
+                 driver_hook=driver_hook if treated and arm != PLAIN else None,
                  layer_counts=dict(getattr(layer, 'counts', {}) or {}), arm_settings=arm_settings,
                  eligible_places=record['eligible'], minutes=minutes, legs_per_trip=legs_per_trip,
                  setup_s=round(setup_s, 1), run_s=round(run_s, 1), ms_per_step=round(1000. * run_s / steps, 1), workers=workers,
                  fast_crossing=not exact_crossing,
                  sumo_collisions_total=int(env.stats.get('collisions', 0)),
-                 sumo_teleports=int(env.stats.get('teleports', 0)), radio=_radio_log(box.driver), burden=score)
+                 sumo_teleports=int(env.stats.get('teleports', 0)), safety=safety.summary(),
+                 policy_car_log=_policy_log(box), radio=_radio_log(box.driver), burden=score)
     summary = legs.close(t_end=H, extra=extra)
     (out / 'treated.json').write_text(json.dumps(record['treated_slots']) + '\n', encoding='utf-8')
     (out / 'assignment.json').write_text(json.dumps(dict(
@@ -246,6 +254,18 @@ def skip_unused_reward_work(env):
         return plan(agent, state) if agent in env.merge_agents else dict(potential=0.)
 
     env._successor_plan = successor
+
+
+def _policy_log(box):
+    """The sandbox's own car log for the treated cars (traffic/live_carlog.py): what its driver asked for and what the
+    environment's guard overrode."""
+    log = getattr(box, 'carlog', None)
+    if log is None or not box.agents_all:
+        return None
+    c = log.summary()
+    keep = ('car_steps', 'hard_brakes', 'jerk_over_10', 'overrides', 'safety_overrides', 'safety_override_share',
+            'stopped_free', 'lane_rejected', 'accel_p01_p50_p99', 'jerk_p01_p50_p99')
+    return {k: c[k] for k in keep if k in c}
 
 
 def _radio_log(driver):
@@ -446,6 +466,100 @@ def cmd_window(a):
     print(json.dumps(out, indent=1))
 
 
+def cell_checks(d):
+    """Do one cell's records add up, and was it safe? Returns (row, problems). Read from the cell's own files only."""
+    problems = []
+    if not (d / 'run.json').exists():
+        return dict(cell=str(d.relative_to(OUT)), finished=0), ['no run.json (the cell did not finish: see cell.log)']
+    run = json.loads((d / 'run.json').read_text())
+    b = run['burden']
+    trips = _rows(d)
+    with open(d / 'legs.csv', encoding='utf-8') as f:
+        legs = list(csv.DictReader(f))
+    treated = set(json.loads((d / 'treated.json').read_text()))
+    last = run['legs_per_trip'] - 1
+    arrived_last = sum(r['leg'] == str(last) and r['status'] == 'arrived' for r in legs)
+    finished = sum(r['state'] == 'finished' for r in trips)
+    states = b['checks']['states']
+    if len(trips) != b['requests']:
+        problems.append(f"trips.csv has {len(trips)} rows for {b['requests']} requests")
+    if sum(states.values()) != b['requests']:
+        problems.append(f"trip states {states} do not add up to {b['requests']} requests")
+    if finished != b['completed']:
+        problems.append(f"{finished} finished trips in trips.csv, {b['completed']} in burden.json")
+    if run['legs_per_trip'] == 1 and arrived_last < finished:
+        problems.append(f'{finished} finished trips but only {arrived_last} arrived legs in legs.csv')
+    if sum(r['treated'] == '1' for r in trips) != len(treated) or b['treated'] != len(treated):
+        problems.append(f"treated cars: {len(treated)} drawn, {b['treated']} in burden.json")
+    if not b['checks'].get('J_matches', False) or not b['comparison_valid']:
+        problems.append('burden J does not match its parts, or the comparison is not valid')
+    safety = run.get('safety') or {}
+    collisions = int(safety.get('collisions', run.get('sumo_collisions_total', 0)))
+    if collisions or run.get('sumo_collisions_total', 0):
+        problems.append(f"{collisions} collisions ({safety.get('collision_events', [])[:3]})")
+    if run.get('sumo_teleports', 0) or b.get('teleported', 0):
+        problems.append(f"{run.get('sumo_teleports', 0)} teleports")
+    if run.get('reroute_failures', 0):
+        problems.append(f"{run['reroute_failures']} reroute failures")
+    hm, rg, pl = safety.get('hivemind', {}), safety.get('regular', {}), run.get('policy_car_log') or {}
+    row = dict(cell=str(d.relative_to(OUT)), seed=run['seed'], share=run['share'], arm=run['arm'], finished=1,
+               cars=b['requests'], treated=len(treated), trips_done=b['completed'], arrivals=run['arrivals'],
+               missed_splits=run['missed_splits'], collisions=collisions, teleports=run.get('sumo_teleports', 0),
+               hm_hard_brakes_per_1k=hm.get('hard_brakes_per_1k'), hm_jerk_over_10_per_1k=hm.get('jerk_over_10_per_1k'),
+               hm_peak_decel=hm.get('peak_decel_m_s2'),
+               reg_hard_brakes_per_1k=rg.get('hard_brakes_per_1k'), reg_jerk_over_10_per_1k=rg.get('jerk_over_10_per_1k'),
+               reg_peak_decel=rg.get('peak_decel_m_s2'),
+               policy_safety_override_share=pl.get('safety_override_share'),
+               coop_asks=(run.get('layer_counts') or {}).get('asks', 0),
+               coop_agreed=(run.get('layer_counts') or {}).get('agreed', 0),
+               layer_counts=json.dumps(run.get('layer_counts') or {}, sort_keys=True),
+               ms_per_step=run.get('ms_per_step'), ok=int(not problems))
+    return row, problems
+
+
+def cmd_check(a):
+    """Every cell of a tag: records add up, no collision, no teleport. Writes checks.csv; exit 1 on any problem."""
+    rows, bad = [], 0
+    for d in sorted((OUT / a.tag).glob('seed-*/p*/*')):
+        if not d.is_dir():
+            continue
+        row, problems = cell_checks(d)
+        rows.append(row)
+        for p in problems:
+            bad += 1
+            print(f'PROBLEM {row["cell"]}: {p}')
+    if not rows:
+        raise SystemExit(f'No cells under {OUT / a.tag}')
+    keys = list(dict.fromkeys(k for r in rows for k in r))
+    with open(OUT / a.tag / 'checks.csv', 'w', newline='', encoding='utf-8') as f:
+        w = csv.DictWriter(f, keys)
+        w.writeheader()
+        w.writerows(rows)
+    show = ('cell', 'trips_done', 'collisions', 'teleports', 'hm_hard_brakes_per_1k', 'hm_jerk_over_10_per_1k',
+            'reg_hard_brakes_per_1k', 'reg_jerk_over_10_per_1k', 'missed_splits', 'ok')
+    print(' | '.join(show))
+    for r in rows:
+        print(' | '.join(str(r.get(k, '')) for k in show))
+    print(f"{len(rows)} cells, {bad} problems; written {OUT / a.tag / 'checks.csv'}")
+    if bad:
+        raise SystemExit(1)
+
+
+SMOKE = dict(seeds=1, shares=[0, 25, 50], total=300, minutes=3., legs=1)
+
+
+def cmd_smoke(a):
+    """The integration check in one command: one seed, shares 0/25/50, every arm plus the plain rule driver
+    (no route layer, no cooperation) as the safety reference, a short window; then the report and the checks.
+    Not a result: one seed, a few minutes."""
+    p = dict(SMOKE, **{k: v for k, v in vars(a).items() if k in SMOKE and v is not None})
+    run = argparse.Namespace(tag=a.tag, seeds=p['seeds'], shares=p['shares'], arms=list(ARMS) + [PLAIN],
+                             total=p['total'], minutes=p['minutes'], legs=p['legs'], jobs=a.jobs, **COOP)
+    print(json.dumps(dict(smoke=p, tag=a.tag, arms=run.arms, **COOP), indent=1), flush=True)
+    cmd_run(run)
+    cmd_check(run)
+
+
 def cmd_report(a):
     """Per seed: each (share, arm) against that seed's share 0 (paired: same cohort, same goals, same H)."""
     from traffic.window_burden import paired
@@ -516,7 +630,7 @@ def main():
     def grid(p):
         p.add_argument('--seeds', type=int, default=SEEDS)
         p.add_argument('--shares', type=int, nargs='+', default=list(SHARES))
-        p.add_argument('--arms', nargs='+', default=list(ARMS), choices=ARMS)
+        p.add_argument('--arms', nargs='+', default=list(ARMS), choices=ARMS + (PLAIN,))
         p.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
         p.add_argument('--tag', default='v01')
 
@@ -526,7 +640,7 @@ def main():
     p = sub.add_parser('cell'); common(p)
     p.add_argument('--seed', type=int, required=True)
     p.add_argument('--share', type=int, required=True)
-    p.add_argument('--arm', default='hive', choices=ARMS + ('none',))
+    p.add_argument('--arm', default='hive', choices=ARMS + ('none', PLAIN))
     p.add_argument('--out', required=True)
     p.add_argument('--sample-s', type=float, default=5., help='seconds between position samples of every car')
     p.add_argument('--workers', type=int, default=0, help="the sandbox's helper processes for policy cars' flow "
@@ -540,10 +654,20 @@ def main():
         p.add_argument('--tag', default=None)
         p.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
         p.add_argument('--dry-run', action='store_true', help='print the steps and the cost, run nothing')
+    p = sub.add_parser('check', help='records add up, no collision, no teleport, safety and comfort per cell')
+    p.add_argument('--tag', default='v01')
+    p = sub.add_parser('smoke', help='integration check: 1 seed, shares 0/25/50, every arm + plain rule, then check')
+    p.add_argument('--tag', default='smoke')
+    p.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
+    for k in ('seeds', 'total', 'legs'):
+        p.add_argument(f'--{k}', type=int, default=None)
+    p.add_argument('--minutes', type=float, default=None)
+    p.add_argument('--shares', type=int, nargs='+', default=None)
     p = sub.add_parser('window'); p.add_argument('--tag', default='v01')
     p.add_argument('--finished', type=float, default=.9, help='share of trips done by H in every share-0 seed')
     a = ap.parse_args()
-    dict(plan=cmd_plan, run=cmd_run, cell=cmd_cell, report=cmd_report, window=cmd_window,
+    dict(plan=cmd_plan, run=cmd_run, cell=cmd_cell, report=cmd_report, window=cmd_window, check=cmd_check,
+         smoke=cmd_smoke,
          **{name: cmd_preset for name in PRESETS})[a.cmd](a)
 
 
