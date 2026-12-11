@@ -260,6 +260,10 @@ class IntentAhead(IntentCoop):
     def _window(self, car, st):
         w = super()._window(car, st)
         if w is not None:
+            # SUMO's getBestLanes gives the drivable length from the START of the car's lane, not from the car
+            # (two cars 1,200 m apart on one lane report the same length; lanes here are up to 4.3 km long).
+            # IntentCoop v01 used it as the distance left, so its slack was too large by position / speed.
+            w['ahead_m'] = max(0., w['ahead_m'] - st['lane_position'])
             w['slack'] = w['ahead_m'] / max(st['speed'], self.a['floor_m_s']) - self.a['change_s'] * abs(w['changes'])
         return w
 
