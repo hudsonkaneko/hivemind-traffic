@@ -39,6 +39,7 @@ SETTINGS = dict(
 class QueueDischarge:
     name = 'sumo-queue-v01'
     comm = True
+    any_leader = False     # True: the short gap behind regular cars too (the control arm, `QueueAnyLeader`)
 
     def __init__(self, env, legs, seed, settings=None):
         self.env, self.legs, self.seed = env, legs, seed
@@ -80,7 +81,8 @@ class QueueDischarge:
             c['queued_decisions'] += 1
             if lead[0] not in self.hive:
                 c['behind_regular'] += 1
-                continue
+                if not self.any_leader:
+                    continue
             if not self.comm:
                 continue
             try:
@@ -120,3 +122,44 @@ class QueueSilent(QueueDischarge):
     """Changes nothing; counts the queued decisions."""
     name = 'sumo-queue-v01-silent'
     comm = False
+
+
+class QueueAnyLeader(QueueDischarge):
+    """Control arm (the user, December 11, 2026, "ok sure" to a control that separates "shorter gaps" from
+    "cooperation"): the same short gap while leaving a queue, behind ANY leader, regular cars included. No car has
+    agreed to anything here; it is what a lone automated car could do by itself. At 100% share it is the same as
+    `QueueDischarge` (every leader is a hivemind car), so it only tells something at mixed shares."""
+    name = 'sumo-queue-v01-any-leader'
+    any_leader = True
+
+
+class ShortGapAlways:
+    """Second control, for 100% share: every hivemind car keeps the short time gap all the time, queue or not.
+    If this does as well as `QueueDischarge`, the gain is the time gap itself and not when it is used."""
+    name = 'sumo-short-gap-always-v01'
+
+    def __init__(self, env, legs, seed, settings=None):
+        self.env, self.s = env, dict(SETTINGS, **(settings or {}))
+        self.v = env.conn.vehicle
+        self.own = {}
+        self.counts = defaultdict(int)
+        for car in legs.hive:
+            try:
+                own = self.v.getTau(car)
+                if own > self.s['tau_s']:
+                    self.v.setTau(car, self.s['tau_s'])
+                    self.own[car] = own
+            except Exception:
+                pass
+        self.counts['short_gap_cars'] = len(self.own)
+
+    def tick(self):
+        pass
+
+    def release(self):
+        for car, own in self.own.items():
+            try:
+                self.v.setTau(car, own)
+            except Exception:
+                pass
+        self.own.clear()

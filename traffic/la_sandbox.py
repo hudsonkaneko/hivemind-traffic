@@ -97,7 +97,8 @@ from traffic.live_loop import CONTROL, LA_ROW, LIVE_MERGE_PROFILES, LiveLoop, Li
     _OpenLedger, cache_lane_graph, forget, vehicle_types
 
 SCHEMA = 'la_sandbox_v01'
-SANDBOX_DIR = 'outputs/live-loop/la-sandbox-net-01'      # the live network with the funnel's paths uncrossed
+SANDBOX_DIR = 'outputs/live-loop/la-sandbox-net-02'      # the live network with the funnel's paths uncrossed and
+#                                                          no lane changes inside junction n104 (net-01: before that)
 # The lead road onto the south-west loop funnels two 4-lane roads into one of 5 lanes over 62 m (node n129): way
 # 9000000013 comes in on the right, 9000000014 on the left. The model's lane links send 13's lanes to lanes 0-3 and
 # 14's to lanes 1-4, so 14's right lanes cross 13's left lanes. In SUMO that junction locked up: with 600 cars a
@@ -106,6 +107,18 @@ SANDBOX_DIR = 'outputs/live-loop/la-sandbox-net-01'      # the live network with
 # 9000000012 that each lane of the two roads leads to.
 FUNNEL = {'w9000000013': (0, 1, 1, 2), 'w9000000014': (2, 3, 3, 4)}
 FUNNEL_INTO = 'w9000000012'
+# Junction n104 (I-10 eastbound, the exit towards the San Pedro connector): the right lane of way 25448113 leads both
+# to the exit (:n104_0_0) and straight on (:n104_1_0), and those two paths start at the same point and overlap for
+# most of their 27 m. Every collision between SUMO's own cars in this scene was there (88 of 88 in eight 60-minute
+# runs, 1,000 and 1,400 cars, both driver sets; all at 0 to 3 m/s). Cause, read from the trajectories (1,400 plain
+# cars, baseline-v3, seed 2, 752.0 s): the exit queue stands back into the junction; a car standing on the middle
+# through path changes lane inside the junction onto the right through path, where a car of the exit queue already
+# stands on the overlapping exit path. SUMO's lane change checks only the lane changed into, not the path that
+# shares its start. Here no car may change lane inside this junction (it is 27 m; cars change before or after it).
+# Measured, same seed, 30 minutes: 18 collisions before, 0 after; goals completed 3,349 and 3,380. Also tried and
+# not kept: the right lane as an exit-only lane (0 collisions too, but it takes a through lane away).
+NO_CHANGE_FROM = ('w25448113',)
+NO_CHANGE_CLASS = 'authority'      # SUMO's "who may change lane here" is a list of vehicle classes; no car is this
 # SUMO's drivers, one by one (`sumo_driver`). Each of SUMO's cars keeps its driver type and gets its own values:
 #   speed       the car's desired speed, as a share of its type's: normal, mean 1, deviation 0.10, drawn again outside
 #               0.8 to 1.2. SUMO's own default for passenger cars is this spread ("normc(1,0.1,0.2,2)": about 95% of
@@ -193,6 +206,7 @@ def sandbox_network(root):
     if made.is_file() and (target / 'network.net.xml').is_file():
         m = json.loads(made.read_text(encoding='utf-8'))
         if m.get('source_sha256') == _digest(source / 'network.net.xml') and m.get('funnel') == funnel \
+                and m.get('no_change_from') == list(NO_CHANGE_FROM) \
                 and m.get('network_sha256') == _digest(target / 'network.net.xml'):
             return target
     target.mkdir(parents=True, exist_ok=True)
@@ -206,13 +220,23 @@ def sandbox_network(root):
             changed += 1
     if changed != sum(map(len, FUNNEL.values())):
         raise ValueError(f'The funnel has {changed} connections in {source}, not {sum(map(len, FUNNEL.values()))}')
+    pinned = 0
+    for c in connections.getroot().iter('connection'):
+        if c.get('from') in NO_CHANGE_FROM:
+            c.set('changeLeft', NO_CHANGE_CLASS)
+            c.set('changeRight', NO_CHANGE_CLASS)
+            pinned += 1
+    if pinned != 4 * len(NO_CHANGE_FROM):
+        raise ValueError(f'{pinned} connections from {NO_CHANGE_FROM} in {source}, not {4 * len(NO_CHANGE_FROM)}')
     connections.write(target / 'connections.con.xml', encoding='utf-8', xml_declaration=True)
     _netconvert(target)
     manifest = json.loads((source / 'manifest.json').read_text(encoding='utf-8'))
     manifest.update(sandbox_schema=SCHEMA, source=f'{NETWORK_DIR}/network.net.xml',
                     source_sha256=_digest(source / 'network.net.xml'), funnel=funnel, funnel_into=FUNNEL_INTO,
+                    no_change_from=list(NO_CHANGE_FROM),
                     network_sha256=_digest(target / 'network.net.xml'),
-                    note='the live network with the funnel into way 9000000012 connected in lane order')
+                    note='the live network with the funnel into way 9000000012 connected in lane order and no lane '
+                         'changes inside junction n104')
     made.write_text(json.dumps(manifest, indent=1) + '\n', encoding='utf-8')
     return target
 
