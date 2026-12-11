@@ -19,6 +19,19 @@ authority for historical measurements and failures.
   under the 3x rule, the short ones: the runner now defaults to 30 measured minutes (about 65% counted) and the
   report warns under 50%.
 
+## 2026-12-11 - Route following for the policy cars: a route layer on the rule driver
+
+- **Asked:** the learned driver to follow its route to a goal; then, for time, "just use the rule based policy".
+- **Built:** `traffic/route_guard.py`: the lanes that lead along a car's route, a lane command toward them from
+  1,500 m before a split, and gap seeking by speed when the environment refuses the change. Off by default; the
+  travel-time run takes it as a driver hook. No training. The environment's rules are unchanged.
+- **Measured (SUMO, 600 cars, 120 policy cars, 6 minutes):** missed splits 20 to 4 and 23 to 8 in the module's own
+  scene, 130 to 58 in the travel-time scene with 61% more arrivals; no contact in any run; hard braking 1.00 to
+  1.09 times the run without the layer.
+- **Not met:** the mark set beforehand (at most 5% of the splits that need a lane change): 24% and 36%. The changes
+  are refused for the 1.5 s gap beside the car.
+- Note: [route-following-v01.md](route-following-v01.md).
+
 ## 2026-12-03 - Hive-mind showcase: the close line. Eight of our cars 7.9 m apart at 60 mph in SUMO
 
 - **Asked:** "Yes, build it", in answer to "Build the close line first, about 8 m apart at 60 mph, with up to 200 s
