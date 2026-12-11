@@ -13,6 +13,7 @@ switch works and nothing collides, far too little to say whether cooperation hel
 | 3 | 116 | `claude/project-thread-uicn80` (4269c95) | intent cooperation for policy cars: off / communication off / on; helpers re-chosen at every decision; helper-cost metrics |
 | 4 | 118 | `claude/project-thread-f67q1t` (a7c8105) | share sweep runner, fixed-window J, pilot and full presets; radio-off arm uses `IntentCoopPolicySilent` |
 | 5 | 120 | `claude/project-thread-eif6zd` (a651aaf) | quiet mode: per-car debug log and unread report copies off in sweep cells (`--verbose` keeps them); driving byte-identical |
+| 6 | 121 | `claude/project-thread-sj9d90` (c5763af, ab62b7b, f35a819, 0f793a3; cherry-picked) | scale speed-ups (byte-identical) and lane claims: a policy car does not move into a lane another policy car is moving into beside it |
 
 Conflicts: `documentation/CHANGELOG.md` (entries kept) and `experiments/share_sweep.py` (118's radio-off class, 120's
 quiet mode and this branch's safety counts kept together). Hivemind cars are the policy cars only
@@ -73,7 +74,8 @@ In the sweep the `hive` arm also turns on the sandbox's own merge calls and 0.6 
 
 ## Smoke results (seed 1, 300 cars, 3 minutes; descriptive only)
 
-Final run on the branch head after every merge above. Hard braking: car-steps at or below −4.5 m/s²; jerk:
+Final run on the branch head after every merge above (with and without 121 the nine cells drive identically: at
+300 cars no lane claim was needed). Hard braking: car-steps at or below −4.5 m/s²; jerk:
 car-steps above 10 m/s³; both per 1,000 car-steps. HM = hivemind (policy) cars, Reg = SUMO's regular cars.
 `check`: 9 cells, 0 problems (records add up, 0 collisions, 0 teleports, 0 reroute failures).
 
