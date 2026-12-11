@@ -570,6 +570,7 @@ CONTEXT_M = 150.               # a car's lane neighbours are searched among the 
 FOCUS_M = 600.                 # ...and everything else a policy car is told about lies this near
 CELL_M = 200.
 CACHE_ROUTES = 20000           # the lane graph's per-route caches are emptied past this many entries
+PAIR_PREFILTER = True          # pair searches no road can satisfy are skipped (traffic/pair_prefilter.py; exact)
 LANE_CLAIMS = True             # a policy car does not move into a lane another policy car is moving into beside it
 LANE_CLAIM_M, LANE_CLAIM_S = 5., 1.   # ...within this bumper gap plus this many seconds at the slower car's speed
 PROGRESS_REACH_M = 800.        # the merge context's searches between two cars go at least this far (_install_signed_progress)
@@ -963,6 +964,9 @@ def _install():
     gap_plan.sandbox = True
     v14.gap_plan = gap_plan
     _install_signed_progress()
+    if PAIR_PREFILTER:
+        from traffic import pair_prefilter
+        pair_prefilter.install()
 
 
 def _install_signed_progress():

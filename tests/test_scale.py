@@ -96,7 +96,8 @@ def test_signed_progress_with_a_limited_search_is_the_cached_original(graph):
     import traffic.highway_merge_context as merge_module
     la_sandbox._install()
     original = la_sandbox._ORIGINAL['signed_progress']
-    fast = merge_module._signed_progress
+    from traffic import pair_prefilter
+    fast = pair_prefilter._ORIGINAL.get('signed_progress', merge_module._signed_progress)   # under vectorization step 1-2
     assert fast is not original and fast.sandbox
     g, manifest = graph
     g = copy.copy(g)

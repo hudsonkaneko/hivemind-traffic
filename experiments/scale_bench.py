@@ -15,6 +15,7 @@ Nothing it records changes the driving: it reads env.states after the step.
     python experiments/scale_bench.py --total 2000 --share 100 --seconds 30 --out outputs/scale/t2000_p100
 """
 import argparse
+import hashlib
 import json
 import resource
 import sys
@@ -43,8 +44,13 @@ class Probe:
         self.step_ms = []
         self.contacts = []
         self.seen = set()
+        self.digest = hashlib.sha256()     # every car's whole state after every step: identical driving <=> same digest
+        self.digests = []
 
     def record(self, states, ours):
+        step = hashlib.sha256(repr(sorted((vid, sorted(s.items())) for vid, s in states.items())).encode())
+        self.digests.append(step.hexdigest()[:16])
+        self.digest.update(step.digest())
         for vid, s in states.items():
             side = 'policy' if vid in ours else 'sumo'
             k = self.k[side]
@@ -152,6 +158,8 @@ def without(names):
     import math
     from traffic import la_sandbox as S, live_loop as L
     from traffic.i110_policy_interface import LaneGraph
+    if 'prefilter' in names:
+        S.PAIR_PREFILTER = False
     if 'allowed' in names:
         S.SandboxGraph.allowed = LaneGraph.allowed
     if 'progress' in names:
@@ -196,8 +204,9 @@ def main():
     p.add_argument('--out', required=True)
     p.add_argument('--plain', action='store_true', help='no route layer, no cooperation layer')
     p.add_argument('--exact-crossing', action='store_true')
-    p.add_argument('--without', nargs='*', default=(), choices=('allowed', 'distances', 'progress'),
+    p.add_argument('--without', nargs='*', default=(), choices=('allowed', 'distances', 'progress', 'prefilter'),
                    help='turn off speed-ups of scale-stress-v01 for a before/after timing (driving is the same)')
+    p.add_argument('--workers', type=int, default=0, help="the sandbox's helper processes (la_sandbox.WORKERS)")
     p.add_argument('--no-lane-claims', action='store_true', help='la_sandbox.LANE_CLAIMS off (driving as before it)')
     a = p.parse_args()
     without(a.without)
@@ -223,7 +232,8 @@ def main():
     beh = 'none' if a.plain else 'traffic.intent_coop:IntentCoopPolicy'
     wall = time.time()
     summary = SW.run_cell(a.seed, a.share, a.arm, a.out, total=a.total, minutes=a.seconds / 60., legs_per_trip=1,
-                          behaviour=beh, driver_hook=hook, exact_crossing=a.exact_crossing)
+                          behaviour=beh, driver_hook=hook, exact_crossing=a.exact_crossing,
+                          workers=a.workers)
     wall = time.time() - wall
     run = json.loads((Path(a.out) / 'run.json').read_text())
     n = max(len(probe.step_ms), 1)
@@ -245,7 +255,10 @@ def main():
                  contacts=run['sumo_collisions_total'], teleports=run['sumo_teleports'],
                  safety=probe.summary(probe.ours), contact_events=probe.contacts,
                  loop={k: v for k, v in getattr(probe.env, '_loop', {}).items() if isinstance(v, int)},
-                 lane_claims=S.LANE_CLAIMS, wall_s=round(wall, 1))
+                 lane_claims=S.LANE_CLAIMS, workers=a.workers, wall_s=round(wall, 1),
+                 pair_counts=dict(__import__('traffic.pair_prefilter', fromlist=['COUNTS']).COUNTS),
+                 driving_sha=probe.digest.hexdigest()[:32], steps_hashed=len(probe.digests))
+    (Path(a.out) / 'driving_digests.txt').write_text('\n'.join(probe.digests) + '\n')
     (Path(a.out) / 'bench.json').write_text(json.dumps(bench, indent=1) + '\n')
     print(json.dumps(bench, indent=1))
 
