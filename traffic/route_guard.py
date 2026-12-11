@@ -34,17 +34,18 @@ import collections
 import math
 
 LOOK_M = 3000.        # how far ahead along the route the lanes are worked out
-START_BASE_M = 600.   # a route lane change is commanded this far before the deadline, plus...
-START_PER_M = 400.    # ...this much per lane change still needed
+START_BASE_M = 1500.  # a route lane change is commanded this far before the deadline, plus...
+START_PER_M = 500.    # ...this much per lane change still needed
 REVEAL_BASE_M = 600.  # the route is shown past a split the car must change lane for from this far before the
 REVEAL_PER_M = 400.   # deadline, plus this much per lane change (1,000 m for one change)
-VETO_M = 1500.        # within this of a split, a change that leaves the route's lanes is cancelled
+VETO_M = 2500.        # within this of a split, a change that leaves the route's lanes is cancelled
 DROP_M_S2 = -1.0      # blocked from a route change by the cars beside it, the car eases off at this rate...
 DROP_LATE_M_S2 = -2.0 # ...and at this rate within LATE_M of the deadline
 LATE_M = 250.
 DROP_UNDER_M_S = 4.   # ...down to this much under the speed of the lane beside it (LATE_UNDER_M_S when late),
 LATE_UNDER_M_S = 8.
 DROP_FLOOR_M_S = 8.   # and never under this speed
+BESIDE_M = 10.        # a car behind in the lane beside it and this near is "right beside it"
 PULL_M_S2 = 0.8       # with only a slower car behind in the way, it asks for at least this to pull ahead
 MISS_MIN_M = 40.      # a split is missed when the car is still outside its lanes this near the deadline...
 MISS_S = 2.           # ...or within this many seconds of it at its speed
@@ -152,9 +153,12 @@ def _ahead(env, agent, state):
 class RouteGuard:
     """The lane-command layer. `lane(env, agent, requested)` returns the command to send."""
 
-    def __init__(self, route_lanes):
-        self.lanes = route_lanes
-        self.stats = dict(decisions=0, commanded=0, overridden=0, vetoed=0, needed=0, eased=0, pulled=0)
+    def __init__(self, route_lanes, plan=None):
+        # plan(env, agent, state) -> the car's ways ahead toward its goal, its own way first, or None. Without it:
+        # SUMO's route for the car. A scene that sets SUMO's route along the car's lane (traffic/goal_legs.py)
+        # gives the goal's ways here.
+        self.lanes, self.plan = route_lanes, plan or _ahead
+        self.stats = dict(decisions=0, commanded=0, overridden=0, vetoed=0, needed=0, eased=0, held=0, pulled=0)
         self._need = None
         self.diagnose = False            # count the environment's reasons for refusing a route change (slow)
         self.refusals = collections.Counter()
@@ -162,8 +166,8 @@ class RouteGuard:
     def apply(self, env, agent, lane, request, ceiling):
         """(lane command, acceleration request, note for the record). The lane command as `lane` gives it. When the
         route needs a change that the cars beside it block (the environment's mask), the request is changed to find
-        a gap: ease off to let the lane beside it draw ahead (a car beside or ahead in the way, or a faster one
-        coming up behind), or ask for a little more to pull ahead of a slower car behind. The environment's own
+        a gap: ease off to let the lane beside it draw ahead (a car beside or ahead in the way), hold its speed while
+        a faster car right beside it passes, or ask for a little more to match or pull ahead of the car behind. The environment's own
         limits on the request (its ceiling behind the car in front, its rate limit) still apply after this."""
         from traffic.highway_flow_rl_v04_rewards import maneuver_gap_evidence
         self._need = None
@@ -184,16 +188,18 @@ class RouteGuard:
         if not front_bad and not rear_bad:
             return command, request, note            # refused for something else (cool-down, runway)
         late = need['distance_m'] < LATE_M * need['changes']
-        closing = rear_bad and beside['rear']['relative_speed_m_s'] > .5
-        if front_bad or closing:
-            other = beside['front'] if front_bad else beside['rear']
-            flow = state['speed'] + other['relative_speed_m_s']
+        if front_bad:                # a car beside or ahead in the way: let that lane draw ahead
+            flow = state['speed'] + beside['front']['relative_speed_m_s']
             floor = max(DROP_FLOOR_M_S, flow - (LATE_UNDER_M_S if late else DROP_UNDER_M_S))
             if state['speed'] > floor:
                 request = min(request, DROP_LATE_M_S2 if late else DROP_M_S2)
                 self.stats['eased'] += 1
                 note['speed'] = 'ease'
-        else:
+        elif beside['rear']['bumper_gap_m'] < BESIDE_M and beside['rear']['relative_speed_m_s'] > .5:
+            request = min(request, 0.)               # a faster car right beside it: it is let past
+            self.stats['held'] += 1
+            note['speed'] = 'hold'
+        else:                        # only the car behind in that lane is in the way: match it, or pull ahead
             request = min(max(request, PULL_M_S2), ceiling)
             self.stats['pulled'] += 1
             note['speed'] = 'pull'
@@ -205,8 +211,8 @@ class RouteGuard:
         state = env.states.get(agent)
         if state is None or agent in env.maneuvers:
             return requested
-        ahead = _ahead(env, agent, state)
-        if ahead is None:
+        ahead = None if env.graph.lanes[state['lane_id']]['internal'] else self.plan(env, agent, state)
+        if not ahead or ahead[0] != env.graph.lanes[state['lane_id']]['edge']:
             return requested
         need = self._need = self.lanes.need(state['lane_id'], state['lane_position'], ahead)
         if need is None:
@@ -232,13 +238,15 @@ class RouteGuard:
         return requested
 
 
-def route_of(route_lanes):
-    """`route_of(env, agent)` for a learned policy's route inputs: (lane changes to the nearest of the route's lanes,
-    left positive; metres until the car must be in one), or None (on a junction lane, or no route)."""
+def route_of(route_lanes, plan=None):
+    """`route_of(env, agent)`: (lane changes to the nearest of the route's lanes, left positive; metres until the car
+    must be in one), or None (on a junction lane, or no route). `plan` as RouteGuard's."""
+    plan = plan or _ahead
+
     def read(env, agent):
         state = env.states.get(agent)
-        ahead = None if state is None else _ahead(env, agent, state)
-        if ahead is None:
+        ahead = None if state is None or env.graph.lanes[state['lane_id']]['internal'] else plan(env, agent, state)
+        if not ahead or ahead[0] != env.graph.lanes[state['lane_id']]['edge']:
             return None
         need = route_lanes.need(state['lane_id'], state['lane_position'], ahead)
         if need is None:
@@ -314,12 +322,14 @@ class GoalRoutes:
         if before is not None and before != way:
             if self.missed_way.get(agent) == before:
                 del self.missed_way[agent]                 # counted when it was missed
-            elif self.split(before):
-                self.stats['splits'] += 1
-                self.stats['followed'] += 1
-                if self.needed.get(agent) == before:
+            else:
+                changed = self.needed.get(agent) == before
+                if changed:                                # it had to change lane by the end of that way, and did
                     del self.needed[agent]
                     self.stats['changed_and_followed'] += 1
+                if changed or self.split(before):
+                    self.stats['splits'] += 1
+                    self.stats['followed'] += 1
         self.last_way[agent] = way
         if agent in env.maneuvers:
             return None
@@ -386,3 +396,19 @@ class GoalRoutes:
         s = self.stats
         needed = s['missed'] + s['changed_and_followed']
         return (s['missed'] / s['splits'] if s['splits'] else None, s['missed'] / needed if needed else None)
+
+
+def goal_plan(env, agent, state):
+    """The plan of a goal car in the travel-time scene (traffic/goal_legs.py sets `env.goal_plan` to
+    GoalLegs.plan_ahead): its ways to its goal from the way it is on."""
+    read = getattr(env, 'goal_plan', None)
+    return None if read is None else read(agent, env.graph.lanes[state['lane_id']]['edge'])
+
+
+def install(box):
+    """Driver hook for experiments/goal_legs_run.py (`--driver policy --driver-hook traffic.route_guard:install`):
+    the scene's driver with the route layer, reading each car's goal plan."""
+    lanes = RouteLanes(box.env.graph, set(box.manifest['circulating_edges']))
+    box.route_guard = RouteGuard(lanes, plan=goal_plan)
+    box.driver = RouteTeacher(box.driver, box.route_guard)
+    return box.driver
