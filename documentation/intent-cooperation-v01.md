@@ -2,8 +2,14 @@
 
 December 11, 2026 (America/Los_Angeles). Branch `claude/project-thread-uicn80`, built on the travel-time-to-goal
 backend (`claude/project-thread-todnd7`, PR 115) merged with the route layer (`claude/project-thread-7oe3cz`).
-Kinematic SUMO, not physics. Nothing was trained. **Status: built, safe in smoke runs, plugged into the metric
-backend; not yet shown to help, and on SUMO-driven cars it makes missed splits worse (below).**
+Kinematic SUMO, not physics. Nothing was trained. **Status: built for the sandbox's policy cars (the rule driver
+with the route layer), safe in smoke runs, plugged into the metric backend with on / off / communication-off arms.
+In smoke runs it does not lower missed splits; it shortens the wait behind another hivemind car (one seed, 8 jobs:
+a direction, not a size). The smoke runs are below.**
+
+**Who is a hivemind car.** Only the policy-controlled cars: the sandbox's rule driver with the route layer
+(`traffic/route_guard.py`). SUMO's own cars are regular traffic: they never ask, never help and never hear (the
+user, December 11: "sumo cars shouldn't be using the hivemind stuff. it should only be the policy controlled one").
 
 ## Asked
 
@@ -17,7 +23,8 @@ its smallest working version.
 
 ## What was built
 
-`traffic/intent_coop.py`, a behaviour layer for `experiments/goal_legs_run.py`:
+`traffic/intent_coop.py`, a behaviour layer for `experiments/goal_legs_run.py` (`IntentCoopPolicy`; the queue and
+the manoeuvre are in its base class `IntentCoop`):
 
 - **Window** (the broadcast intent): a hivemind car whose lane does not lead on along its route knows how many lane
   changes it needs, which way, and how many metres it has left. `slack_s` = time left at its speed minus 3 s per
@@ -33,39 +40,49 @@ its smallest working version.
   **front helper** (the anchor, if it is a hivemind car) pulls ahead at 0.8 m/s^2 at most, to at most 5 mph over its
   speed and never over the limit. The **asker** goes to its place behind the anchor; its lane change stays its
   driver's.
-- **Who does not help**: a regular car (never), a car out of radio reach (250 m), a car with a lane change of its own
-  to make, a rear helper with a regular car close behind it (1.5 s), a busy car.
+- **Who does not help**: a regular car (never), a car out of radio reach (250 m), a car whose own lane change is as urgent
+  as the asker's or more (it helps only one that needs it 3 s more), a rear helper with a regular car close behind it (1.5 s), a busy car.
 - **End**: the asker changed lane (`changed`), its plan changed (`window_gone`), 30 s passed, or the cars are 90 m
   apart. The helper's speed goes back to its driver at once.
-- **Safety**: on SUMO-driven cars every wish goes through `setSpeed`, which SUMO caps at its safe speed, and every
-  lane change is SUMO's own, checked by SUMO. On policy cars a wish only bounds the driver's acceleration request;
-  the environment's guard, rate limit, lane-change mask (1.5 s gaps) and safety override act on the result.
+- **How a wish reaches a car** (`IntentCoopPolicy`, `CoopDriver`): the layer never drives. The driver hook wraps the
+  policy driver, and a helper's wish only bounds that driver's acceleration request: a rear helper's request is
+  capped (it eases off at most 1 m/s^2 for the layer's sake), a front helper's is raised (at most 0.8 m/s^2, never
+  above the environment's ceiling). The asker's speed and lane command stay the route layer's, which already seeks
+  the gap. The environment's guard, rate limit, lane-change mask (1.5 s gaps) and safety override act on the result
+  as on any request.
+- **Window and blocking** come from the route layer and the environment: `RouteLanes.need` on the car's goal plan,
+  from the distance at which the route layer starts to command the change, and the environment's own lane-change
+  mask says whether the change is blocked now. The hole a rear helper opens is sized for the 1.5 s rule (1.8 s
+  either side of the asker).
 
 `tests/test_intent_coop.py`: 13 tests (priority, queue, the three speed wishes and their bounds, regular cars never
 help, radio off means no help, a helper with its own lane change refuses, the job ends and hands speed back).
 
 ## How to run it
 
-Every car SUMO's own driver (fast: about 0.1 s a step at 2,000 cars):
+The hivemind cars are the sandbox's policy cars (`--driver policy`), and the driver hook puts the route layer and the
+cooperation bound on their driver. `--behaviour` chooses the arm. The route layer is on in every arm, so "off" is
+the route layer alone: the baseline the cooperation is judged against.
 
-    python experiments/goal_legs_run.py --share 30 --seed 1 --behaviour none --out outputs/intent/off-s1
-    python experiments/goal_legs_run.py --share 30 --seed 1 --behaviour traffic.intent_coop:IntentCoopSilent --out outputs/intent/silent-s1
-    python experiments/goal_legs_run.py --share 30 --seed 1 --behaviour traffic.intent_coop:IntentCoop --out outputs/intent/on-s1
-
-The sandbox's policy cars with the route layer (slow: about 0.5 s a step at 600 cars, 120 of them policy cars):
-
+    # off: the route layer alone
     python experiments/goal_legs_run.py --driver policy --driver-hook traffic.intent_coop:install --total 600 --share 50 \
-        --seed 1 --behaviour none --out outputs/intent/route-only-s1          # the route layer alone (the baseline)
+        --seed 1 --behaviour none --out outputs/intent/off-s1
+    # communication off: windows, needs and asks are counted; nobody hears, nobody helps
     python experiments/goal_legs_run.py --driver policy --driver-hook traffic.intent_coop:install --total 600 --share 50 \
-        --seed 1 --behaviour traffic.intent_coop:IntentCoopPolicy --out outputs/intent/route-coop-s1
-    # communication off: --behaviour traffic.intent_coop:IntentCoopPolicySilent
+        --seed 1 --behaviour traffic.intent_coop:IntentCoopPolicySilent --out outputs/intent/silent-s1
+    # on
+    python experiments/goal_legs_run.py --driver policy --driver-hook traffic.intent_coop:install --total 600 --share 50 \
+        --seed 1 --behaviour traffic.intent_coop:IntentCoopPolicy --out outputs/intent/on-s1
 
-| Arm | `--behaviour` | What the hivemind cars do |
+| Arm | `--behaviour` | What the hivemind (policy) cars do |
 | --- | --- | --- |
-| off | `none` | drive to their goals; no layer |
-| comms off | `traffic.intent_coop:IntentCoopSilent` (`...PolicySilent`) | windows, needs and asks are counted; nobody hears, nobody helps. Drives as off |
-| on | `traffic.intent_coop:IntentCoop` (`...Policy`) | the layer |
-| ablations | `...:IntentCoopHoleOnly`, `...:IntentCoopHoleSlot` | rear helper only; rear helper and the asker's place, no pull |
+| off | `none` | the rule driver with the route layer; no cooperation |
+| communication off | `traffic.intent_coop:IntentCoopPolicySilent` | the same; windows, needs and asks are counted, nobody helps |
+| on | `traffic.intent_coop:IntentCoopPolicy` | the cooperation layer |
+
+Speed: a policy car costs far more than a SUMO car. In the cloud container, 600 cars with 300 policy cars take about
+1.5 s a step (two runs side by side), so 3 minutes of traffic take about 45 minutes. Metric runs belong on the
+16-core workstation.
 
 Each run writes the backend's files (`legs.csv`, `cars.csv`, `samples.csv.gz`, `run.json`) and the layer's:
 `intent_coop.json` (counts: asks, agreed, refusals by reason, ends by reason), `intent_coop_log.csv` (every job's
@@ -73,9 +90,65 @@ agree and end) and `intent_coop_trace.csv` (every job every 0.5 s: gaps and spee
 report is the backend's: `python experiments/goal_legs_report.py` on an off and an on folder of the same seed.
 Requests made and received are on each leg row.
 
-## Smoke runs (not results: 5 measured minutes, 1 to 3 seeds)
+## Policy-car smoke runs
 
-All on the LA sandbox, 2,000 cars, 600 of them hivemind (30%), every car SUMO's own driver, 1-minute warm-up then
+Smoke runs, not results: one seed, minutes long, warm-up 0, in the cloud container. LA sandbox, policy cars
+(`rule:hivemind-v20-ramp`) with the route layer as hivemind cars at a 50% share, SUMO's cars as regular traffic.
+
+**Run 2, the layer as it is now** (400 cars, 200 hivemind, 3 minutes, seed 1, route layer at 96a5080):
+
+| | communication off | on |
+| --- | --- | --- |
+| collisions / teleports | 0 / 0 | 0 / 0 |
+| arrivals | 20 | 20 |
+| missed splits | 45 | 45 |
+| lost time, hivemind / regular (s) | 9,718 / 2,805 | 9,701 / 2,784 |
+| decisions with a route change refused for a gap (each 0.5 s) | 444 | 383 |
+| of the cars in the way: hivemind | 131 | 62 |
+| of the cars in the way: regular | 437 | 418 |
+| asks / agreed | 18 / 0 | 19 / 8 |
+| jobs ended: asker changed lane / window gone / moved apart / timeout | | 4 / 1 / 2 / 1 |
+
+**Run 1, before the fixes below** (600 cars, 300 hivemind, 3 minutes, seed 1, route layer at 2453b6f): route layer
+alone 72 missed splits, with cooperation 73; 0 collisions and 0 teleports both; 52 asks, 28 agreed.
+
+**Pass marks (set by the project chat), on this configuration:**
+
+| Pass mark | Met? |
+| --- | --- |
+| No collisions (0 contacts) | **Yes**: 0 collisions, 0 teleports in every policy-car run (5 runs) |
+| Missed splits not worse | **Yes, and no better**: 45 and 45; 72 and 73 |
+| Missed splits clearly below the route layer alone | **No** |
+| Visibly opening gaps | **In part**: 4 of 8 helped cars changed lane during the help; the time a change waited behind a hivemind car fell from 131 to 62 decisions, behind a regular car it did not move (437, 418). One seed and 8 jobs: a direction, not a size |
+
+**Why missed splits do not move** (a traced 1-minute run, 400 cars, each car's last 20 s kept): of 15 missed splits,
+13 came from cars whose route layer was not asking for a lane change at any decision in the 20 s before, so there was
+nothing for a neighbour to help with; 2 were refused for a gap, mostly behind regular cars. In the same run 5,071 of
+6,119 asking decisions were refused for a gap, and in run 2 about three in four cars in the way were regular cars,
+which never help. So at this share, in this scene, the layer can reach a small part of the waiting and almost none
+of the misses. The 13 were passed to the route-following thread. Missed splits are a blunt measure of cooperation
+here; the direct one is the time a route change waits for a gap (`blocked_decisions`, `blocked_by_hivemind` in
+`intent_coop.json`, counted alike with communication off), next to the backend's delay per leg.
+
+**Found and fixed between run 1 and run 2:**
+
+- A policy car's lane change takes several steps; the window closes when it starts, so run 1 logged every
+  successful change as `window_gone` (0 `changed`). A change under way now ends the job as `changed`.
+- "Blocked" was the environment's mask alone, which also refuses for the cool-down and the runway; no neighbour can
+  help with those. It is now a refusal for the car ahead or behind in the wanted lane (`maneuver_gap_evidence`,
+  as the route layer reads it), and the two neighbours are the environment's own.
+- A helper with any lane change of its own refused. With the route layer commanding changes from 1,500 m, most cars
+  have one. Now the priority order decides: it helps an asker whose need is at least 3 s greater than its own
+  (`help_margin_s`), and stops when that turns.
+- A rear helper that was alone in the asker's way did nothing (the hole was measured to its own leader, far ahead).
+  It now eases off under the asker's speed until it is 1.8 s behind, while the route layer has the asker pull ahead.
+
+## Development runs on SUMO-driven cars (not a hivemind configuration, kept as the record)
+
+Before the user's correction the layer was first developed with a seeded 30% of SUMO's own cars as the hivemind cars
+(the base class `IntentCoop`, through `setSpeed`). That is no longer a configuration: SUMO's cars are regular
+traffic. The runs are kept because they are where the manoeuvre's design came from, and because they failed a pass
+mark. LA sandbox, 2,000 cars, 600 of them the stand-in hivemind cars, 1-minute warm-up then
 5 minutes, in the cloud container. Missed splits and lost time are whole-run totals from `run.json` and `cars.csv`.
 
 | Arm | Seed 1 | Seed 2 | Seed 3 | Collisions, teleports |
@@ -95,15 +168,9 @@ for hivemind cars and 3 to 4% more for regular cars with the layer on.
 What the layer did in a v4 run (seed 1): 327 asks, 177 jobs agreed, 79 ended with the asker having changed lane the
 way it asked, 64 with its plan changed, 13 timed out; 230 times a car was too slow to ask.
 
-**Pass marks (set by the project chat):**
-
-| Mark | Result |
-| --- | --- |
-| No collisions | **met**: 0 collisions and 0 teleports in all 23 SUMO-driven smoke runs and in the policy-car run |
-| Communication off drives as off | **met**: the same arrivals, missed splits and lost time to the second |
-| Gaps are opened and used | **met as a count**: 75 to 86 askers per 5 minutes changed lane during a job (v4). Not shown that they would not have changed without it |
-| Missed splits not worse than off | **not met on SUMO-driven cars**: 17 to 19 against 8 to 16, more in every paired run, and beyond the noise check on seed 3 |
-| A delay reduction | **not met, and not measured properly**: lost time is 3 to 9% higher in these 5 minutes |
+On these cars: 0 collisions and 0 teleports in all 23 runs; communication off drove exactly as off; 75 to 86
+askers per 5 minutes changed lane during a job; and **missed splits were higher with the layer on in every paired
+run** (beyond the noise check on seed 3), with lost time 3 to 9% higher.
 
 **Why, as far as it was traced.** SUMO's lane-change model already plans a car's route lane changes, already moves
 its speed to find a gap, and already has the cars around it make room. A speed wish from outside works against it:
@@ -113,15 +180,13 @@ everything to one anchor car and refuses helpers that have a lane change of thei
 to 34 down to 17 to 19, still above off. A hole also makes no new room in a lane: the cars behind the helper close
 up, and the next asker upstream meets a denser lane. Not traced further.
 
-**Policy cars with the route layer** (`IntentCoopPolicy`): one 2-minute run at 600 cars, 120 of them policy cars:
-0 collisions, 0 teleports, 19 asks, 4 jobs agreed (926 refusals because the neighbour was a regular car: at a 20%
-share few neighbours are hivemind). The route layer alone misses many splits for want of a 1.5 s gap (the route
-thread's finding), so this is where the layer has the most to give. POLICY_PAIR_PLACEHOLDER
+That lesson carries over: a helper's speed must not work against the asker's own gap seeking. On policy cars the
+asker's gap seeking is the route layer's, in this repository, and can be read and matched.
 
 ## Limits
 
-- Smoke runs only: 5 minutes after a 1-minute warm-up, 1 to 3 seeds. No paired delay report was run; the backend's
-  write-up says 10 minutes count only about 10% of legs.
+- Smoke runs only, minutes long, one seed on policy cars. No paired delay report was run; the backend's write-up
+  says 10 minutes count only about 10% of legs.
 - `miss_cost_s` is a constant (90 s), not the detour from the map. Messages arrive at once within reach: no loss,
   delay or relay. No lane preference for far-goal cars, no chains, nothing learned. The plan has all of these.
 - A car slower than 5 m/s does not ask: a moving hole is no use to a car that stands.

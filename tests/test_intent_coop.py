@@ -206,3 +206,22 @@ def test_a_helper_with_a_lane_change_of_its_own_does_not_help():
     layer = _layer(scene)
     layer.tick()
     assert layer.jobs['ask']['rear'] is None and layer.counts['refused_own_window'] == 1
+
+
+def test_a_helper_with_its_own_lane_change_helps_only_a_more_urgent_one():
+    layer = object.__new__(ic.IntentCoop)
+    layer.windows = dict(h=dict(need=20.))
+    layer.s = dict(ic.SETTINGS)
+    assert layer._own_first('h', 80.) and not layer._own_first('other', 80.)       # no margin: any own window comes first
+    layer.s = dict(ic.POLICY_SETTINGS)
+    assert not layer._own_first('h', 80.)                                         # the asker needs it 60 s more: help
+    assert layer._own_first('h', 22.) and layer._own_first('h', 10.)              # as urgent, or less: its own first
+
+
+def test_policy_rear_helper_with_no_anchor_eases_under_the_asker_until_the_gap_is_there():
+    layer = object.__new__(ic.IntentCoopPolicy)
+    layer.s = dict(ic.SETTINGS, **ic.POLICY_SETTINGS)
+    job = dict(anchor=None, rear_gap=20.)
+    assert layer._rear_wish(job, dict(speed=20.), dict(speed=20.), 'h', {}) == 17.
+    job['rear_gap'] = 2.5 + 1.8 * 20.
+    assert layer._rear_wish(job, dict(speed=20.), dict(speed=20.), 'h', {}) is None
