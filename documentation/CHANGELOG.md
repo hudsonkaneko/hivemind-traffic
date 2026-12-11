@@ -23,6 +23,16 @@ authority for historical measurements and failures.
 - **Development record:** the layer was first tried on SUMO-driven stand-in cars (23 runs, 0 collisions, missed
   splits higher with it on). Not a configuration; kept in the note as where the manoeuvre's design came from.
 
+## 2026-12-11 - Share sweep v01: the research atlas's experiment, ready to run (no results)
+
+- **Asked:** align the metric work with the research atlas; deadline tomorrow; "we need the policy and simulation to
+  be ready for metrics to be ran at a later time"; hivemind cars are always policy cars, SUMO's cars regular traffic.
+- **Built:** `experiments/share_sweep.py` (nested share assignment, arms rule / hive / hive-quiet, plan, run,
+  window, report), `traffic/window_burden.py` (atlas J over a fixed cohort with the per-car ledger, reconcile
+  checks, input hashes, second-window rescoring), 5 tests. Details: `documentation/share-sweep-v01.md`.
+- **Found:** policy cars dominate cost (25%: 0.63 s a step at 600 cars, 100%: 2.7 s); a full 10-seed sweep at
+  H = 30 min is about 690 CPU hours. At 600 cars only 533 places can take a policy car, so "100%" is 89%.
+
 ## 2026-12-10 - Travel time to goal: goal legs, the per-leg log and the paired delay report (LA sandbox)
 
 - **Asked:** a metric for the paper, travel time to a goal point; a branch with its backend: goal points for the

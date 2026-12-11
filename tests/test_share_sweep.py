@@ -1,0 +1,91 @@
+"""Share sweep and window burden: the parts that need no SUMO run."""
+import math
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from experiments import share_sweep as SW                       # noqa: E402
+from traffic.window_burden import WindowBurden, paired          # noqa: E402
+
+
+def test_assignment_is_nested_and_exact():
+    eligible = [f'sandbox_{k}' for k in range(200)]
+    prev = set()
+    for share in (0, 10, 25, 50, 75, 100):
+        k = SW.treated_count(share, 200)
+        got = SW.nested_treated(eligible, 3, k)
+        assert len(got) == k == math.floor(share / 100 * 200 + .5)
+        assert prev <= set(got)
+        prev = set(got)
+    assert SW.nested_treated(eligible, 3, 50) != SW.nested_treated(eligible, 4, 50)
+    assert SW.nested_treated(eligible[:10], 3, 50) == SW.nested_treated(eligible[:10], 3, 10)   # capped
+
+
+def test_cells_share_zero_once_per_seed():
+    c = SW.cells(range(1, 3), (0, 25, 100), SW.ARMS)
+    assert len(c) == 2 * (1 + 2 * len(SW.ARMS))
+    assert sum(1 for x in c if x[1] == 0) == 2
+
+
+class FakeConn:
+    def __init__(self):
+        self.on = set()
+        self.vehicle = SimpleNamespace(getIDList=lambda: sorted(self.on))
+        self.simulation = SimpleNamespace(getStartingTeleportIDList=lambda: [], getEndingTeleportIDList=lambda: [])
+
+
+def test_window_burden_counts_unfinished_and_never_placed(tmp_path):
+    rows = [dict(slot='sandbox_0', vehicle_id='agent_0'), dict(slot='sandbox_1', vehicle_id='sumo_1'),
+            dict(slot='sandbox_2', vehicle_id='refused:sandbox_2')]
+    conn = FakeConn()
+    conn.on = {'agent_0', 'sumo_1'}
+    wb = WindowBurden(rows, placed=['agent_0', 'sumo_1'], treated=['agent_0'], legs=2)
+    leg = lambda k: SimpleNamespace(leg=k, end_t=1.)
+    for t10 in range(1, 101):
+        t = t10 / 10
+        if t10 == 30:
+            wb.on_leg('end', 'agent_0', leg(0))          # first goal: not the trip's end
+        if t10 == 41:
+            wb.on_leg('end', 'agent_0', leg(1))          # second goal: done, stamped at the next whole second (5 s)
+        wb.tick(t, conn)
+    s = wb.close(10., tmp_path)
+    # agent_0: 5 s; sumo_1: unfinished, 10 s; the refused car: never entered, 10 s
+    assert s['J_s'] == 25. and s['B_s'] == 30. and s['requests'] == 3
+    assert s['completed'] == 1 and s['waiting'] == 1 and s['active'] == 1
+    assert s['J_treated_s'] == 5. and s['J_untreated_s'] == 20.
+    base = dict(s, J_s=28.)
+    assert s['checks']['states'] == {'finished': 1, 'on_road': 1, 'waiting_to_enter': 1}
+    c = paired(base, s)
+    assert math.isclose(c['D_s_per_request'], 1.) and math.isclose(c['x'], .1)
+
+
+def test_ledger_rows_reconcile_and_rescore_at_a_shorter_window(tmp_path):
+    import csv
+    from traffic.window_burden import burden_at, inputs_hash
+    rows = [dict(slot=f'sandbox_{k}', vehicle_id=f'sumo_{k}') for k in range(3)]
+    conn = FakeConn()
+    conn.on = {'sumo_0', 'sumo_1', 'sumo_2'}
+    wb = WindowBurden(rows, placed=conn.on, treated=(), legs=1, inputs=dict(seed=1), labels=dict(arm='none', share=0))
+    for t10 in range(1, 201):
+        if t10 == 41:
+            wb.on_leg('end', 'sumo_0', SimpleNamespace(leg=0, end_t=4.1))
+        if t10 == 151:
+            wb.on_leg('end', 'sumo_1', SimpleNamespace(leg=0, end_t=15.1))
+        wb.tick(t10 / 10, conn)
+    s = wb.close(20., tmp_path)
+    assert s['checks']['finished'] == 2 and s['checks']['outstanding'] == 1 and s['checks']['J_matches']
+    assert s['J_s'] == 5 + 16 + 20 and s['inputs_sha'] == inputs_hash(dict(seed=1))
+    with open(tmp_path / 'trips.csv') as f:
+        trips = list(csv.DictReader(f))
+    assert {r['state'] for r in trips} == {'finished', 'on_road'} and trips[0]['arm'] == 'none'
+    assert burden_at(trips, 20.) == s['J_s']
+    assert burden_at(trips, 10.) == 5 + 10 + 10          # at 10 s only the first had finished
+
+
+def test_pairs_with_different_inputs_are_refused():
+    import pytest
+    base = dict(cohort_sha='a', H_s=10., inputs_sha='x', J_s=10., requests=2, B_s=20.)
+    with pytest.raises(ValueError):
+        paired(base, dict(base, inputs_sha='y'))
