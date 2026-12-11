@@ -74,6 +74,12 @@ PRESETS = dict(
     full=dict(seeds=10, shares=[0, 25, 50, 80, 100], total=600, legs=1, window_minutes=30., finished=.9, alt=.75),
 )
 COOP = dict(driver_hook='traffic.intent_coop:install', behaviour='traffic.intent_coop:IntentCoopPolicy')
+# the route layer's install also turns on the softer following bound for an opening gap (traffic/opening_gap.py,
+# documentation/hard-braking-v01.md); traffic.route_guard.OPENING_GAP = False turns it off. The plain arm has neither.
+
+
+def coop(a):
+    return dict(COOP)
 
 
 # -------------------------------------------------------------------------------------------------- assignment
@@ -395,7 +401,7 @@ def cmd_preset(a):
     if H is None:
         raise SystemExit('No window: some share-0 seed did not finish 90% of trips; run the window step longer')
     sweep = argparse.Namespace(tag=tag, seeds=p['seeds'], shares=p['shares'], arms=list(ARMS), total=p['total'],
-                               minutes=float(H), legs=p['legs'], jobs=a.jobs, **COOP)
+                               minutes=float(H), legs=p['legs'], jobs=a.jobs, **coop(a))
     print(json.dumps(dict(H_minutes=H, **cost(full, float(H), p['total'], a.jobs))), flush=True)
     cmd_run(sweep)
     sweep.alt = (round(p['alt'] * H, 2),)
@@ -575,8 +581,8 @@ def cmd_smoke(a):
     Not a result: one seed, a few minutes."""
     p = dict(SMOKE, **{k: v for k, v in vars(a).items() if k in SMOKE and v is not None})
     run = argparse.Namespace(tag=a.tag, seeds=p['seeds'], shares=p['shares'], arms=list(ARMS) + [PLAIN],
-                             total=p['total'], minutes=p['minutes'], legs=p['legs'], jobs=a.jobs, **COOP)
-    print(json.dumps(dict(smoke=p, tag=a.tag, arms=run.arms, **COOP), indent=1), flush=True)
+                             total=p['total'], minutes=p['minutes'], legs=p['legs'], jobs=a.jobs, **coop(a))
+    print(json.dumps(dict(smoke=p, tag=a.tag, arms=run.arms, **coop(a)), indent=1), flush=True)
     cmd_run(run)
     cmd_check(run)
 
@@ -705,6 +711,7 @@ def main():
     p.add_argument('--tag', default='v01')
     p = sub.add_parser('smoke', help='integration check: 1 seed, shares 0/25/50, every arm + plain rule, then check')
     p.add_argument('--tag', default='smoke')
+
     p.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
     for k in ('seeds', 'total', 'legs'):
         p.add_argument(f'--{k}', type=int, default=None)

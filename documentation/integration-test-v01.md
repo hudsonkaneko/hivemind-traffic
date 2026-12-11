@@ -14,6 +14,7 @@ switch works and nothing collides, far too little to say whether cooperation hel
 | 4 | 118 | `claude/project-thread-f67q1t` (a7c8105) | share sweep runner, fixed-window J, pilot and full presets; radio-off arm uses `IntentCoopPolicySilent` |
 | 5 | 120 | `claude/project-thread-eif6zd` (a651aaf) | quiet mode: per-car debug log and unread report copies off in sweep cells (`--verbose` keeps them); driving byte-identical |
 | 6 | 121 | `claude/project-thread-sj9d90` (c5763af, ab62b7b, f35a819, 0f793a3; cherry-picked) | scale speed-ups (byte-identical) and lane claims: a policy car does not move into a lane another policy car is moving into beside it |
+| 7 | 117 | `claude/project-thread-7oe3cz` (49b8499) | `traffic/opening_gap.py`: a softer following bound when the gap ahead is opening (route thread's hard-braking fix). **Off by default**; `--soft-following` on `smoke`, `pilot`, `full` turns it on. Hudson's call |
 
 Conflicts: `documentation/CHANGELOG.md` (entries kept) and `experiments/share_sweep.py` (118's radio-off class, 120's
 quiet mode and this branch's safety counts kept together). Hivemind cars are the policy cars only
@@ -61,6 +62,10 @@ per cell `run.json`, `trips.csv`, `legs.csv`, `cars.csv`). `--seeds`, `--shares`
     python experiments/share_sweep.py full  --jobs N      # adds share 100
     python experiments/share_sweep.py check --tag pilot   # the same records and safety checks on the pilot
 
+Add `--soft-following` to `smoke`, `pilot` or `full` to turn on the route thread's softer following bound
+(traffic/opening_gap.py, documentation/hard-braking-v01.md; off by default). Checked here only that it runs: one
+1-minute cell at 25%, hive arm, 0 collisions, records add up.
+
 The three cooperation switches, as named in the cooperation thread and in the sweep:
 
 | Cooperation | share_sweep arm | goal_legs_run.py (`--driver policy --driver-hook traffic.intent_coop:install`) |
@@ -71,6 +76,13 @@ The three cooperation switches, as named in the cooperation thread and in the sw
 
 In the sweep the `hive` arm also turns on the sandbox's own merge calls and 0.6 s close following, and
 `hive-quiet` drops every message, so close following falls back to 1.5 s.
+
+## High-density safety check (scale_bench, seed 1, 1 simulated minute, branch with every merge)
+
+| Cars | Policy share | Arm | Contacts | Teleports | Policy hard brake / 1,000 car-steps | SUMO hard brake / 1,000 car-steps | Note |
+| ---: | ---: | --- | ---: | ---: | ---: | ---: | --- |
+| 600 | 50% (300 policy cars) | hive | 0 | 0 | 1.13 | 0.54 | |
+| 1,000 | 100% (885 policy cars placed) | hive | 0 | 0 | 0.51 | 0 | one policy car stood 39 s, not traced |
 
 ## Smoke results (seed 1, 300 cars, 3 minutes; descriptive only)
 
