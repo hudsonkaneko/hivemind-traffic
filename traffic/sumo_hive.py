@@ -203,6 +203,11 @@ AHEAD = dict(
     hold_s=20.,            # one help lasts at most this long
     rest_s=10.,            # and the helper is left alone this long after
     own_margin_s=5.,       # a car with an intent of its own helps only one with this many seconds less slack
+    # -- late: a hivemind pair accepts a shorter gap for the change, then lets it grow back (`_relax`) --
+    relax=False,           # off in IntentAhead; on in IntentAheadRelax
+    relax_tau_s=0.7,       # the time gap both cars take for the manoeuvre (SUMO's safe-speed check stays on)
+    relax_hold_s=12.,      # at most this long at the short gap...
+    restore_s=10.,         # ...then back to each car's own time gap over this long
 )
 SPEED_GAIN_KEEP_RIGHT_BITS = 0b11110000   # SUMO lane-change mode bits 4-7
 TRACI_NO_SPEED_ADAPT = 0b1100000000       # bits 8-9 = 11: a requested change respects gaps and never changes speed
@@ -240,7 +245,7 @@ class IntentAhead(IntentCoop):
         super().__init__(env, legs, seed, None)
         self.a = dict(AHEAD, **(settings or {}))
         self.every = max(1, int(round(self.a['decide_s'] / DT)))
-        self.pinned, self.rest, self.wish, self.blocked = {}, {}, {}, {}
+        self.pinned, self.rest, self.wish, self.blocked, self.relaxed = {}, {}, {}, {}, {}
         self._base_mode, self._first_mode = {}, {}
         for car in self.hive:      # a requested change never slows the car down to find a gap (chain formation, v8)
             try:
@@ -321,6 +326,8 @@ class IntentAhead(IntentCoop):
             c['windows'] += 1
             if w['slack'] <= a['late_s']:
                 c['late_decisions'] += 1          # SUMO's own urgent lane changing; a help under way goes on
+            if a['relax'] and self.comm and w['slack'] <= a['help_until_s'] and car not in self.relaxed:
+                self._relax(car, w, states, t)
             short_front, short_rear, rear = self._room(car, w['delta'], states)
             if short_front <= 0. and short_rear <= 0.:
                 self.blocked.pop(car, None)
@@ -366,12 +373,54 @@ class IntentAhead(IntentCoop):
         for asker in list(self.jobs):
             self._end(asker, 'released')
         self.pinned.clear()
+        for car, r in self.relaxed.items():
+            try:
+                self.v.setTau(car, r['own'])
+            except Exception:
+                pass
+        self.relaxed.clear()
         for car, mode in self._base_mode.items():
             try:
                 self.v.setSpeed(car, -1)
                 self.v.setLaneChangeMode(car, mode & ~TRACI_NO_SPEED_ADAPT | self._first_mode.get(car, 0))
             except Exception:
                 pass
+
+    # -- late: relaxed gaps between a hivemind pair -----------------------------------------------------------------
+    def _relax(self, car, w, states, t):
+        """In SUMO's urgent zone the change is SUMO's, and SUMO lets a car in only at the follower's full time gap
+        (and brakes the follower afterwards to restore it: the hard braking measured just after merges). When the
+        car that would follow is hivemind too, both know the plan: they take a short time gap (`relax_tau_s`) for
+        the manoeuvre, so SUMO accepts the change sooner and nobody brakes for a gap that is short on purpose, and
+        then go back to their own time gap gradually. SUMO's safe-speed and lane-change checks stay on; only the
+        cars' time gap changes, for seconds, and only for a pair of hivemind cars."""
+        rear, front, blocked = self._neighbours(car, w['delta'])
+        if not blocked or rear is None or rear[0] not in self.hive or rear[0] in self.relaxed:
+            return
+        for x in (car, rear[0]):
+            try:
+                own = self.v.getTau(x)
+                if own <= self.a['relax_tau_s']:
+                    continue
+                self.v.setTau(x, self.a['relax_tau_s'])
+            except Exception:
+                continue
+            self.relaxed[x] = dict(own=own, until=t + self.a['relax_hold_s'], partner=car)
+        self.counts['relaxed_pairs'] += 1
+
+    def _restore(self, t):
+        a = self.a
+        for x, r in list(self.relaxed.items()):
+            if t < r['until'] and r['partner'] in self.windows:
+                continue                                   # the change is still to come
+            r.setdefault('from', t)
+            share = min(1., (t - r['from']) / a['restore_s'])
+            try:
+                self.v.setTau(x, a['relax_tau_s'] + share * (r['own'] - a['relax_tau_s']))
+            except Exception:
+                share = 1.
+            if share >= 1.:
+                self.relaxed.pop(x)
 
     def _helper_refusal(self, car, w, rear, states, t):
         a = self.a
@@ -430,6 +479,8 @@ class IntentAhead(IntentCoop):
         self._motion(states)
         if self.steps % self.every == 0:
             self._decide(states)
+            if self.relaxed:
+                self._restore(self.env.time)
         self.steps += 1
         if self.steps % 300 == 0:
             self.write()
@@ -472,3 +523,11 @@ class IntentAheadHelpOnly(IntentAhead):
 
     def __init__(self, env, legs, seed, settings=None):
         super().__init__(env, legs, seed, dict(settings or {}, early=False))
+
+
+class IntentAheadRelax(IntentAhead):
+    """IntentAhead plus relaxed gaps between a hivemind pair in the last seconds before a split (`_relax`)."""
+    name = 'intent-ahead-v02-relax'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(settings or {}, relax=True))
