@@ -19,6 +19,12 @@ built the way `experiments/goal_legs_run.py --driver sumo` builds it:
 - a behaviour layer on top, `traffic.sumo_hive:IntentAhead` by default (the main thread's default layer).
   `--behaviour module:Class` picks another one, and `none` runs route following only.
 
+**Drivers (since PR 130).** SUMO's cars use the approved baseline (`traffic/driver_traits.py`, `baseline-v3`): fitted
+human traits, random start places, and 65 mph mainline limits (fast drivers reach about 78 mph). Hivemind cars are
+the one uniform AV type (`driver_traits.AV`). A car taken on gets the AV type, and a car let go gets its own human
+traits back. `--drivers NAME` picks another trait set, and `--human-hive` keeps human traits on hivemind cars. With
+this baseline, 600 cars at 50% ran at 3.1x real time for 2 minutes in the cloud, with 0 collisions.
+
 **The share slider works in the running scene.** Every car is already a SUMO car, so a new share only changes which
 cars the layers command. No new SUMO run is started:
 

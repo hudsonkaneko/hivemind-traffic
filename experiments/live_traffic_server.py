@@ -111,7 +111,8 @@ class Server:
             # the hivemind stack on SUMO's own driver: every car SUMO's, the layers command a share of them
             from traffic.live_sumo_hive import LiveSumoHive
             self.loop = LiveSumoHive(self.out, total=args.total, ours=args.ours, seed=args.seed, share=args.share,
-                                     behaviour=args.behaviour)
+                                     behaviour=args.behaviour, drivers=args.drivers,
+                                     uniform_av=not args.human_hive)
         elif args.scene == 'la-sumo':
             from traffic.la_live import LaLoop
             self.loop = LaLoop(self.out, total=args.total, ours=args.ours, seed=args.seed)
@@ -317,6 +318,10 @@ def main(argv=None):
                              '(route layer + cooperation) with no end (traffic/live_integrated.py); la-sumo-hive: the hivemind '
                              "stack on SUMO's own driver (traffic/live_sumo_hive.py), the share changed in the "
                              'running scene')
+    parser.add_argument('--drivers', default=None,
+                        help="la-sumo-hive: trait set of SUMO's drivers (traffic/driver_traits.py; default baseline-v3)")
+    parser.add_argument('--human-hive', action='store_true',
+                        help='la-sumo-hive: hivemind cars keep their human traits (default: the uniform AV type)')
     parser.add_argument('--behaviour', default='traffic.sumo_hive:IntentAhead',
                         help="la-sumo-hive: the layer on the hivemind cars, module:Class built as Class(env, legs, "
                              "seed) as experiments/goal_legs_run.py's, or none")

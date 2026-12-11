@@ -79,8 +79,16 @@ def layer_for(name, env, legs, seed):
 
 
 class LiveSumoHive:
-    def __init__(self, out, total=600, ours=None, seed=1, share=None, behaviour=DEFAULT_BEHAVIOUR, draw=nested):
+    def __init__(self, out, total=600, ours=None, seed=1, share=None, behaviour=DEFAULT_BEHAVIOUR, draw=nested,
+                 drivers=None, uniform_av=True):
+        from traffic import driver_traits
         self.out, self.seed, self.behaviour, self.draw = Path(out), int(seed), behaviour, draw
+        # SUMO's drivers: the approved baseline (traffic/driver_traits.DEFAULT, 'baseline-v3': fitted human traits,
+        # random start places, 65 mph mainline limits), as experiments/goal_legs_run.py --driver sumo uses
+        self.drivers = driver_traits.resolve(drivers or driver_traits.DEFAULT)
+        # hivemind cars as the one AV type (driver_traits.AV; Hudson, December 11: "woudln't it make sense for the
+        # hivemind cars to be uniform base drivers"); a car let go gets its own human traits back
+        self.uniform_av, self.human = bool(uniform_av), {}
         self.box = self.legs = self.layer = None
         self.hive, self.assignment, self.pending = frozenset(), 0, set()
         self.ms = dict(sumo=0., layer=0., legs=0., frame=0.)
@@ -95,10 +103,11 @@ class LiveSumoHive:
         started = time.perf_counter()
         if self.box is None:
             # Sandbox() builds its first scene itself (scene 1, with the seed)
-            self.box = S.Sandbox(self.out, total=int(total), ours=0, seed=self.seed, workers=0)
+            self.box = S.Sandbox(self.out, total=int(total), ours=0, seed=self.seed, workers=0, drivers=self.drivers)
         else:
             self._drop()
             self.box.restart(int(total), 0, seed=self.seed)
+        self.human = {}
         env = self.box.env
         self.roads = RoadMap(env.network, keep=self.box.manifest['circulating_edges'])
         self.starts = {r['vehicle_id']: (r['edge'], float(r['position'])) for r in env.sandbox_rows}
@@ -117,12 +126,47 @@ class LiveSumoHive:
         env.committed = set(hive)            # the sandbox's own route choices leave goal cars alone
         self.legs = GoalLegs(env.conn, self.roads, hive, self.seed, out, starts=starts, warmup_s=0.,
                              sample_s=NO_SAMPLES_S)
+        self._av(hive, ())
         self.layer = layer_for(self.behaviour, env, self.legs, self.seed)
         self.hive, self.share, self.pending = frozenset(hive), share, set()
         self.box.health.update(
             ours=len(hive), share=round(share, 1), behaviour=self.behaviour, assignment=self.assignment,
             layer=getattr(self.layer, 'name', None) or self.behaviour,
             stack="SUMO's own driver + goal legs + " + (self.behaviour if self.layer is not None else 'no layer'))
+
+    _TRAITS = (('tau', 'getTau', 'setTau'), ('accel', 'getAccel', 'setAccel'), ('decel', 'getDecel', 'setDecel'),
+               ('minGap', 'getMinGap', 'setMinGap'), ('maxSpeed', 'getMaxSpeed', 'setMaxSpeed'),
+               ('speedFactor', 'getSpeedFactor', 'setSpeedFactor'), ('imperfection', 'getImperfection', 'setImperfection'),
+               ('actionStepLength', 'getActionStepLength', 'setActionStepLength'))
+    _LC = ('lcSpeedGain', 'lcAssertive')
+
+    def _av(self, added, dropped):
+        """Cars taken on become the uniform AV type (their own traits kept); cars let go get their traits back."""
+        if not self.uniform_av:
+            return
+        from traffic.driver_traits import AV, apply_av
+        v = self.box.env.conn.vehicle
+        for car in dropped:
+            saved = self.human.pop(car, None)
+            if saved is None:
+                continue
+            try:
+                for key, _get, put in self._TRAITS:
+                    getattr(v, put)(car, saved[key])
+                for key in self._LC:
+                    v.setParameter(car, f'laneChangeModel.{key}', saved[key])
+            except Exception:                   # a car that has left the road has nothing to give back
+                pass
+        for car in added:
+            if car in self.human:
+                continue
+            try:
+                saved = {key: getattr(v, get)(car) for key, get, _put in self._TRAITS}
+                saved.update({key: v.getParameter(car, f'laneChangeModel.{key}') for key in self._LC})
+                apply_av(v, car, AV)
+                self.human[car] = saved
+            except Exception:
+                pass
 
     def _release_layer(self):
         """The layer lets go of its cars; they drive on as SUMO's own."""
@@ -223,6 +267,7 @@ class LiveSumoHive:
         new, old = frozenset(self.draw(env.states, share, self.seed)), self.hive
         added, dropped = sorted(new - old), sorted(old - new)
         self._release_layer()
+        self._av(added, dropped)
         for car in dropped:
             leg = legs.legs.pop(car, None)
             if leg is not None and leg.end_t is None:

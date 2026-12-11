@@ -51,6 +51,11 @@ def test_live_scene_changes_share_in_place():
         assert sum(r > 0 for r in roles.values()) == 75
         assert scene.legs.legs and set(scene.legs.legs) <= scene.hive
         before, legs_before = set(scene.hive), dict(scene.legs.legs)
+        v = scene.env.conn.vehicle
+        from traffic.driver_traits import AV
+        car = sorted(before)[0]
+        assert v.getTau(car) == pytest.approx(AV['tau'])                 # hivemind cars: the uniform AV type
+        human = {c: v.getTau(c) for c in scene.env.states if c not in before}
 
         event = scene.command('share', 80)
         assert event['event'] == 'applied' and scene.scene == 1         # the same SUMO run
@@ -73,6 +78,9 @@ def test_live_scene_changes_share_in_place():
 
         scene.command('share', 20)
         assert len(scene.hive) == 30 and scene.hive <= before         # nested: 20% is inside the old 50%
+        for c, tau in human.items():                                    # cars let go: their own traits back
+            if c not in scene.hive and c in scene.env.states:
+                assert v.getTau(c) == pytest.approx(tau)
         assert set(scene.legs.legs) <= scene.hive and scene.legs.hive <= scene.hive
         for _ in range(50):
             scene.step()
