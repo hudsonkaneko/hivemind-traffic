@@ -104,7 +104,7 @@ authority for historical measurements and failures.
   begun moving into the lane close ahead; the route layer is not the cause (documentation/hard-braking-v01.md).
 - `traffic/opening_gap.py`: sandbox-only softer bound (-2 m/s^2) when the leader is at least as fast and the gap
   covers the worst-case stopping distance. Hard braking 1.08 to 0.77 at 50% and 0.83 to 0.53 at 80% per 1,000
-  car-steps, 0 collisions, one seed of 3 minutes each. Not on by default; a driver hook turns it on.
+  car-steps, 0 collisions, one seed of 3 minutes each. On with the route layer (Hudson, December 11: strict version); `route_guard.OPENING_GAP = False` turns it off.
 
 ## 2026-12-11 - Route following for the policy cars: a route layer on the rule driver
 

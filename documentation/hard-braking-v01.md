@@ -43,6 +43,9 @@ group cannot go without accepting a shorter gap than the worst case, or changing
 ## How to run
 
     python experiments/share_sweep.py cell --seed 1 --share 80 --arm rule --total 300 --minutes 3 --legs 1 \
-        --driver-hook traffic.opening_gap:install_with_route --out outputs/share-sweep/x
+        --driver-hook traffic.intent_coop:install --out outputs/share-sweep/x
+
+On with the route layer since Hudson's decision of December 11, 2026 (strict version): `traffic/route_guard.install`
+turns it on; `route_guard.OPENING_GAP = False` turns it off.
 
 `box.opening_gap` holds the counts (bound calls, softened steps). Tests: `tests/test_opening_gap.py` (7, no SUMO).

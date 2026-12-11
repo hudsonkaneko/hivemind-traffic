@@ -470,10 +470,17 @@ def goal_plan(env, agent, state):
     return None if read is None else read(agent, env.graph.lanes[state['lane_id']]['edge'])
 
 
+OPENING_GAP = True    # the softer following bound behind a faster car that moved in close ahead (traffic/opening_gap.py)
+
+
 def install(box):
     """Driver hook for experiments/goal_legs_run.py (`--driver policy --driver-hook traffic.route_guard:install`):
     the scene's driver with the route layer, reading each car's goal plan."""
     lanes = RouteLanes(box.env.graph, set(box.manifest['circulating_edges']))
     box.route_guard = RouteGuard(lanes, plan=goal_plan)
     box.driver = RouteTeacher(box.driver, box.route_guard)
+    if OPENING_GAP and hasattr(box.env, '_drive_limited'):
+        # Hudson, December 11, 2026: on, strict version (documentation/hard-braking-v01.md)
+        from traffic import opening_gap
+        opening_gap.install(box)
     return box.driver
