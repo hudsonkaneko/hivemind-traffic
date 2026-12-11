@@ -24,12 +24,13 @@ from traffic import platoon_jax as P
 EVAL_SEED = 20261210           # never used in training (training uses PRNGKey(0) and its splits)
 
 SETS = {
-    'main (randomised like training)': dict(),
+    'main (randomised like training, 25% of brakings are emergency stops)': dict(emerg_share=.25),
     'braking, loss 0': dict(p_brake=1., loss=0.),
     'braking, loss 0.25': dict(p_brake=1., loss=.25),
     'braking, loss 0.5': dict(p_brake=1., loss=.5),
     'braking, loss 0.8 (unseen)': dict(p_brake=1., loss=.8),
-    'emergency stop 5-8 m/s2, 4 s (unseen)': dict(p_brake=1., brake_range=(5., 8.), dur=4.),
+    'emergency stop 5-8 m/s2, 2-5 s': dict(p_brake=1., emerg_share=1.),
+    'emergency stop, loss 0.5': dict(p_brake=1., emerg_share=1., loss=.5),
     'h 0.3 s, braking': dict(p_brake=1., h=.3),
     'h 0.6 s, braking': dict(p_brake=1., h=.6),
     'head car brakes, broadcast off': dict(p_brake=1., k=0, bc_on=0.),
@@ -52,12 +53,22 @@ def load_policy(path):
     return fn
 
 
+def _shielded(fn):
+    return lambda vw, obs: P.shield(vw, fn(vw, obs))
+
+
 def controllers(run, policies=()):
-    c = {f'RL {Path(pp).stem}': load_policy(Path(run) / pp) for pp in policies} if policies else \
-        {'RL (learned CACC)': load_policy(Path(run) / 'policy.npz')}
-    c.update({
-         'CACC (Ploeg PD)': lambda vw, obs: P.ploeg_cacc(vw),
-         'Rule follow law (hivemind_gaps)': lambda vw, obs: P.rule_follow(vw)})
+    pols = {f'RL {Path(pp).stem} + shield': load_policy(Path(run) / pp) for pp in policies} if policies else \
+        {'RL + shield': load_policy(Path(run) / 'policy.npz')}
+    # order: unshielded RL first (it was trained without the shield), then the shielded variants
+    c = {}
+    for k, f in pols.items():
+        c[k.replace(' + shield', '')] = f
+        c[k] = _shielded(f)
+    cacc = P.tuned_cacc(.7, 6.)   # best on validation (outputs/platoon-rl/cacc_tuning_v02.json + kd extension)
+    c.update({'tuned CACC + shield': lambda vw, obs: P.shield(vw, cacc(vw)),
+              'tuned CACC (no shield)': lambda vw, obs: cacc(vw),
+              'Rule follow law (hivemind_gaps)': lambda vw, obs: P.rule_follow(vw)})
     return c
 
 
@@ -77,7 +88,7 @@ def evaluate(ctrls, lines):
 def table(res):
     cols = [('collision_rate', 'collisions', '{:.2%}'), ('min_gap_m', 'min gap m', '{:.2f}'),
             ('p01_gap_m', '1st pct line-min gap m', '{:.2f}'), ('rms_gap_err_m', 'RMS gap err m', '{:.2f}'),
-            ('within_1m_share', 'within ±1 m', '{:.1%}'), ('rms_jerk', 'RMS jerk m/s³', '{:.2f}'),
+            ('within_1m_share', 'within ±1 m', '{:.1%}'), ('time_gap_s', 'mean time gap s', '{:.2f}'), ('rms_jerk', 'RMS jerk m/s³', '{:.2f}'),
             ('hard_brake_share', 'braking < -4', '{:.2%}'), ('string_gain_median', 'string gain (median)', '{:.2f}'),
             ('string_gain_max_p90', 'string gain p90', '{:.2f}'), ('string_stable_share', 'string-stable lines', '{:.1%}')]
     lines = []
@@ -120,6 +131,7 @@ def plot_demo(s0, traces, b, path, title):
         col = tr['col'][:, b].any()
         ax[0, j].set_title(cn + ('  — COLLISION' if col else ''), color='crimson' if col else 'black')
         ax[2, j].set_xlabel('time (s)')
+    ax[1, 0].set_ylim(0, 40)
     ax[0, 0].set_ylabel('speed (m/s)'); ax[1, 0].set_ylabel('gap to car ahead (m)'); ax[2, 0].set_ylabel('accel (m/s²)')
     fig.suptitle(title + f'  (broadcaster = car {k} in red, h={float(s0.p.h[b]):.2f} s, '
                  f'loss={float(s0.p.loss[b]):.2f})')
@@ -229,8 +241,9 @@ def main():
     (run / 'eval.md').write_text('# Close-following evaluation (held-out seeds)\n' + table(res) + '\n')
     plot_loss_sweep(res, run / 'loss_sweep.png')
     plot_training(run, run / 'training_curve.png')
-    vid = {k: v for i, (k, v) in enumerate(ctrls.items()) if not k.startswith('RL') or i == 0}
-    s0, traces = demo_trace(vid, dict(p_brake=1., brake_range=(4., 7.), loss=.2))
+    vid = {k: v for k, v in ctrls.items() if k.startswith('RL') and 'shield' not in k}
+    vid.update({k: v for k, v in ctrls.items() if k.startswith('tuned CACC (no') or k.startswith('Rule')})
+    s0, traces = demo_trace(vid, dict(p_brake=1., emerg_share=1., loss=.2))
     b = pick_demo(s0, traces, 'RL (learned CACC)')
     plot_demo(s0, traces, b, run / 'demo_braking.png', 'Hard braking near the front of the line')
     if args.video:

@@ -37,7 +37,11 @@ CAR_LEN = 4.8
 S0 = 2.5                       # standstill gap (hivemind_gaps.SETTINGS['standstill_m'])
 D_MAX = 3                      # message history kept (steps)
 U_MIN, U_MAX = -8., 3.         # the policy's command range before each car's own limits
-OBS_DIM = 17
+OBS_DIM = 19
+MARGIN = 1.         # the shield stops a car this far behind the one ahead
+BUFFER = 1.         # the target gap is at least the nominal safe gap plus this
+BACKSTOP = 1.       # m/s over the worst-case safe speed before the shield acts
+RADIO_BUDGET = .2   # the radio silence the spacing allows for (4 lost packets) before the shield tightens
 
 
 class Params(NamedTuple):
@@ -93,6 +97,10 @@ def sample_params(key, B, overrides=None):
     p_brake = o.get('p_brake', .75)
     brake = _u(ks[10], (B,), 0., 1.) < p_brake
     bmag = _u(ks[11], (B,), *o.get('brake_range', (1., 6.)))
+    # emergency stops: a share of the braking shocks brake at 5-8 m/s^2 for 2-5 s (always clipped by the car's limit)
+    emerg = _u(ks[13], (B,), 0., 1.) < o.get('emerg_share', 0.)
+    bmag = jnp.where(emerg, _u(ks[14], (B,), 5., 8.), bmag)
+    te = jnp.where(emerg & brake & ('dur' not in o), ts + jnp.round(_u(ks[15], (B,), 2., 5.) / DT).astype(jnp.int32), te)
     amag = _u(ks[12], (B,), .5, 2.)
     ashock = jnp.where(brake, -bmag, amag)
     # a car inside the line that accelerated on its own would simply drive into the car ahead; accelerations are the
@@ -106,7 +114,8 @@ def reset(key, B, overrides=None):
     k1, k2 = jax.random.split(key)
     p = sample_params(k1, B, overrides)
     v0 = jnp.broadcast_to(p.vref[:, None], (B, N_CARS))
-    gaps = S0 + p.h[:, None] * v0 + _u(k2, (B, N_CARS), -1.5, 1.5)
+    b_lead = jnp.concatenate([p.bmax[:, :1], p.bmax[:, :-1]], 1)
+    gaps = target_gap(v0, p.h[:, None], p.bmax, b_lead, p.tau) + _u(k2, (B, N_CARS), -1.5, 1.5)
     gaps = jnp.maximum(gaps, S0 * .6).at[:, 0].set(0.)
     x = -jnp.cumsum(gaps + CAR_LEN * (jnp.arange(N_CARS) > 0), axis=1)
     msg = jnp.stack([jnp.zeros_like(v0), v0, jnp.zeros_like(v0)], -1)
@@ -115,6 +124,18 @@ def reset(key, B, overrides=None):
     bc_mem = jnp.take_along_axis(msg, p.k[:, None, None].repeat(3, -1), 1).repeat(N_CARS, 1)
     z = jnp.zeros((B, N_CARS))
     return State(x, v0, z, z, hist, pred_mem, z + DT, bc_mem, z + DT, jnp.zeros((B,), jnp.int32), p)
+
+
+def safe_gap(v, v_lead, b, b_lead, d):
+    """The smallest gap from which a car at v, braking at b after d seconds, stops MARGIN behind a car ahead at
+    v_lead that brakes at b_lead from now on."""
+    return MARGIN + v * d + jnp.maximum(0., v ** 2 / (2. * b) - v_lead ** 2 / (2. * b_lead))
+
+
+def target_gap(v, h, b, b_lead, tau):
+    """The spacing policy: the time gap h, or more where the car's own brakes or lag make h unsafe (nominal radio
+    delay RADIO_BUDGET, equal speeds). Close following where the hardware allows it, no closer."""
+    return jnp.maximum(S0 + h * v, safe_gap(v, v, b, b_lead, tau + RADIO_BUDGET) + BUFFER)
 
 
 def view(s: State):
@@ -127,11 +148,16 @@ def view(s: State):
     a_pred = jnp.concatenate([s.a[:, :1], s.a[:, :-1]], 1)
     k = s.p.k[:, None]
     ahead = (k < idx).astype(jnp.float32) * s.p.bc_on[:, None]
-    return dict(gap=gap, v=s.v, a=s.a, u=s.u, v_pred=v_pred, a_pred=a_pred, h=s.p.h[:, None] + 0 * s.v,
+    vw = dict(gap=gap, v=s.v, a=s.a, u=s.u, v_pred=v_pred, a_pred=a_pred, h=s.p.h[:, None] + 0 * s.v,
                 pred_u=s.pred_mem[..., 0], pred_v=s.pred_mem[..., 1], pred_age=s.pred_age,
                 bc_u=s.bc_mem[..., 0] * ahead, bc_dv=(s.bc_mem[..., 1] - s.v) * ahead,
                 bc_flag=s.bc_mem[..., 2] * ahead, bc_age=s.bc_age * ahead, bc_hops=(idx - k) * ahead, bc_ahead=ahead,
-                idx=idx + 0 * s.v)
+                idx=idx + 0 * s.v, tau=s.p.tau, bmax=s.p.bmax,
+                b_pred=jnp.concatenate([s.p.bmax[:, :1], s.p.bmax[:, :-1]], 1),
+                shock_now=((s.t >= s.p.ts) & (s.t < s.p.te))[:, None] & (k < idx))
+    vw['target'] = target_gap(s.v, vw['h'], vw['bmax'], vw['b_pred'], vw['tau'])
+    vw['bound'] = shield_bound(vw)
+    return vw
 
 
 def observe(vw):
@@ -140,7 +166,8 @@ def observe(vw):
     f = [vw['gap'] / 20., jnp.clip(e, -20., 20.) / 5., vw['v'] / 30., vw['a'] / 5., (vw['v_pred'] - vw['v']) / 5.,
          vw['pred_u'] / 5., jnp.minimum(vw['pred_age'], 1.) / .5, vw['bc_ahead'], vw['bc_u'] / 5., vw['bc_dv'] / 5.,
          vw['bc_flag'], vw['bc_hops'] / 8., jnp.minimum(vw['bc_age'], 1.) / .5, vw['h'] / .6, vw['u'] / 5.,
-         vw['idx'] / 8., jnp.clip((vw['v'] - vw['v_pred']) / jnp.maximum(vw['gap'], .5), -2., 5.)]
+         vw['idx'] / 8., jnp.clip((vw['v'] - vw['v_pred']) / jnp.maximum(vw['gap'], .5), -2., 5.),
+         jnp.clip(vw['gap'] - vw['target'], -20., 20.) / 5., jnp.clip(vw['bound'] - vw['u'], -10., 10.) / 5.]  # +inf clips to 2: shield inactive
     return jnp.stack(f, -1)
 
 
@@ -186,7 +213,7 @@ def step(s: State, u_follow, key):
     gap = jnp.concatenate([jnp.full((B, 1), 200.), x[:, :-1] - x[:, 1:] - CAR_LEN], 1)
     v_pred = jnp.concatenate([v[:, :1], v[:, :-1]], 1)
     a_pred = jnp.concatenate([a[:, :1], a[:, :-1]], 1)
-    e = gap - S0 - p.h[:, None] * v
+    e = gap - target_gap(v, p.h[:, None], p.bmax, jnp.concatenate([p.bmax[:, :1], p.bmax[:, :-1]], 1), p.tau)
     jerk = (u_app - s.u) / DT
     bc_v = jnp.take_along_axis(v, p.k[:, None], 1)
     bc_relevant = vw['bc_ahead'] * shocking[:, None]
@@ -194,6 +221,7 @@ def step(s: State, u_follow, key):
     r = (.5 * (jnp.abs(e) < 1.) - .1 * jnp.minimum(e * e, 25.) - .05 * (v - v_pred) ** 2
          - .02 * bc_relevant * (v - bc_v) ** 2 - 2e-4 * jnp.minimum(jerk ** 2, 2500.) - .1 * jnp.maximum(0., -a - 4.) ** 2
          - .05 * jnp.maximum(0., jnp.abs(a) - jnp.abs(a_pred) - .1) ** 2 - .5 * jnp.maximum(0., ttc_close - .5) ** 2)
+    r = r - .2 * safe_speed_excess(view(ns)) ** 2
     car_hit = (gap <= 0.) & (idx > 0)
     collided = car_hit.any(1)
     r = r - 50. * car_hit
@@ -207,9 +235,9 @@ def ploeg_cacc(vw, dt=DT, kp=.2, kd=.7, fresh_s=.3):
     """Textbook predecessor-following CACC (Ploeg et al. 2011 form): the command moves over one time gap toward the
     predecessor's broadcast acceleration plus a PD on the spacing error. Without a fresh packet the feed-forward drops
     out and it degrades to ACC."""
-    e = vw['gap'] - S0 - vw['h'] * vw['v']
+    e = vw['gap'] - vw.get('target', S0 + vw['h'] * vw['v'])
     ed = vw['v_pred'] - vw['v'] - vw['h'] * vw['a']
-    ff = jnp.where(vw['pred_age'] <= fresh_s, vw['pred_u'], 0.)
+    ff = jnp.where(vw['pred_age'] <= fresh_s + 1e-4, vw['pred_u'], 0.)
     u = vw['u'] + dt / vw['h'] * (-vw['u'] + kp * e + kd * ed + ff)
     return jnp.clip(u, U_MIN, U_MAX)
 
@@ -239,6 +267,47 @@ def rule_follow(vw, dt=DT):
     talk = jnp.minimum(cacc(h, vw['pred_u']), bound_t)
     silent = jnp.minimum(jnp.maximum(cacc(1.5, 0.), -1.), bound_s)
     return jnp.clip(jnp.where(talking, talk, silent), -b, 2.)
+
+
+def shield_bound(vw, horizon=.1):
+    """Krauss-type safety bound with each car's own limits, as an acceleration. Worst case assumed: the car ahead
+    starts braking now at its own limit (shared over the radio as a static capability) and this car brakes at its own
+    limit after d = its actuator lag + the age of the newest packet from the car ahead, at least RADIO_BUDGET
+    (so a lost packet or two does not move the bound) and at most 1 s. The command may
+    not ask for more speed than lets it stop MARGIN behind. Without fresh packets d grows, so the shield falls back
+    toward radar-only spacing by itself."""
+    b, bp = vw['bmax'], vw['b_pred']
+    d = vw['tau'] + jnp.clip(vw['pred_age'], RADIO_BUDGET, 1.)
+    room = jnp.maximum(0., vw['gap'] - MARGIN + vw['v_pred'] ** 2 / (2. * bp))
+    v_safe = -b * d + jnp.sqrt((b * d) ** 2 + 2. * b * room)
+    over = vw['v'] - v_safe
+    # A backstop, not a governor: it acts only once the car is BACKSTOP m/s over the worst-case safe speed, and then
+    # brakes to it within one 0.1 s step. Versions that acted from 0 m/s over (smoothly or not) intervened in ordinary
+    # transients and cut tuned CACC's string-stable share from 96% to 72-77% on validation, with no collisions to
+    # prevent: the worst case assumed (the car ahead braking at its limit from now on) is far from what happens.
+    return jnp.where(over > BACKSTOP, jnp.maximum(-over / horizon, -b), jnp.inf)
+
+
+def safe_speed_excess(vw):
+    """How far (m/s) a car is above the shield's safe speed; 0 when inside."""
+    b, bp = vw['bmax'], vw['b_pred']
+    d = vw['tau'] + jnp.clip(vw['pred_age'], RADIO_BUDGET, 1.)
+    room = jnp.maximum(0., vw['gap'] - MARGIN + vw['v_pred'] ** 2 / (2. * bp))
+    return jnp.maximum(0., vw['v'] + b * d - jnp.sqrt((b * d) ** 2 + 2. * b * room))
+
+
+def shield(vw, u):
+    return jnp.minimum(u, vw['bound'])
+
+
+def tuned_cacc(kp, kd, fresh_s=.3):
+    return lambda vw: ploeg_cacc(vw, kp=kp, kd=kd, fresh_s=fresh_s)
+
+
+def oracle_brake(vw):
+    """Reference only, not a controller anyone could build: every car behind the broadcaster brakes at its limit the
+    instant the shock starts (no radio delay), CACC otherwise. Its collisions are close to physically unavoidable."""
+    return jnp.where(vw['shock_now'], -vw['bmax'], ploeg_cacc(vw))
 
 
 CONTROLLERS = dict(cacc=ploeg_cacc, rule=rule_follow)
@@ -285,6 +354,10 @@ def metrics(tr, p: Params):
                within_1m_share=float((np.abs(e[m]) < 1.).mean()),
                rms_jerk=float(np.sqrt((jerk_act[:, :, 1:][m[1:]] ** 2).mean())),
                hard_brake_share=float((a[:, :, 1:][m] < -4.).mean()))
+    vf = v[:, :, 1:]
+    mh = m & (vf > 5.)
+    out['time_gap_s'] = float((gap[mh] / vf[mh]).mean())
+    out['time_gap_p10_s'] = float(np.percentile(gap[mh] / vf[mh], 10))
     # string stability on braking shocks: peak speed drop of each car downstream of the broadcaster, relative to
     # the car ahead of it; gain>1 means the disturbance grew.
     gains, amp, stable = [], [], []

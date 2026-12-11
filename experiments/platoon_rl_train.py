@@ -28,7 +28,7 @@ import optax
 from traffic import platoon_jax as P
 
 CFG = dict(lines=4096, rollout=16, gamma=.99, lam=.95, epochs=4, minibatches=8, lr=1e-3, lr_end=1e-4, total_iters=1400, clip=.2, ent=1e-3,
-           vf=.5, max_grad=.5, reward_scale=.1, hidden=64, vhidden=128, seed=0)
+           vf=.5, max_grad=.5, reward_scale=.1, hidden=64, vhidden=128, seed=0, shield=0, emerg_share=.25)
 
 
 def init_mlp(key, sizes, last_scale=1.):
@@ -79,16 +79,19 @@ def build(cfg):
     def env_step(carry, _):
         params, s, key, ep_stats = carry
         key, ka, ks, kr = jax.random.split(key, 4)
-        obs = P.observe(P.view(s))[:, 1:]                                   # (B,NF,F)
+        vw = P.view(s)
+        obs = P.observe(vw)[:, 1:]                                          # (B,NF,F)
         a, logp = act(params, obs, ka)
         u = jnp.concatenate([jnp.zeros((B, 1)), P.action_to_u(a)], 1)
+        if cfg['shield']:
+            u = P.shield(vw, u)
         ns, r, col, info = P.step(s, u, ks)
         trunc = (ns.t >= P.EP_STEPS) & ~col
         done = col | trunc
         mask = ~info['overridden'][:, 1:]
         # bootstrap through time-limit truncation
         r_f = cfg['reward_scale'] * r[:, 1:] + cfg['gamma'] * trunc[:, None] * value(params, P.observe(P.view(ns))[:, 1:])
-        fresh = P.reset(kr, B)
+        fresh = P.reset(kr, B, dict(emerg_share=cfg['emerg_share']))
         ns = jax.tree_util.tree_map(
             lambda n, f: jnp.where(done.reshape((-1,) + (1,) * (n.ndim - 1)), f, n), ns, fresh)
         ep_stats = dict(eps=ep_stats['eps'] + done.sum(), cols=ep_stats['cols'] + col.sum(),
@@ -194,7 +197,7 @@ def main():
         (out / 'config.json').write_text(json.dumps(dict(cfg=cfg, obs_dim=P.OBS_DIM, dt=P.DT, n_cars=P.N_CARS,
                                                          ep_steps=P.EP_STEPS, jax=jax.__version__), indent=1))
     key, kr = jax.random.split(key)
-    s = P.reset(kr, cfg['lines'])
+    s = P.reset(kr, cfg['lines'], dict(emerg_share=cfg['emerg_share']))
     log = open(out / 'train_log.jsonl', 'a')
     t0 = time.time()
     per_iter = cfg['lines'] * (P.N_CARS - 1) * cfg['rollout']
