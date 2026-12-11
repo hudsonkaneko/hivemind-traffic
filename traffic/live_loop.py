@@ -54,8 +54,26 @@ SETTINGS = dict(ramp_share=.12, ramp_cap=8, recycle_m=12., initial_speed_m_s=12.
                 ramp_sumo=False, rejoin_ramp_share=.97, rejoin_wait_s=None,
                 rejoin_cost=.3, rejoin_cost_per_s=0., rejoin_cost_wait_s=None, rejoin_main_over_m_s=.5,
                 rejoin_native=True, rejoin_lane_by_pace=True,
-                rejoin_entry=dict(zip_front_s=1.3, rear_s=2.2, no_give=True, stream_back_m=420.),
-                rejoin_ramp_headway_s=4.)
+                rejoin_entry=dict(zip_front_s=1.3, rear_s=2.6, no_give=True, stream_back_m=420.),
+                rejoin_ramp_headway_s=4.,
+                rejoin_hole=dict(after_s=10., hole_s=5.5, every_s=12., full=.95, wait_s=8.),
+                rejoin_beside=35.)
+# rejoin_entry.rear_s 2.6 s and rejoin_hole (steps 12 and 13 of documentation/merge-slowdowns-v01.md, December 8;
+# 2.2 s and no hole before). A ramp car passes the merge point at the ramp's 45 mph in a lane at 54 to 55 mph, so the
+# car 2.2 s behind it eased 3 to 4 mph; at 2.6 s it does not, but by itself that is 16 to 21% fewer ramp entries and
+# 3 to 7 runs of 64 with an empty ramp: the loop puts each car back in the lane with the most room, so the joined
+# lane can be one even 2.2 s stream with no hole all run. rejoin_hole: once a ramp car of ours has waited `after_s`,
+# no car goes back in the joined lane until its last car is `hole_s` down the road, then not again for `every_s`;
+# meanwhile a main-road car, ours or SUMO's, goes back only where it starts at `full` of the lane's pace, and waits
+# off the road if nowhere does (`_main_place`; up to `wait_s`). Both, unused seeds 617 to 680 against neither:
+# passes that lost 3 mph or more 34 to 11 of about 2,250 (20 seeds lower, 3 higher), SUMO cars' 21 to 1, ramp
+# entries 531 to 678, no run with fewer than 4 (one with none before), longest wait 143 to 90 s; cars waited off
+# the road for a start about 20 car-seconds a run. Tested on the Adams corridor only.
+# rejoin_beside 35 m (step 15 of that note, December 8; None: off, as before): one of SUMO's cars put back within
+# 35 m behind a slower car in the lane to its left starts at that car's speed (`_beside_speed`). SUMO's drivers may
+# not pass on the right, and started faster they braked to that speed at 3 to 4.5 m/s^2 in the road's first 100 m.
+# Unused seeds 745 to 808 against None: SUMO cars braking so there 371 to 0, passes through the merge area that
+# lost 3 mph or more 14 to 10 (3 seeds lower, none higher), ramp entries 657 to 648.
 # rejoin_entry.zip_front_s 1.3 s (step 10 of documentation/merge-slowdowns-v01.md, December 8; 1.1 s before): the gap
 # the hole check asks behind the car in front of the hole. A ramp car that entered 10 to 20 m behind that car trimmed
 # 5 to 6 mph when it gave up 3 mph on the approach. Unused seeds 425 to 488: our cars' passes that lost 3 mph or more
@@ -158,7 +176,10 @@ DRIVER = 'rule:hivemind-v09-ramp'
 # v18-ramp reading the stream's pace 420 m ahead. On 64 seeds no setting was chosen on (361 to 424), against
 # v18-ramp: passes that lost 5 mph or more 51 to 25, none that lost 10 mph in either, no collision; 5% fewer ramp
 # entries, the wait before one 18.0 to 22.8 s on average (the same document, section 25).
-ZIPPER_DRIVER = 'rule:hivemind-v19-ramp'
+# v20-ramp since December 8, the same request: v19-ramp kept to 45 mph while the stream ahead is slower (a run's
+# first minute). On 128 seeds no setting was chosen on (681 to 808), against v19-ramp: passes that lost 5 mph or
+# more 9 to 1, 3 mph or more 22 to 10, no collision, ramp entries 1,356 to 1,377 (the same document, section 34).
+ZIPPER_DRIVER = 'rule:hivemind-v20-ramp'
 CONTROL = dict(speed_mode=96, lane_change_mode=0)  # traffic/highway_flow_rl_v14_rewards.CONTROL, read at runtime
 
 
@@ -292,13 +313,37 @@ def cache_lane_graph(graph):
         base = graph._live_distances.get(key)
         if base is None:
             zero = 0. if forward else graph.lanes[lid]['length']
-            base = graph._live_distances[key] = tuple(search(lid, zero, route, forward=forward).items())
+            items = tuple(search(lid, zero, route, forward=forward).items())
+            rank = sorted(range(len(items)), key=lambda i: items[i][1])
+            base = graph._live_distances[key] = (items, [items[i][1] for i in rank], rank)
+        items, ranked, rank = base
         shift = -position if forward else -(graph.lanes[lid]['length'] - position)
+        if limit == math.inf or len(items) < 8:
+            out = {}
+            for target, distance in items:
+                value = distance + shift
+                if target == lid or value <= limit:
+                    out[target] = value
+            return out
+        # The same lanes in the same order, without going through every lane of the route: `distance + shift` never
+        # falls as `distance` rises, so the lanes kept are the first ones by distance (found by halving, with the
+        # very test above), put back in the search's order. On the whole model a route has hundreds of lanes and
+        # a neighbour search keeps the few within 130 m (scale-stress-v01: this loop was 16% of a step at 1,800
+        # policy cars).
+        lo, hi = 0, len(ranked)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if ranked[mid] + shift <= limit:
+                lo = mid + 1
+            else:
+                hi = mid
+        keep = rank[:lo]
+        if 0 not in keep:                         # the start lane is always kept; the search put it first
+            keep.append(0)
         out = {}
-        for target, distance in base:
-            value = distance + shift
-            if target == lid or value <= limit:
-                out[target] = value
+        for i in sorted(keep):
+            target, distance = items[i]
+            out[target] = distance + shift
         return out
     graph.distances = distances
 
@@ -466,7 +511,57 @@ class LiveLoopEnv(HivemindEnv):
         loop['ramp_released'] = self.time
         return False
 
-    def _rejoin_place(self, route, avoid=()):
+    def _hole_lanes(self):
+        """{the joined lane at the start of the main road} while the loop leaves a hole in it for a waiting ramp car of
+        ours, else an empty set (SETTINGS' rejoin_hole: after_s, hole_s, every_s, full, wait_s; None: never). Cars
+        going back to the start, ours and SUMO's, take another lane meanwhile if it has a start at its pace, and wait
+        off the road if not (`_main_place`). A hole starts once a ramp car of ours has waited `after_s` and `every_s`
+        have passed since the last hole was finished; it is finished when the lane's last car is `hole_s` of its
+        own travel from the start (or the lane is empty)."""
+        hole = SETTINGS['rejoin_hole']
+        if hole is None or not self.put_back_wait:
+            return set()
+        loop, lane = self._loop, f'{MAIN_ROUTE[0]}_0'
+        state = loop.setdefault('hole', dict(open=False, last=-math.inf))
+        if not state['open']:
+            longest = max((self.time - since for since in loop.get('held', {}).values()), default=0.)
+            if longest < hole['after_s'] or self.time - state['last'] < hole['every_s']:
+                return set()
+            state['open'] = True
+        veh = self.conn.vehicle
+        cars = [(veh.getLanePosition(c) - veh.getLength(c), veh.getSpeed(c))
+                for c in self.conn.lane.getLastStepVehicleIDs(lane)]
+        if cars:
+            rear, speed = min(cars)
+            if rear < hole['hole_s'] * max(speed, 1.):
+                return {lane}
+        state['open'], state['last'] = False, self.time
+        loop['rejoin_holes'] = loop.get('rejoin_holes', 0) + 1
+        return set()
+
+    def _main_place(self, key, route, avoid, hole):
+        """(departLane, departSpeed) for the car `key` going back now, or None while it waits a tick. Without
+        SETTINGS' rejoin_hole, on the ramp and in the physics scene: `_rejoin_place`, never None. With it a main-road
+        car goes in only where it starts at `full` of the lane's pace or more, never in a lane the loop keeps a hole
+        in; after `wait_s` it goes in as before (counted in `rejoin_main_slow`). A car sent to the next lane behind a
+        car just put there started at 29 to 32 mph, and SUMO's cars in the joined lane, which may not pass it on the
+        right, braked at 4.5 m/s^2 beside it (step13:h55, seed 584, 81.4 s, December 8)."""
+        settings, loop = SETTINGS['rejoin_hole'], self._loop
+        if route == 'ramp' or settings is None or not self.put_back_wait:
+            return self._rejoin_place(route, avoid=avoid)
+        since = loop.setdefault('main_since', {})
+        if self.time - since.setdefault(key, self.time) < settings['wait_s']:
+            place = self._rejoin_place(route, avoid=set(avoid) | hole, full=settings['full'])
+            if place is None:
+                loop['rejoin_main_ticks'] = loop.get('rejoin_main_ticks', 0) + 1
+                return None
+        else:
+            place = self._rejoin_place(route, avoid=avoid)
+            loop['rejoin_main_slow'] = loop.get('rejoin_main_slow', 0) + 1
+        del since[key]
+        return place
+
+    def _rejoin_place(self, route, avoid=(), full=None):
         """(departLane, departSpeed) for a car of ours going back. The ramp: SUMO's best lane at `_rejoin_speed`. The
         main road: the lane of the route's first edge with the highest start speed (ties: the most room behind its last
         car; never a lane id in `avoid`, and SUMO's best lane at 'max' when every lane is), at no more than the driver's
@@ -482,21 +577,24 @@ class LiveLoopEnv(HivemindEnv):
             limit = self.conn.lane.getMaxSpeed(lane)
             curve = v3.curve_cap(list(v3.lane_curvatures(self.conn.lane.getShape(lane))))
             clear = min(limit, curve, self._rejoin_behind(lane, limit))
-            speed = min(clear, self._lane_pace(lane, limit))
+            pace = self._lane_pace(lane, limit)
+            speed = min(clear, pace)
             ids = self.conn.lane.getLastStepVehicleIDs(lane)
             room = min((self.conn.vehicle.getLanePosition(c) - self.conn.vehicle.getLength(c) for c in ids),
                        default=math.inf)
             if lane in avoid:
                 continue
+            if full is not None and clear < full * min(limit, curve, pace) - 1e-9:
+                continue                      # `full`: only a lane with a start at that share of its pace (else None)
             key = (round(speed if SETTINGS['rejoin_lane_by_pace'] else clear, 1), room)
             if best is None or key > best[0]:
                 best = (key, index, speed, limit)
         if best is None:
-            return 'best', 'max'
+            return None if full is not None else ('best', 'max')
         _, index, speed, limit = best
         return str(index), 'max' if speed >= limit else f'{speed:.2f}'
 
-    def _native_back(self, vid, route, type_id, avoid=()):
+    def _native_back(self, vid, route, type_id, avoid=(), place=None):
         """Put SUMO's car `vid`, taken off the end of the road, back at the start: (its new id, the lane it was given
         or None when SUMO picks). With `rejoin_native` it starts as a car of ours does (`_rejoin_place`: the lane
         with the highest start speed, at no more than the speed an IDM takes gently behind that lane's last car);
@@ -505,13 +603,36 @@ class LiveLoopEnv(HivemindEnv):
         base = vid.split('.')[0]
         if not SETTINGS['rejoin_native'] or not self.put_back_wait or route == 'ramp':
             return self._add_native(route, type_id=type_id, base=base), None
-        lane, speed = self._rejoin_place(route, avoid=avoid)
+        lane, speed = self._rejoin_place(route, avoid=avoid) if place is None else place
         lane_id = None if lane == 'best' else f"{MAIN_ROUTE[int(route.split('_')[1])]}_{lane}"
         # SUMO refuses a start above the type's own top speed on the lane (its speedFactor): 'max' there
-        if speed != 'max' and float(speed) >= (self.conn.lane.getMaxSpeed(lane_id)
-                                               * self.conn.vehicletype.getSpeedFactor(type_id)):
+        top = None if lane_id is None else (self.conn.lane.getMaxSpeed(lane_id)
+                                            * self.conn.vehicletype.getSpeedFactor(type_id))
+        if speed != 'max' and top is not None and float(speed) >= top:
             speed = 'max'
+        beside = None if lane_id is None else self._beside_speed(lane_id)
+        if beside is not None and beside < (top if speed == 'max' else float(speed)):
+            speed = f'{beside:.2f}'
         return self._add_native(route, lane=lane, speed=speed, type_id=type_id, base=base), lane_id
+
+    def _beside_speed(self, lane_id):
+        """The speed of the last car in the lane to the left of `lane_id`, less 0.05 m/s, if its rear is within
+        SETTINGS' rejoin_beside metres of where a car put back on `lane_id` has its front; None if not, with no
+        lane to the left, or with the setting None. One of SUMO's cars starts no faster than that: SUMO's drivers
+        may not pass on the right, and put back faster than a car that near in the next lane they brake to its
+        speed at up to 4.5 m/s^2 within 0.3 s (seeds 617 to 648, 2,532 put-backs: 171 of the 268 with such a car
+        within 30 m braked, 4 of the others; none of the 919 in the left lane)."""
+        within = SETTINGS['rejoin_beside']
+        edge, index = lane_id.rsplit('_', 1)
+        if within is None or int(index) + 1 >= self.conn.edge.getLaneNumber(edge):
+            return None
+        veh = self.conn.vehicle
+        cars = [(veh.getLanePosition(c) - veh.getLength(c), veh.getSpeed(c))
+                for c in self.conn.lane.getLastStepVehicleIDs(f'{edge}_{int(index) + 1}')]
+        if not cars:
+            return None
+        rear, speed = min(cars)
+        return max(0., speed - .05) if rear - LENGTH <= within else None
 
     def _lane_pace(self, lane, limit):
         """The mean speed of the cars on `lane` plus `rejoin_main_over_m_s` (up to `limit`): the fastest a car goes
@@ -562,16 +683,30 @@ class LiveLoopEnv(HivemindEnv):
         held = loop.setdefault('native_lane', {})
         for vid in [n for n in held if n in self.states or self.time - held[n][1] > 2.]:
             del held[vid]
+        hole = self._hole_lanes()
         for agent, route in list(loop['waiting'].items()):
             if route == 'ramp' and self._ramp_hold(agent):
                 continue
-            lane, speed = self._rejoin_place(route, avoid=set(pending.values()) | {l for l, _ in held.values()})
+            place = self._main_place(agent, route, set(pending.values()) | {l for l, _ in held.values()}, hole)
+            if place is None:
+                continue
+            lane, speed = place
             v.add(agent, route, typeID='controlled', depart='now', departLane=lane, departPos='base',
                   departSpeed=speed)
             loop['rejoin'][agent] = route
             if lane != 'best':
                 pending[agent] = f"{MAIN_ROUTE[int(route.split('_')[1])]}_{lane}"
             del loop['waiting'][agent]
+        # SUMO's cars taken off the end while the loop keeps main-road cars waiting for a start at pace (rejoin_hole)
+        for item in list(loop.get('native_wait', ())):
+            vid, route, type_id = item
+            place = self._main_place(vid, route, set(pending.values()) | {l for l, _ in held.values()}, hole)
+            if place is None:
+                continue
+            new, lane_id = self._native_back(vid, route, type_id, place=place)
+            if lane_id:
+                held[new] = (lane_id, self.time)
+            loop['native_wait'].remove(item)
         # 2. cars of ours SUMO has placed again: back to the policy, in the environment's control modes
         rejoined = []
         for agent in list(loop['rejoin']):
@@ -619,10 +754,14 @@ class LiveLoopEnv(HivemindEnv):
             else:
                 type_id = self._native_type(vid)
                 v.remove(vid)
-                new, lane_id = self._native_back(vid, route, type_id,
-                                                 set(pending.values()) | {l for l, _ in held.values()})
-                if lane_id:
-                    held[new] = (lane_id, self.time)
+                if (SETTINGS['rejoin_hole'] is not None and SETTINGS['rejoin_native'] and self.put_back_wait
+                        and route != 'ramp'):
+                    loop.setdefault('native_wait', []).append((vid, route, type_id))      # placed in step 1
+                else:
+                    new, lane_id = self._native_back(vid, route, type_id,
+                                                     set(pending.values()) | {l for l, _ in held.values()})
+                    if lane_id:
+                        held[new] = (lane_id, self.time)
                 loop['recycled'] += 1
         # 4. once a second of simulated time: a car put in a gap that SUMO has not placed within 2 s is taken back
         # (the gap closed), and cars the total asked for that had no room yet are tried again
@@ -653,7 +792,8 @@ class LiveLoopEnv(HivemindEnv):
     def present(self):
         """Cars in the scene: on the road, waiting in SUMO's insertion queue, or ours between the end and start."""
         pending = len(self.conn.simulation.getPendingVehicles())
-        return len(self.states) + pending + len(self._loop['waiting']) + self._loop.get('deficit', 0)
+        return (len(self.states) + pending + len(self._loop['waiting']) + len(self._loop.get('native_wait', ()))
+                + self._loop.get('deficit', 0))
 
     def free_places(self, count, headway_s=2.):
         """Up to `count` places where a car fits now: (route, lane index, front position, speed), roomiest first.

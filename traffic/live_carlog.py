@@ -20,6 +20,11 @@ One gzip'd JSON line per car per decision in `<scene>/policy-cars.jsonl.gz`, and
 
 The summary counts car-steps, overrides (share), stops, free-road stops, hard braking (<= -4.5 m/s^2), jerk
 beyond 10 m/s^3, and the 1st/50th/99th percentile of speed, |acceleration| and |jerk|.
+
+A scene that runs without end (traffic/la_sandbox) bounds the log: `keep_samples` keeps the percentiles to the most
+recent values (between that many and twice that many per series), `lines` stops the per-car lines after that many
+(the counts go on, and the summary says how many lines were written), `summary_every` rewrites the summary less
+often (it sorts every kept value). The defaults keep everything, as before.
 """
 from __future__ import annotations
 
@@ -36,7 +41,8 @@ SUMMARY_EVERY = 500
 
 
 class CarLog:
-    def __init__(self, directory, motion='sumo'):
+    def __init__(self, directory, motion='sumo', *, summary_every=SUMMARY_EVERY, keep_samples=None, lines=None):
+        self.summary_every, self.keep_samples, self.lines, self.written = summary_every, keep_samples, lines, 0
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=True)
         self.file = gzip.open(self.directory / 'policy-cars.jsonl.gz', 'at', encoding='utf-8')
@@ -89,7 +95,9 @@ class CarLog:
                        leader=lead[0] if lead else None, gap_m=_r(gap), leader_speed_m_s=_r(lead_speed),
                        headway_s=_r(headway), ttc_s=_r(ttc), stopped=stopped, stopped_free=free,
                        motion=self.motion(car) if callable(self.motion) else self.motion)
-            self.file.write(json.dumps(row) + '\n')
+            if self.lines is None or self.written < self.lines:
+                self.file.write(json.dumps(row) + '\n')
+                self.written += 1
             self.motions[row['motion']] = self.motions.get(row['motion'], 0) + 1
             c = self.count
             c['car_steps'] += 1
@@ -109,8 +117,12 @@ class CarLog:
             if free and len(self.free_events) < 200:
                 self.free_events.append(dict(t=row['t'], car=car, edge=row['edge'], pos_m=row['pos_m'],
                                              leader=row['leader'], gap_m=row['gap_m']))
-            if c['car_steps'] % SUMMARY_EVERY == 0:
+            if c['car_steps'] % self.summary_every == 0:
                 self.write_summary()
+        if self.keep_samples:
+            for values in self.samples.values():
+                if len(values) >= 2 * self.keep_samples:
+                    del values[:-self.keep_samples]
 
     def summary(self):
         c = dict(self.count)
@@ -119,7 +131,7 @@ class CarLog:
                    safety_override_share=round(c['safety_overrides'] / n, 5),
                    stopped_share=round(c['stopped'] / n, 5), stopped_free_share=round(c['stopped_free'] / n, 5),
                    override_causes=dict(sorted(self.causes.items(), key=lambda kv: -kv[1])),
-                   first_free_stops=self.free_events[:50])
+                   first_free_stops=self.free_events[:50], lines_written=self.written)
         for name, values in self.samples.items():
             if values:
                 s = sorted(values)

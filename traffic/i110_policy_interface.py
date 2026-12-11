@@ -104,7 +104,9 @@ class LaneGraph:
             if vid==ego['id'] or other['lane_id'] not in distances:continue
             lane=self.lanes[other['lane_id']]
             delta=distances[other['lane_id']]+(other['lane_position'] if forward else lane['length']-other['lane_position'])
-            if delta<0:continue
+            # a car exactly level with ego is both front and rear at gap 0; float noise in the scaled position
+            # must not make it neither (two cars side by side were each blind to the other, December 11, 2026)
+            if delta<-1e-6:continue
             gap=max(0.,delta-(other['length'] if forward else ego['length']))
             if gap<=120.:
                 candidates.append((gap,vid,other['speed']))

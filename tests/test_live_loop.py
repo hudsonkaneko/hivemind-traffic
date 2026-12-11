@@ -317,6 +317,40 @@ def test_the_meter_can_keep_a_time_between_one_ramp_entry_and_the_next(monkeypat
     assert e._ramp_hold('agent_3') and e._loop['rejoin_headway_ticks'] == 3 and e._loop['rejoin_held_ticks'] == 1
 
 
+def test_the_loop_can_leave_a_hole_in_the_joined_lane_for_a_waiting_ramp_car(monkeypatch):
+    # step 13 of documentation/merge-slowdowns-v01.md: cars going back to the start take the other lanes meanwhile
+    from traffic import live_loop as L
+    e, cars, _ = _ramp_env()
+    lane = f'{L.MAIN_ROUTE[0]}_0'
+    assert L.SETTINGS['rejoin_hole'] == dict(after_s=10., hole_s=5.5, every_s=12., full=.95, wait_s=8.)
+    monkeypatch.setitem(L.SETTINGS, 'rejoin_hole', None)
+    e._loop['held'] = {'agent_0': e.time - 30.}
+    cars['last'] = (20., 24.)
+    assert e._hole_lanes() == set() and 'hole' not in e._loop                # off
+    monkeypatch.undo()
+    e._loop['held'] = {'agent_0': e.time - 9.}
+    assert e._hole_lanes() == set()                                           # no ramp car has waited 10 s yet
+    e._loop['held'] = {'agent_0': e.time - 10.}
+    assert e._hole_lanes() == {lane}                                          # the lane's last car is 15 m in
+    cars['last'] = (5.5 * 24. + 4.9, 24.)                                     # its rear just short of 5.5 s of travel
+    assert e._hole_lanes() == {lane}
+    cars['last'] = (5.5 * 24. + 5., 24.)
+    assert e._hole_lanes() == set() and e._loop['rejoin_holes'] == 1          # 5.5 s from the start: the hole is made
+    e._loop['held'] = {'agent_1': e.time - 60.}
+    cars['last'] = (20., 24.)
+    assert e._hole_lanes() == set()                                           # not another within 12 s
+    e.time += 12.
+    assert e._hole_lanes() == {lane}
+    del cars['last']
+    assert e._hole_lanes() == set() and e._loop['rejoin_holes'] == 2          # an empty lane is a hole already
+    e.time += 12.
+    e._loop['held'] = {}
+    assert e._hole_lanes() == set()                                           # nobody waits: no hole
+    e._loop['held'] = {'agent_1': e.time - 60.}
+    e.put_back_wait = False                                                   # the physics scene: never
+    assert e._hole_lanes() == set()
+
+
 def test_the_physics_scene_keeps_its_put_backs_as_they_were():
     from traffic import live_loop as L
     from traffic.live_physics import LivePhysicsEnv
@@ -370,6 +404,76 @@ def _main_env(pace):
     return e, added
 
 
+def test_with_holes_a_main_road_car_waits_for_a_start_at_the_lanes_pace(monkeypatch):
+    # step 13 of documentation/merge-slowdowns-v01.md: never into the lane with the hole, never a slow start beside it
+    from traffic import live_loop as L
+    e, _ = _main_env({0: 24., 1: 24., 2: 24.})
+    e.time = 50.
+    lanes = [f'{L.MAIN_ROUTE[0]}_{i}' for i in range(3)]
+    last = {0: (300., 24.), 1: (300., 24.), 2: (300., 24.)}                  # each lane's last car: (front, speed)
+    e.conn.vehicle.getLanePosition = lambda c: last[int(c[-1])][0]
+    e.conn.vehicle.getSpeed = lambda c: last[int(c[-1])][1]
+    monkeypatch.setitem(L.SETTINGS, 'rejoin_hole', None)
+    assert e._main_place('sumo_1.2', 'main_0', {lanes[1]}, set()) == e._rejoin_place('main_0', avoid={lanes[1]})
+    assert 'main_since' not in e._loop                                          # off: as before, never a wait
+    monkeypatch.undo()
+    assert L.SETTINGS['rejoin_hole']['full'] == .95 and L.SETTINGS['rejoin_hole']['wait_s'] == 8.
+    lane, speed = e._main_place('sumo_1.2', 'main_0', set(), {lanes[0]})
+    assert lane in '12' and float(speed) == 24.5                                # not the hole's lane, at the pace
+    # the other lanes' last cars have only just gone in (15 and 20 m ahead): a start there is far under the pace
+    last.update({1: (20., 24.), 2: (25., 24.)})
+    assert e._rejoin_place('main_0', avoid={lanes[0]})[1] != 'max'
+    assert float(e._rejoin_place('main_0', avoid={lanes[0]})[1]) < .95 * 24.5
+    assert e._rejoin_place('main_0', avoid={lanes[0]}, full=.95) is None
+    assert e._main_place('sumo_1.2', 'main_0', set(), {lanes[0]}) is None       # so it waits
+    assert e._loop['main_since'] == {'sumo_1.2': 50.} and e._loop['rejoin_main_ticks'] == 1
+    e.time = 57.9
+    assert e._main_place('sumo_1.2', 'main_0', set(), {lanes[0]}) is None
+    e.time = 58.                                                                # 8 s: in as before, the hole or not
+    assert e._main_place('sumo_1.2', 'main_0', set(), {lanes[0]}) == e._rejoin_place('main_0')
+    assert e._loop['rejoin_main_slow'] == 1 and e._loop['main_since'] == {}
+    # once the cars ahead have moved on it goes in at the pace again; a ramp car is not this rule's
+    last.update({1: (300., 24.), 2: (300., 24.)})
+    assert float(e._main_place('agent_3', 'main_0', set(), {lanes[0]})[1]) == 24.5 and e._loop['main_since'] == {}
+    e.put_back_wait = False                                                     # the physics scene: as before
+    assert e._main_place('agent_3', 'main_0', set(), {lanes[0]}) == e._rejoin_place('main_0')
+
+
+def test_a_sumo_car_put_back_beside_a_slower_car_to_its_left_starts_at_that_cars_speed(monkeypatch):
+    # step 15 of documentation/merge-slowdowns-v01.md: SUMO's drivers may not pass on the right, and put back faster
+    # than a near car in the lane to their left they braked to its speed at up to 4.5 m/s^2
+    from traffic import live_loop as L
+    edge = L.MAIN_ROUTE[0]
+    e, added = _main_env({0: 24., 1: 24., 2: 24.})
+    last = {0: (300., 24.), 1: (300., 24.), 2: (300., 24.)}                  # each lane's last car: (front, speed)
+    e.conn.vehicle.getLanePosition = lambda c: last[int(c[-1])][0]
+    e.conn.vehicle.getSpeed = lambda c: last[int(c[-1])][1]
+    assert L.SETTINGS['rejoin_beside'] == 35.
+    assert e._beside_speed(f'{edge}_0') is None                                 # the left lane's last car is far ahead
+    last[1] = (40., 22.)                                                        # its rear 35 m ahead of our front, at 5 m
+    assert e._beside_speed(f'{edge}_0') == 21.95
+    last[1] = (45.1, 22.)                                                       # a touch over 35 m: not this rule's
+    assert e._beside_speed(f'{edge}_0') is None
+    assert e._beside_speed(f'{edge}_2') is None                                 # the left lane has no lane to its left
+    e.conn.lane.getLastStepVehicleIDs = lambda lane: [] if lane[-1] == '1' else ['far' + lane[-1]]
+    assert e._beside_speed(f'{edge}_0') is None                                 # an empty lane to the left
+    e.conn.lane.getLastStepVehicleIDs = lambda lane: ['far' + lane[-1]]
+    # the start: the lane's own pace (24.5) unless the neighbour is slower
+    last[1] = (30., 22.)
+    assert e._native_back('sumo_7.3', 'main_0', 'native_attentive', place=('0', '24.50'))[1] == f'{edge}_0'
+    assert added[-1][2]['departLane'] == '0' and added[-1][2]['departSpeed'] == '21.95'
+    last[1] = (30., 25.)                                                        # a faster neighbour changes nothing
+    e._native_back('sumo_7.4', 'main_0', 'native_attentive', place=('0', '24.50'))
+    assert added[-1][2]['departSpeed'] == '24.50'
+    last[1] = (30., 22.)                                                        # SUMO's 'max' start is capped too
+    e._native_back('sumo_7.5', 'main_0', 'native_attentive', place=('0', 'max'))
+    assert added[-1][2]['departSpeed'] == '21.95'
+    monkeypatch.setitem(L.SETTINGS, 'rejoin_beside', None)                      # off: as before
+    assert e._beside_speed(f'{edge}_0') is None
+    e._native_back('sumo_7.6', 'main_0', 'native_attentive', place=('0', '24.50'))
+    assert added[-1][2]['departSpeed'] == '24.50'
+
+
 def test_a_main_road_put_back_picks_the_lane_that_moves_fastest(monkeypatch):
     from traffic import live_loop as L
     e, _ = _main_env([24., 26., 25.])
@@ -420,7 +524,7 @@ def test_the_entry_check_uses_the_scenes_entry_settings():
 
     # step 6 of documentation/merge-slowdowns-v01.md: a hole the car fits by the environment's following bound;
     # step 10: 1.3 s behind the car in front of the hole (1.1 s before)
-    assert L.SETTINGS['rejoin_entry'] == dict(zip_front_s=1.3, rear_s=2.2, no_give=True, stream_back_m=420.)
+    assert L.SETTINGS['rejoin_entry'] == dict(zip_front_s=1.3, rear_s=2.6, no_give=True, stream_back_m=420.)
     me = types.SimpleNamespace(driver=types.SimpleNamespace(entry_cost=cost), env=None)
     assert L.LiveLoop._entry_check(me, 'agent_1', 19.5) == .2
     assert seen == [('agent_1', f'{L.RAMP_ROUTE[0]}_0', 19.5, L.SETTINGS['rejoin_entry'])]

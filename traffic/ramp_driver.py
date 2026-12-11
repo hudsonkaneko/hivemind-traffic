@@ -319,6 +319,10 @@ RAMP = dict(
     # it the scene's start from 12 m/s took longer and SUMO cars cut in ahead of the slower cars of ours: the
     # environment braked a car of ours at the limit 57 times in the first 30 s of 32 runs, 6 without the term
     pace_over_m_s=None, pace_range_m=250., pace_gain_per_s=.5, pace_ease_m_s2=.3, pace_min_m_s=20.,
+    # `pace_floor_cap`: while the slowest car ahead is under `pace_min_m_s`, the car keeps to `pace_min_m_s` plus
+    # the margin (False: the rule is off there and the car runs up to its free-road speed). In a run's first minute
+    # the stream is still under 45 mph: our cars ran to 60 mph past it and eased 5 to 12 mph off when it got there
+    pace_floor_cap=False,
 )
 URGENT_TERMS = ('side', 'yield_ramp')
 
@@ -1149,8 +1153,12 @@ class RampMerge(H.RuleExpert):
                 continue
             if 0. < start + other['lane_position'] <= s['pace_range_m']:
                 slowest = other['speed'] if slowest is None else min(slowest, other['speed'])
-        if slowest is None or slowest < s['pace_min_m_s']:
+        if slowest is None:
             return None
+        if slowest < s['pace_min_m_s']:
+            if not s.get('pace_floor_cap'):
+                return None
+            slowest = s['pace_min_m_s']
         return max(-s['pace_ease_m_s2'], s['pace_gain_per_s'] * (slowest + over - state['speed']))
 
     def _current(self, env, agent):
@@ -1857,3 +1865,23 @@ class RampMergeV19(RampMerge):
     def __init__(self, env_source, *, record=True, hive=None, name=NAME_V19, chooser=None, ramp=None):
         super().__init__(env_source, record=record, hive=hive, name=name, chooser=chooser,
                          ramp=dict(RAMP_V19, **(ramp or {})))
+
+
+NAME_V20 = 'rule:hivemind-v20-ramp'
+RAMP_V20 = dict(RAMP_V19, pace_floor_cap=True)
+
+
+class RampMergeV20(RampMerge):
+    """Driver v20-ramp (development): v19-ramp keeping to 45 mph and its margin while the stream ahead is slower
+    than that (RAMP's `pace_floor_cap`), where v19-ramp's pace rule is off and the car runs up to 60 mph. In a
+    run's first minute the stream is still at 44 to 51 mph: v19-ramp's cars came off the open end of the road at
+    58 to 60 mph, went back in, kept gaining and then eased 5 to 12 mph off at the merge. The live SUMO scene's
+    driver at a zipper node. On 128 seeds of that scene no setting was chosen on (681 to 808), against v19-ramp:
+    passes through the merge area that lost 5 mph or more 9 to 1 (8 seeds lower, 1 higher), 3 mph or more 22 to
+    10 (11 lower, 5 higher), braking of a car of ours at the environment's limit 2 to 0, no collision, ramp
+    entries 1,356 to 1,377. documentation/merge-slowdowns-v01.md, section 34. Not tested on benchmark rows or in
+    physics."""
+
+    def __init__(self, env_source, *, record=True, hive=None, name=NAME_V20, chooser=None, ramp=None):
+        super().__init__(env_source, record=record, hive=hive, name=name, chooser=chooser,
+                         ramp=dict(RAMP_V20, **(ramp or {})))

@@ -5,7 +5,38 @@ directly on GitHub. All Google guide tabs are mirrored in one searchable Markdow
 file, including tables and copyable commands. Guide updates from the project chat
 refresh both copies through the [documented sync workflow](documentation/learning-guide-sync.md#chat-managed-markdown-mirror).
 
-## Current work: a multi-car highway merge policy on the LA I-10/I-110 roads
+## Release v1 (December 11, 2026): the hivemind sim, ready for data
+
+A rule-based policy driver with a route layer (GPS) and a cooperation layer (hivemind) on the whole LA I-10/I-110
+SUMO model, mixed with plain SUMO traffic, and the research atlas's share-sweep runner and scoring. Only policy cars
+are hivemind; SUMO's cars are regular traffic. No sweep has been run yet.
+
+    py -3.11 -m venv .venv
+    .venv\Scripts\python.exe -m pip install -r requirements-ci.txt
+    python experiments/share_sweep.py smoke                    # integration check, about 30 min on 4 cores
+    python experiments/share_sweep.py pilot --dry-run --jobs 4 # the pilot's cost, runs nothing
+    python experiments/share_sweep.py pilot --jobs 4           # window, sweep, paired report
+    python experiments/share_sweep.py check --tag pilot        # collisions, hard braking, jerk per cell
+
+- How the loop works, every command and the outputs: [release v1](documentation/release-v1.md).
+- What the atlas asks for and where each item stands: [readiness v1](documentation/readiness-v1.md).
+- The runner and the score in detail: [share sweep v01](documentation/share-sweep-v01.md).
+
+The sections below are the project's earlier history (the RL merge policy is parked; nothing in the release trains).
+
+## Demo: the LA sandbox (December 9, 2026)
+
+2,000 cars circulating on the whole LA I-10/I-110 model in one SUMO run, drawn in Isaac Sim, with a free camera
+and a slider for the share of cars the cooperative policy drives (0 to 100% in steps of 10). Kinematic SUMO
+traffic, not physics. On branch `2026-12-03-isaac-live-test`:
+
+    py -3.11 -m venv .venv
+    .venv\Scripts\python.exe -m pip install -r requirements-ci.txt
+    C:\isaacsim\python.bat scripts/live_isaac_viewer.py --scene la-sandbox --launch-server --view free --vehicle proxy --out outputs/live-loop/sandbox
+
+Controls, what was measured and what does not hold yet: [LA sandbox demo](documentation/la-sandbox-v01.md).
+
+## Earlier work (parked): a learned multi-car merge policy on the LA I-10/I-110 roads
 
 The main line of work is a shared driving policy for highway merging, trained with
 multi-agent PPO (MAPPO) in SUMO through TraCI. Up to 24 controlled cars share one
