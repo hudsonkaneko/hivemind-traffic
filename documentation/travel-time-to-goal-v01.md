@@ -34,6 +34,12 @@ This is the backend and Phase 0 (the B0 baseline) of that plan. No negotiation l
   - Missed split, policy cars (`early`): the environment needs a policy car's route to follow its lane's links, so
     the route is set with `SandboxGraph.lane_route`, keeping to the goal route wherever the lane leads that way. A
     car that drives onto a way off its goal route has missed the split, and it gets the fastest way back (counted).
+  - Policy-car routes use only the way-to-way steps that the lanes policy cars keep to (`SandboxGraph.going_on`)
+    can make. 11 steps of the circulating network are made only by the lanes they keep off, and routing over them
+    sent a car that was in the right lane the other way: about half the misses left after the route-following
+    layer, as that thread traced. Goals for policy cars are drawn on the 109 of 117 ways that can all reach each
+    other by those steps. Probe (600 cars, 20% policy cars, rule driver with no layer, 2.5 min, seed 1): 0 routes
+    over those steps, 0 start failures, 0 collisions, 0 teleports.
   - Accessors for a behaviour layer (intent negotiation, route following): `hive`, `goal(car)`, `route(car)`,
     `plan_ahead(car, edge)`, `leg(car)`, `lanes_ahead(car)` (SUMO's best lanes on the goal route),
     `reroute(car, via)`, `count(car, key)` (requests made and received go to the leg row), `listeners`.
