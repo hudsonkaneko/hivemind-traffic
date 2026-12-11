@@ -1680,6 +1680,24 @@ class SandboxEnv(LiveLoopEnv):
     def _controlled_agents(self):
         return tuple(r['vehicle_id'] for r in self.sandbox_rows if r['controlled'])
 
+    def _apply_episode_speed_limit(self):
+        """With a driver set whose `limits` is 'network' (traffic/driver_traits.LIMITS_NETWORK), every lane gets the
+        network's own limit back after the benchmark's 60 mph ceiling was applied: the model's mainline is 65 mph
+        and its ramps and connectors 45 mph (OpenStreetMap's tags), which the ceiling had cut to 60 and 45."""
+        super()._apply_episode_speed_limit()
+        if (self.sandbox_drivers or {}).get('limits') != 'network' or getattr(self, '_network_limits', False):
+            return
+        if not getattr(self, '_speed_limits_applied', False):
+            return
+        import xml.etree.ElementTree as ET
+        native = {lane.get('id'): float(lane.get('speed')) for lane in ET.parse(self.network).getroot().iter('lane')}
+        lane_api = self.conn.lane
+        for lane_id in lane_api.getIDList():
+            if lane_id in native and abs(lane_api.getMaxSpeed(lane_id) - native[lane_id]) > 1e-6:
+                lane_api.setMaxSpeed(lane_id, native[lane_id])
+                self.graph.speed_limits[lane_id] = native[lane_id]
+        self._network_limits = True
+
     def _sumo_extra_args(self):
         args = list(super()._sumo_extra_args())
         if (self.sandbox_drivers or {}).get('pass_on_right'):

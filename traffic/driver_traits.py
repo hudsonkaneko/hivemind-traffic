@@ -76,18 +76,35 @@ EIDM = dict(HUMAN_V3, name='eidm-v1', model='EIDM')
 # The one AV type of hivemind cars. A design choice, kept conservative, not a measured vehicle: a 1.5 s gap is the
 # middle of what seven commercial ACC systems keep (0.54 to 2.05 s between their shortest and longest setting, Gunter
 # et al. 2020); acceleration 1.5 m/s^2 is where the IDM stops amplifying disturbances, braking 2.0 m/s^2 the top of
-# comfortable; it drives at the limit, decides every step and has no randomness.
-AV = dict(name='hive-av-v1', tau=1.5, accel=1.5, decel=2.0, minGap=2.5, speedFactor=1.0, maxSpeed=CAP,
+# comfortable; it drives at the limit (its top speed is 65 mph, so the lane's limit decides), decides every step and
+# has no randomness.
+AV = dict(name='hive-av-v1', tau=1.5, accel=1.5, decel=2.0, minGap=2.5, speedFactor=1.0, maxSpeed=65. * .44704,
           actionStepLength=.1, imperfection=0., lcSpeedGain=.5, lcAssertive=1.0)
+
+
+# Speed limits (the user, December 11: "can we raise the speed limit for the cars to match the actual speed limit"
+# ... "ok lets raise that then"). The network file carries OpenStreetMap's limits: 65 mph on the mainline (93
+# lane-km), 45 mph on ramps and connectors (19 lane-km). Every scene so far cut all lanes to the merge benchmark's
+# 60 mph ceiling. A set with limits='network' gives the lanes the file's limits back (la_sandbox.SandboxEnv) and
+# lets a car's top speed be its speed draw times 65 mph. Ramps and connectors stay at 45 mph.
+LIMITS_NETWORK = 'network'
+TOP_MPH = 65.
+TOP = TOP_MPH * .44704
+# The proposed new baseline: the fitted human drivers, random start places, the network's own speed limits.
+BASELINE_V3 = dict(HUMAN_V3, name='baseline-v3', draws=HUMAN_V3['name'], start=None, limits=LIMITS_NETWORK)
 
 
 def sets():
     from traffic import la_sandbox as S
     out = {'v2': S.DRIVERS, 'human-v3': HUMAN_V3, 'human-v3r': HUMAN_V3R, 'krauss': KRAUSS, 'eidm': EIDM}
+    out['v2+limits'] = dict(S.DRIVERS, name=f'{S.DRIVERS["name"]}+network-limits', draws=S.DRIVERS['name'],
+                            limits=LIMITS_NETWORK)
+    out['baseline-v3'] = dict(BASELINE_V3, start=START_RANDOM)
+    out['baseline-v3r'] = dict(out['baseline-v3'], name='baseline-v3r', action_step=HUMAN_V3R['action_step'])
     # NAME+random: the same drivers from random start places
     out.update({f'{name}+random': dict(d, name=f'{d["name"]}+{START_RANDOM["name"]}', draws=d['name'],
                                          start=START_RANDOM)
-                for name, d in list(out.items())})
+                for name, d in list(out.items()) if not d.get('start') and not d.get('limits')})
     return out
 
 
@@ -121,7 +138,8 @@ def draw(d, profile, seed, slot):
         f = rng.gauss(1., d['speed_dev'])
         if d['speed_cut'][0] <= f <= d['speed_cut'][1]:
             break
-    out = dict(carFollowModel=d['model'], speedFactor=round(f, DIGITS), maxSpeed=round(CAP * f, DIGITS),
+    top = TOP if d.get('limits') == LIMITS_NETWORK else CAP
+    out = dict(carFollowModel=d['model'], speedFactor=round(f, DIGITS), maxSpeed=round(top * f, DIGITS),
                tau=round(_lognormal(r('tau'), *d['tau']), DIGITS),
                accel=round(_lognormal(r('accel'), *d['accel']), DIGITS),
                decel=round(_lognormal(r('decel'), *d['decel']), DIGITS),
