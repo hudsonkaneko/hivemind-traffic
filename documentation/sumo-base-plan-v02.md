@@ -47,7 +47,7 @@ fuel = L/100 km over all cars. All rows 0 collisions.
 | + guard | 1598 (+2.8%) / 271.0 (+1.1%) / 7.72 (-1.6%) | not run |
 | + zipper | 1583 (+1.9%) / 269.1 (+0.4%) / 7.85 (0%) | 1654 (+6.6%) / 263.3 (-1.6%) / 7.73 (-1.9%) |
 | + queue discharge | 1663 (+7.0%) / 263.0 (-1.9%) / 7.69 (-1.9%) | 1805 (+16.3%) / 252.4 (-5.7%) / 7.57 (-4.0%) |
-| all stacked | 1718 (+10.6%) / 251.8 (-6.0%) / 7.54 (-3.9%) | running |
+| all stacked | 1718 (+10.6%) / 251.8 (-6.0%) / 7.54 (-3.9%) | 1816 (+17.0%) / 253.0 (-5.5%) / 7.40 (-6.1%) |
 
 Limits of these numbers: two seeds at most, 100% share only, 20 minutes read from minute 2 while the scene keeps
 settling until about minute 20, and the goal time is not yet the matched-trip figure. They decide what goes into the
@@ -57,8 +57,8 @@ PC sweep; they are not results.
 
 1. **Queue discharge is a shorter time gap.** A reviewer can say the gain is "0.8 s instead of the AV's default gap",
    not cooperation. The defence is that the short gap is only taken behind another hivemind car, while leaving a
-   queue, and that is only safe because both cars are coordinated. A fair control arm is av-off with the same gap for
-   every car all the time; it has not been run.
+   queue, and that is only safe because both cars are coordinated. Control arms: `sumo_queue:ShortGapAlways` (the gap all the time) and
+   `sumo_queue:QueueAnyLeader` (the gap behind any leader, for mixed shares); results pending.
 2. **At 100% share the comparison flatters cooperation.** Every neighbour is a helper. 80% and 50% are the honest
    cases and have not been run on baseline-v3.
 3. **Human acceleration is a calibrated parameter**, and queue discharge depends on it. The driver thread runs the
@@ -67,9 +67,11 @@ PC sweep; they are not results.
 
 ## Remaining work, in order
 
-1. Junction n104: every all-SUMO collision is there (standing queue on the exit lane, which shares its first 27 m
-   with the through lane). Fix in `la_sandbox.sandbox_network`, verify with plain cars at 1,400 cars for 30 minutes.
-   The network hash changes for every thread.
+1. Junction n104: DONE (commit a2d1fac, network folder `la-sandbox-net-02`). Cause: a standing car changed lane
+   inside the junction onto the through path that overlaps the exit path. No lane changes inside that junction now.
+   1,400 plain cars, 30 minutes, seed 2: 18 collisions before, 0 after. Open: the I-10 eastbound lane drop at n15
+   (a ramp lane yields and merges inside a junction, about 760 cars per lane per hour); alternatives under test,
+   Hudson decides because it moves every baseline.
 2. PC sweep on baseline-v3 after the n104 fix: av-off, each layer alone, all stacked; 50%, 80%, 100% share; 3+ seeds;
    40 minutes measured from minute 20; matched goal time and fuel; cars per hour through the two bottlenecks
    (I-10 EB lane drop, San Pedro connector).
