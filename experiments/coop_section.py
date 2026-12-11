@@ -21,7 +21,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-ARMS = dict(off='none', silent='traffic.intent_coop:IntentCoopPolicySilent', on='traffic.intent_coop:IntentCoopPolicy')
+ARMS = dict(off='none', silent='traffic.intent_coop:IntentCoopPolicySilent', on='traffic.intent_coop:IntentCoopPolicy',
+            lanes='traffic.intent_coop:IntentCoopPolicy', **{'lanes-solo': 'traffic.intent_coop:IntentCoopPolicy'})
+# early lane planning (traffic/lane_plan.py) on top of cooperation: its own driver hook
+HOOKS = {'lanes': 'traffic.lane_plan:install_shared', 'lanes-solo': 'traffic.lane_plan:install_solo'}
 
 
 def _next_ways(graph, lane):
@@ -88,7 +91,7 @@ def run(arm, seed, cars, seconds, out, way=None, metres=200., near=400., listing
     S.place = section_place
     try:
         summary = R.run(100., seed, cars, seconds / 60., 0., out, ARMS[arm], driver='policy',
-                        driver_hook=os.environ.get('COOP_SECTION_HOOK', 'traffic.intent_coop:install'))
+                        driver_hook=HOOKS.get(arm) or os.environ.get('COOP_SECTION_HOOK', 'traffic.intent_coop:install'))
     finally:
         S.place = place
     summary['section'] = dict(note, cars=cars, arm=arm)

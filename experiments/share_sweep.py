@@ -73,6 +73,10 @@ PRESETS = dict(
     full=dict(seeds=10, shares=[0, 25, 50, 100], total=600, legs=1, window_minutes=30., finished=.9, alt=.75),
 )
 COOP = dict(driver_hook='traffic.intent_coop:install', behaviour='traffic.intent_coop:IntentCoopPolicy')
+# early lane planning (traffic/lane_plan.py, documentation/early-lane-planning-v01.md): the `hive` arm with the
+# lane-planning layer on top of cooperation. Not in the default ARMS (it would add two thirds to a sweep's cost):
+# ask for them with --arms ... hive-lanes hive-lanes-solo.
+LANE_ARMS = {'hive-lanes': 'traffic.lane_plan:install_shared', 'hive-lanes-solo': 'traffic.lane_plan:install_solo'}
 
 
 # -------------------------------------------------------------------------------------------------- assignment
@@ -120,7 +124,7 @@ def apply_arm(box, arm):
     if arm in ('rule', PLAIN):
         hive['calls'] = False
         hive['gaps'] = None
-    elif arm == 'hive':
+    elif arm == 'hive' or arm in LANE_ARMS:
         pass
     elif arm == 'hive-quiet':
         hive['loss'] = 1.                                       # every call message lost
@@ -162,6 +166,8 @@ def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=
     arm_settings = apply_arm(box, arm) if treated else dict(note='share 0: no treated car')
     if not exact_rewards:
         skip_unused_reward_work(env)
+    if arm in LANE_ARMS and treated:
+        driver_hook = LANE_ARMS[arm]                 # it installs the cooperation hook itself, then the planner
     if driver_hook and treated and arm != PLAIN:
         # e.g. the route layer (traffic/route_guard:install) or the route layer with the cooperation layer's
         # wrapper (traffic/intent_coop:install): every policy arm gets it, so arms differ only in cooperation
@@ -642,7 +648,7 @@ def main():
     def grid(p):
         p.add_argument('--seeds', type=int, default=SEEDS)
         p.add_argument('--shares', type=int, nargs='+', default=list(SHARES))
-        p.add_argument('--arms', nargs='+', default=list(ARMS), choices=ARMS + (PLAIN,))
+        p.add_argument('--arms', nargs='+', default=list(ARMS), choices=ARMS + (PLAIN,) + tuple(LANE_ARMS))
         p.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
         p.add_argument('--tag', default='v01')
 
@@ -652,7 +658,7 @@ def main():
     p = sub.add_parser('cell'); common(p)
     p.add_argument('--seed', type=int, required=True)
     p.add_argument('--share', type=int, required=True)
-    p.add_argument('--arm', default='hive', choices=ARMS + ('none', PLAIN))
+    p.add_argument('--arm', default='hive', choices=ARMS + ('none', PLAIN) + tuple(LANE_ARMS))
     p.add_argument('--out', required=True)
     p.add_argument('--sample-s', type=float, default=5., help='seconds between position samples of every car')
     p.add_argument('--workers', type=int, default=0, help="the sandbox's helper processes for policy cars' flow "

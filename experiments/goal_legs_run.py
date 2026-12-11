@@ -134,6 +134,9 @@ def run(share, seed, total, minutes, warmup_s, out, behaviour='none', min_km=2.,
         sumo_collisions_total=int(env.stats.get('collisions', 0)), sumo_teleports=int(env.stats.get('teleports', 0)),
         goal_legs_schema=SCHEMA, goal_ways=len(roads.goal_edges), ways=len(roads.edges),
         driver_hook_stats=dict(getattr(getattr(box, 'route_guard', None), 'stats', {}) or {}) or None))
+    plan = getattr(env, 'lane_plan', None)          # early lane planning (traffic/lane_plan.py), when installed
+    if plan is not None:
+        (out / 'lane_plan.json').write_text(json.dumps(plan.report(), indent=1), encoding='utf-8')
     box.close()
     return summary
 
