@@ -24,7 +24,9 @@ authority for historical measurements and failures.
 - **Whole model, 300 cars, one seed, 2 minutes:** at an 80% share (60 regular cars) the wait 195 s to 91 s, missed
   splits 9 to 8; at 100% 203 s to 112 s, 16 to 13; 0 collisions; lost time equal within 1%.
 - **Before the fix, at a 50% share:** missed splits 45 and 45; most cars in the way were regular cars.
-- **Not measured yet:** position lost per help, hard braking and jerk; a paired delay report over seeds.
+- **Cost of helping (test scene, 10 seeds):** car-steps braking harder than 3 m/s^2 754 to 667 and with jerk over
+  10 m/s^3 265 to 186 with the layer on; a rear helper loses 16 m on average (an upper bound), a front helper none.
+- **Not measured yet:** a paired delay report over seeds.
 - **Development record:** the layer was first tried on SUMO-driven stand-in cars (23 runs, 0 collisions, missed
   splits higher with it on). Not a configuration; kept in the note as where the manoeuvre's design came from.
 

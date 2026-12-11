@@ -133,8 +133,29 @@ and communication off miss the same splits in every seed (they drive alike).
   to SUMO's `setSpeed` and not to the driver's bound; two runs with different settings gave identical numbers, which
   is how it showed. Restored, with a test (`test_a_policy_car_wish_goes_to_the_driver_bound_and_never_to_sumo`).
   Those three runs are not in the table.
-- **Not done.** Position lost by a helper per job, hard braking and jerk are not measured yet. A helper eases off
-  at most 1 m/s^2 for the layer's sake and never below 3 m/s under the asker.
+### What helping costs (the same 10 seeds, measured by the layer in every arm)
+
+| all 20 cars, 93,444 car-steps | communication off | on |
+| --- | --- | --- |
+| car-steps braking harder than 3 m/s^2 | 754 | 667 |
+| car-steps with jerk over 10 m/s^3 | 265 | 186 |
+
+| per help (on) | rear helper (eases off) | front helper (pulls ahead) |
+| --- | --- | --- |
+| helps | 109 | 135 |
+| position lost, mean / typical seed's median (m) | 15.8 / 10.2 | 1.1 / -0.6 |
+| largest (m) | 104 | 111 |
+| seconds helping, mean | 4.5 | 4.1 |
+| helps with a step braking harder than 3 m/s^2 | 3 | 5 |
+| helps with jerk over 10 m/s^3 | 2 | 11 |
+
+Braking and jerk are lower with the layer on, not higher: cars that get their gap stop easing and holding beside
+it. The layer never asks a helper for more than 1 m/s^2 of easing; the 8 helps with hard braking are the driver's
+or the environment's own (a car ahead), during a help. Position lost is against holding the speed the helper had
+when the help began, counted until it is back at that speed (10 s at most after release), so it also counts
+slowing for any other reason: an upper bound, and the large values are that. About 16 m is about one second of
+travel. Nothing was tuned down. Written per run to `intent_coop.json` (`help_costs`, and `hard_brake_steps`,
+`jerk_over_10_steps`, `car_steps` in `counts`).
 
 ## The whole model at an 80% and 100% share, regular cars mixed in (smoke runs: one seed, 2 minutes)
 

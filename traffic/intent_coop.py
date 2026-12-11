@@ -63,6 +63,9 @@ import math
 from collections import defaultdict
 
 SCHEMA = 'intent_coop_v01'
+HARD_BRAKE_M_S2 = -3.     # a car-step braking harder than this is counted as hard braking
+JERK_M_S3 = 10.           # and one with more jerk than this, as the sandbox's own health line counts it
+RECOVER_S = 10.           # a helper's lost position is counted on this long after its release, at most
 DT = .1
 
 SETTINGS = dict(
@@ -437,8 +440,71 @@ class IntentCoop:
         return None if lead_state is None else rear_wish(h['speed'], lead_state['speed'], lead[1], self.s)
 
     # -- every step -----------------------------------------------------------------------------------------------
+    def _motion(self, states):
+        """What the driving costs, from the speeds, every step. All hivemind cars, in every arm: car-steps braking
+        harder than HARD_BRAKE_M_S2 and with jerk over JERK_M_S3. Each help: the helper's position lost against
+        holding the speed it had when the help began (metres; negative: gained), counted on after its release until
+        it is back at that speed or RECOVER_S have passed, its hardest braking and its largest jerk."""
+        last, t = self.__dict__.setdefault('_last', {}), self.env.time
+        live, done = self.__dict__.setdefault('_live', {}), self.__dict__.setdefault('helps', [])
+        for car in self.hive:
+            st = states.get(car)
+            if st is None:
+                last.pop(car, None)
+                continue
+            v, was = st['speed'], last.get(car)
+            a = jerk = None
+            if was is not None:
+                a = (v - was[0]) / DT
+                jerk = None if was[1] is None else (a - was[1]) / DT
+                self.counts['car_steps'] += 1
+                self.counts['hard_brake_steps'] += a < HARD_BRAKE_M_S2
+                self.counts['jerk_over_10_steps'] += jerk is not None and abs(jerk) > JERK_M_S3
+            last[car] = (v, a)
+            asker = self.helping.get(car)
+            rec = live.get(car)
+            if asker is not None and (rec is None or rec['released'] is not None):
+                if rec is not None:
+                    done.append(rec)
+                job = self.jobs.get(asker) or {}
+                rec = live[car] = dict(helper=car, role='rear' if job.get('rear') == car else 'front', t0=round(t, 1),
+                                       v0=v, lost_m=0., min_a=0., max_jerk=0., helped_s=0., released=None)
+            if rec is None:
+                continue
+            rec['lost_m'] += (rec['v0'] - v) * DT
+            if a is not None:
+                rec['min_a'] = min(rec['min_a'], a)
+            if jerk is not None:
+                rec['max_jerk'] = max(rec['max_jerk'], abs(jerk))
+            if asker is not None:
+                rec['helped_s'] += DT
+            elif rec['released'] is None:
+                rec['released'] = t
+            if rec['released'] is not None and (v >= rec['v0'] or t - rec['released'] > RECOVER_S):
+                done.append(live.pop(car))
+        for car in [c for c in live if c not in states]:
+            done.append(live.pop(car))
+
+    def help_costs(self):
+        """The helps so far, summed up by role (see `_motion`)."""
+        out = {}
+        for role in ('rear', 'front'):
+            rows = [r for r in self.__dict__.get('helps', []) if r['role'] == role]
+            if not rows:
+                continue
+            lost = sorted(r['lost_m'] for r in rows)
+            pick = lambda q: round(lost[min(len(lost) - 1, int(q * len(lost)))], 1)
+            out[role] = dict(helps=len(rows), lost_m_mean=round(sum(lost) / len(lost), 1), lost_m_median=pick(.5),
+                             lost_m_p90=pick(.9), lost_m_max=round(lost[-1], 1),
+                             helped_s_mean=round(sum(r['helped_s'] for r in rows) / len(rows), 1),
+                             hardest_brake_m_s2=round(min(r['min_a'] for r in rows), 2),
+                             helps_with_hard_brake=sum(r['min_a'] < HARD_BRAKE_M_S2 for r in rows),
+                             helps_with_jerk_over_10=sum(r['max_jerk'] > JERK_M_S3 for r in rows))
+        return out
+
     def tick(self):
         states = self.env.states
+        self._motion(states)
         if self.steps % self.every == 0:
             self._decide(states)
             for asker, job in self.jobs.items():
@@ -504,7 +570,8 @@ class IntentCoop:
 
     def summary(self):
         return dict(schema=SCHEMA, name=self.name, comm=self.comm, settings=dict(self.s),
-                    counts=dict(self.counts), open_jobs=len(self.jobs))
+                    counts={k: int(v) for k, v in self.counts.items()}, open_jobs=len(self.jobs),
+                    help_costs=self.help_costs())
 
 
 class IntentCoopHoleOnly(IntentCoop):
