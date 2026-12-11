@@ -645,12 +645,7 @@ class _Vehicles:
             fetch, change, place, routes, first = (vehicle.getRoute, vehicle.setRoute, vehicle.getRouteIndex,
                                                    self._routes, {})
 
-            # views: for a car with a goal, the part of its route the environment and the driver are shown
-            # (traffic/route_guard.GoalRoutes: up to the next split the car must change lane for). {car: (number of
-            # ways shown, those ways)}; `whole_route` is the route itself.
-            views = self.route_views = {}
-
-            def whole_route(vid):
+            def getRoute(vid):
                 route = routes.get(vid)
                 if route is None:
                     whole, start = fetch(vid), place(vid)
@@ -662,22 +657,9 @@ class _Vehicles:
                     route = routes[vid] = tuple(whole[start:])
                 return route
 
-            def getRoute(vid):
-                view = views.get(vid)
-                return whole_route(vid) if view is None else view[1]
-
-            def show(vid, ways):
-                """Show the first `ways` ways of the car's route (None: all of it)."""
-                if ways is None:
-                    views.pop(vid, None)
-                elif views.get(vid, (None,))[0] != ways:
-                    views[vid] = (ways, whole_route(vid)[:ways])
-
             def setRoute(vid, edges):
                 routes.pop(vid, None)
-                views.pop(vid, None)
                 change(vid, edges)
-            self.whole_route, self.show_route = whole_route, show
 
             def getRouteIndex(vid):
                 return place(vid) - first.get(vid, 0)
@@ -1811,7 +1793,6 @@ class SandboxEnv(LiveLoopEnv):
                 new = self.route_goals.tick(self, vid, state, self.time)
                 if new is not None and len(new) >= 2:
                     v.setRoute(vid, new)
-                self.route_goals.show(self, vid, state)
                 continue
             lane = state['lane_id']
             if graph.lanes[lane]['internal'] or vid in self.maneuvers or vid in committed:
@@ -1848,12 +1829,11 @@ class Sandbox(LiveLoop):
     human_profiles = LIVE_MERGE_PROFILES
 
     def __init__(self, out, total=600, ours=120, seed=1, backend='libsumo', workers=None, drivers=DRIVERS,
-                 routes='balanced', goals=False, route_guard=False, route_view=False):
+                 routes='balanced', goals=False, route_guard=False):
         from traffic.live_runtime import ROOT
         # goals: the policy cars keep fixed routes (traffic/route_guard.GoalRoutes) instead of following their lane;
         # route_guard: their lane commands go through traffic/route_guard.RouteGuard
         self.goals, self.use_route_guard, self.route_guard = bool(goals), bool(route_guard), None
-        self.route_view = bool(route_view)   # ...and are shown their route up to the next split (GoalRoutes.show)
         self.drivers = drivers           # None: the three driver types, every car of a type alike
         # 'balanced': SUMO's cars pick their next way by `route_shares` and start where cars are in the long run;
         # 'even': equal odds at every split and an even start, as the scene first was
@@ -1932,8 +1912,7 @@ class Sandbox(LiveLoop):
                 shares = env.sandbox_shares
                 env.route_goals = route_guard.GoalRoutes(
                     lanes, keep, draw=lambda ways, n: next_ways(self.manifest, ways, rng, shares, min_edges=n, add=0),
-                    along=lambda lane, planned: env.graph.lane_route(lane, rng, keep, planned=planned),
-                    view=self.route_view)
+                    along=lambda lane, planned: env.graph.lane_route(lane, rng, keep, planned=planned))
             if self.use_route_guard:
                 self.route_guard = route_guard.RouteGuard(lanes)
         self.driver_name = ZIPPER_DRIVER
