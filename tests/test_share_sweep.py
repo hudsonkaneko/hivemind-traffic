@@ -56,5 +56,36 @@ def test_window_burden_counts_unfinished_and_never_placed(tmp_path):
     assert s['completed'] == 1 and s['waiting'] == 1 and s['active'] == 1
     assert s['J_treated_s'] == 5. and s['J_untreated_s'] == 20.
     base = dict(s, J_s=28.)
+    assert s['checks']['states'] == {'finished': 1, 'on_road': 1, 'waiting_to_enter': 1}
     c = paired(base, s)
     assert math.isclose(c['D_s_per_request'], 1.) and math.isclose(c['x'], .1)
+
+
+def test_ledger_rows_reconcile_and_rescore_at_a_shorter_window(tmp_path):
+    import csv
+    from traffic.window_burden import burden_at, inputs_hash
+    rows = [dict(slot=f'sandbox_{k}', vehicle_id=f'sumo_{k}') for k in range(3)]
+    conn = FakeConn()
+    conn.on = {'sumo_0', 'sumo_1', 'sumo_2'}
+    wb = WindowBurden(rows, placed=conn.on, treated=(), legs=1, inputs=dict(seed=1), labels=dict(arm='none', share=0))
+    for t10 in range(1, 201):
+        if t10 == 41:
+            wb.on_leg('end', 'sumo_0', SimpleNamespace(leg=0, end_t=4.1))
+        if t10 == 151:
+            wb.on_leg('end', 'sumo_1', SimpleNamespace(leg=0, end_t=15.1))
+        wb.tick(t10 / 10, conn)
+    s = wb.close(20., tmp_path)
+    assert s['checks']['finished'] == 2 and s['checks']['outstanding'] == 1 and s['checks']['J_matches']
+    assert s['J_s'] == 5 + 16 + 20 and s['inputs_sha'] == inputs_hash(dict(seed=1))
+    with open(tmp_path / 'trips.csv') as f:
+        trips = list(csv.DictReader(f))
+    assert {r['state'] for r in trips} == {'finished', 'on_road'} and trips[0]['arm'] == 'none'
+    assert burden_at(trips, 20.) == s['J_s']
+    assert burden_at(trips, 10.) == 5 + 10 + 10          # at 10 s only the first had finished
+
+
+def test_pairs_with_different_inputs_are_refused():
+    import pytest
+    base = dict(cohort_sha='a', H_s=10., inputs_sha='x', J_s=10., requests=2, B_s=20.)
+    with pytest.raises(ValueError):
+        paired(base, dict(base, inputs_sha='y'))

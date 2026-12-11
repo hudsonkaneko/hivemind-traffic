@@ -90,7 +90,7 @@ def install_placement(S, share, seed, record):
                 r = dict(r, controlled=True, vehicle_id=f'agent_{agent}', driver_profile=None)
                 agent += 1
             out.append(r)
-        record.update(asked=[dict(slot=r['slot'], edge=r['edge']) for r in out], eligible=len(eligible),
+        record.update(ranking=nested_treated(eligible, seed, len(eligible)), asked=[dict(slot=r['slot'], edge=r['edge']) for r in out], eligible=len(eligible),
                       treated_slots=sorted(treated))
         return out
 
@@ -123,7 +123,7 @@ def apply_arm(box, arm):
 # -------------------------------------------------------------------------------------------------- one cell
 
 def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=LEGS, behaviour='none',
-             warmup_s=120., sample_s=5.):
+             warmup_s=120., sample_s=5., exact_rewards=False, driver_hook=None, workers=0):
     from experiments.goal_legs_run import behaviour_for
     from traffic import la_sandbox as S
     from traffic.goal_legs import GoalLegs, RoadMap
@@ -136,13 +136,21 @@ def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=
     original = install_placement(S, share, seed, record)
     try:
         k = treated_count(share, total)
-        box = S.Sandbox(out / 'scene', total=total, ours=min(k, S.NAMES), seed=seed, workers=0)
+        box = S.Sandbox(out / 'scene', total=total, ours=min(k, S.NAMES), seed=seed, workers=workers)
         box.restart(total, min(k, S.NAMES), seed=seed)
     finally:
         S.place = original
     env = box.env
     treated = sorted(box.agents_all)
     arm_settings = apply_arm(box, arm) if treated else dict(note='share 0: no treated car')
+    if not exact_rewards:
+        skip_unused_reward_work(env)
+    if driver_hook and treated:
+        # e.g. the route layer (traffic/route_guard:install) or the route layer with the cooperation layer's
+        # wrapper (traffic/intent_coop:install): every policy arm gets it, so arms differ only in cooperation
+        import importlib
+        module, _, fn = driver_hook.partition(':')
+        getattr(importlib.import_module(module), fn)(box)
     placed = sorted(env.states)
     untreated = sorted(set(placed) - set(treated))
     env.committed = set(untreated)                   # SUMO's cars: routed to their goals, not by the sandbox's shares
@@ -163,9 +171,25 @@ def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=
     final = {r['slot']: r for r in env.sandbox_rows}
     rows = [final.get(a['slot'], dict(slot=a['slot'], edge=a['edge'], vehicle_id=f"refused:{a['slot']}"))
             for a in record['asked']]
-    burden = WindowBurden(rows, placed, treated, legs=legs_per_trip)
+    # what every comparison of this seed must share (traffic/window_burden.paired refuses a pair that does not)
+    import hashlib
+    trip_goals = {slot_of[car]: [(g.edge, g.pos) for g in (legs.sequences[car][k] for k in range(legs_per_trip))]
+                  for car in placed}
+    inputs = dict(seed=seed, total=total, H_s=minutes * 60., legs_per_trip=legs_per_trip,
+                  network_sha=hashlib.sha256(Path(env.network).read_bytes()).hexdigest()[:16],
+                  places_sha=hashlib.sha256(json.dumps(sorted((a['slot'], a['edge']) for a in record['asked']))
+                                            .encode()).hexdigest()[:16],
+                  starts_sha=hashlib.sha256(json.dumps(sorted((slot_of[c], *starts[c]) for c in placed))
+                                            .encode()).hexdigest()[:16],
+                  goals_sha=hashlib.sha256(json.dumps(sorted(trip_goals.items())).encode()).hexdigest()[:16],
+                  events='none')
+    burden = WindowBurden(rows, placed, treated, legs=legs_per_trip, inputs=inputs,
+                          labels=dict(arm=arm if treated else 'none', share=share))
+    burden.goals = {slot: g[-1] for slot, g in trip_goals.items()}
     legs.listeners.append(burden.on_leg)
     layer = behaviour_for(behaviour, env, legs, seed) if treated and arm != 'rule' else None
+    if layer is not None and arm == 'hive-quiet':
+        layer.comm = False         # traffic/intent_coop: windows and asks counted, nobody hears, nobody helps
     H = minutes * 60.
     steps = int(round(H / .1))
     setup_s = time.time() - started
@@ -180,15 +204,33 @@ def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=
     run_s = time.time() - t0
     score = burden.close(H, out)
     extra = dict(runner='experiments/share_sweep.py', scene='la-sandbox', share=share, arm=arm,
-                 behaviour=behaviour if layer is not None else 'none', arm_settings=arm_settings,
+                 behaviour=behaviour if layer is not None else 'none', driver_hook=driver_hook if treated else None,
+                 layer_counts=dict(getattr(layer, 'counts', {}) or {}), arm_settings=arm_settings,
                  eligible_places=record['eligible'], minutes=minutes, legs_per_trip=legs_per_trip,
-                 setup_s=round(setup_s, 1), run_s=round(run_s, 1), ms_per_step=round(1000. * run_s / steps, 1),
+                 setup_s=round(setup_s, 1), run_s=round(run_s, 1), ms_per_step=round(1000. * run_s / steps, 1), workers=workers,
                  sumo_collisions_total=int(env.stats.get('collisions', 0)),
                  sumo_teleports=int(env.stats.get('teleports', 0)), radio=_radio_log(box.driver), burden=score)
     summary = legs.close(t_end=H, extra=extra)
     (out / 'treated.json').write_text(json.dumps(record['treated_slots']) + '\n', encoding='utf-8')
+    (out / 'assignment.json').write_text(json.dumps(dict(
+        rule='sorted eligible places, random.Random(f"{SALT}:assign:{seed}").shuffle, first k treated', salt=SALT,
+        seed=seed, k=len(treated), N=total, ranking=record['ranking'])) + '\n', encoding='utf-8')
     box.close()
     return summary
+
+
+def skip_unused_reward_work(env):
+    """The sweep's one speed-up. Each step the environment works out, for every policy car, the gap plan after the
+    step (`_successor_plan`), only to grade a training reward (v04's gap_preparation term, nonzero only for cars on
+    a ramp: `merge_agents`). Nothing a driver reads depends on it (tests/test_share_sweep.py checks that a scene
+    drives the same with and without). Profiled at 600 cars, 150 policy cars: 55% of a step. Here it is worked
+    out for ramp cars only, so their reward terms are as before and every other car's is 0."""
+    plan = env._successor_plan
+
+    def successor(agent, state):
+        return plan(agent, state) if agent in env.merge_agents else dict(potential=0.)
+
+    env._successor_plan = successor
 
 
 def _radio_log(driver):
@@ -259,7 +301,9 @@ def cmd_plan(a):
 
 
 def cmd_cell(a):
-    s = run_cell(a.seed, a.share, a.arm, a.out, a.total, a.minutes, a.legs, a.behaviour)
+    s = run_cell(a.seed, a.share, a.arm, a.out, a.total, a.minutes, a.legs, a.behaviour, sample_s=a.sample_s,
+                 exact_rewards=a.exact_rewards, driver_hook=a.driver_hook,
+                 workers=a.workers)
     print(json.dumps(s['burden'], indent=1))
 
 
@@ -279,16 +323,28 @@ def cmd_run(a):
         running.append(subprocess.Popen(
             [sys.executable, str(Path(__file__).resolve()), 'cell', '--seed', str(seed), '--share', str(share),
              '--arm', arm, '--out', str(d), '--total', str(a.total), '--minutes', str(a.minutes),
-             '--legs', str(a.legs), '--behaviour', a.behaviour], stdout=log, stderr=subprocess.STDOUT, cwd=ROOT,
+             '--legs', str(a.legs), '--behaviour', a.behaviour]
+            + (['--driver-hook', a.driver_hook] if a.driver_hook else []), stdout=log, stderr=subprocess.STDOUT, cwd=ROOT,
             env=dict(os.environ, OMP_NUM_THREADS='1')))
     for p in running:
         p.wait()
+    a.alt = ()
     cmd_report(a)
 
 
 def _trips(d):
     with open(d / 'trips.csv', encoding='utf-8') as f:
         return {r['slot']: float(r['b_s']) for r in csv.DictReader(f)}
+
+
+def _alt(a, base_dir, cell_dir_, n):
+    """D at the second window(s), from the same runs (window_burden.burden_at)."""
+    from traffic.window_burden import burden_at
+    out = {}
+    for m in getattr(a, 'alt', None) or ():
+        H = 60. * m
+        out[f'D_at_{m:g}min'] = round((burden_at(_rows(base_dir), H) - burden_at(_rows(cell_dir_), H)) / n, 3)
+    return out
 
 
 def _q(xs, q):
@@ -298,6 +354,33 @@ def _q(xs, q):
     i = (len(xs) - 1) * q
     lo = int(math.floor(i))
     return xs[lo] + (xs[min(lo + 1, len(xs) - 1)] - xs[lo]) * (i - lo)
+
+
+def _rows(d):
+    with open(d / 'trips.csv', encoding='utf-8') as f:
+        return list(csv.DictReader(f))
+
+
+def cmd_window(a):
+    """The window H, chosen before any treated run (the atlas: from untreated clearance evidence): from the share-0
+    runs of a tag (run long, e.g. --minutes 60), the first whole minute by which `--finished` of the trips are done
+    in every seed. The sweep then runs at H; the report also scores at `--alt` (a second window) from the same runs."""
+    runs = sorted((OUT / a.tag).glob('seed-*/p000/none/trips.csv'))
+    if not runs:
+        print('No share-0 runs under', OUT / a.tag)
+        return
+    per_seed = []
+    for f in runs:
+        done = sorted(float(r['finished_s']) for r in _rows(f.parent) if r['finished_s'] not in ('', None))
+        n = len(_rows(f.parent))
+        need = math.ceil(a.finished * n)
+        per_seed.append(math.ceil(done[need - 1] / 60.) if len(done) >= need else None)
+    ok = [m for m in per_seed if m is not None]
+    out = dict(tag=a.tag, finished_target=a.finished, seeds=len(per_seed), minutes_by_seed=per_seed,
+               H_minutes=max(ok) if len(ok) == len(per_seed) else None,
+               note='None: some seed never reached the target within its run; run share 0 longer')
+    (OUT / a.tag / 'window.json').write_text(json.dumps(out, indent=1) + '\n', encoding='utf-8')
+    print(json.dumps(out, indent=1))
 
 
 def cmd_report(a):
@@ -329,7 +412,8 @@ def cmd_report(a):
                              paired_median_s=round(_q(diff, .5), 2), paired_p90_s=round(_q(diff, .9), 2),
                              worse_off=round(sum(x > .5 for x in diff) / len(diff), 4),
                              untreated_worse_off=round(sum(x > .5 for x in dt) / len(dt), 4) if dt else None,
-                             valid=int(s['comparison_valid'] and base['comparison_valid'])))
+                             valid=int(s['comparison_valid'] and base['comparison_valid']),
+                             **_alt(a, b0, d, s['requests'])))
     if not rows:
         print('No finished cells under', base_dir)
         return
@@ -363,6 +447,8 @@ def main():
         p.add_argument('--minutes', type=float, default=MINUTES, help='the window H, from t = 0')
         p.add_argument('--legs', type=int, default=LEGS, help='goal legs in one trip')
         p.add_argument('--behaviour', default='none', help='module:Class layer for the hive arms (goal_legs_run)')
+        p.add_argument('--driver-hook', default=None, help='module:function(box) for every policy arm, e.g. the route '
+                       'layer traffic.intent_coop:install')
 
     def grid(p):
         p.add_argument('--seeds', type=int, default=SEEDS)
@@ -379,9 +465,16 @@ def main():
     p.add_argument('--share', type=int, required=True)
     p.add_argument('--arm', default='hive', choices=ARMS + ('none',))
     p.add_argument('--out', required=True)
+    p.add_argument('--sample-s', type=float, default=5., help='seconds between position samples of every car')
+    p.add_argument('--workers', type=int, default=0, help="the sandbox's helper processes for policy cars' flow "
+                   'contexts and gap plans (from 24 policy cars; not exactly the same commands as 0)')
+    p.add_argument('--exact-rewards', action='store_true', help='keep the training reward bookkeeping (slow)')
     p = sub.add_parser('report'); p.add_argument('--tag', default='v01')
+    p.add_argument('--alt', type=float, nargs='*', default=(), help='second window(s), minutes, at most --minutes')
+    p = sub.add_parser('window'); p.add_argument('--tag', default='v01')
+    p.add_argument('--finished', type=float, default=.9, help='share of trips done by H in every share-0 seed')
     a = ap.parse_args()
-    dict(plan=cmd_plan, run=cmd_run, cell=cmd_cell, report=cmd_report)[a.cmd](a)
+    dict(plan=cmd_plan, run=cmd_run, cell=cmd_cell, report=cmd_report, window=cmd_window)[a.cmd](a)
 
 
 if __name__ == '__main__':
