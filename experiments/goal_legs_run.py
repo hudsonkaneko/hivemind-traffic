@@ -1,0 +1,131 @@
+"""One LA sandbox run with goal points for the hivemind cars, logged for the travel-time-to-goal metric.
+
+The scene is the LA sandbox (traffic/la_sandbox.py: the whole I-10 / I-110 model, its central roads and its four
+return loops), every car one of SUMO's own drivers (`ours=0`), as in experiments/chain_formation_run.py. `--share`
+of them, drawn with the seed exactly as the chain-formation runs draw them, are the hivemind cars. Each hivemind car
+gets its seeded goal sequence (traffic/goal_legs.py): it is routed by the fastest way to each goal, SUMO's own lane
+changing takes it into the lanes the route needs, and on arrival it gets the next goal. The sandbox's own route
+choices leave these cars alone (`SandboxEnv.committed`). Every other car drives as it always does and is logged too.
+
+With `--driver policy` the goal cars are instead the sandbox's policy cars (`ours`, `--share` of the cars), driven by
+the sandbox's policy driver (traffic/live_loop.ZIPPER_DRIVER and the close-following setting of la_sandbox). That
+driver does not change lane for a route: it changes lane when it chooses to, so at a split it goes where its lane
+leads. Its cars are routed to their goals all the same; a car in a lane that does not lead on its route EARLY_M before
+the lane's end has missed the split and is routed round (counted). Until the driver is told which lanes lead to its
+goal, the delay of these cars is mostly that.
+
+`--behaviour` is what hivemind cars do beyond that:
+  none          nothing: SUMO drives them to their goals (the plan's B0 baseline; also "hivemind off")
+  sumo-eager    a plumbing check, NOT hivemind: hivemind cars' SUMO lane-change model plans its route's lane changes
+                with lcStrategic 4 (SUMO's default is 1: lane changes for the route looked for earlier) and
+                lcCooperative 1. It exists so a paired report has two drivers that actually differ.
+  module:Class  a behaviour layer, built as Class(env, legs, seed) after the goals are set up; its tick() is called
+                every step after SUMO's. `legs` is the traffic.goal_legs.GoalLegs of the run (goal, route, lanes_ahead,
+                reroute, count, listeners). This is where intent negotiation plugs in.
+
+Writes into `--out`: legs.csv, cars.csv, samples.csv.gz, goals.json, run.json (traffic/goal_legs.py).
+
+    python experiments/goal_legs_run.py --share 30 --seed 1 --behaviour none --out outputs/goal-legs/off-s1
+"""
+from __future__ import annotations
+
+import argparse
+import importlib
+import json
+import random
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+BEHAVIOURS = ('none', 'sumo-eager')
+
+
+class SumoEager:
+    """Plumbing check only (see the module text)."""
+    name = 'sumo-eager'
+
+    def __init__(self, env, legs, seed):
+        for car in sorted(legs.hive):
+            env.conn.vehicle.setParameter(car, 'laneChangeModel.lcStrategic', '4')
+            env.conn.vehicle.setParameter(car, 'laneChangeModel.lcCooperative', '1')
+
+    def tick(self):
+        pass
+
+
+def behaviour_for(name, env, legs, seed):
+    if name == 'none':
+        return None
+    if name == 'sumo-eager':
+        return SumoEager(env, legs, seed)
+    module, _, cls = name.partition(':')
+    return getattr(importlib.import_module(module), cls)(env, legs, seed)
+
+
+def hive_cars(cars, share, seed):
+    """The hivemind cars: the same draw as experiments/chain_formation_run.py."""
+    cars = sorted(cars)
+    return sorted(random.Random(f'hive:{seed}').sample(cars, round(share / 100. * len(cars))))
+
+
+def run(share, seed, total, minutes, warmup_s, out, behaviour='none', min_km=2., max_km=8., sample_s=1.,
+        driver='sumo'):
+    from traffic import la_sandbox as S
+    from traffic.goal_legs import GoalLegs, RoadMap, SCHEMA
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    started = time.time()
+    ours = 0 if driver == 'sumo' else round(share / 100. * total)
+    box = S.Sandbox(out / 'scene', total=total, ours=ours, seed=seed, workers=0)
+    box.restart(total, ours, seed=seed)
+    env = box.env
+    # sumo: a seeded share of SUMO's cars; policy: the sandbox's policy cars (the learned driver's)
+    hive = hive_cars(env.states, share, seed) if driver == 'sumo' else sorted(box.agents_all)
+    env.committed = set(hive)
+    roads = RoadMap(env.network, keep=box.manifest['circulating_edges'])
+    starts = {r['vehicle_id']: (r['edge'], float(r['position'])) for r in env.sandbox_rows}
+    legs = GoalLegs(env.conn, roads, hive, seed, out, starts=starts, warmup_s=warmup_s, min_m=1000. * min_km,
+                    max_m=1000. * max_km, sample_s=sample_s, early=hive if driver == 'policy' else ())
+    layer = behaviour_for(behaviour, env, legs, seed)
+    steps = int(round((warmup_s + minutes * 60.) / .1))
+    setup_s = time.time() - started
+    t0 = time.time()
+    for _ in range(steps):
+        box.step()
+        if layer is not None:
+            layer.tick()
+        legs.tick(round(env.time - env.start_time, 1), env.states)
+    run_s = time.time() - t0
+    summary = legs.close(extra=dict(
+        runner='experiments/goal_legs_run.py', scene='la-sandbox', driver=driver,
+        policy=box.driver_name if driver == 'policy' else None, share=share, behaviour=behaviour, total=total,
+        placed=len(env.sandbox_rows), minutes=minutes, goal_km=[min_km, max_km], sample_s=sample_s,
+        setup_s=round(setup_s, 1), run_s=round(run_s, 1), ms_per_step=round(1000. * run_s / max(steps, 1), 1),
+        sumo_collisions_total=int(env.stats.get('collisions', 0)), sumo_teleports=int(env.stats.get('teleports', 0)),
+        goal_legs_schema=SCHEMA))
+    box.close()
+    return summary
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--share', type=float, default=30., help='hivemind cars, percent of all cars')
+    ap.add_argument('--seed', type=int, default=1)
+    ap.add_argument('--total', type=int, default=2000)
+    ap.add_argument('--minutes', type=float, default=10., help='measured minutes after the warm-up')
+    ap.add_argument('--warmup', type=float, default=120., help='seconds')
+    ap.add_argument('--behaviour', default='none', help=f"{', '.join(BEHAVIOURS)} or module:Class")
+    ap.add_argument('--goal-km', nargs=2, type=float, default=(2., 8.), help='a goal is this far by its route')
+    ap.add_argument('--sample-s', type=float, default=1., help='seconds between position samples (every car)')
+    ap.add_argument('--driver', choices=('sumo', 'policy'), default='sumo',
+                    help="who drives the goal cars: SUMO's own drivers, or the sandbox's policy driver")
+    ap.add_argument('--out', required=True)
+    a = ap.parse_args()
+    s = run(a.share, a.seed, a.total, a.minutes, a.warmup, a.out, a.behaviour, *a.goal_km, a.sample_s, a.driver)
+    print(json.dumps(s, indent=1))
+
+
+if __name__ == '__main__':
+    main()
