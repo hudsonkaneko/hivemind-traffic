@@ -44,6 +44,44 @@ matched-trip method of PR 117, which is not on this branch yet.
 - 95% of the slow stretches cars reacted to were fixed bottlenecks, not moving waves. Easing early toward a fixed
   queue saves braking but gives away time; that is where the speed cost comes from.
 
+## Where the gain and the cost come from (1,000 cars, 80%, seed 2, 3 minutes)
+
+| Variant | Capped share of car-steps | Hive hard braking | Hive speed | Missed splits |
+| --- | --- | --- | --- | --- |
+| No layer | 0 | 3,577 | 21.81 m/s | 1 |
+| v01 (any slow stretch, any distance) | 29% | 2,711 (-24%) | 20.47 (-6.1%) | 14 |
+| Fixed stretches only within 300 m (`fixed_reach_m`) | 29% | 2,529 (-29%) | 20.36 (-6.6%) | 12 |
+| ...and not when already inside one (`fixed_inside` false) | 4% | 3,501 (-2%) | 21.76 (-0.2%) | 1 |
+| Moving waves only | 0% | 3,686 (+3%) | 21.79 (-0.1%) | 1 |
+
+The braking gain and the speed cost are the same thing: cars inside a slow stretch held to its mean speed. Take that
+away and the layer does nothing, because almost no slow stretch is a moving wave. None of the 14 cars that missed a
+split under v01 was capped when it missed; they stalled at the end of a lane at three busy spots (ways 866536431,
+9000000007, 1528876153). The cause is not traced further.
+
+## Do moving waves form at all? (the user: "do waves not generate over time with larger densities?")
+
+`experiments/sumo_wave_probe.py`. All-SUMO, seed 1, 20 measured minutes after 2, one run each. A slow episode: a
+100 m bin of one lane, normally over 17 m/s, drops under 11 m/s and recovers within 2 minutes. A moving wave front:
+the three bins behind it each go slow 5 to 60 s after the one ahead.
+
+| Run | Road-time slow | Slow episodes by 5 min | Moving wave fronts | Mean speed | Hard brakes per car-hour | Fuel L/100 km | Collisions |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1,000 cars | 0.04% | 1, 0, 5, 8 | 0 | 22.9 m/s | 40 | 6.53 | 0 |
+| 1,400 cars | 1.5% | 22, 16, 17, 24 | 0 | 21.0 | 62 | 6.62 | 0 |
+| 1,400, every car acts every 0.5 s | 1.9% | 35, 18, 18, 36 | 0 | 20.7 | 117 | 6.71 | 0 |
+| 1,400, acceleration halved, comfortable braking 2 m/s^2 | 3.3% | 26, 21, 27, 36 | 0 | 19.4 | 145 | 6.87 | 0 |
+
+- No moving wave in any run, and no growth over the 20 minutes. Looser test (one bin back): 10 to 20% of slow onsets
+  are followed by the bin behind, about twice as often as by the bin ahead. That is a queue's tail growing, not a wave.
+- Why: every SUMO car is IDM with no noise, no reaction time (it acts every 0.1 s) and 2.2 to 3.0 m/s^2 of
+  acceleration, which damps a disturbance. And the road gives a wave little room: 66% of the lane-miles are the return
+  loops, the main line is short and broken up by ramps, and the slow spots are fixed bottlenecks.
+- A reaction time or softer drivers make traffic rougher (hard braking up 88% and 134%) but still no moving waves.
+- Limits: one seed; the detector has not been checked against a run known to have waves; with a reaction time SUMO
+  switches every car to ballistic integration, so that run changes two things. Mean speed at 1,400 cars is 47 mph in
+  this runner, against 34 mph in the density thread's runs (another runner): not reconciled.
+
 ## Next
 
 1. Find the missed-split cause (trace the capped cars that miss).

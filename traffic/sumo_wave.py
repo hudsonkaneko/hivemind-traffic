@@ -73,6 +73,8 @@ SETTINGS = dict(
     zone_blend=.3,           # a car's zone speed is blended over its lookups: new = old + this x (seen - old)
     top_margin=1.,           # via 'max': the top speed sent is the cap + this (IDM settles under its desired speed)
     top_far_per_s=2.,        # via 'max': the top speed moves at rate + this x (how far it is above speed + 1 m/s)
+    fixed_reach_m=None,      # a slow stretch that is not a moving wave counts only within this (None: any distance)
+    fixed_inside=True,       # ...and whether a car already inside one is capped to its mean speed
     skip_changing=False,     # no cap for a car whose lane does not lead on along its route (always so via 'speed')
     via='max',               # how a cap reaches SUMO: 'max' (setMaxSpeed) or 'speed' (setSpeed); see the module text
 )
@@ -209,7 +211,7 @@ class WavePlanner:
         self.own = {}                      # car -> (its own top speed, its speed factor), read before any cap
         self.changing = set()              # cars whose lane does not lead on along their route ('speed' only)
         self.counts = dict(car_steps=0, capped=0, capped_zone=0, capped_pi=0, capped_release=0, busy_skip=0, changing_skip=0,
-                           lifted=0, reports=0, reports_lost=0, zone_moving=0, zone_fixed=0)
+                           lifted=0, reports=0, reports_lost=0, zone_moving=0, zone_fixed=0, zone_fixed_ignored=0)
 
     # -- the road -------------------------------------------------------------------------------------------------
     def _way(self, edge):
@@ -290,6 +292,11 @@ class WavePlanner:
                 if other is not None:
                     self.bins.observe(t, edge, lane, pos + gap, float(other['speed']))
         zone = self.bins.zone_for(t, self._route(car, edge, lane, pos), self._limit, self.history[car])
+        if zone is not None and not zone['moving']:
+            reach = self.s['fixed_reach_m']
+            if (reach is not None and zone['dist_m'] > reach) or (not self.s['fixed_inside'] and zone['dist_m'] <= 0.):
+                self.counts['zone_fixed_ignored'] += 1
+                zone = None
         if zone is not None:
             self.counts['zone_moving' if zone['moving'] else 'zone_fixed'] += 1
             old = self.seen.get(car)
