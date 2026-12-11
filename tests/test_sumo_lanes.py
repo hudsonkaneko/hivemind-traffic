@@ -112,7 +112,7 @@ def test_a_car_moves_toward_its_lane_early_through_a_free_hole_and_is_held_there
     env.states['a'] = state('w_0', 130.)
     plan.legs.best['a'] = {0: dict(changes=0, ahead_m=8000.), 1: dict(changes=-1, ahead_m=2970.)}
     run(plan, env, 10)
-    assert plan.stats['moves'] == 1 and plan.moves[0]['deadline_m'] == 3000
+    assert plan.stats['moves'] == 1 and plan.moves[0]['deadline_m'] == 2900
 
 
 def test_no_request_into_a_tight_hole_and_none_when_the_change_is_sumos_own():
@@ -157,7 +157,7 @@ def test_a_through_car_makes_way_for_a_sooner_deadline_behind_it_only_when_it_he
     changes, plan = scene(True)
     assert ('t', 1) in changes and ('a', 0) not in changes                  # `t` leaves lane 0; `a` has no hole yet
     assert plan.channel.report()['counts']['delivered:lane_plan'] > 0
-    assert plan.intents['a'] == dict(delta=-1, changes=1, ahead_m=1500., slack=plan.intents['a']['slack'])
+    assert plan.intents['a'] == dict(delta=-1, changes=1, ahead_m=1400., slack=plan.intents['a']['slack'])   # from the car
     changes, _ = scene(False)
     assert changes == []
 

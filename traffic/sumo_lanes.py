@@ -16,8 +16,8 @@ first-comfortable-hole change switched off, this planner making the changes). La
 given here (wave smoothing owns speed).
 
 What a car knows: `legs.lanes_ahead(car)` (SUMO's getBestLanes for its goal route): for every lane of its way, how
-many lane changes that lane needs and how far it leads on (`ahead_m`, the deadline). SUMO reports a need about
-3.3 km before its deadline on average (600 cars, 80% share), up to 5.4 km.
+many lane changes that lane needs and how far it leads on (`ahead_m`, the deadline; SUMO measures it from the start
+of the car's lane, so the car's position on the lane is taken off).
 
 Each decision (`decide_s`), for every treated car with `late_s` of slack or more (with less, the change is SUMO's own
 urgent lane changing, exactly as without this layer):
@@ -290,6 +290,10 @@ class LanePlanner:
                 best = self.legs.lanes_ahead(car)
             except Exception:
                 continue
+            # getBestLanes measures how far a lane leads on from the START of the car's lane, not from the car
+            # (two cars 1.2 km apart on one 4.3 km lane report the same length; found by the SUMO-base thread)
+            at = st['lane_position']
+            best = {i: dict(b, ahead_m=max(0., b['ahead_m'] - at)) for i, b in best.items()}
             here = best.get(index)
             if here is None:
                 continue
