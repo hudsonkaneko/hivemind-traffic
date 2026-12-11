@@ -137,7 +137,7 @@ def apply_arm(box, arm):
 # -------------------------------------------------------------------------------------------------- one cell
 
 def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=LEGS, behaviour='none',
-             warmup_s=120., sample_s=5., exact_rewards=False, driver_hook=None, workers=0, exact_crossing=False):
+             warmup_s=120., sample_s=5., exact_rewards=False, driver_hook=None, workers=0, exact_crossing=False, quiet=True):
     from experiments.goal_legs_run import behaviour_for
     from traffic import la_sandbox as S
     from traffic.goal_legs import GoalLegs, RoadMap
@@ -209,6 +209,9 @@ def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=
         layer.comm = False         # traffic/intent_coop: windows and asks counted, nobody hears, nobody helps
     from traffic.sweep_safety import FleetSafety
     safety = FleetSafety(env.conn, treated)
+    if quiet:
+        from traffic import quiet_mode
+        quiet_mode.install(box, layer)   # debug output and unread report copies off; driving unchanged
     H = minutes * 60.
     steps = int(round(H / .1))
     setup_s = time.time() - started
@@ -222,6 +225,9 @@ def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=
         burden.tick(t, env.conn)
         safety.tick(t)
     run_s = time.time() - t0
+    if layer is not None and hasattr(layer, 'write'):
+        from traffic import quiet_mode
+        quiet_mode.finish(layer)         # the layer's files as of the end of the run (quiet or not)
     score = burden.close(H, out)
     extra = dict(runner='experiments/share_sweep.py', scene='la-sandbox', share=share, arm=arm,
                  behaviour=behaviour if layer is not None else 'none',
@@ -229,7 +235,7 @@ def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=
                  layer_counts=dict(getattr(layer, 'counts', {}) or {}), arm_settings=arm_settings,
                  eligible_places=record['eligible'], minutes=minutes, legs_per_trip=legs_per_trip,
                  setup_s=round(setup_s, 1), run_s=round(run_s, 1), ms_per_step=round(1000. * run_s / steps, 1), workers=workers,
-                 fast_crossing=not exact_crossing,
+                 fast_crossing=not exact_crossing, quiet=quiet,
                  sumo_collisions_total=int(env.stats.get('collisions', 0)),
                  sumo_teleports=int(env.stats.get('teleports', 0)), safety=safety.summary(),
                  policy_car_log=_policy_log(box), radio=_radio_log(box.driver), burden=score)
@@ -260,8 +266,8 @@ def _policy_log(box):
     """The sandbox's own car log for the treated cars (traffic/live_carlog.py): what its driver asked for and what the
     environment's guard overrode."""
     log = getattr(box, 'carlog', None)
-    if log is None or not box.agents_all:
-        return None
+    if log is None or not box.agents_all or type(log).__name__ == 'NullCarLog':
+        return None            # quiet mode (traffic/quiet_mode.py) keeps no per-car log; safety comes from FleetSafety
     c = log.summary()
     keep = ('car_steps', 'hard_brakes', 'jerk_over_10', 'overrides', 'safety_overrides', 'safety_override_share',
             'stopped_free', 'lane_rejected', 'accel_p01_p50_p99', 'jerk_p01_p50_p99')
@@ -386,7 +392,7 @@ def cmd_preset(a):
 def cmd_cell(a):
     s = run_cell(a.seed, a.share, a.arm, a.out, a.total, a.minutes, a.legs, a.behaviour, sample_s=a.sample_s,
                  exact_rewards=a.exact_rewards, driver_hook=a.driver_hook,
-                 workers=a.workers, exact_crossing=a.exact_crossing)
+                 workers=a.workers, exact_crossing=a.exact_crossing, quiet=not a.verbose)
     print(json.dumps(s['burden'], indent=1))
 
 
@@ -407,7 +413,8 @@ def cmd_run(a):
             [sys.executable, str(Path(__file__).resolve()), 'cell', '--seed', str(seed), '--share', str(share),
              '--arm', arm, '--out', str(d), '--total', str(a.total), '--minutes', str(a.minutes),
              '--legs', str(a.legs), '--behaviour', a.behaviour]
-            + (['--driver-hook', a.driver_hook] if a.driver_hook else []), stdout=log, stderr=subprocess.STDOUT, cwd=ROOT,
+            + (['--driver-hook', a.driver_hook] if a.driver_hook else [])
+            + (['--verbose'] if getattr(a, 'verbose', False) else []), stdout=log, stderr=subprocess.STDOUT, cwd=ROOT,
             env=dict(os.environ, OMP_NUM_THREADS='1')))
     for p in running:
         p.wait()
@@ -627,6 +634,8 @@ def main():
         p.add_argument('--behaviour', default='none', help='module:Class layer for the hive arms (goal_legs_run)')
         p.add_argument('--driver-hook', default=None, help='module:function(box) for every policy arm, e.g. the route '
                        'layer traffic.intent_coop:install')
+        p.add_argument('--verbose', action='store_true', help='keep the debug output quiet mode drops: the per-car log '
+                       '(policy-cars.jsonl.gz), the cooperation trace and its 30 s rewrites (traffic/quiet_mode.py)')
 
     def grid(p):
         p.add_argument('--seeds', type=int, default=SEEDS)
