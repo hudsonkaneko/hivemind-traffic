@@ -24,8 +24,9 @@ DT = .1
 
 
 class FleetSafety:
-    def __init__(self, conn, treated):
+    def __init__(self, conn, treated, fuel_from_s=0.):
         self.conn, self.treated = conn, frozenset(treated)
+        self.fuel_from_s = float(fuel_from_s)               # fuel, CO2 and distance only from this time (warm-up out)
         self.fuel = hasattr(conn.vehicle, 'getFuelConsumption')   # a test double without emissions counts none
         self.last = {}
         self.count = {k: dict(car_steps=0, hard_brakes=0, jerk_over_10=0, cars_hard_braking=set(), firm_brakes=0,
@@ -43,7 +44,7 @@ class FleetSafety:
             a = float(v.getAcceleration(car))
             c = self.count[kind]
             c['car_steps'] += 1
-            if self.fuel:
+            if self.fuel and t >= self.fuel_from_s - 1e-9:
                 c['fuel_mg'] += float(v.getFuelConsumption(car)) * DT
                 c['co2_mg'] += float(v.getCO2Emission(car)) * DT
                 c['distance_m'] += float(v.getSpeed(car)) * DT
@@ -66,7 +67,7 @@ class FleetSafety:
             self.collisions.append((round(float(t), 1), sorted(hit)))
 
     def summary(self):
-        out = dict(collisions=len(self.collisions), collision_events=[dict(t=t, cars=c) for t, c in self.collisions[:20]])
+        out = dict(fuel_from_s=self.fuel_from_s, collisions=len(self.collisions), collision_events=[dict(t=t, cars=c) for t, c in self.collisions[:20]])
         for kind, c in self.count.items():
             n = max(c['car_steps'], 1)
             out[kind] = dict(car_steps=c['car_steps'], hard_brakes=c['hard_brakes'], jerk_over_10=c['jerk_over_10'],

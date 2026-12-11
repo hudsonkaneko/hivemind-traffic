@@ -153,7 +153,8 @@ def apply_arm(box, arm):
 # -------------------------------------------------------------------------------------------------- one cell
 
 def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=LEGS, behaviour='none',
-             warmup_s=120., sample_s=5., exact_rewards=False, driver_hook=None, workers=0, exact_crossing=False, quiet=True):
+             warmup_s=120., sample_s=5., exact_rewards=False, driver_hook=None, workers=0, exact_crossing=False, quiet=True,
+             fuel_from_s=0.):
     from experiments.goal_legs_run import behaviour_for
     from traffic import la_sandbox as S
     from traffic.goal_legs import GoalLegs, RoadMap
@@ -226,7 +227,7 @@ def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=
     if layer is not None and arm == 'hive-quiet':
         layer.comm = False         # any other layer: told its radio is off (and env.hive_radio_off is True)
     from traffic.sweep_safety import FleetSafety
-    safety = FleetSafety(env.conn, treated)
+    safety = FleetSafety(env.conn, treated, fuel_from_s=fuel_from_s)
     if quiet:
         from traffic import quiet_mode
         quiet_mode.install(box, layer)   # debug output and unread report copies off; driving unchanged
@@ -411,7 +412,7 @@ def cmd_preset(a):
 def cmd_cell(a):
     s = run_cell(a.seed, a.share, a.arm, a.out, a.total, a.minutes, a.legs, a.behaviour, sample_s=a.sample_s,
                  exact_rewards=a.exact_rewards, driver_hook=a.driver_hook,
-                 workers=a.workers, exact_crossing=a.exact_crossing, quiet=not a.verbose)
+                 workers=a.workers, exact_crossing=a.exact_crossing, quiet=not a.verbose, fuel_from_s=a.fuel_from_s)
     print(json.dumps(s['burden'], indent=1))
 
 
@@ -433,6 +434,7 @@ def cmd_run(a):
              '--arm', arm, '--out', str(d), '--total', str(a.total), '--minutes', str(a.minutes),
              '--legs', str(a.legs), '--behaviour', a.behaviour]
             + (['--driver-hook', a.driver_hook] if a.driver_hook else [])
+            + (['--fuel-from-s', str(a.fuel_from_s)] if getattr(a, 'fuel_from_s', 0.) else [])
             + (['--verbose'] if getattr(a, 'verbose', False) else []), stdout=log, stderr=subprocess.STDOUT, cwd=ROOT,
             env=dict(os.environ, OMP_NUM_THREADS='1')))
     for p in running:
@@ -653,6 +655,8 @@ def main():
         p.add_argument('--behaviour', default='none', help='module:Class layer for the hive arms (goal_legs_run)')
         p.add_argument('--driver-hook', default=None, help='module:function(box) for every policy arm, e.g. the route '
                        'layer traffic.intent_coop:install')
+        p.add_argument('--fuel-from-s', type=float, default=0., help='count fuel, CO2 and distance from this time on '
+                       '(a warm-up left out); safety counts are unchanged')
         p.add_argument('--verbose', action='store_true', help='keep the debug output quiet mode drops: the per-car log '
                        '(policy-cars.jsonl.gz), the cooperation trace and its 30 s rewrites (traffic/quiet_mode.py)')
 
