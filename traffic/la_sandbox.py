@@ -570,6 +570,7 @@ CONTEXT_M = 150.               # a car's lane neighbours are searched among the 
 FOCUS_M = 600.                 # ...and everything else a policy car is told about lies this near
 CELL_M = 200.
 CACHE_ROUTES = 20000           # the lane graph's per-route caches are emptied past this many entries
+PROGRESS_REACH_M = 800.        # the merge context's searches between two cars go at least this far (_install_signed_progress)
 RAMP_TRIP_M = 400.             # a give-way lane's "ramp" reaches this far back along the lanes that lead only to it
 TRACKER_S = 300.               # a car's trip record is started afresh after this long without a merge
 FAST = True                    # False: every search goes through every car, as on a corridor (for comparison runs)
@@ -772,7 +773,7 @@ def _helper_work(blob, agents, elapsed, horizon_s):
     import time
     started = time.perf_counter()
     graph = _HELPER['graph']
-    for cache in (graph._live_cache, graph._live_distances):
+    for cache in (graph._live_cache, graph._live_distances, graph.__dict__.setdefault('_live_progress', {})):
         if len(cache) > CACHE_ROUTES:
             cache.clear()
     states, routes = pickle.loads(blob)
@@ -959,6 +960,64 @@ def _install():
         return dict(found[1])
     gap_plan.sandbox = True
     v14.gap_plan = gap_plan
+    _install_signed_progress()
+
+
+def _install_signed_progress():
+    """The merge context's `_signed_progress` (traffic/highway_merge_context.py) with the same answers and fewer
+    lanes searched. For each car of ours that has a give-way entry on its route, it is asked about every car in the
+    car's view, with that car's route and ours joined into one route. On the lane graph's cached `distances`
+    (traffic/live_loop.cache_lane_graph) every such pair is a new route: the cache misses, searches every lane of
+    both routes without limit (hundreds), keeps the few within `limit` and stores the rest. At 2,000 cars with
+    1,814 policy cars this was most of the merge context, about a third of a step (scale-stress-v01).
+
+    Here the search stops at the limit. Dijkstra's distance to a lane within the limit is the same number however
+    far the search goes on (it is reached by the same path, summed in the same order, through lanes that are all
+    nearer), so the lane found and its distance are the cached version's exactly: the same start (0 forward, the
+    anchor's length backward), the same shift and the same test against `limit`. The backward search goes the
+    anchor's length (plus 1 m) further, because its distances are shifted back by that length before the test.
+    Before the cache is in place (the environment's first observation), the original runs as before.
+    tests/test_scale.py compares the two on a scene's calls."""
+    import traffic.highway_flow_context as flow_module
+    import traffic.highway_merge_context as merge_module
+    original = merge_module._signed_progress
+    if getattr(original, 'sandbox', False):
+        return
+    _ORIGINAL['signed_progress'] = original
+
+    def signed_progress(graph, anchor, other, route, limit):
+        search = (getattr(graph, '_live_original', None) or {}).get('distances')
+        if search is None or not math.isfinite(limit) or anchor not in graph.lanes:
+            return original(graph, anchor, other, route, limit)
+        combined = tuple(other['route']) + tuple(route)
+        lid = other['lane_id']
+        found = _limited(graph, search, anchor, combined, True, 0., limit)
+        if lid in found:
+            value = found[lid] + -0.
+            if lid == anchor or value <= limit:
+                return value + other['lane_position']
+        length = graph.lanes[anchor]['length']
+        found = _limited(graph, search, anchor, combined, False, length, limit + length + 1.)
+        if lid in found:
+            value = found[lid] + -(length - 0.)
+            if lid == anchor or value <= limit:
+                return -(value + graph.lanes[lid]['length'] - other['lane_position'])
+        return None
+
+    def _limited(graph, search, anchor, combined, forward, start, bound):
+        """The search from `anchor` up to `bound`, kept per (anchor, route, direction) as the cached `distances` is
+        (the same pair of cars asks again next step). A search kept with a larger bound answers a smaller one: every
+        lane it holds within the smaller bound has the same distance."""
+        memo = graph.__dict__.setdefault('_live_progress', {})
+        key = (anchor, combined, forward)
+        kept = memo.get(key)
+        if kept is None or kept[0] < bound:
+            reach = max(bound, PROGRESS_REACH_M)
+            kept = memo[key] = (reach, search(anchor, start, combined, forward=forward, limit=reach))
+        return kept[1]
+    signed_progress.sandbox = True
+    merge_module._signed_progress = signed_progress
+    flow_module._signed_progress = signed_progress
 
 
 class _NoJournal:
@@ -1177,11 +1236,32 @@ class SandboxGraph(ContinuousMotionLaneGraph):
                     break
                 before = [a for a, after in self.links.items() if lane in after]
                 lane = before[0] if len(before) == 1 and self.links[before[0]] == [lane] else None
+        # `allowed(route)` by index (see `allowed`)
+        self._lanes_of_edge, self._bound_by_pair = {}, {}
+        for lid, lane in self.lanes.items():
+            self._lanes_of_edge.setdefault(lane['edge'], []).append(lid)
+        for lid, (a, b) in self.bindings.items():
+            self._bound_by_pair.setdefault((self.lanes[a]['edge'], self.lanes[b]['edge']), []).append(lid)
         self.conflict_m = self._conflicts(path)
         self.crossing, self.parting = self._crossings(path), self._partings(path)
         self.guarded = dict(self.parting)
         for lane, start in self.crossing.items():
             self.guarded[lane] = min(start, self.guarded.get(lane, math.inf))
+
+    def allowed(self, route):
+        """The same set as traffic/i110_policy_interface.LaneGraph.allowed (the lanes of the route's ways, and the
+        junction lanes that join two consecutive ways of it), looked up by way instead of by going through every
+        lane of the model. The original goes through all of the whole model's lanes and bindings, and tests each
+        lane's way against the route list, at every call: at 2,000 cars with 1,780 policy cars that was 92% of the
+        scene's start and about 36% of a step (py-spy). Only `distances` uses it, and it sorts what it takes from
+        it, so the order of the set does not matter (tests/test_scale.py compares the two on every lane)."""
+        lanes_of, bound = self._lanes_of_edge, self._bound_by_pair
+        out = set()
+        for edge in set(route):
+            out.update(lanes_of.get(edge, ()))
+        for pair in set(zip(route, route[1:])):
+            out.update(bound.get(pair, ()))
+        return out
 
     def _crossings(self, path):
         """{lane: from which position on it} for the lanes of, and the GUARD_M of road before, a junction where two
@@ -1751,7 +1831,8 @@ class SandboxEnv(LiveLoopEnv):
         if self.steps % 5:
             return {}
         v, loop, graph = self.conn.vehicle, self._loop, self.graph
-        for cache in (getattr(graph, '_live_cache', None), getattr(graph, '_live_distances', None)):
+        for cache in (getattr(graph, '_live_cache', None), getattr(graph, '_live_distances', None),
+                      getattr(graph, '_live_progress', None)):
             if cache is not None and len(cache) > CACHE_ROUTES:      # routes never repeat on a loop: keep it bounded
                 cache.clear()
         ours = set(self.agents)

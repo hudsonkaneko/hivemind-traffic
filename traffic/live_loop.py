@@ -313,13 +313,37 @@ def cache_lane_graph(graph):
         base = graph._live_distances.get(key)
         if base is None:
             zero = 0. if forward else graph.lanes[lid]['length']
-            base = graph._live_distances[key] = tuple(search(lid, zero, route, forward=forward).items())
+            items = tuple(search(lid, zero, route, forward=forward).items())
+            rank = sorted(range(len(items)), key=lambda i: items[i][1])
+            base = graph._live_distances[key] = (items, [items[i][1] for i in rank], rank)
+        items, ranked, rank = base
         shift = -position if forward else -(graph.lanes[lid]['length'] - position)
+        if limit == math.inf or len(items) < 8:
+            out = {}
+            for target, distance in items:
+                value = distance + shift
+                if target == lid or value <= limit:
+                    out[target] = value
+            return out
+        # The same lanes in the same order, without going through every lane of the route: `distance + shift` never
+        # falls as `distance` rises, so the lanes kept are the first ones by distance (found by halving, with the
+        # very test above), put back in the search's order. On the whole model a route has hundreds of lanes and
+        # a neighbour search keeps the few within 130 m (scale-stress-v01: this loop was 16% of a step at 1,800
+        # policy cars).
+        lo, hi = 0, len(ranked)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if ranked[mid] + shift <= limit:
+                lo = mid + 1
+            else:
+                hi = mid
+        keep = rank[:lo]
+        if 0 not in keep:                         # the start lane is always kept; the search put it first
+            keep.append(0)
         out = {}
-        for target, distance in base:
-            value = distance + shift
-            if target == lid or value <= limit:
-                out[target] = value
+        for i in sorted(keep):
+            target, distance = items[i]
+            out[target] = distance + shift
         return out
     graph.distances = distances
 
