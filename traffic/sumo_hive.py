@@ -511,16 +511,15 @@ class IntentAhead(IntentCoop):
                 self._end(asker, 'asker_slowed')
                 continue
             low = max(a['floor_m_s'], job['v0'] - a['under_m_s'])
-            if v <= low:
-                # far enough under the intent car's speed: the hole grows by itself; SUMO drives (it will not go
-                # faster than this wish, and is free to go slower)
-                wish = max(v, low)
-            else:
-                wish = max(low, v - a['drift_m_s2'] * DT)
+            # A wish only ever lowers the helper's speed. At or under `low` the command is dropped and SUMO drives:
+            # the first version then sent `low` (at least floor_m_s = 8 m/s) as the wish, which in a queue is a
+            # command to speed up; on the baseline-v3 drivers (braking 2.0 m/s^2) four helpers at 2-6 m/s ran into
+            # the car ahead (1,000 cars, seed 1, 20 min: 521.6 s, 564.9 s, 882.4 s, 1,017.4 s).
+            wish = max(low, v - a['drift_m_s2'] * DT) if v > low else None
             self.wish[job['rear']] = wish
             try:
-                self.v.setSpeed(job['rear'], max(0., wish))
-                self.counts['steps_rear'] += 1
+                self.v.setSpeed(job['rear'], -1 if wish is None else max(0., wish))
+                self.counts['steps_rear'] += wish is not None
             except Exception:
                 pass
 

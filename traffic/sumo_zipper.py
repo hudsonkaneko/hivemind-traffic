@@ -205,13 +205,12 @@ class Zipper:
                 self.plans.pop(car, None)
                 continue
             v = st['speed']
-            if v <= target:
-                wish = target                       # slow enough already: it may not go faster than its slot's speed
-            else:
-                wish = max(target, v - s['ease_m_s2'] * DT)
+            # a wish only ever lowers the car's speed; at or under its slot's speed SUMO drives (a wish above a
+            # car's speed is a command to speed up: see traffic/sumo_hive.py, the helpers' collisions)
+            wish = max(target, v - s['ease_m_s2'] * DT) if v > target else None
             try:
-                self.v.setSpeed(car, max(0., wish))
-                self.counts['steps_eased'] += 1
+                self.v.setSpeed(car, -1 if wish is None else max(0., wish))
+                self.counts['steps_eased'] += wish is not None
             except Exception:
                 pass
         if self.steps % 300 == 0:
