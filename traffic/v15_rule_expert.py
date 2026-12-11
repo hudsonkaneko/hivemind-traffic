@@ -99,6 +99,8 @@ SETTINGS = dict(
     free_gain_per_s=2.0, free_min_m_s2=-3.0, free_max_m_s2=1.8,
     idm_max_m_s2=1.8, idm_comfort_m_s2=2.0, idm_time_gap_s=1.8, idm_min_gap_m=4.0, idm_range_m=200.,
     free_road_m_s=26.8224, speed_margin_m_s=0.3,
+    # the free-road speed instead of the v14 target where that target has only open-road bounds (False: v14 as is)
+    v14_open_road_free=False,
     ceiling_input=43, ceiling_scale_m_s2=4.5, ceiling_margin_m_s2=0.05, rate_m_s2=0.3,
     # the environment's following bound (environments/highway_stage1_env.acceleration_constraints): keep the
     # speed this far under vL + 0.5 (gap - 2.5 - 1.5 v), closing the shortfall at this rate
@@ -133,6 +135,7 @@ SETTINGS = dict(
     # curvature cap
     lateral_m_s2=2.5, curve_window_m=20., curve_lookahead_m=150., curve_decel_m_s2=1.0, curve_step_m=5.,
 )
+OPEN_ROAD_BOUNDS = ('occupied_lane_limit', 'occupied_leader')
 AGENTS = tuple(f'agent_{i}' for i in range(24))
 ACCELERATION_MIN, ACCELERATION_SPAN = -4.5, 3.25   # environments/sumo_mappo_env.action_to_acceleration
 DT = .1
@@ -460,6 +463,13 @@ class RuleExpert:
         cached = (env._v14_cache.get(agent) or {}).get('target')
         if cached and cached.get('eligible') and cached.get('target_m_s') is not None \
                 and math.isfinite(cached['target_m_s']):
+            if SETTINGS.get('v14_open_road_free') and not cached.get('obligations') \
+                    and not cached.get('follow_gate') \
+                    and all(b.get('reason') in OPEN_ROAD_BOUNDS for b in cached.get('bounds') or ()):
+                # no merge, yield, lane end or lower limit ahead: the v14 target is then only the lane's limit and a
+                # conservative bound behind the car ahead, which the following terms (IDM, CACC) already keep. Its
+                # rate-limited value kept the car hunting behind that car (documentation/policy-speed-parity-v01.md)
+                return self._free_road(state), 'free_road-open'
             return float(cached['target_m_s']), 'v14'
         return self._free_road(state), 'free_road'
 

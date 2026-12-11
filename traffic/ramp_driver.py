@@ -323,6 +323,11 @@ RAMP = dict(
     # the margin (False: the rule is off there and the car runs up to its free-road speed). In a run's first minute
     # the stream is still under 45 mph: our cars ran to 60 mph past it and eased 5 to 12 mph off when it got there
     pace_floor_cap=False,
+    # `pace_approach_m_s2`: the pace bound behind each car ahead is the speed that comes down to that car's speed at
+    # this deceleration by the time it is `pace_gap_s` behind it, not that car's speed at any distance (None: off).
+    # On the whole LA loop the plain rule held cars at the slowest of every car within 420 m, policy cars included,
+    # so the fleet ratcheted down to 45 mph (documentation/policy-speed-parity-v01.md)
+    pace_approach_m_s2=None, pace_gap_s=2.,
 )
 URGENT_TERMS = ('side', 'yield_ramp')
 
@@ -1147,12 +1152,21 @@ class RampMerge(H.RuleExpert):
         if over is None:
             return None
         mine, slowest = self._distances(env, agent), None
+        approach = s.get('pace_approach_m_s2')
         for vehicle, other in env.states.items():
             start = mine.get(other['lane_id']) if vehicle != agent else None
             if start is None:
                 continue
-            if 0. < start + other['lane_position'] <= s['pace_range_m']:
-                slowest = other['speed'] if slowest is None else min(slowest, other['speed'])
+            distance = start + other['lane_position']
+            if 0. < distance <= s['pace_range_m']:
+                pace = other['speed']
+                if approach:
+                    # the speed from which this car comes down to that car's speed at `approach` m/s^2 by the time
+                    # it is `pace_gap_s` behind it: full speed while the slower car is far, a gentle coast in as it
+                    # nears. The bound grows with the distance, so it does not chase whichever car is slowest
+                    room = max(0., distance - other.get('length', 5.) - s['pace_gap_s'] * pace)
+                    pace = math.sqrt(pace * pace + 2. * approach * room)
+                slowest = pace if slowest is None else min(slowest, pace)
         if slowest is None:
             return None
         if slowest < s['pace_min_m_s']:
