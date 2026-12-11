@@ -59,6 +59,17 @@ OUT = ROOT / 'outputs' / 'share-sweep'
 # cost of one cell, CPU-minutes per simulated minute at 2,000 cars: SUMO-only measured by the goal-legs backend
 # (PR 115: 30 measured minutes in about 35 minutes on one core); policy cars measured here (`plan` prints the source)
 COST = {'sumo': 35. / 30.}
+# measured ms per 0.1 s step at 600 cars, one core each, 3 to 4 runs sharing 4 cores (documentation/share-sweep-v01.md),
+# with the fast crossing_deficit; other shares are interpolated by policy-car count, other totals scaled linearly
+MS_PER_STEP_600 = {0: 19., 25: 600., 100: 2400.}   # 100%: 2,690 measured before the fast crossing, less 11%
+
+PRESETS = dict(
+    # the atlas pilot, cut to fit: 3 shares, 1-leg trips, H from the share-0 runs (90% of trips done)
+    pilot=dict(seeds=10, shares=[0, 25, 50], total=600, legs=1, window_minutes=30., finished=.9, alt=.75),
+    # the full design: 4 shares (100% is what the places allow: 89% at 600 cars), same window rule
+    full=dict(seeds=10, shares=[0, 25, 50, 100], total=600, legs=1, window_minutes=30., finished=.9, alt=.75),
+)
+COOP = dict(driver_hook='traffic.intent_coop:install', behaviour='traffic.intent_coop:IntentCoopPolicy')
 
 
 # -------------------------------------------------------------------------------------------------- assignment
@@ -123,7 +134,7 @@ def apply_arm(box, arm):
 # -------------------------------------------------------------------------------------------------- one cell
 
 def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=LEGS, behaviour='none',
-             warmup_s=120., sample_s=5., exact_rewards=False, driver_hook=None, workers=0):
+             warmup_s=120., sample_s=5., exact_rewards=False, driver_hook=None, workers=0, exact_crossing=False):
     from experiments.goal_legs_run import behaviour_for
     from traffic import la_sandbox as S
     from traffic.goal_legs import GoalLegs, RoadMap
@@ -132,6 +143,9 @@ def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     started = time.time()
+    if not exact_crossing:
+        from traffic import fast_crossing
+        fast_crossing.install()      # bit-identical (tests/test_fast_crossing.py), about 2x on that function
     record = {}
     original = install_placement(S, share, seed, record)
     try:
@@ -208,6 +222,7 @@ def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=
                  layer_counts=dict(getattr(layer, 'counts', {}) or {}), arm_settings=arm_settings,
                  eligible_places=record['eligible'], minutes=minutes, legs_per_trip=legs_per_trip,
                  setup_s=round(setup_s, 1), run_s=round(run_s, 1), ms_per_step=round(1000. * run_s / steps, 1), workers=workers,
+                 fast_crossing=not exact_crossing,
                  sumo_collisions_total=int(env.stats.get('collisions', 0)),
                  sumo_teleports=int(env.stats.get('teleports', 0)), radio=_radio_log(box.driver), burden=score)
     summary = legs.close(t_end=H, extra=extra)
@@ -290,20 +305,67 @@ def estimate(n_cells, minutes, jobs, per_min=None):
                 cpu_min_per_sim_min=per_min)
 
 
+def ms_per_step(share, total):
+    """Measured cost (MS_PER_STEP_600), linear in policy cars between the measured shares."""
+    pts = sorted(MS_PER_STEP_600.items())
+    for (s0, m0), (s1, m1) in zip(pts, pts[1:]):
+        if s0 <= share <= s1:
+            ms = m0 + (m1 - m0) * (share - s0) / (s1 - s0)
+            break
+    else:
+        ms = pts[-1][1]
+    return ms * total / 600.
+
+
+def cost(cell_list, minutes, total, jobs):
+    steps = minutes * 600.
+    cpu_s = sum(steps * ms_per_step(share, total) / 1000. for _, share, _ in cell_list)
+    return dict(cells=len(cell_list), cpu_hours=round(cpu_s / 3600., 1), jobs=jobs,
+                wall_hours=round(cpu_s / 3600. / max(jobs, 1), 1))
+
+
 def cmd_plan(a):
     c = cells(range(1, a.seeds + 1), a.shares, a.arms)
-    per = a.cpu_per_sim_min or COST['sumo']
     print(json.dumps(dict(seeds=a.seeds, shares=a.shares, arms=a.arms, minutes=a.minutes, total=a.total,
-                          legs=a.legs, behaviour=a.behaviour,
-                          **estimate(len(c), a.minutes, a.jobs, per),
-                          note='cpu_min_per_sim_min: SUMO-only 1.17 (PR 115); a cell with policy cars is slower, '
-                               'pass --cpu-per-sim-min from a timed cell (run.json ms_per_step / 100)'), indent=1))
+                          legs=a.legs, behaviour=a.behaviour, driver_hook=a.driver_hook,
+                          **cost(c, a.minutes, a.total, a.jobs),
+                          source='MS_PER_STEP_600 (measured; see documentation/share-sweep-v01.md)'), indent=1))
+
+
+def cmd_preset(a):
+    """One command for a whole design: share-0 runs for the window, the window, the sweep at H, the report.
+    `--dry-run` prints the steps and the cost and runs nothing."""
+    p = PRESETS[a.cmd]
+    tag = a.tag or a.cmd
+    win = argparse.Namespace(tag=f'{tag}-window', seeds=p['seeds'], shares=[0], arms=list(ARMS), total=p['total'],
+                             minutes=p['window_minutes'], legs=p['legs'], jobs=a.jobs, behaviour='none',
+                             driver_hook=None, finished=p['finished'])
+    full = cells(range(1, p['seeds'] + 1), p['shares'], ARMS)
+    print(json.dumps(dict(preset=a.cmd, tag=tag, **{k: v for k, v in p.items()},
+                          window_step=cost(cells(range(1, p['seeds'] + 1), [0], ARMS), p['window_minutes'],
+                                           p['total'], a.jobs),
+                          sweep_if_H_10min=cost(full, 10., p['total'], a.jobs),
+                          sweep_if_H_20min=cost(full, 20., p['total'], a.jobs)), indent=1), flush=True)
+    if a.dry_run:
+        return
+    cmd_run(win)
+    cmd_window(win)
+    window = json.loads((OUT / win.tag / 'window.json').read_text())
+    H = window['H_minutes']
+    if H is None:
+        raise SystemExit('No window: some share-0 seed did not finish 90% of trips; run the window step longer')
+    sweep = argparse.Namespace(tag=tag, seeds=p['seeds'], shares=p['shares'], arms=list(ARMS), total=p['total'],
+                               minutes=float(H), legs=p['legs'], jobs=a.jobs, **COOP)
+    print(json.dumps(dict(H_minutes=H, **cost(full, float(H), p['total'], a.jobs))), flush=True)
+    cmd_run(sweep)
+    sweep.alt = (round(p['alt'] * H, 2),)
+    cmd_report(sweep)
 
 
 def cmd_cell(a):
     s = run_cell(a.seed, a.share, a.arm, a.out, a.total, a.minutes, a.legs, a.behaviour, sample_s=a.sample_s,
                  exact_rewards=a.exact_rewards, driver_hook=a.driver_hook,
-                 workers=a.workers)
+                 workers=a.workers, exact_crossing=a.exact_crossing)
     print(json.dumps(s['burden'], indent=1))
 
 
@@ -329,7 +391,8 @@ def cmd_run(a):
     for p in running:
         p.wait()
     a.alt = ()
-    cmd_report(a)
+    if getattr(a, 'shares', None) and any(s != 0 for s in a.shares):
+        cmd_report(a)
 
 
 def _trips(d):
@@ -468,13 +531,20 @@ def main():
     p.add_argument('--sample-s', type=float, default=5., help='seconds between position samples of every car')
     p.add_argument('--workers', type=int, default=0, help="the sandbox's helper processes for policy cars' flow "
                    'contexts and gap plans (from 24 policy cars; not exactly the same commands as 0)')
+    p.add_argument('--exact-crossing', action='store_true', help='the original crossing_deficit (slower)')
     p.add_argument('--exact-rewards', action='store_true', help='keep the training reward bookkeeping (slow)')
     p = sub.add_parser('report'); p.add_argument('--tag', default='v01')
     p.add_argument('--alt', type=float, nargs='*', default=(), help='second window(s), minutes, at most --minutes')
+    for name in PRESETS:
+        p = sub.add_parser(name, help=f'the {name} design, start to end (window, sweep, report)')
+        p.add_argument('--tag', default=None)
+        p.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
+        p.add_argument('--dry-run', action='store_true', help='print the steps and the cost, run nothing')
     p = sub.add_parser('window'); p.add_argument('--tag', default='v01')
     p.add_argument('--finished', type=float, default=.9, help='share of trips done by H in every share-0 seed')
     a = ap.parse_args()
-    dict(plan=cmd_plan, run=cmd_run, cell=cmd_cell, report=cmd_report, window=cmd_window)[a.cmd](a)
+    dict(plan=cmd_plan, run=cmd_run, cell=cmd_cell, report=cmd_report, window=cmd_window,
+         **{name: cmd_preset for name in PRESETS})[a.cmd](a)
 
 
 if __name__ == '__main__':

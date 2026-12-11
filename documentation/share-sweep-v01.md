@@ -74,6 +74,11 @@ pilot).
 
 ## How to run it later
 
+**One command each** (after the merge below): `python experiments/share_sweep.py pilot` or `... full`
+(`--jobs N`, `--dry-run` to print the steps and cost only). Each runs the share-0 window runs, picks H (90% of trips
+done in every seed), runs every cell at H with the route layer and intent cooperation, and writes the report with a
+second window at 0.75 H. The steps by hand:
+
 Needs the route layer and the cooperation layer in the checkout (branches `claude/project-thread-7oe3cz` and
 PR 116, `claude/project-thread-uicn80`, which contains both). Then:
 
@@ -130,21 +135,40 @@ Profile (25%, cProfile): about 60% of a step is the environment's gap planning f
 (`highway_flow_rl_v14_rewards.gap_plan` → `crossing_deficit`, 1.15 million calls in 15 simulated seconds), which
 the rule driver's speed target needs; 10% is the driver itself; the rest is observations and contexts.
 
-| Plan (600 cars) | CPU hours | Wall on 4 cloud cores | Wall on 16 cores |
+| Plan (600 cars, 1-leg trips, fast crossing) | CPU hours | Wall on 4 cores | Wall on 16 cores |
 | --- | ---: | ---: | ---: |
-| Full: shares 0/25/50/100, 3 arms, 10 seeds, H = 30 min | ~690 | ~7 days | ~43 h |
-| Drop 100%, H = 30 min | ~290 | ~3 days | ~18 h |
-| Pilot: 0/25/50, 3 arms, 10 seeds, 1-leg trips, H = 10 min | ~100 | ~24 h | ~6 h |
+| `pilot` (0/25/50, 3 arms, 10 seeds), H = 10 min | ~90 | ~23 h | ~6 h |
+| `pilot`, H = 20 min | ~180 | ~45 h | ~11 h |
+| `full` (0/25/50/100), H = 10 min | ~210 | ~53 h | ~13 h |
+| `full`, H = 30 min | ~630 | ~6.6 days | ~40 h |
 
-2,000 cars cost about 3.3 times more per run. Speed-ups, ranked by gain for the cost:
+2,000 cars cost about 3.3 times more per run. H comes from the share-0 runs (`window`), so it is known only after
+that cheap first step (about 1 CPU hour); the presets print both 10 and 20 minute costs up front.
 
-1. **Run cells in parallel** (`--jobs`). Cells are independent: throughput scales with cores. No validity cost.
-2. **Smaller design**: 600 cars, 1-leg trips, H from `window` (likely about 10 min), 100% later or with fewer
-   seeds. 3x to 7x. Cost: fewer conditions, which the write-up must state.
-3. **Faster `crossing_deficit`** (numpy, or caching per car and step). Expected 1.4x to 1.8x overall. Not done:
-   needs an identical-output check like the one below.
+**Done (December 11, night): a faster `crossing_deficit`** (`traffic/fast_crossing.py`): the same arithmetic in the
+same order with the calls inlined and the constant terms worked out once. Bit-identical on 20,000 random and edge
+inputs (`tests/test_fast_crossing.py`), and whole runs are byte-identical (seeds 1 and 2, 25%, 30 s, every car every
+0.1 s: samples, trips and legs files equal). It is on by default; `--exact-crossing` restores the original.
+**Gain: only 11 to 12% a step** (seed 1: 679 → 599 ms; seed 2: 758 → 672 ms). cProfile had overstated this
+function; a low-overhead sampling profile (py-spy) shows the time is spread out:
+
+| Share of a step (25%, 600 cars, py-spy) | |
+| --- | ---: |
+| observations, mostly each policy car's flow context (`flow_context`) | 35% |
+| the speed target's gap plan (`_reward_target` → `gap_plan`) | 22% |
+| the environment's merge bookkeeping (`_update_merge_metrics`) | 12% |
+| the driver's own decisions | 12% |
+| SUMO itself | ~2% |
+
+So no single fix gives a big gain. Ranked:
+
+1. **Run cells in parallel** (`--jobs`). Throughput scales with cores. No validity cost.
+2. **Smaller design**: the `pilot` preset, H from `window`, 100% later or with fewer seeds. 3x to 7x. Cost: fewer
+   conditions, stated in the paper.
+3. **Flow contexts shared between observations, the driver and the target** (35% of a step). Possibly 1.3x to 1.5x,
+   but it means restructuring the environment's step, with the same byte-identical check. Not started.
 4. **The sandbox's helper processes** (`--workers 2`): 1.4x per cell using 3 processes, so no throughput gain;
-   and driving is not identical (positions differ after 1 s). Only for one urgent cell.
+   driving not identical. Only for one urgent cell.
 5. **Deciding every 0.2 s**: about 1.8x, but it changes the driver. Not recommended for the paper.
 
 Tried and dropped: skipping the reward's copy of the gap plan after each step. Driving was identical (samples and
