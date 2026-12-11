@@ -73,13 +73,12 @@ PRESETS = dict(
     full=dict(seeds=10, shares=[0, 25, 50, 100], total=600, legs=1, window_minutes=30., finished=.9, alt=.75),
 )
 COOP = dict(driver_hook='traffic.intent_coop:install', behaviour='traffic.intent_coop:IntentCoopPolicy')
-# the route thread's softer following bound for an opening gap (traffic/opening_gap.py, documentation/hard-braking-v01.md):
-# OFF unless --soft-following; it wraps the same route and cooperation layers
+# the route layer's install also turns on the softer following bound for an opening gap (traffic/opening_gap.py,
+# documentation/hard-braking-v01.md); traffic.route_guard.OPENING_GAP = False turns it off. The plain arm has neither.
 
 
 def coop(a):
-    return dict(COOP, driver_hook='traffic.opening_gap:install_with_route') if getattr(a, 'soft_following', False) \
-        else dict(COOP)
+    return dict(COOP)
 
 
 # -------------------------------------------------------------------------------------------------- assignment
@@ -673,12 +672,11 @@ def main():
         p.add_argument('--tag', default=None)
         p.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
         p.add_argument('--dry-run', action='store_true', help='print the steps and the cost, run nothing')
-        p.add_argument('--soft-following', action='store_true', help='traffic/opening_gap.py on (off by default)')
     p = sub.add_parser('check', help='records add up, no collision, no teleport, safety and comfort per cell')
     p.add_argument('--tag', default='v01')
     p = sub.add_parser('smoke', help='integration check: 1 seed, shares 0/25/50, every arm + plain rule, then check')
     p.add_argument('--tag', default='smoke')
-    p.add_argument('--soft-following', action='store_true', help='traffic/opening_gap.py on (off by default)')
+
     p.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
     for k in ('seeds', 'total', 'legs'):
         p.add_argument(f'--{k}', type=int, default=None)
