@@ -559,7 +559,8 @@ GUARD = dict(
     lane_end_m_s2=3.0,     # it can always stop this gently before the end of its lane (less end_margin_m)
     end_margin_m=8.,
     accel_m_s2=1.0,        # it holds its speed or gains at most this
-    brake_m_s2=4.5,        # the bound may ask for at most this
+    brake_m_s2=4.5,        # braking assumed for a car whose own value cannot be read
+    bound_share=0.8,       # the bound plans on this share of the car's own comfortable braking
     # the follower: opens the gap to the intent car as if that car were already ahead of it in its lane
     gap_s=0.8,             # the time gap it opens (a pair that shares the plan)
     k_gap=0.25, k_speed=0.6,   # acceleration = k_gap x (gap - wanted) + k_speed x (speed difference)
@@ -569,16 +570,30 @@ GUARD = dict(
 SAFE_SPEED_BIT = 0b1
 
 
-def guard_speed(v, allowed, leaders, end_m, g=GUARD):
+def guard_speed(v, allowed, leaders, end_m, g=GUARD, decel=None):
     """The intent car's speed for the next step while it is guarded: its speed held (or raised toward `allowed`),
-    under the following bound for every (gap m, speed) in `leaders` and the lane-end bound for `end_m` of lane left."""
+    never faster than it can stop from, at `decel` (the car's own comfortable braking, read from SUMO), behind every
+    (gap m, speed) in `leaders` and before the end of its lane (`end_m` left).
+
+    The first version used the rule driver's bound (leader speed + 0.5 x (gap - 2.5 - tau x speed)) and asked for up
+    to 4.5 m/s^2, which the old driver types could brake. The approved baseline's uniform hivemind driver brakes at
+    2.0 m/s^2 and SUMO holds a command to that: a guarded car at 17 m/s ran into a car standing at its lane's end
+    (baseline-v3, 1,000 cars, seed 1, 3.2 s and 8.1 s; 3 collisions in 20 minutes). The bound is now a stopping
+    distance at the car's own braking, with one step of travel taken off the gap."""
+    import math
+    b = g['bound_share'] * (decel if decel else g['brake_m_s2'])
     top = min(allowed, v + g['accel_m_s2'] * DT)
     for gap, lv in leaders:
-        top = min(top, max(0., lv + .5 * (gap - g['min_m'] - g['tau_s'] * v)))
+        room = gap - g['min_m'] - v * DT - g['tau_s'] * max(0., v - lv) * 0.
+        top = min(top, math.sqrt(max(0., lv * lv + 2. * b * room)) if room > 0. else 0.)
     if end_m is not None:
-        import math
-        top = min(top, math.sqrt(2. * g['lane_end_m_s2'] * max(0., end_m - g['end_margin_m'])))
-    return max(top, v - g['brake_m_s2'] * DT, 0.)
+        top = min(top, math.sqrt(2. * b * max(0., end_m - g['end_margin_m'] - v * DT)))
+    return max(top, v - (decel if decel else g['brake_m_s2']) * DT, 0.)
+
+
+def guard_feasible(v, leaders, end_m, g=GUARD, decel=None):
+    """Whether a car at speed `v` is inside the guard's own bound now (a guard starts only then)."""
+    return guard_speed(v, v, leaders, end_m, g, decel) >= v - 1e-6
 
 
 def follower_speed(v, gap, lead_v, g=GUARD):
@@ -630,18 +645,39 @@ class IntentAheadGuard(IntentAhead):
                     or fs['speed'] < g['min_speed_m_s'] or fs['lane_id'].startswith(':'):
                 continue
             try:
+                decel = self.v.getDecel(car)
+            except Exception:
+                continue
+            leaders = self._leaders(car, front, states)
+            if not guard_feasible(st['speed'], leaders, w['ahead_m'], g, decel):
+                self.counts['guard_refused_bound'] += 1
+                continue
+            try:
                 mode, tau = self.v.getSpeedMode(car), self.v.getTau(f)
                 self.v.setSpeedMode(car, mode & ~SAFE_SPEED_BIT)
                 if tau > g['gap_s']:
                     self.v.setTau(f, g['gap_s'])
             except Exception:
                 continue
-            self.guarded[car] = dict(follower=f, since=t, delta=w['delta'], mode=mode, tau=tau)
+            self.guarded[car] = dict(follower=f, since=t, delta=w['delta'], mode=mode, tau=tau, decel=decel)
             self.following[f] = car
             self._claim(car)
             self._claim(f)
             self.counts['guarded'] += 1
             self.log.append((round(t, 1), 'guard', car, f, '', w['delta'], round(w['slack'], 1), int(w['ahead_m'])))
+
+    def _leaders(self, car, front, states):
+        """(gap m, speed) of the car ahead in the car's lane and of the car ahead in the lane it wants."""
+        out = []
+        try:                                   # far enough to stop from 65 mph at 1.6 m/s^2 (about 260 m)
+            own = self.v.getLeader(car, 350.)
+        except Exception:
+            own = None
+        if own and own[0] and own[0] in states:
+            out.append((own[1], states[own[0]]['speed']))
+        if front is not None and front[0] in states:
+            out.append((front[1], states[front[0]]['speed']))
+        return out
 
     def _unguard(self, car, why):
         r = self.guarded.pop(car)
@@ -702,14 +738,10 @@ class IntentAheadGuard(IntentAhead):
                 self._unguard(car, 'window_gone')
                 continue
             rear, front, _ = self._neighbours(car, r['delta'])
-            leaders = []
-            own = self._leader(car)
-            if own is not None and own[0] in states:
-                leaders.append((own[1], states[own[0]]['speed']))
-            if front is not None and front[0] in states:
-                leaders.append((front[1], states[front[0]]['speed']))
+            leaders = self._leaders(car, front, states)
             try:
-                self.v.setSpeed(car, guard_speed(st['speed'], st['allowed_speed'], leaders, w['ahead_m'], g))
+                self.v.setSpeed(car, guard_speed(st['speed'], st['allowed_speed'], leaders, w['ahead_m'], g,
+                                                 r.get('decel')))
             except Exception:
                 pass
             if rear is not None and rear[0] == r['follower']:
