@@ -1,0 +1,388 @@
+"""The research atlas's share sweep on the LA sandbox: policy share x arm x seed, scored by fixed-window burden J.
+
+What a cell is (one SUMO run of the whole LA model, traffic/la_sandbox.py):
+
+- **Cohort.** `--total` cars placed from the seed (la_sandbox.place with no policy cars, so the places do not depend
+  on the share). Every car, whoever drives it, gets the seed's goal sequence (traffic/goal_legs.py) and its trip is
+  its first `--legs` goals. SUMO's cars are routed to their goals by the fastest way (the route teacher); the
+  arm's cars by their own driver, their routes kept on their lanes (goal_legs' `early` cars: a car whose lane leads
+  off its goal route has missed a split and is routed back, counted).
+- **Share p.** Treated cars are a nested random draw (the atlas's assignment): the places that can take a policy car
+  (on lanes that go on around the model) are sorted, permuted once per seed, and the first k = floor(pN + .5) are
+  treated, N the whole cohort. Nested: every car treated at 25% is treated at 50%. Where fewer places can take a
+  policy car than k asks for, all of them are treated and the actual share is reported (`treated_share`).
+- **Arms** (what the treated cars are):
+    rule        the sandbox's rule driver with its cooperative layer off (calls off, close following off): equally
+                tuned rule-only automated cars, no hivemind
+    hive        the sandbox's hivemind driver as it is (calls at merges, close following behind talking cars;
+                traffic/live_loop.ZIPPER_DRIVER with la_sandbox.CLOSE_FOLLOWING['gap06']), plus `--behaviour`
+    hive-quiet  the same driver and `--behaviour`, radios off: every call message lost and every status message
+                lost, so close following falls back to the 1.5 s gap. `env.hive_radio_off` is True for the
+                behaviour layer, which must drop its own messages when it sees it.
+  Share 0 is one run per seed, shared by every arm (no car treated: every arm is the same scene).
+- **Score.** traffic/window_burden.py: J over H = `--minutes` from t = 0, unfinished and never-placed cars counted
+  through H. Also the goal-leg log (legs.csv, cars.csv) of traffic/goal_legs.py for every car.
+
+The seed is the statistical unit: compare arms and shares within a seed (paired), never pool cars across seeds as if
+independent. `report` does that.
+
+    python experiments/share_sweep.py plan  --seeds 10                       # cells and CPU estimate, runs nothing
+    python experiments/share_sweep.py run   --seeds 10 --jobs 4 --tag v01    # every cell; skips finished ones
+    python experiments/share_sweep.py cell  --seed 1 --share 25 --arm hive --out outputs/share-sweep/x
+    python experiments/share_sweep.py report --tag v01
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import math
+import os
+import random
+import statistics
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+SHARES = (0, 25, 50, 100)
+ARMS = ('rule', 'hive', 'hive-quiet')
+SEEDS = 10
+MINUTES = 30.
+LEGS = 3
+TOTAL = 2000
+SALT = 'share-sweep-v01'
+OUT = ROOT / 'outputs' / 'share-sweep'
+# cost of one cell, CPU-minutes per simulated minute at 2,000 cars: SUMO-only measured by the goal-legs backend
+# (PR 115: 30 measured minutes in about 35 minutes on one core); policy cars measured here (`plan` prints the source)
+COST = {'sumo': 35. / 30.}
+
+
+# -------------------------------------------------------------------------------------------------- assignment
+
+def nested_treated(eligible, seed, k):
+    """The first k of the seed's one permutation of the sorted eligible places (nested across k)."""
+    order = sorted(eligible, key=lambda s: int(s.rsplit('_', 1)[1]))
+    random.Random(f'{SALT}:assign:{seed}').shuffle(order)
+    return order[:min(k, len(order))]
+
+
+def treated_count(share, total):
+    return int(math.floor(share / 100. * total + .5))
+
+
+def install_placement(S, share, seed, record):
+    """Replace la_sandbox.place for one run: the places of a scene with no policy cars, then the nested draw
+    marks the treated ones (renamed agent_0 ... in place order, as place names them)."""
+    original = S.place
+
+    def place(graph, keep, total, ours, seed_, road_share=None, cars_per_km=None):
+        rows = original(graph, keep, total, 0, seed_, road_share=road_share, cars_per_km=cars_per_km)
+        on = graph.going_on(keep)
+        eligible = [r['slot'] for r in rows if r['lane_id'] in on]
+        treated = set(nested_treated(eligible, seed, treated_count(share, total)))
+        out, agent = [], 0
+        for r in rows:
+            if r['slot'] in treated:
+                r = dict(r, controlled=True, vehicle_id=f'agent_{agent}', driver_profile=None)
+                agent += 1
+            out.append(r)
+        record.update(asked=[dict(slot=r['slot'], edge=r['edge']) for r in out], eligible=len(eligible),
+                      treated_slots=sorted(treated))
+        return out
+
+    S.place = place
+    return original
+
+
+def apply_arm(box, arm):
+    """The arm's settings on the sandbox driver, before its first step (the driver reads them when its episode
+    starts: traffic/hivemind_driver.RuleExpert._start)."""
+    hive = box.driver.hive
+    box.env.hive_radio_off = False
+    if arm == 'rule':
+        hive['calls'] = False
+        hive['gaps'] = None
+    elif arm == 'hive':
+        pass
+    elif arm == 'hive-quiet':
+        hive['loss'] = 1.                                       # every call message lost
+        hive['silent'] = tuple(sorted(box.agents_all))          # ...and no car sends or hears one
+        if hive.get('gaps'):
+            hive['gaps'] = dict(hive['gaps'], status_loss=1.)   # every status message lost: leaders are 'silent'
+        box.env.hive_radio_off = True
+    else:
+        raise ValueError(f'Unknown arm {arm}')
+    return dict(calls=hive.get('calls'), gaps=hive.get('gaps'), loss=hive.get('loss'),
+                silent=len(hive.get('silent') or ()))
+
+
+# -------------------------------------------------------------------------------------------------- one cell
+
+def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=LEGS, behaviour='none',
+             warmup_s=120., sample_s=5.):
+    from experiments.goal_legs_run import behaviour_for
+    from traffic import la_sandbox as S
+    from traffic.goal_legs import GoalLegs, RoadMap
+    from traffic.window_burden import WindowBurden
+
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    started = time.time()
+    record = {}
+    original = install_placement(S, share, seed, record)
+    try:
+        k = treated_count(share, total)
+        box = S.Sandbox(out / 'scene', total=total, ours=min(k, S.NAMES), seed=seed, workers=0)
+        box.restart(total, min(k, S.NAMES), seed=seed)
+    finally:
+        S.place = original
+    env = box.env
+    treated = sorted(box.agents_all)
+    arm_settings = apply_arm(box, arm) if treated else dict(note='share 0: no treated car')
+    placed = sorted(env.states)
+    untreated = sorted(set(placed) - set(treated))
+    env.committed = set(untreated)                   # SUMO's cars: routed to their goals, not by the sandbox's shares
+    roads = RoadMap(env.network, keep=box.manifest['circulating_edges'])
+    starts = {r['vehicle_id']: (r['edge'], float(r['position'])) for r in env.sandbox_rows}
+    graph, route_rng = env.graph, random.Random(f'goal-legs-lanes:{seed}')
+
+    def lane_router(car, lane_id, plan):
+        lane_id = lane_id or env.states[car]['lane_id']
+        return graph.lane_route(lane_id, route_rng, env._keep, planned=plan, edges=max(S.ROUTE_EDGES, len(plan)))[0]
+
+    # goals are drawn from (seed, car, leg): a car's id must not depend on the share, so goals go by place
+    slot_of = {r['vehicle_id']: r['slot'] for r in env.sandbox_rows}
+    legs = SlotGoalLegs(env.conn, roads, placed, seed, out, starts=starts, warmup_s=warmup_s, sample_s=sample_s,
+                        early=treated, lane_router=lane_router, slot_of=slot_of, treated=treated)
+    env.goal_plan = legs.plan_ahead
+    # the cohort: every place asked for; one SUMO refused is a request that never enters
+    final = {r['slot']: r for r in env.sandbox_rows}
+    rows = [final.get(a['slot'], dict(slot=a['slot'], edge=a['edge'], vehicle_id=f"refused:{a['slot']}"))
+            for a in record['asked']]
+    burden = WindowBurden(rows, placed, treated, legs=legs_per_trip)
+    legs.listeners.append(burden.on_leg)
+    layer = behaviour_for(behaviour, env, legs, seed) if treated and arm != 'rule' else None
+    H = minutes * 60.
+    steps = int(round(H / .1))
+    setup_s = time.time() - started
+    t0 = time.time()
+    for _ in range(steps):
+        box.step()
+        if layer is not None:
+            layer.tick()
+        t = round(env.time - env.start_time, 1)
+        legs.tick(t, env.states)
+        burden.tick(t, env.conn)
+    run_s = time.time() - t0
+    score = burden.close(H, out)
+    extra = dict(runner='experiments/share_sweep.py', scene='la-sandbox', share=share, arm=arm,
+                 behaviour=behaviour if layer is not None else 'none', arm_settings=arm_settings,
+                 eligible_places=record['eligible'], minutes=minutes, legs_per_trip=legs_per_trip,
+                 setup_s=round(setup_s, 1), run_s=round(run_s, 1), ms_per_step=round(1000. * run_s / steps, 1),
+                 sumo_collisions_total=int(env.stats.get('collisions', 0)),
+                 sumo_teleports=int(env.stats.get('teleports', 0)), radio=_radio_log(box.driver), burden=score)
+    summary = legs.close(t_end=H, extra=extra)
+    (out / 'treated.json').write_text(json.dumps(record['treated_slots']) + '\n', encoding='utf-8')
+    box.close()
+    return summary
+
+
+def _radio_log(driver):
+    """What the cooperative layer did, to check an arm is what it says: messages by kind, calls opened, and the
+    close-following decisions (short gap behind a talking car vs silent)."""
+    ch, m = getattr(driver, 'channel', None), getattr(driver, 'measure', None)
+    return dict(messages=dict(ch.counts) if ch is not None else None,
+                calls=(len(m.calls) + len(m.live)) if m is not None else None,
+                close=dict(getattr(driver, '_close_log', {}) or {}))
+
+
+def _slot_goal_legs():
+    from traffic.goal_legs import GoalLegs, GoalSequence
+
+    class SlotGoalLegs(GoalLegs):
+        """GoalLegs with every car's goals drawn by its place, not its id (agent_i / sumo_k change with the share),
+        and 'kind' telling treated from untreated cars."""
+
+        def __init__(self, conn, roads, hive, seed, out, *, slot_of, treated, **kw):
+            self._slot_of, self._treated = slot_of, frozenset(treated)
+            super().__init__(conn, roads, hive, seed, out, **kw)
+            self.sequences = {car: GoalSequence(roads, seed, slot_of[car], *kw['starts'][car],
+                                                min_m=self.sequences[car].min_m, max_m=self.sequences[car].max_m)
+                              for car in self.sequences}
+
+        def _book(self, car):
+            b = super()._book(car)
+            b.kind = 'hivemind' if car in self._treated else 'regular'
+            return b
+
+    return SlotGoalLegs
+
+
+def SlotGoalLegs(*a, **kw):
+    return _slot_goal_legs()(*a, **kw)
+
+
+# -------------------------------------------------------------------------------------------------- the sweep
+
+def cells(seeds, shares, arms):
+    out = []
+    for seed in seeds:
+        for share in shares:
+            for arm in (('none',) if share == 0 else arms):
+                out.append((seed, share, arm))
+    return out
+
+
+def cell_dir(tag, seed, share, arm):
+    return OUT / tag / f'seed-{seed:02d}' / f'p{share:03d}' / arm
+
+
+def estimate(n_cells, minutes, jobs, per_min=None):
+    per_min = per_min or COST['sumo']
+    cpu_min = n_cells * minutes * per_min
+    return dict(cells=n_cells, cpu_hours=round(cpu_min / 60., 1), wall_hours=round(cpu_min / 60. / max(jobs, 1), 1),
+                cpu_min_per_sim_min=per_min)
+
+
+def cmd_plan(a):
+    c = cells(range(1, a.seeds + 1), a.shares, a.arms)
+    per = a.cpu_per_sim_min or COST['sumo']
+    print(json.dumps(dict(seeds=a.seeds, shares=a.shares, arms=a.arms, minutes=a.minutes, total=a.total,
+                          legs=a.legs, behaviour=a.behaviour,
+                          **estimate(len(c), a.minutes, a.jobs, per),
+                          note='cpu_min_per_sim_min: SUMO-only 1.17 (PR 115); a cell with policy cars is slower, '
+                               'pass --cpu-per-sim-min from a timed cell (run.json ms_per_step / 100)'), indent=1))
+
+
+def cmd_cell(a):
+    s = run_cell(a.seed, a.share, a.arm, a.out, a.total, a.minutes, a.legs, a.behaviour)
+    print(json.dumps(s['burden'], indent=1))
+
+
+def cmd_run(a):
+    todo = [c for c in cells(range(1, a.seeds + 1), a.shares, a.arms)
+            if not (cell_dir(a.tag, *c) / 'run.json').exists()]
+    print(f'{len(todo)} cells to run, {a.jobs} at a time', flush=True)
+    running = []
+    for seed, share, arm in todo:
+        while len(running) >= a.jobs:
+            running = [p for p in running if p.poll() is None] or running
+            if len(running) >= a.jobs:
+                time.sleep(5)
+        d = cell_dir(a.tag, seed, share, arm)
+        d.mkdir(parents=True, exist_ok=True)
+        log = open(d / 'cell.log', 'w')
+        running.append(subprocess.Popen(
+            [sys.executable, str(Path(__file__).resolve()), 'cell', '--seed', str(seed), '--share', str(share),
+             '--arm', arm, '--out', str(d), '--total', str(a.total), '--minutes', str(a.minutes),
+             '--legs', str(a.legs), '--behaviour', a.behaviour], stdout=log, stderr=subprocess.STDOUT, cwd=ROOT,
+            env=dict(os.environ, OMP_NUM_THREADS='1')))
+    for p in running:
+        p.wait()
+    cmd_report(a)
+
+
+def _trips(d):
+    with open(d / 'trips.csv', encoding='utf-8') as f:
+        return {r['slot']: float(r['b_s']) for r in csv.DictReader(f)}
+
+
+def _q(xs, q):
+    xs = sorted(xs)
+    if not xs:
+        return None
+    i = (len(xs) - 1) * q
+    lo = int(math.floor(i))
+    return xs[lo] + (xs[min(lo + 1, len(xs) - 1)] - xs[lo]) * (i - lo)
+
+
+def cmd_report(a):
+    """Per seed: each (share, arm) against that seed's share 0 (paired: same cohort, same goals, same H)."""
+    from traffic.window_burden import paired
+    base_dir = OUT / a.tag
+    rows = []
+    for seed_dir in sorted(base_dir.glob('seed-*')):
+        seed = int(seed_dir.name.split('-')[1])
+        b0 = seed_dir / 'p000' / 'none'
+        if not (b0 / 'burden.json').exists():
+            continue
+        base = json.loads((b0 / 'burden.json').read_text())
+        t0 = _trips(b0)
+        for d in sorted(seed_dir.glob('p*/*')):
+            if not (d / 'burden.json').exists():
+                continue
+            s = json.loads((d / 'burden.json').read_text())
+            c = paired(base, s)
+            t = _trips(d)
+            diff = [t[k] - t0[k] for k in t0]          # same car (place), this cell minus share 0: + is worse
+            treated = set(json.loads((d / 'treated.json').read_text())) if (d / 'treated.json').exists() else set()
+            dt = [t[k] - t0[k] for k in t0 if k not in treated]
+            rows.append(dict(seed=seed, share=int(d.parent.name[1:]), arm=d.name, treated_share=s['treated_share'],
+                             J_s=s['J_s'], J_per_request_s=s['J_per_request_s'], completed=s['completed'],
+                             unfinished=s['requests'] - s['completed'], D_s_per_request=round(c['D_s_per_request'], 3),
+                             x=round(c['x'], 5), percent=round(c['percent'], 3),
+                             b_median_s=round(_q(list(t.values()), .5), 1), b_p90_s=round(_q(list(t.values()), .9), 1),
+                             paired_median_s=round(_q(diff, .5), 2), paired_p90_s=round(_q(diff, .9), 2),
+                             worse_off=round(sum(x > .5 for x in diff) / len(diff), 4),
+                             untreated_worse_off=round(sum(x > .5 for x in dt) / len(dt), 4) if dt else None,
+                             valid=int(s['comparison_valid'] and base['comparison_valid'])))
+    if not rows:
+        print('No finished cells under', base_dir)
+        return
+    with open(base_dir / 'cells.csv', 'w', newline='', encoding='utf-8') as f:
+        w = csv.DictWriter(f, list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    summary = []
+    for share, arm in sorted({(r['share'], r['arm']) for r in rows}):
+        g = [r for r in rows if r['share'] == share and r['arm'] == arm]
+        D = [r['D_s_per_request'] for r in g]
+        summary.append(dict(share=share, arm=arm, seeds=len(g), D_mean=round(statistics.mean(D), 2),
+                            D_sd=round(statistics.stdev(D), 2) if len(D) > 1 else None,
+                            D_median=round(_q(D, .5), 2), x_mean=round(statistics.mean(r['x'] for r in g), 5),
+                            worse_off_mean=round(statistics.mean(r['worse_off'] for r in g), 4),
+                            all_valid=all(r['valid'] for r in g)))
+    with open(base_dir / 'summary.csv', 'w', newline='', encoding='utf-8') as f:
+        w = csv.DictWriter(f, list(summary[0]))
+        w.writeheader()
+        w.writerows(summary)
+    for r in summary:
+        print(r)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    sub = ap.add_subparsers(dest='cmd', required=True)
+
+    def common(p):
+        p.add_argument('--total', type=int, default=TOTAL)
+        p.add_argument('--minutes', type=float, default=MINUTES, help='the window H, from t = 0')
+        p.add_argument('--legs', type=int, default=LEGS, help='goal legs in one trip')
+        p.add_argument('--behaviour', default='none', help='module:Class layer for the hive arms (goal_legs_run)')
+
+    def grid(p):
+        p.add_argument('--seeds', type=int, default=SEEDS)
+        p.add_argument('--shares', type=int, nargs='+', default=list(SHARES))
+        p.add_argument('--arms', nargs='+', default=list(ARMS), choices=ARMS)
+        p.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
+        p.add_argument('--tag', default='v01')
+
+    p = sub.add_parser('plan'); common(p); grid(p)
+    p.add_argument('--cpu-per-sim-min', type=float, default=None)
+    p = sub.add_parser('run'); common(p); grid(p)
+    p = sub.add_parser('cell'); common(p)
+    p.add_argument('--seed', type=int, required=True)
+    p.add_argument('--share', type=int, required=True)
+    p.add_argument('--arm', default='hive', choices=ARMS + ('none',))
+    p.add_argument('--out', required=True)
+    p = sub.add_parser('report'); p.add_argument('--tag', default='v01')
+    a = ap.parse_args()
+    dict(plan=cmd_plan, run=cmd_run, cell=cmd_cell, report=cmd_report)[a.cmd](a)
+
+
+if __name__ == '__main__':
+    main()
