@@ -124,7 +124,7 @@ traffic.intent_coop:IntentCoopPolicy`). Same inputs hash (`cfb7b6d4a504ac1e`) in
 | `hive` | 95 | 14,145 / 24 | 23 asks, 25 agreed, 32 helpers | 15 |
 | `hive-quiet` | 0 | 0 / 11,826 | 26 asks, 923 refused unheard, none helped | 17 |
 
-So each arm does what it claims. One minute is not a result: nobody finishes a 2 km trip in it.
+Those counts came from 58f0f42, before the cooperation layer's role fix (9611732): they show the arms are wired, not how much cooperation happens. With PR 116 at 356e63f or later, `hive-quiet` runs `IntentCoopPolicySilent` and each cell keeps the layer's `intent_coop.json` (blocked time, hard braking, helper costs); compare those counts against `hive-quiet`, since `rule` writes none. One minute is not a result: nobody finishes a 2 km trip in it.
 
 ## Cost, and what limits the sweep
 
