@@ -19,29 +19,31 @@ def test_queue_orders_by_need_then_slack_then_id():
     assert [a['car'] for a in ic.order(asks)] == ['c', 'd', 'a', 'b']
 
 
-def test_rear_helper_eases_off_within_its_bounds():
+def test_rear_helper_opens_a_hole_ahead_of_itself():
     s = ic.SETTINGS
-    # alongside the asker at the same speed: eases off, by at most ease_m_s2 a step
-    wish = ic.rear_wish(25., 25., -2.)
-    assert wish is not None and abs((25. - wish) - s['ease_m_s2'] * ic.DT) < 1e-9
-    # already under_m_s below the asker: no further
-    assert ic.rear_wish(22., 25., -2.) == 22.
+    hole = ic.hole_m(25.)
+    assert hole == s['car_m'] + 2 * s['min_gap_m'] + (s['gap_s'] + s['gap_front_s']) * 25.
+    # close behind the car ahead at its speed: eases off, by at most ease_m_s2 a step
+    wish = ic.rear_wish(25., 25., 20.)
+    assert abs((25. - wish) - s['ease_m_s2'] * ic.DT) < 1e-9
+    # already under_m_s below the car ahead: no further
+    assert ic.rear_wish(22., 25., 20.) == 22.
     # never under the floor
-    assert ic.rear_wish(5., 4., -2.) == s['floor_m_s']
-    # the asker fits and the gap is not closing: nothing to do
-    assert ic.rear_wish(24., 25., s['min_gap_m'] + s['gap_s'] * 24. + 1.) is None
-    # the asker fits but the helper is faster: comes down to the asker's speed, not below it
-    wish = ic.rear_wish(25.05, 25., 40.)
-    assert wish == 25.
+    assert ic.rear_wish(5., 4., 5.) == s['floor_m_s']
+    # the hole is open: it takes the speed of the car ahead, so the hole stays
+    assert ic.rear_wish(25., 25., hole + 1.) == 25.
+    assert ic.rear_wish(22., 25., hole + 1.) == 22. + s['pull_m_s2'] * ic.DT
+    # no car ahead in sight: nothing to open
+    assert ic.rear_wish(25., 25., None) is None
 
 
 def test_front_helper_pulls_ahead_within_its_bounds():
     s = ic.SETTINGS
-    wish = ic.front_wish(25., 25., 1., limit=30.)
+    wish = ic.front_wish(25., 25., 1., 30., 25.)
     assert wish is not None and abs((wish - 25.) - s['pull_m_s2'] * ic.DT) < 1e-9
-    assert ic.front_wish(25. + s['over_m_s'], 25., 1., limit=30.) is None      # already 5 mph over the asker
-    assert ic.front_wish(25., 25., 1., limit=25.) is None                      # never above the lane's limit
-    assert ic.front_wish(25., 25., s['min_gap_m'] + s['gap_front_s'] * 25., limit=30.) is None   # the asker fits
+    assert ic.front_wish(25. + s['over_m_s'], 25., 1., 30., 25.) is None      # already 5 mph over its own speed
+    assert ic.front_wish(25., 25., 1., 25., 25.) is None                      # never above the lane's limit
+    assert ic.front_wish(25., 25., s['min_gap_m'] + s['gap_front_s'] * 25., 30., 25.) is None   # the asker fits
 
 
 # ------------------------------------------------------------------------------------------------ the layer, faked
@@ -57,6 +59,9 @@ class _Vehicle:
 
     def getFollower(self, car, dist):
         return self.scene['follower'].get(car, ('', -1.))
+
+    def getLeader(self, car, dist):
+        return self.scene.get('leader', {}).get(car, ('', -1.))
 
     def setSpeed(self, car, speed):
         self.speeds[car] = speed
@@ -100,7 +105,7 @@ def _scene(hive=('ask', 'rear', 'front'), follower=None):
         neighbours={('ask', right): [('rear', 3.)], ('ask', right | ic.LEADERS): [('front', 3.)],
                     ('ask', right | ic.BLOCKING): [('rear', 3.)], ('ask', right | ic.LEADERS | ic.BLOCKING): [('front', 3.)]},
         xy=dict(ask=(0., 0.), rear=(-8., -3.), front=(8., -3.)),
-        follower=follower or {})
+        follower=follower or {}, leader=dict(rear=('front', 11.)))
 
 
 def _layer(scene, cls=ic.IntentCoop):
@@ -115,7 +120,7 @@ def test_blocked_asker_gets_a_rear_and_a_front_helper():
     assert job['rear'] == 'rear' and job['front'] == 'front'
     speeds = layer.v.speeds
     assert speeds['rear'] < 25. and speeds['front'] > 25.          # one eases off, the other pulls ahead
-    assert speeds['ask'] == 25.                                    # the asker holds its speed; its lane change is SUMO's
+    assert speeds['ask'] < 25.                                     # the asker drops back to its place behind the anchor
     assert ('ask', 'requests_made') in layer.legs.counted
     assert ('rear', 'requests_received') in layer.legs.counted
 
@@ -182,3 +187,22 @@ def test_policy_request_is_bounded_not_replaced():
     assert abs(ic.bounded_request(0., 25., 25.5, 'front', ceiling=2.) - s['pull_m_s2']) < 1e-9
     assert ic.bounded_request(0., 25., 25.08, 'front', ceiling=.3) == .3
     assert ic.bounded_request(-2., 25., 25.08, 'front', ceiling=-2.) == -2.     # the ceiling says brake: it brakes
+
+
+def test_asker_goes_to_its_place_behind_the_anchor():
+    s = ic.SETTINGS
+    # alongside the anchor: drops back, at most slot_m_s2, to at most slot_under_m_s under the anchor
+    assert abs(ic.slot_wish(25., 25., -6.) - (25. - s['slot_m_s2'] * ic.DT)) < 1e-9
+    assert ic.slot_wish(23., 25., -6.) == 23.
+    assert ic.slot_wish(4., 3., -6.) == 4.                                     # slower than the floor: left as it is
+    # in its place: the anchor's speed
+    assert ic.slot_wish(25., 25., 40.) == 25.
+    assert abs(ic.slot_wish(23., 25., 40.) - (23. + s['slot_m_s2'] * ic.DT)) < 1e-9
+
+
+def test_a_helper_with_a_lane_change_of_its_own_does_not_help():
+    scene = _scene()
+    scene['best']['rear'] = {0: dict(lane='w_0', ahead_m=300., changes=1)}
+    layer = _layer(scene)
+    layer.tick()
+    assert layer.jobs['ask']['rear'] is None and layer.counts['refused_own_window'] == 1

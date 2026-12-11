@@ -15,10 +15,12 @@ It plugs into the travel-time-to-goal backend (traffic/goal_legs.py) as a behavi
 Scene and drivers: the LA sandbox with every car one of SUMO's own drivers (`--driver sumo`). SUMO still drives
 every car: it plans each goal car's route lane changes, checks every lane change for a safe gap, and keeps every
 car's safe speed. This layer only gives a **helper** a speed wish for a few seconds, through `setSpeed`, which SUMO
-caps at its own safe speed. The asker's lane change stays SUMO's: it changes lane the moment the gap is safe. While
-its job runs the asker is asked to keep the speed it had when the job was agreed, because SUMO's driver otherwise
-brakes to drop behind the car beside it just as that car eases off to let it in (first smoke runs: more missed
-splits with the layer on than off). A car slower than `floor_m_s` does not ask.
+caps at its own safe speed. The asker's lane change stays SUMO's: it changes lane the moment the gap is safe.
+While its job runs the asker is given a speed wish too: to its place behind the **anchor**, the car in the lane it
+wants that it will be behind once it is in. The hole (rear helper) and the pull (front helper) are measured to the
+same car. Smoke runs v1 to v3 did not do this and missed more splits with the layer on than off: SUMO's driver
+moves the asker's speed about while it looks for a gap, and helper and asker worked against each other. A car slower
+than `floor_m_s` does not ask: a moving hole is no use to a car that stands.
 
 Each decision (`decide_s`, 0.5 s), for every hivemind car:
 
@@ -33,11 +35,15 @@ Each decision (`decide_s`, 0.5 s), for every hivemind car:
    asker, and an asker that is being helped does not help. One manoeuvre per stretch: a second ask into the same
    lane within `zone_m` of one being served waits.
 5. **Helpers** (hivemind cars within `reach_m` that the asker hears, `comm=True` only):
-   - **rear**: the car behind the gap in the target lane **eases off** (at most `ease_m_s2`) until the asker fits
-     ahead of it, never under `floor_m_s` and not more than `under_m_s` below the asker's speed. Refused when a
-     regular car is close behind it (it cannot know why the car ahead slows), or its own need is higher.
+   - **rear**: the car behind the gap in the target lane **opens a hole ahead of itself**: it eases off (at most
+     `ease_m_s2`, to at most `under_m_s` below the car ahead of it in its own lane, never under `floor_m_s`) until
+     the room ahead of it holds a car with a time gap either side, then keeps that room. The hole is measured in the
+     helper's own lane, not to the asker: SUMO's driver moves the asker's speed about while it looks for a gap, and
+     a helper that followed the asker's speed slowed down with it (smoke runs v1 and v2: more missed splits on than
+     off). Refused when a regular car is close behind it, or it has a lane change of its own to make.
    - **front**: the car ahead of the gap **pulls ahead** (at most `pull_m_s2`, to at most `over_m_s` above the
-     asker's speed and never above its lane's limit), if it is alongside or too close ahead.
+     speed it had and never above its lane's limit). A car right beside the asker is a front helper too: SUMO's
+     driver drops behind it, so it pulls ahead and the car behind it opens the hole.
 6. **End.** The job ends when the asker no longer needs that change (`changed`: it changed lane the way it asked;
    `window_gone`: its plan changed, for instance a missed split and a new route), after `timeout_s`, when helper and
    asker are more than `drop_m` apart, or when a helper's own need passes the asker's.
@@ -80,6 +86,8 @@ SETTINGS = dict(
     pull_m_s2=.8,         # the front helper pulls ahead at most this
     over_m_s=2.2,         # ...to at most 5 mph over the asker's speed
     human_close_s=1.5,    # a regular car this close behind a rear helper: it does not ease off
+    slot_m_s2=1.5,        # the asker comes to its place behind the anchor car changing speed at most this
+    slot_under_m_s=2.,    # ...driving at most this far under the anchor's speed while it drops back
 )
 
 # vehicle.getNeighbors mode bits (SUMO): 1 = right (else left), 2 = leaders (else followers), 4 = blocking only
@@ -103,25 +111,44 @@ def order(asks):
     return sorted(asks, key=lambda a: (-a['need'], a['slack'], a['car']))
 
 
-def rear_wish(speed, asker_speed, gap_m, s=SETTINGS):
-    """The rear helper's speed for the next step, or None when the asker already fits ahead of it at this speed.
-    `gap_m`: from the helper's front bumper to the asker's rear bumper along the road (negative: alongside)."""
-    want = s['min_gap_m'] + s['gap_s'] * speed
-    if gap_m >= want and speed <= asker_speed:
+def hole_m(speed, s=SETTINGS):
+    """The room a rear helper keeps ahead of itself for the asker: a car, and a time gap either side of it."""
+    return s['car_m'] + 2. * s['min_gap_m'] + (s['gap_s'] + s['gap_front_s']) * speed
+
+
+def rear_wish(speed, leader_speed, leader_gap_m, s=SETTINGS):
+    """The rear helper's speed for the next step: it opens a hole ahead of itself, measured to the car ahead of it
+    in its own lane (not to the asker, whose speed SUMO's own lane changing moves about). Short of the hole: it
+    eases off, by at most ease_m_s2, to at most under_m_s below that car and never under floor_m_s. With the hole
+    open: that car's speed, so the hole stays. None with no car ahead within sight (nothing to open)."""
+    if leader_gap_m is None:
         return None
-    low = max(s['floor_m_s'], asker_speed - s['under_m_s'])
-    if gap_m >= want:                       # room is there but it is closing: come down to the asker's speed
-        low = max(low, asker_speed)
+    if leader_gap_m >= hole_m(speed, s):
+        return min(speed + s['pull_m_s2'] * DT, leader_speed) if speed < leader_speed else leader_speed
+    low = max(s['floor_m_s'], leader_speed - s['under_m_s'])
     return max(min(speed, low), speed - s['ease_m_s2'] * DT)
 
 
-def front_wish(speed, asker_speed, gap_m, limit, s=SETTINGS):
+def slot_wish(speed, anchor_speed, gap_m, s=SETTINGS):
+    """The asker's speed for the next step: to its place behind the anchor (the car in the lane it wants that it
+    will be behind once it is in). `gap_m`: from the asker's front bumper to the anchor's rear bumper (negative:
+    alongside). Short of its place it drives slot_under_m_s under the anchor's speed (never under floor_m_s); in its
+    place it takes the anchor's speed. Speed changes by at most slot_m_s2."""
+    step = s['slot_m_s2'] * DT
+    if gap_m >= s['min_gap_m'] + s['gap_front_s'] * speed:
+        return min(anchor_speed, speed + step) if speed < anchor_speed else max(anchor_speed, speed - step)
+    target = max(s['floor_m_s'], anchor_speed - s['slot_under_m_s'])
+    return speed if speed <= target else max(target, speed - step)
+
+
+def front_wish(speed, asker_speed, gap_m, limit, start_speed, s=SETTINGS):
     """The front helper's speed for the next step, or None when the asker already fits behind it.
-    `gap_m`: from the asker's front bumper to the helper's rear bumper (negative: alongside)."""
+    `gap_m`: from the asker's front bumper to the helper's rear bumper (negative: alongside). It pulls ahead to at
+    most over_m_s above the speed it had when it agreed, and never above its lane's limit."""
     want = s['min_gap_m'] + s['gap_front_s'] * asker_speed
     if gap_m >= want:
         return None
-    top = min(limit, asker_speed + s['over_m_s'])
+    top = min(limit, start_speed + s['over_m_s'])
     if speed >= top:
         return None
     return min(top, speed + s['pull_m_s2'] * DT)
@@ -190,6 +217,21 @@ class IntentCoop:
             return False
         return math.hypot(ax - bx, ay - by) <= self.s['reach_m']
 
+    def _leader(self, car):
+        """(the car ahead of `car` in its lane, bumper gap m) or None."""
+        try:
+            got = self.v.getLeader(car, 150.)
+        except Exception:
+            return None
+        return (got[0], got[1]) if got and got[0] else None
+
+    def _follower(self, car):
+        try:
+            got = self.v.getFollower(car, 80.)
+        except Exception:
+            return None
+        return (got[0], got[1]) if got and got[0] else None
+
     def _apart(self, a, b):
         try:
             (ax, ay), (bx, by) = self.v.getPosition(a), self.v.getPosition(b)
@@ -253,6 +295,9 @@ class IntentCoop:
                 self._end(asker, 'changed' if job['changed'] else 'window_gone')
             elif t - job['since'] > s['timeout_s']:
                 self._end(asker, 'timeout')
+        for helper, asker in list(self.helping.items()):
+            if helper in self.windows:                # a helper that now has a lane change of its own stops helping
+                self._end(asker, 'helper_withdrew')
         self.asked &= set(self.windows)
         # the queue
         asks = [w for w in self.windows.values() if w['need'] > s['cost_s']]
@@ -261,10 +306,6 @@ class IntentCoop:
         for w in order(asks):
             car = w['car']
             if car in self.helping:
-                # a helper whose own need has passed its asker's stops helping and may ask next time
-                asker = self.helping[car]
-                if w['need'] > self.jobs[asker]['need']:
-                    self._end(asker, 'helper_withdrew')
                 continue
             rear, front, blocked = self._neighbours(car, w['delta'])
             if car in self.jobs:
@@ -276,6 +317,10 @@ class IntentCoop:
                     job['rear_gap'] = rear[1]
                 if front and front[0] == job['front']:
                     job['front_gap'] = front[1]
+                if front and front[0] == job['anchor']:
+                    job['anchor_gap'] = front[1]
+                elif rear and rear[0] == job['anchor']:
+                    job['anchor_gap'] = -(rear[1] + 2. * s['car_m'])
                 apart = [h for h in (job['rear'], job['front']) if h is not None and self._apart(car, h)]
                 gaps = [g for g in (job['rear_gap'], job['front_gap']) if g is not None]
                 if len(apart) == sum(h is not None for h in (job['rear'], job['front'])) or \
@@ -298,7 +343,20 @@ class IntentCoop:
             edge, _, index = w['lane'].rpartition('_')
             job = dict(asker=car, since=t, need=w['need'], delta=w['delta'], rear=None, front=None,
                        rear_gap=None, front_gap=None, edge=edge, index=int(index), changed=False,
-                       hold=states[car]['speed'])
+                       front_start=0., anchor=None, anchor_gap=None)
+            # the anchor: the car in the lane the asker wants that it will be behind once it is in. A car right
+            # beside the asker if there is one (the asker drops behind it), else the car ahead in that lane. The
+            # rear helper is the car behind the anchor's place: it opens the hole there. The anchor, if it is one
+            # of ours, pulls ahead.
+            if rear and rear[1] < s['min_gap_m']:
+                beside = rear[0]
+                behind = self._follower(beside)
+                front = (beside, -(rear[1] + 2. * s['car_m']))
+                rear = None if behind is None else (behind[0], rear[1] + s['car_m'] + max(behind[1], 0.))
+            if front and front[1] <= s['near_m']:
+                job['anchor'], job['anchor_gap'] = front
+            if front and front[1] >= s['min_gap_m'] + s['gap_front_s'] * states[car]['speed']:
+                front = None                                     # the car ahead is already far enough: no pull
             for role, got in (('rear', rear), ('front', front)):
                 if not got:
                     continue
@@ -308,6 +366,8 @@ class IntentCoop:
                     self.counts[f'refused_{why}'] += 1
                     continue
                 job[role], job[f'{role}_gap'] = helper, gap
+                if role == 'front':
+                    job['front_start'] = states[helper]['speed']
             if job['rear'] is None and job['front'] is None:
                 continue
             self.jobs[car] = job
@@ -335,9 +395,8 @@ class IntentCoop:
             return 'junction'
         if not self._hears(asker, helper, states):
             return 'unheard'
-        own = self.windows.get(helper)
-        if own is not None and own['need'] >= w['need']:
-            return 'own_need'
+        if helper in self.windows:
+            return 'own_window'                       # it has a lane change of its own to make: its speed is its own
         if role == 'rear' and self._human_close_behind(helper, st['speed']):
             return 'human_behind'
         return ''
@@ -353,8 +412,8 @@ class IntentCoop:
                 rnd = lambda g: '' if g is None else round(g, 1)
                 if a is not None and len(self.trace) < 200000:
                     self.trace.append((round(self.env.time, 1), asker, round(job['since'], 1), job['delta'],
-                                       rnd(job['rear_gap']), rnd(job['front_gap']), sp(asker), sp(job['rear']),
-                                       sp(job['front']), a['lane_id']))
+                                       rnd(job['rear_gap']), rnd(job['anchor_gap']), sp(asker), sp(job['rear']),
+                                       sp(job['anchor']), a['lane_id']))
         self.steps += 1
         if self.steps % 300 == 0:
             self.write()
@@ -372,17 +431,26 @@ class IntentCoop:
                 if h is None or gap is None or gap > s['drop_m']:
                     continue
                 if role == 'rear':
-                    wish = rear_wish(h['speed'], a['speed'], gap, s)
+                    lead = self._leader(helper)
+                    lead_state = states.get(lead[0]) if lead else None
+                    wish = None if lead_state is None else rear_wish(h['speed'], lead_state['speed'], lead[1], s)
                     job['rear_gap'] = gap + (a['speed'] - h['speed']) * DT
                 else:
-                    wish = front_wish(h['speed'], a['speed'], gap, h['allowed_speed'], s)
+                    wish = front_wish(h['speed'], a['speed'], gap, h['allowed_speed'], job['front_start'], s)
                     job['front_gap'] = gap + (h['speed'] - a['speed']) * DT
                 self._command(helper, wish, role)
                 if wish is not None:
                     self.counts[f'steps_{role}'] += 1
-            # the asker keeps the speed it had when the job was agreed (SUMO's safe speed still caps it): left to
-            # itself SUMO's driver brakes to drop behind the car beside it while that car eases off to let it in
-            self._command(asker, max(job['hold'], s['floor_m_s']), 'asker')
+            anchor = states.get(job['anchor']) if job['anchor'] else None
+            if anchor is not None and job['anchor_gap'] is not None and not a['lane_id'].startswith(':'):
+                # the asker goes to its place behind the anchor; the hole and the pull are measured to the same car,
+                # so the three do not work against each other. Its lane change stays SUMO's.
+                self._command(asker, slot_wish(a['speed'], anchor['speed'], job['anchor_gap'], s), 'asker')
+                job['anchor_gap'] += (anchor['speed'] - a['speed']) * DT
+                self.counts['steps_asker'] += 1
+            else:
+                self._command(asker, None, 'asker')
+
 
     def write(self):
         """intent_coop.json and intent_coop_log.csv beside the run's legs.csv (rewritten every 30 s of traffic)."""
@@ -396,7 +464,7 @@ class IntentCoop:
                 f.write(','.join(str(x) for x in row) + '\n')
 
         with open(out / 'intent_coop_trace.csv', 'w', encoding='utf-8') as f:
-            f.write('t,asker,since,delta,rear_gap_m,front_gap_m,asker_speed,rear_speed,front_speed,asker_lane\n')
+            f.write('t,asker,since,delta,rear_gap_m,anchor_gap_m,asker_speed,rear_speed,anchor_speed,asker_lane\n')
             for row in self.trace:
                 f.write(','.join(str(x) for x in row) + '\n')
 
