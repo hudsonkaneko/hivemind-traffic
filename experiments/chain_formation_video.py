@@ -98,7 +98,7 @@ def main():
             chain = int(((f[:, 4] == 3) | (f[:, 4] == 5)).sum())
             hive = int((f[:, 4] > 0).sum())
             text.set_text(f'{a.title}\nt = {n * a.every / 10:5.1f} s  (x{a.speedup:g})\n'
-                          f'hivemind cars in a chain: {chain}/{hive}')
+                          f'hivemind cars in a chain role: {chain}/{hive}')
             writer.grab_frame()
     print(a.out, 'following', follow)
 

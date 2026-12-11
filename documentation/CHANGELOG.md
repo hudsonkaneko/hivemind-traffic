@@ -4,6 +4,20 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-10 - Chain formation, rule baseline v01, and the RL headroom check on the join decision
+
+- **Asked:** hivemind cars among regular SUMO traffic should find nearby hivemind peers and follow them in chains;
+  rules first, measured against no chaining over a 10-50% share; then "check feasability of the chain join decision".
+- **Built:** `traffic/chain_formation.py` (Looking / Approaching / In chain / Leaving over the LA sandbox's SUMO
+  cars, opportunistic join check, the gap table at 0.6 s behind a `FollowController` interface), the run, sweep,
+  video and headroom scripts, 5 tests. Details: `documentation/chain-formation-v01.md`.
+- **Measured (2,000 cars, 10 min, 2 seeds):** 13%, 22%, 25% of hivemind cars in chains at 10%, 30%, 50% share, mean
+  length 2.2-2.6. Regular traffic unchanged within noise at 10-30%; at 50% about 1% slower (one seed 2.3%, with a
+  queue at one funnel) and one collision. Earlier rule versions jammed traffic; the cause (SUMO slowing a car to make
+  a commanded lane change) is fixed.
+- **Headroom (no training):** 35 of 325 forced alternatives (11%) beat the rule beyond noise over 151 decisions,
+  about the chance rate. Little headroom for RL on the join decision.
+
 ## 2026-12-03 - Hive-mind showcase: the close line. Eight of our cars 7.9 m apart at 60 mph in SUMO
 
 - **Asked:** "Yes, build it", in answer to "Build the close line first, about 8 m apart at 60 mph, with up to 200 s
