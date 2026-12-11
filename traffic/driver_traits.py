@@ -59,6 +59,13 @@ _SCENE = dict(road_share=(.5, 1.5), pass_on_right=True)
 HUMAN_V3 = dict(_SCENE, name='human-drivers-v3', traits=True, model='IDM', speed_dev=.10, speed_cut=(.8, 1.2),
                 tau=(1.2, .25, .7, 2.2), accel=(1.2, .25, .7, 2.0), decel=(1.8, .25, 1.0, 3.5),
                 min_gap=(2.5, .20, 1.5, 4.0), action_step=None, lc_speed_gain=(0., 1.), lc_assertive=(.8, 1.3))
+# Where the cars start (the user, December 11: "why do the cars spawn in so uniformly ... use a random number algo
+# like the one used to calculate pi"). The old start is a lattice: places 34.8 m apart on every lane, a random subset
+# taken, every car at 12 m/s. START_RANDOM draws each place anywhere along its lane (uniform, seeded by lane), keeps
+# only `min_gap_m` bumper to bumper between two cars of a lane, so cars come in bunches and gaps, and lets SUMO give
+# each car the fastest speed that is safe behind its leader ('max') instead of 12 m/s for all. The place depends on
+# the seed and the car count only. la_sandbox.place does it; a set carries it as `start`.
+START_RANDOM = dict(name='random-start-v1', min_gap_m=8., speed='max')
 # the same drivers deciding every 0.3 to 1.0 s instead of every 0.1 s
 HUMAN_V3R = dict(HUMAN_V3, name='human-drivers-v3r', action_step=(.3, 1.0))
 # for comparison only: SUMO's Krauss model with its random slow-downs (sigma), the same draws otherwise
@@ -76,7 +83,12 @@ AV = dict(name='hive-av-v1', tau=1.5, accel=1.5, decel=2.0, minGap=2.5, speedFac
 
 def sets():
     from traffic import la_sandbox as S
-    return {'v2': S.DRIVERS, 'human-v3': HUMAN_V3, 'human-v3r': HUMAN_V3R, 'krauss': KRAUSS, 'eidm': EIDM}
+    out = {'v2': S.DRIVERS, 'human-v3': HUMAN_V3, 'human-v3r': HUMAN_V3R, 'krauss': KRAUSS, 'eidm': EIDM}
+    # NAME+random: the same drivers from random start places
+    out.update({f'{name}+random': dict(d, name=f'{d["name"]}+{START_RANDOM["name"]}', draws=d['name'],
+                                         start=START_RANDOM)
+                for name, d in list(out.items())})
+    return out
 
 
 def resolve(name):
@@ -90,7 +102,7 @@ def resolve(name):
 
 
 def _rng(d, seed, slot, trait):
-    return random.Random(f'{SALT}:{d["name"]}:{int(seed)}:{slot}:{trait}')
+    return random.Random(f'{SALT}:{d.get("draws", d["name"])}:{int(seed)}:{slot}:{trait}')
 
 
 def _lognormal(rng, median, sigma, low, high):

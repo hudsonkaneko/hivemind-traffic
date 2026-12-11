@@ -75,3 +75,12 @@ def test_av_arms_and_layer():
     assert ('setTau', 'sumo_1', T.AV['tau']) in calls and ('setActionStepLength', 'sumo_2', .1) in calls
     one = [c[0] for c in calls if c[1] == 'sumo_1']
     assert one == [c[0] for c in calls if c[1] == 'sumo_2'] and len(one) == 10      # every AV car alike
+
+
+def test_random_start_keeps_the_drivers():
+    plain, scattered = T.resolve('human-v3'), T.resolve('human-v3+random')
+    assert scattered['start'] == T.START_RANDOM and 'start' not in plain
+    assert T.table(plain, 2, SLOTS[:100]) == T.table(scattered, 2, SLOTS[:100])
+    from traffic import la_sandbox as S
+    profile = dict(tau=1.1, accel=2.6, decel=4.5, speedFactor=.97)
+    assert S.sumo_driver(profile, 1, 'sandbox_5', T.resolve('v2+random')) == S.sumo_driver(profile, 1, 'sandbox_5')
