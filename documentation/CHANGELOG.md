@@ -4,6 +4,25 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-11 - Intent cooperation v01: policy cars make room for each other's route lane changes (rules; built and safe, no gain in missed splits)
+
+- **Asked:** cars near their exit broadcast the lane change they need, nearby hivemind cars make room by easing off
+  or pulling ahead, in a priority order, one manoeuvre at a time; "rl isn't necessary but hivemind cooperation is";
+  ready for metrics to be run later; "sumo cars shouldn't be using the hivemind stuff. it should only be the policy
+  controlled one".
+- **Built:** `traffic/intent_coop.py`: for the sandbox's policy cars with the route layer (`--driver policy
+  --driver-hook traffic.intent_coop:install`), the window, priority in seconds, the queue, hole / pull, the ends;
+  arms off (`none`), communication off (`IntentCoopPolicySilent`) and on (`IntentCoopPolicy`) for
+  `experiments/goal_legs_run.py`. A helper's wish only bounds its driver's acceleration request. SUMO's cars are
+  regular traffic. 15 tests. Details and how to run: `documentation/intent-cooperation-v01.md`.
+- **Smoke runs (not results, one seed):** 0 collisions and 0 teleports in every policy-car run. Missed splits 45
+  with communication off and 45 on (400 cars, 50% share, 3 minutes). 4 of 8 helped cars changed lane during the
+  help; decisions refused behind a hivemind car 131 to 62, behind a regular car unchanged.
+- **Not met:** missed splits clearly below the route layer alone. In a traced run 13 of 15 misses came from cars
+  that were not asking for a change beforehand, and three in four cars in the way were regular.
+- **Development record:** the layer was first tried on SUMO-driven stand-in cars (23 runs, 0 collisions, missed
+  splits higher with it on). Not a configuration; kept in the note as where the manoeuvre's design came from.
+
 ## 2026-12-10 - Travel time to goal: goal legs, the per-leg log and the paired delay report (LA sandbox)
 
 - **Asked:** a metric for the paper, travel time to a goal point; a branch with its backend: goal points for the
