@@ -35,13 +35,17 @@ This is the backend and Phase 0 (the B0 baseline) of that plan. No negotiation l
     the route is set with `SandboxGraph.lane_route`, keeping to the goal route wherever the lane leads that way. A
     car that drives onto a way off its goal route has missed the split, and it gets the fastest way back (counted).
   - Notice (December 11): a goal leaves room for the lane changes its route needs. From the goal's origin to the
-    end of the route's first way with a choice of next ways there must be at least 100 m + 250 m for each lane that
-    the worst-placed lane there has to cross. The goal itself must also not sit so near a split that the next goal
-    could not give that notice. The rule depends only on the origin and the road, so pairing holds. It applies in
-    both driver modes and is set with `--goal-notice BASE LANE` or `off`. Draws that break it are redrawn: about 4
-    draws per goal on the sandbox. A goal that meets no rule in 400 draws takes the last reachable one (`goal_fallbacks`
-    in run.json): 29 of 1,600 in an offline check, 22 of them leg 0, whose origin is the car's start place, so
-    they're in the warm-up. The distances are a first choice, to be confirmed with the route-following layer.
+    end of the route's first way with a choice of next ways there must be at least 1,000 m + 500 m for each lane
+    that the worst-placed lane there has to cross. The goal itself must also not sit so near a split that the next
+    goal could not give that notice. The rule depends only on the origin and the road, so pairing holds. It applies
+    in both driver modes and is set with `--goal-notice BASE LANE` or `off`. The distances come from the
+    route-following layer's thread: it asks 1,500 m + 500 m a lane ahead and still fails 16 to 18% of needed changes
+    in dense traffic, waiting on the 1.5 s gap rule. A shorter notice would build misses into the draw. Draws that
+    break the rule are redrawn, about 10 per goal. A goal that meets the rule in none of 400 draws takes the draw that
+    falls least short (`goal_fallbacks` in run.json): 67 of 1,600 in an offline check, 48 of them leg 0, whose origin
+    is the car's start place, so they're in the warm-up. To check the distances, each leg logs its first split's
+    notice and lanes to cross (`first_split_notice_m`, `first_split_lanes`) beside its misses, so the share of
+    missed legs can be read against notice.
   - Policy-car routes use only the way-to-way steps that the lanes policy cars keep to (`SandboxGraph.going_on`)
     can make. 11 steps of the circulating network are made only by the lanes they keep off, and routing over them
     sent a car that was in the right lane the other way: about half the misses left after the route-following
