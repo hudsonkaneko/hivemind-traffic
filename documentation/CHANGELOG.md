@@ -4,6 +4,19 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-11 - Quiet mode for share-sweep runs: debug output off, car behaviour byte-identical (3.6-6.6% faster)
+
+- **Asked:** "check how we can reduce the debug text and wtv of the cars to speed up performance"; report it as
+  numbers.
+- **Done:** `traffic/quiet_mode.py`, on by default in `experiments/share_sweep.py` (`--verbose` for the old output):
+  per-car log off, merge tracker summaries not built when nobody reads them, a plain-data copy instead of
+  `deepcopy` for report copies, cooperation trace off and its files written once at the end.
+- **Checked:** every car's state hashed every step and every metric file identical, quiet vs verbose, at 150, 300 and
+  600 cars. 92.3 to 86.6 ms a step at 150 cars (6.6% faster), 232.1 to 218.5 at 300 (6.2%), 656.3 to 633.2 at 600
+  (3.6%). About 150 MB less disk per 30-minute 600-car cell.
+- **Found:** debug text was under 2% of a step; the environment's training bookkeeping is most of it. A lean
+  environment step is the next lever (documentation/quiet-mode-v01.md).
+
 ## 2026-12-11 - Intent cooperation v01: policy cars make room for each other's route lane changes (rules; built and safe, no gain in missed splits)
 
 - **Asked:** cars near their exit broadcast the lane change they need, nearby hivemind cars make room by easing off
