@@ -4,6 +4,18 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-11 - Vectorization v01: plan, and pair route searches from one search per lane (exact, 1.39x at 1,000 cars)
+
+- **Asked:** "for now just focus on the vecotirzonal plan and optimization"; lean bookkeeping dropped if insignificant.
+- **Found:** at 1,000 cars, 100% share, about 45% of a step was route searches between pairs of cars. The driver
+  reads the speed target and flow context that the environment's reward and observation paths work out, so only
+  10 to 15% is true bookkeeping (dropped).
+- **Built:** `traffic/pair_prefilter.py`. Pairs that no road connects within the limit skip their search, and pairs
+  whose whole-graph shortest path lies on the joined route take that distance (bit-identical). `scale_bench.py`
+  hashes every car's state every step. 3 tests.
+- **Checked:** identical driving (100 of 100 step hashes and all outputs) at 500 and 1,000 cars. 1,000 cars:
+  4.81 s to 3.46 s a step (28% less, 1.39x). Plan and estimates: `documentation/vectorization-plan-v01.md`.
+
 ## 2026-12-11 - Integration test branch: goal legs, route layer, cooperation and share sweep in one branch
 
 - **Asked:** one branch that runs like the final version, so metrics can be run later; then "make sure thertes no
