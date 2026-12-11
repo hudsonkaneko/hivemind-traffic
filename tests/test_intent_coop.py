@@ -235,3 +235,8 @@ def test_a_policy_car_wish_goes_to_the_driver_bound_and_never_to_sumo():
     layer._command('h', 12., 'asker')
     assert layer.wishes == {}
     assert ic.IntentCoopPolicy._command is not ic.IntentCoop._command
+
+
+def test_of_two_level_cars_the_more_urgent_goes_first_and_the_name_breaks_a_tie():
+    assert ic.goes_first('agent_1', 40., 'agent_9', 10.) and not ic.goes_first('agent_9', 10., 'agent_1', 40.)
+    assert ic.goes_first('agent_9', 20., 'agent_1', 20.) and not ic.goes_first('agent_1', 20., 'agent_9', 20.)
