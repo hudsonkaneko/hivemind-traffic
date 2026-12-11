@@ -468,29 +468,101 @@ class EarlyLanes3km(EarlyLanes):
     settings = dict(look_m=3000.)
 
 
-def _helped():
-    from traffic.sumo_hive import IntentAhead
-
-    class EarlyLanesHelped(IntentAhead):
-        """The planner makes the early lane changes; IntentAhead's helpers (the would-be new follower drifting back
-        when the hole is short behind) act on the intents as they do without it."""
-        name = 'early-lanes-sumo-v01+intent-ahead-helpers'
-
-        def __init__(self, env, legs, seed, settings=None):
-            super().__init__(env, legs, seed, dict(settings or {}, early=False))
-            self.plan = LanePlanner(env, legs, seed, shared=True, busy=lambda car: car in self.helping)
-            env.lane_plan = self.plan
-
-        def tick(self):
-            super().tick()
-            self.plan.tick()
-
-    return EarlyLanesHelped
+from traffic.sumo_hive import IntentAhead, IntentAheadSilent     # noqa: E402
 
 
-def __getattr__(name):
-    # built on first use: traffic.sumo_hive imports the cooperation stack, which the planner alone does not need
-    if name == 'EarlyLanesHelped':
-        cls = globals()['EarlyLanesHelped'] = _helped()
-        return cls
-    raise AttributeError(name)
+class EarlyLanesHelped(IntentAhead):
+    """The planner makes the early lane changes; IntentAhead's helpers (the would-be new follower drifting back
+    when the hole is short behind) act on the intents as they do without it."""
+    name = 'early-lanes-sumo-v01+intent-ahead-helpers'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(settings or {}, early=False))
+        self.plan = LanePlanner(env, legs, seed, shared=True, busy=lambda car: car in self.helping)
+        env.lane_plan = self.plan
+
+    def tick(self):
+        super().tick()
+        self.plan.tick()
+
+
+# ----------------------------------------------------------------------------- the simple rule, with a density gate
+# documentation/early-lane-planning-sumo-v01.md: IntentAhead's rule (change lane at the first comfortable hole, then
+# keep the lane `pin_s`: SUMO's speed-gain and keep-right changes off) beat the planner above in light traffic, and
+# in dense traffic keeping cars in their lane raised missed splits (104 to 174 with the planner's long hold, 117
+# with the 40 s pin, 105 with none). These arms separate the early change from the pin and gate the pin on what
+# the car itself senses.
+class EarlyChange(IntentAheadSilent):
+    """IntentAhead's early lane change alone (no helpers), pin as IntentAhead has it."""
+    name = 'early-change-pin'
+    pin_s = None           # None: IntentAhead's own (40 s)
+
+    def __init__(self, env, legs, seed, settings=None):
+        extra = {} if self.pin_s is None else dict(pin_s=self.pin_s)
+        super().__init__(env, legs, seed, dict(settings or {}, **extra))
+
+
+class EarlyChangeNoPin(EarlyChange):
+    """The early change with no pin: SUMO's speed-gain and keep-right changes are never switched off."""
+    name = 'early-change-no-pin'
+
+    def _early(self, car, w, states):
+        try:
+            self.v.changeLaneRelative(car, w['delta'], self.a['decide_s'] + DT)
+        except Exception:
+            return
+        self.counts['early_requests'] += 1
+
+
+class EarlyChangeGated(EarlyChange):
+    """The early change, pinned only while the car itself is in freely moving traffic.
+
+    The gate uses nothing but the car's own speedometer and the speed limit of its lane: `flow` is its speed over
+    its allowed speed, smoothed over `smooth_s`. With `flow` at `free` or more an early change is pinned as in
+    IntentAhead; below it the change is made without a pin, and a pin already on is dropped. One rule for every
+    car count and share: the layer never sees how many cars the run has. `free` was chosen on tuning seeds and
+    frozen before the validation seeds (the write-up says which)."""
+    name = 'early-change-gated'
+    free = .8
+    smooth_s = 10.
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, settings)
+        self.flow = {}
+
+    def _decide(self, states):
+        k = min(1., self.a['decide_s'] / self.smooth_s)
+        for car in self.hive:
+            st = states.get(car)
+            if st is None:
+                continue
+            now = min(1., st['speed'] / max(st['allowed_speed'], 1.))
+            last = self.flow.get(car)
+            self.flow[car] = now if last is None else last + k * (now - last)
+        super()._decide(states)
+        for car in [c for c in self.pinned if self.flow.get(c, 1.) < self.free]:
+            self.pinned.pop(car)
+            self._pin(car, False)
+            self.counts['pins_dropped_slow'] += 1
+
+    def _early(self, car, w, states):
+        if self.flow.get(car, 1.) >= self.free:
+            super()._early(car, w, states)
+            self.counts['early_pinned'] += 1
+            return
+        try:
+            self.v.changeLaneRelative(car, w['delta'], self.a['decide_s'] + DT)
+        except Exception:
+            return
+        self.counts['early_requests'] += 1
+        self.counts['early_unpinned_slow'] += 1
+
+
+class EarlyChangeGated60(EarlyChangeGated):
+    name = 'early-change-gated-0.6'
+    free = .6
+
+
+class EarlyChangeGated90(EarlyChangeGated):
+    name = 'early-change-gated-0.9'
+    free = .9
