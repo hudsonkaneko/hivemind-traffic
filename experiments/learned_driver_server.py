@@ -12,6 +12,10 @@ car, and the network replaces its acceleration and lane request (traffic/learned
 experiments/learned_driver_run.py's `loop`). The hook is put on again when a slider starts a new scene. The app's
 panel shows a line saying that the network drives and how many of the decisions were its own. No file of the app is
 edited; no samples are kept.
+
+`--fast NAMES` (off by default) turns on speed-only pieces of traffic/la_sandbox_fast.py, as `--fast` of
+experiments/learned_driver_run.py `loop` does: `exact` is every piece that changes no decision; `no-log` leaves out
+the per-car log, and the panel's guard counts that come from it then read 0.
 """
 from __future__ import annotations
 
@@ -39,6 +43,9 @@ def main(argv=None):
     p.add_argument('--max-total', type=int, default=250)
     p.add_argument('--seconds', type=float, help='stop after this many wall-clock seconds')
     p.add_argument('--exit-with-viewer', action='store_true', help='stop when the viewer disconnects')
+    p.add_argument('--fast', metavar='NAMES',
+                   help='speed only, off by default (traffic/la_sandbox_fast.py): a comma list of messages, '
+                        'merge-distance, own-set, near ("exact" is all four) and no-log')
     args = p.parse_args(argv)
     args.scene, args.physics = 'la-sandbox', 0
     args.total, args.ours = T.defaults(args.scene, args.total, args.ours)
@@ -46,11 +53,16 @@ def main(argv=None):
     os.chdir(ROOT)
     R.low_priority()
     import traffic.la_sandbox as M
+    Scene = M.Sandbox
+    if getattr(args, 'fast', None):
+        from traffic import la_sandbox_fast as F
+        Scene = F.scene(F.parse(args.fast))
+        print('fast pieces on:', ', '.join(Scene.fast), flush=True)
     name = Path(args.network).stem
     hook_args = argparse.Namespace(network=args.network, cars=None, probability=1., seed=args.seed, no_samples=True,
                                    near=False, road=False, scene=True)
 
-    class Learned(M.Sandbox):
+    class Learned(Scene):
         learned = None
 
         def restart(self, total, ours, seed=None):

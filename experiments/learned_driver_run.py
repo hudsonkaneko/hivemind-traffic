@@ -24,6 +24,9 @@ of these), and the scene's own files (ramp: `trace.json`, `totals.json`; loop: `
   (`--probability`, in segments of five decisions; default 1), and the rule driver's answer is still recorded at
   every decision. A collision of a car the network may drive ends the run (`stopped: collision`), unless
   `--keep-going` (the rollouts that gather samples: SUMO is run with collisions reported, not acted on).
+- **loop, speed only:** `--fast NAMES` turns on pieces of traffic/la_sandbox_fast.py (off by default; `exact` is
+  every piece that changes no decision). `--state` also writes state.json (final positions, message counters).
+  experiments/learned_driver_same.py compares a run with a piece on against one with it off, row for row.
 
 No project file is edited by a run: the hook is put on the scene's driver object.
 """
@@ -48,8 +51,16 @@ CAP_S = 197000.                # the goal file, section 10
 
 
 def low_priority():
+    """This process at below-normal priority (the helper processes it starts take the same).
+
+    The handle of the current process is a 64-bit value (-1). Passed through ctypes' default int it reached
+    SetPriorityClass cut to 32 bits, the call failed without a word and the run stayed at normal priority (found by
+    a timing study on December 10, 2026: the run's main process at Normal, its helpers at BelowNormal). The handle
+    is now passed whole, as traffic/la_sandbox._helper_start does."""
     if os.name == 'nt':
-        ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
+        kernel = ctypes.windll.kernel32
+        kernel.GetCurrentProcess.restype = ctypes.c_void_p
+        kernel.SetPriorityClass(ctypes.c_void_p(kernel.GetCurrentProcess()), 0x4000)
 
 
 def geometry(corridor):
@@ -152,6 +163,34 @@ def _finish(out, args, hook, result, wall):
     print(json.dumps({k: v for k, v in result.items() if k not in ('per_car', 'checks')}))
 
 
+def run_state(scene):
+    """What no file of a loop run holds, read once at the run's end (`--state`): every car's final position, the
+    environment's message counters, the state of the generator its message draws come from, and what every inbox
+    holds, in order. For experiments/learned_driver_same.py: a speed option that left one of these different would
+    not show in the per-car log at once."""
+    import hashlib
+    env = scene.env
+    whole, boxes, entries = hashlib.sha256(), {}, 0
+    for receiver, box in env.inbox.items():
+        own = hashlib.sha256()
+        for sender, message in dict.items(box):
+            own.update(f'{sender}={json.dumps(message, sort_keys=True, default=repr)};'.encode())
+            entries += 1
+        boxes[receiver] = [len(box), own.hexdigest()[:16]]
+        whole.update(f'{receiver}:{own.hexdigest()};'.encode())
+    try:
+        generator = env.rng.bit_generator.state
+        generator = json.loads(json.dumps(generator, default=repr))
+    except Exception as error:                       # not numpy's own generator (a wrapper): say so
+        generator = dict(unread=repr(error))
+    return dict(schema='learned_driver_state_v01', time=round(float(env.time), 3), steps=int(env.steps),
+                positions={name: [s['x'], s['y'], s['lane_id'], s['lane_position'], s['speed']]
+                           for name, s in env.states.items()},
+                messages={key: int(env.stats.get(key, 0))
+                          for key in ('delivered_messages', 'delivered_bytes', 'dropped_messages')},
+                generator=generator, inboxes=dict(entries=entries, sha256=whole.hexdigest(), cars=boxes))
+
+
 def ramp(args):
     os.chdir(ROOT)
     from experiments import live_merge_check as C, live_slowdowns as S
@@ -207,10 +246,17 @@ def loop(args):
     import traffic.la_sandbox as M
     from experiments import la_sandbox_check as K
     out = OUT / args.name
+    pieces, Scene = (), M.Sandbox
+    if args.fast:
+        # speed only (traffic/la_sandbox_fast.py): the scene and its environment are that module's subclasses;
+        # without the option that module is not even loaded
+        from traffic import la_sandbox_fast as F
+        pieces = F.parse(args.fast)
+        Scene = F.scene(pieces)
     out.mkdir(parents=True, exist_ok=True)
     box = {}
 
-    class Hooked(M.Sandbox):
+    class Hooked(Scene):
         def __init__(self, *a, **k):
             super().__init__(*a, **k)
             box['hook'] = _hook(args, self.driver, lambda agent: self.obs[agent], list(self.env.agents))
@@ -237,12 +283,20 @@ def loop(args):
                 raise _Stopped()
             return states
 
+        def close(self):
+            if args.state and 'state' not in box and self.env is not None:
+                box['state'] = run_state(self)
+            if pieces and 'fast' not in box and self.env is not None:
+                box['fast'] = F.used(self)
+            super().close()
+
     started = time.perf_counter()
     original, M.Sandbox = M.Sandbox, Hooked
     summary = None
     try:
         summary = K.check(out, total=args.total, ours=args.ours, seed=args.seed, minutes=args.seconds / 60.,
-                          pictures=args.pictures, log=lambda text: print(text, flush=True))
+                          pictures=args.pictures, log=lambda text: print(text, flush=True),
+                          workers=getattr(args, 'helpers', None))
     except _Stopped:
         box['scene'].close()
     finally:
@@ -262,6 +316,11 @@ def loop(args):
                             np.float32), xy=xy)
     result = dict(scene='loop', total=args.total, ours=args.ours, seconds=args.seconds, stopped=box['stopped'],
                   collisions=box['collisions'].events)
+    if pieces:
+        # speed only: which pieces of traffic/la_sandbox_fast.py were on (learned_driver_same.py leaves this key out)
+        result['fast'] = box.get('fast') or dict(pieces=list(pieces))
+    if 'state' in box:
+        (out / 'state.json').write_text(json.dumps(box['state']), encoding='utf-8')
     if summary is not None:
         data = np.load(out / 'traces.npz')
         ids = [str(i) for i in data['ids']]
@@ -438,6 +497,16 @@ def main(argv=None):
         else:
             p.add_argument('--pictures', action='store_true')
             p.add_argument('--positions', action='store_true', help='save where every car is every 0.2 s (for a clip)')
+            p.add_argument('--fast', metavar='NAMES',
+                           help='speed only, off by default (traffic/la_sandbox_fast.py): a comma list of messages, '
+                                'merge-distance, own-set, near (none changes a decision; "exact" is all four) and '
+                                'no-log (leaves out the per-car log, so not part of "exact")')
+            p.add_argument('--helpers', type=int, default=None, metavar='N',
+                           help='helper processes of the scene (default: 12, set by the scene; 0: none). Changes no '
+                                'decision; fewer helpers make one run slower and leave cores for runs side by side')
+            p.add_argument('--state', action='store_true',
+                           help="also write state.json at the end: every car's final position, the message counters, "
+                                'the message generator and every inbox (for experiments/learned_driver_same.py)')
     b = sub.add_parser('batch')
     b.add_argument('jobs')
     b.add_argument('--workers', type=int, default=8)
