@@ -187,7 +187,13 @@ AHEAD = dict(
     closing_m_s2=2.,       # ...and dv^2 / (2 x this) more for a faster follower (or a slower leader)
     pin_s=40.,             # after an early change the car keeps its lane this long (no change back for speed or keep-right)
     # -- the helper: the hivemind car that would be the new follower, when the hole is too short --
-    help_from_s=45.,       # helpers act for intents with less slack than this (and more than late_s is not required)
+    # Helpers act upstream only: for a car blocked this long with slack between help_until_s and help_from_s. Nearer
+    # than that, SUMO's own urgent lane changing takes the first gap it calls safe, before the hole is comfortable:
+    # with helps in the last 45 s of slack, the hard braking sat just after the change (600 cars, 100%, seed 1, 4 min:
+    # 212 hard-brake steps of cars that had just been let in and 158 of their helpers, 3 during the help itself).
+    help_from_s=90.,
+    help_until_s=20.,
+    blocked_for_s=4.,
     reach_m=250.,          # ...heard within this distance
     drift_m_s2=0.5,        # it drifts back at most this fast (a lift of the foot, not a brake)...
     under_m_s=1.5,         # ...to at most this far under the speed it had when the help began...
@@ -234,7 +240,7 @@ class IntentAhead(IntentCoop):
         super().__init__(env, legs, seed, None)
         self.a = dict(AHEAD, **(settings or {}))
         self.every = max(1, int(round(self.a['decide_s'] / DT)))
-        self.pinned, self.rest, self.wish = {}, {}, {}
+        self.pinned, self.rest, self.wish, self.blocked = {}, {}, {}, {}
         self._base_mode, self._first_mode = {}, {}
         for car in self.hive:      # a requested change never slows the car down to find a gap (chain formation, v8)
             try:
@@ -294,6 +300,8 @@ class IntentAhead(IntentCoop):
                     c['intents'] += 1
                     c['intent_first_ahead_m_sum'] += int(w['ahead_m'])
         self.asked &= set(self.windows)
+        for car in [x for x in self.blocked if x not in self.windows]:
+            self.blocked.pop(car)
         for car in [x for x, until in self.pinned.items() if t >= until or x not in states]:
             self.pinned.pop(car)
             self._pin(car, False)
@@ -302,6 +310,8 @@ class IntentAhead(IntentCoop):
             w = self.windows.get(asker)
             if w is None or w['delta'] != job['delta']:
                 self._end(asker, 'changed')
+            elif w['slack'] <= a['help_until_s']:
+                self._end(asker, 'late')              # SUMO's own lane changing from here
             elif t - job['since'] > a['hold_s']:
                 self._end(asker, 'timeout')
             elif job['rear'] not in states:
@@ -313,11 +323,14 @@ class IntentAhead(IntentCoop):
                 c['late_decisions'] += 1          # SUMO's own urgent lane changing; a help under way goes on
             short_front, short_rear, rear = self._room(car, w['delta'], states)
             if short_front <= 0. and short_rear <= 0.:
+                self.blocked.pop(car, None)
                 if a['early'] and w['slack'] > a['late_s'] and car not in self.helping:
                     self._early(car, w, states)
                 continue
             c['blocked_decisions'] += 1
-            if car in self.jobs or not self.comm or w['slack'] > a['help_from_s']:
+            since = self.blocked.setdefault(car, t)
+            if car in self.jobs or not self.comm or not a['help_until_s'] < w['slack'] <= a['help_from_s'] \
+                    or t - since < a['blocked_for_s']:
                 continue
             if short_rear <= 0.:
                 c['blocked_ahead_only'] += 1        # the hole is short ahead: the car's own driver falls back
