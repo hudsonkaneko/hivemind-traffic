@@ -1791,6 +1791,8 @@ class SandboxEnv(LiveLoopEnv):
             lane = state['lane_id']
             if graph.lanes[lane]['internal'] or vid in self.maneuvers or vid in committed:
                 continue
+            goal_plan = getattr(self, 'goal_plan', None)   # a policy car's goal route, if a layer gives it one
+            planned = goal_plan(vid, graph.lanes[lane]['edge']) if goal_plan is not None else None
             ahead = list(route[at:])
             if not ahead or ahead[0] != graph.lanes[lane]['edge']:
                 continue
@@ -1800,7 +1802,7 @@ class SandboxEnv(LiveLoopEnv):
                 continue
             if reach < len(ahead) and not open_end and not short:
                 continue                         # its lane ends on the way: the route already goes on beside it
-            ways, _ = graph.lane_route(lane, loop['rng'], self._keep, planned=ahead)
+            ways, _ = graph.lane_route(lane, loop['rng'], self._keep, planned=planned or ahead)
             if ways != ahead and len(ways) >= 2:
                 v.setRoute(vid, ways)
                 loop['replanned' if reach < len(ahead) else 'extended'] += 1

@@ -60,7 +60,8 @@ def net(tmp_path_factory):
     return dict(dir=d, net=d / 'net.net.xml', sumo=sumo)
 
 
-def _run(net, out, cars, seconds, warmup_s=0., no_lane_change=(), min_m=500., max_m=4000., seed=3, on_step=None):
+def _run(net, out, cars, seconds, warmup_s=0., no_lane_change=(), min_m=500., max_m=4000., seed=3, on_step=None,
+         early=(), lane_router=None):
     import libsumo as traci
     routes = net['dir'] / f'r{len(cars)}.rou.xml'
     lines = ['<routes><vType id="t" speedDev="0" speedFactor="1" maxSpeed="40" accel="2.6" decel="4.5" '
@@ -78,7 +79,7 @@ def _run(net, out, cars, seconds, warmup_s=0., no_lane_change=(), min_m=500., ma
         roads = G.RoadMap(net['net'])
         starts = {car: (edge, float(pos)) for car, edge, _, pos in cars}
         legs = G.GoalLegs(traci, roads, [c[0] for c in cars], seed, out, starts=starts, warmup_s=warmup_s,
-                          min_m=min_m, max_m=max_m)
+                          min_m=min_m, max_m=max_m, early=early, lane_router=lane_router)
         while traci.simulation.getTime() < seconds:
             legs.tick(traci.simulation.getTime(), G.read_states(traci))
             if on_step is not None:
@@ -184,3 +185,35 @@ def test_paired_report_a_a_is_zero(net, tmp_path):
     assert seed['paired_legs'] > 0
     assert seed['diff']['delay_median_s'] == pytest.approx(0.)
     assert seed['diff']['total_lost_s_all_cars'] == pytest.approx(0.)
+
+
+def test_lane_following_driver_misses_are_replanned(net, tmp_path):
+    """A car whose driver takes the way its lane leads to (as the sandbox's policy cars do): its SUMO route follows
+    its lane, a way off its goal route is a missed split, and it is routed back to the same goal and arrives."""
+    import libsumo as traci
+    roads = G.RoadMap(net['net'])
+
+    def along_lane(car, lane_id, plan):
+        lane_id = lane_id or traci.vehicle.getLaneID(car)
+        ways, lane = [lane_id.rsplit('_', 1)[0]], lane_id
+        for want in plan[1:]:
+            leads = sorted(roads.leads_to(lane))
+            nxt = want if want in leads else leads[0]
+            ways.append(nxt)
+            lane = f'{nxt}_0'                     # every way after a split has one lane here
+            if nxt != want:
+                break
+        return ways + roads.tail(ways[-1], __import__('random').Random(0), 3)
+
+    # it never changes lane, so a goal past the left branch is missed every lap: the leg stays open, its delay
+    # so far kept as a lower bound
+    _, summary = _run(net, tmp_path, [('lf', 'main', 0, 20.)], 700., no_lane_change=('lf',), early=('lf',),
+                      lane_router=along_lane)
+    rows = _rows(tmp_path / 'legs.csv')
+    missed = [r for r in rows if int(r['missed_splits'])]
+    assert missed and summary['reroute_failures'] == 0
+    r = missed[0]
+    assert int(r['reroutes']) == int(r['missed_splits'])
+    assert r['route'].split()[0] == 'right' and r['route'].split()[-2:] == ['left', 'lback']   # round to the goal
+    assert r['status'] == 'unfinished' and float(r['travel_s']) > 0.
+    assert all(int(x['missed_splits']) == 0 for x in rows if x['goal_edge'] != 'lback' and x['status'] == 'arrived')

@@ -10,8 +10,9 @@ choices leave these cars alone (`SandboxEnv.committed`). Every other car drives 
 With `--driver policy` the goal cars are instead the sandbox's policy cars (`ours`, `--share` of the cars), driven by
 the sandbox's policy driver (traffic/live_loop.ZIPPER_DRIVER and the close-following setting of la_sandbox). That
 driver does not change lane for a route: it changes lane when it chooses to, so at a split it goes where its lane
-leads. Its cars are routed to their goals all the same; a car in a lane that does not lead on its route EARLY_M before
-the lane's end has missed the split and is routed round (counted). Until the driver is told which lanes lead to its
+leads. Its cars' SUMO routes follow their lanes (the environment requires that) and keep to the goal route wherever
+the lane leads that way; a car whose lane takes it onto a way off its goal route has missed the split and gets the
+fastest way back to the same goal (counted). Until the driver is told which lanes lead to its
 goal, the delay of these cars is mostly that.
 
 `--behaviour` is what hivemind cars do beyond that:
@@ -71,7 +72,7 @@ def hive_cars(cars, share, seed):
 
 
 def run(share, seed, total, minutes, warmup_s, out, behaviour='none', min_km=2., max_km=8., sample_s=1.,
-        driver='sumo'):
+        driver='sumo', driver_hook=None):
     from traffic import la_sandbox as S
     from traffic.goal_legs import GoalLegs, RoadMap, SCHEMA
     out = Path(out)
@@ -80,14 +81,32 @@ def run(share, seed, total, minutes, warmup_s, out, behaviour='none', min_km=2.,
     ours = 0 if driver == 'sumo' else round(share / 100. * total)
     box = S.Sandbox(out / 'scene', total=total, ours=ours, seed=seed, workers=0)
     box.restart(total, ours, seed=seed)
+    if driver_hook:
+        # e.g. the learned driver (branch d10-wide-policy, traffic/learned_driver.Hook): `module:function`, called as
+        # function(box) after the scene is built; it may wrap box.driver.decide
+        module, _, fn = driver_hook.partition(':')
+        getattr(importlib.import_module(module), fn)(box)
     env = box.env
     # sumo: a seeded share of SUMO's cars; policy: the sandbox's policy cars (the learned driver's)
     hive = hive_cars(env.states, share, seed) if driver == 'sumo' else sorted(box.agents_all)
-    env.committed = set(hive)
+    env.committed = set(hive) if driver == 'sumo' else set()   # policy cars: replanned by the sandbox, see below
     roads = RoadMap(env.network, keep=box.manifest['circulating_edges'])
     starts = {r['vehicle_id']: (r['edge'], float(r['position'])) for r in env.sandbox_rows}
+    lane_router = None
+    if driver == 'policy':
+        # a policy car's SUMO route follows its lane's links (the environment requires it), keeping to the goal
+        # route where the lane leads that way (SandboxGraph.lane_route); the sandbox replans it the same way when
+        # the car changes lane
+        graph, route_rng = env.graph, random.Random(f'goal-legs-lanes:{seed}')
+
+        def lane_router(car, lane_id, plan):
+            lane_id = lane_id or env.states[car]['lane_id']
+            return graph.lane_route(lane_id, route_rng, env._keep, planned=plan, edges=max(S.ROUTE_EDGES, len(plan)))[0]
     legs = GoalLegs(env.conn, roads, hive, seed, out, starts=starts, warmup_s=warmup_s, min_m=1000. * min_km,
-                    max_m=1000. * max_km, sample_s=sample_s, early=hive if driver == 'policy' else ())
+                    max_m=1000. * max_km, sample_s=sample_s, early=hive if driver == 'policy' else (),
+                    lane_router=lane_router)
+    if driver == 'policy':
+        env.goal_plan = legs.plan_ahead
     layer = behaviour_for(behaviour, env, legs, seed)
     steps = int(round((warmup_s + minutes * 60.) / .1))
     setup_s = time.time() - started
@@ -100,7 +119,7 @@ def run(share, seed, total, minutes, warmup_s, out, behaviour='none', min_km=2.,
     run_s = time.time() - t0
     summary = legs.close(extra=dict(
         runner='experiments/goal_legs_run.py', scene='la-sandbox', driver=driver,
-        policy=box.driver_name if driver == 'policy' else None, share=share, behaviour=behaviour, total=total,
+        policy=box.driver_name if driver == 'policy' else None, driver_hook=driver_hook, share=share, behaviour=behaviour, total=total,
         placed=len(env.sandbox_rows), minutes=minutes, goal_km=[min_km, max_km], sample_s=sample_s,
         setup_s=round(setup_s, 1), run_s=round(run_s, 1), ms_per_step=round(1000. * run_s / max(steps, 1), 1),
         sumo_collisions_total=int(env.stats.get('collisions', 0)), sumo_teleports=int(env.stats.get('teleports', 0)),
@@ -121,9 +140,12 @@ def main():
     ap.add_argument('--sample-s', type=float, default=1., help='seconds between position samples (every car)')
     ap.add_argument('--driver', choices=('sumo', 'policy'), default='sumo',
                     help="who drives the goal cars: SUMO's own drivers, or the sandbox's policy driver")
+    ap.add_argument('--driver-hook', default=None, help='module:function(box) that installs another policy driver, '
+                    'e.g. the learned one; with --driver policy')
     ap.add_argument('--out', required=True)
     a = ap.parse_args()
-    s = run(a.share, a.seed, a.total, a.minutes, a.warmup, a.out, a.behaviour, *a.goal_km, a.sample_s, a.driver)
+    s = run(a.share, a.seed, a.total, a.minutes, a.warmup, a.out, a.behaviour, *a.goal_km, a.sample_s, a.driver,
+            a.driver_hook)
     print(json.dumps(s, indent=1))
 
 

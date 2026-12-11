@@ -62,7 +62,6 @@ MIN_GOAL_EDGE_M = 60.        # ...on a way at least this long
 TAIL_EDGES = 12              # ways appended after the goal, so SUMO never ends the car's route at its goal
 LATE_M = 100.                # a missed split: standing within this far of a lane's end...
 LATE_MPS = 1.                # ...slower than this, on a lane that does not lead to the route's next way
-EARLY_M = 30.                # a car of `early` (its driver does not plan lanes for a route): this near, at any speed
 COUNT_FACTOR = 3.            # a leg counts if it can finish at this many times its free-flow time before the end
 WARMUP_S = 120.              # the plan: legs that start in the first 2 minutes are not counted
 
@@ -266,6 +265,7 @@ class Leg:
     lost_s: float = 0.
     end_odo: float = None
     left_start: bool = False
+    tail: list = field(default_factory=list)
     counters: dict = field(default_factory=dict)
 
 
@@ -312,10 +312,16 @@ class GoalLegs:
     """
 
     def __init__(self, conn, roads, hive, seed, out, *, starts, dt=.1, warmup_s=WARMUP_S, min_m=MIN_GOAL_M,
-                 max_m=MAX_GOAL_M, sample_s=1., weights=None, sample_cars=None, early=()):
+                 max_m=MAX_GOAL_M, sample_s=1., weights=None, sample_cars=None, early=(),
+                 lane_router=None):
         self.conn, self.roads, self.seed, self.dt = conn, roads, seed, dt
         self.hive = frozenset(hive)
-        self.early = frozenset(early)     # cars whose driver does not change lane for its route (a learned policy)
+        # cars whose driver takes the way its lane leads to and does not change lane for a route (the sandbox's
+        # policy cars): their SUMO route must follow their lane (the environment requires it), so it is set by
+        # `lane_router(car, lane_id, plan)` -> ways along the lane's links that keep to `plan` where the lane can;
+        # the goal route is the plan, and a car that drives onto a way off its plan has missed a split
+        self.early = frozenset(early)
+        self.lane_router = lane_router
         self.warmup_s, self.sample_s = float(warmup_s), float(sample_s)
         self.out = Path(out)
         self.out.mkdir(parents=True, exist_ok=True)
@@ -363,6 +369,20 @@ class GoalLegs:
                                           v.getMaxSpeed(car))
         return b
 
+    def _set_route(self, car, lane_id, ways, tail):
+        if car in self.early and self.lane_router is not None:
+            self.conn.vehicle.setRoute(car, self.lane_router(car, lane_id, ways + tail))
+        else:
+            self.conn.vehicle.setRoute(car, ways + tail)
+
+    def plan_ahead(self, car, edge):
+        """The goal route of a car of `early` from `edge` on (its tail included), for its lane router."""
+        leg = self.legs.get(car)
+        if leg is None or edge not in leg.route:
+            return None
+        at = leg.route.index(edge)
+        return list(leg.route[at:]) + list(leg.tail)
+
     def _free(self, b, limit):
         return max(min(limit * b.speed_factor, b.max_speed), .1)
 
@@ -372,10 +392,11 @@ class GoalLegs:
         b = self._book(car)
         ways, metres, secs = self.roads.route(edge, pos, goal.edge, goal.pos, lambda lim: self._free(b, lim))
         tail = self.roads.tail(goal.edge, random.Random(f'{SALT}:tail:{self.seed}:{car}:{k}'))
-        self.conn.vehicle.setRoute(car, ways + tail)
         leg = Leg(car, b.kind, k, goal, t, edge, pos, ways, metres, secs, b.speed_factor, b.max_speed, odo,
                   len(ways) - 1)
+        leg.tail = tail
         self.legs[car] = leg
+        self._set_route(car, self._lane_of(car, edge), ways, tail)
         b.legs_started += 1
         for f in self.listeners:
             f('start', car, leg)
@@ -392,6 +413,18 @@ class GoalLegs:
         for f in self.listeners:
             f('end', leg.car, leg)
 
+    def _lane_of(self, car, edge):
+        lane = self._last_state.get(car, {}).get('lane_id')
+        return lane if lane and lane.rsplit('_', 1)[0] == edge else None
+
+    def _replan(self, car, edge, pos):
+        """A car of `early` on a way off its plan: the fastest way from where it is to the same goal."""
+        leg, b = self.legs[car], self.books[car]
+        ways, _, _ = self.roads.route(edge, pos, leg.goal.edge, leg.goal.pos, lambda lim: self._free(b, lim))
+        leg.route, leg.goal_index, leg.left_start = ways, len(ways) - 1, len(ways) == 1
+        leg.reroutes += 1
+        self._set_route(car, self._lane_of(car, edge), ways, leg.tail)
+
     def reroute(self, car, via):
         """On by way `via` (a successor of its current way), then the fastest way back to the same goal."""
         leg, st = self.legs[car], self._last_state.get(car)
@@ -400,9 +433,8 @@ class GoalLegs:
         ways, _, _ = self.roads.route(via, 0., leg.goal.edge, leg.goal.pos, lambda lim: self._free(b, lim)) \
             if via != leg.goal.edge else ([via], 0., 0.)
         new = [edge] + ways
-        tail = self.roads.tail(leg.goal.edge, random.Random(f'{SALT}:tail:{self.seed}:{car}:{leg.leg}'))
-        self.conn.vehicle.setRoute(car, new + tail)
         leg.route, leg.goal_index = new, len(new) - 1
+        self._set_route(car, st['lane_id'], new, leg.tail)
         leg.reroutes += 1
 
     # -- every step ---------------------------------------------------------------------------------------------
@@ -458,10 +490,19 @@ class GoalLegs:
                 self._end(leg, t, 'arrived')
                 self._start(car, t, edge, st['lane_position'], st['distance'])
                 continue
-            # a missed split: standing at the end of a lane that does not lead to the route's next way (a car of
-            # `early`, whose driver does not plan lanes for its route, as soon as it is that near the end)
+            if car in self.early:
+                # its lane took it onto a way off its plan: a missed split, the fastest way back to the same goal
+                if edge not in leg.route:
+                    try:
+                        self._replan(car, edge, st['lane_position'])
+                        leg.missed_splits += 1
+                        self.stats['missed_splits'] += 1
+                    except ValueError:
+                        self.stats['reroute_failures'] += 1
+                continue
+            # a missed split: standing at the end of a lane that does not lead to the route's next way
             left = self.roads.length.get(edge, 0.) - st['lane_position']
-            if (st['speed'] < LATE_MPS and left < LATE_M) or (car in self.early and left < EARLY_M):
+            if st['speed'] < LATE_MPS and left < LATE_M:
                 at = v.getRouteIndex(car)
                 route = v.getRoute(car)
                 if at + 1 < len(route):
