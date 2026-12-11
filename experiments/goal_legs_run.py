@@ -123,7 +123,8 @@ def run(share, seed, total, minutes, warmup_s, out, behaviour='none', min_km=2.,
         placed=len(env.sandbox_rows), minutes=minutes, goal_km=[min_km, max_km], sample_s=sample_s,
         setup_s=round(setup_s, 1), run_s=round(run_s, 1), ms_per_step=round(1000. * run_s / max(steps, 1), 1),
         sumo_collisions_total=int(env.stats.get('collisions', 0)), sumo_teleports=int(env.stats.get('teleports', 0)),
-        goal_legs_schema=SCHEMA))
+        goal_legs_schema=SCHEMA,
+        driver_hook_stats=dict(getattr(getattr(box, 'route_guard', None), 'stats', {}) or {}) or None))
     box.close()
     return summary
 

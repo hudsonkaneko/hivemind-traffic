@@ -68,7 +68,7 @@ WARMUP_S = 120.              # the plan: legs that start in the first 2 minutes 
 LEG_FIELDS = ('car', 'kind', 'leg', 'goal_edge', 'goal_pos', 'start_t', 'start_edge', 'start_pos', 'end_t',
               'status', 'counted', 'excluded_by', 'travel_s', 'freeflow_s', 'delay_s', 'tti', 'route_m',
               'distance_m', 'speed_factor', 'max_speed', 'lane_changes', 'missed_splits', 'reroutes', 'teleports',
-              'lost_s', 'requests_made', 'requests_received', 'route')
+              'lost_s', 'min_miss_notice_m', 'requests_made', 'requests_received', 'route')
 CAR_FIELDS = ('car', 'kind', 'speed_factor', 'max_speed', 'time_s', 'distance_m', 'lost_s', 'freeflow_s',
               'delay_s_per_km', 'lane_changes', 'teleports', 'legs_started', 'legs_arrived')
 
@@ -261,6 +261,8 @@ class Leg:
     lane_changes: int = 0
     missed_splits: int = 0
     reroutes: int = 0
+    route_odo: float = None         # odometer when the car got its current route (leg start or last reroute)
+    miss_notice_m: list = field(default_factory=list)   # per missed split: metres driven on the route it missed
     teleports: int = 0
     lost_s: float = 0.
     end_odo: float = None
@@ -395,6 +397,7 @@ class GoalLegs:
         leg = Leg(car, b.kind, k, goal, t, edge, pos, ways, metres, secs, b.speed_factor, b.max_speed, odo,
                   len(ways) - 1)
         leg.tail = tail
+        leg.route_odo = odo
         self.legs[car] = leg
         self._set_route(car, self._lane_of(car, edge), ways, tail)
         b.legs_started += 1
@@ -412,6 +415,14 @@ class GoalLegs:
         self.done.append((leg, status))
         for f in self.listeners:
             f('end', leg.car, leg)
+
+    def _missed(self, leg, car):
+        """Count a missed split, with how much road the car had on the route it missed (the notice it had)."""
+        odo = self._last_state.get(car, {}).get('distance', leg.route_odo)
+        leg.miss_notice_m.append(odo - leg.route_odo)
+        leg.route_odo = odo
+        leg.missed_splits += 1
+        self.stats['missed_splits'] += 1
 
     def _lane_of(self, car, edge):
         lane = self._last_state.get(car, {}).get('lane_id')
@@ -495,8 +506,7 @@ class GoalLegs:
                 if edge not in leg.route:
                     try:
                         self._replan(car, edge, st['lane_position'])
-                        leg.missed_splits += 1
-                        self.stats['missed_splits'] += 1
+                        self._missed(leg, car)
                     except ValueError:
                         self.stats['reroute_failures'] += 1
                 continue
@@ -514,8 +524,7 @@ class GoalLegs:
                         via = kept[0]
                         try:
                             self.reroute(car, via)
-                            leg.missed_splits += 1
-                            self.stats['missed_splits'] += 1
+                            self._missed(leg, car)
                         except ValueError:
                             self.stats['reroute_failures'] += 1
 
@@ -542,6 +551,7 @@ class GoalLegs:
                 lane_changes=leg.lane_changes, missed_splits=leg.missed_splits, reroutes=leg.reroutes,
                 teleports=leg.teleports, lost_s=round(leg.lost_s, 3),
                 requests_made=leg.counters.get('requests_made', 0),
+                min_miss_notice_m=round(min(leg.miss_notice_m), 1) if leg.miss_notice_m else '',
                 requests_received=leg.counters.get('requests_received', 0), route=' '.join(leg.route)))
         rows.sort(key=lambda r: (r['car'], r['leg']))
         with open(self.out / 'legs.csv', 'w', newline='', encoding='utf-8') as f:
@@ -568,5 +578,5 @@ class GoalLegs:
                        arrived_counted=sum(r['counted'] and r['status'] == 'arrived' for r in rows),
                        unfinished_counted=sum(r['counted'] and r['status'] == 'unfinished' for r in rows),
                        **self.stats, **(extra or {}))
-        (self.out / 'run.json').write_text(json.dumps(summary, indent=1) + '\n', encoding='utf-8')
+        (self.out / 'run.json').write_text(json.dumps(summary, indent=1, default=str) + '\n', encoding='utf-8')
         return summary

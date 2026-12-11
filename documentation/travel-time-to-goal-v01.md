@@ -67,7 +67,8 @@ This is the backend and Phase 0 (the B0 baseline) of that plan. No negotiation l
 
 `legs.csv` (one row per leg: car, kind, leg, goal, start and end time and place, status, counted and why not,
 travel, free-flow, delay, TTI, route length, distance driven, speed factor, lane changes, missed splits, reroutes,
-teleports, lost time, requests made and received, the route), `cars.csv` (per car: time, distance and lost time in
+teleports, lost time, the least notice of a missed split (metres driven on the route it missed: a goal drawn just
+before a split it needs gives little notice), requests made and received, the route), `cars.csv` (per car: time, distance and lost time in
 the measured window, delay per km, lane changes, legs), `samples.csv.gz` (every car every second: time, way, lane,
 position, speed, odometer, enough to recompute everything), `goals.json` (every goal drawn), `run.json`.
 
@@ -122,8 +123,11 @@ numbers, so no long validation runs were kept (40-minute runs were started and s
 - No hivemind behaviour: that is the intent-negotiation work, which plugs in through `--behaviour module:Class`.
 - The sandbox's policy driver (rule or learned) does not change lane for its route. With goals it misses most
   splits that need a lane change, and its delay is mostly that. Making it follow its route is the separate thread
-  "Make learned policy follow its route to goals" (branch `route-aware-learned-policy`), which reads
-  `lanes_ahead`, `route` and `plan_ahead`.
+  "Make learned policy follow its route to goals" (branch `claude/project-thread-7oe3cz`, PR 117), which reads
+  `plan_ahead` and plugs in as `--driver policy --driver-hook traffic.route_guard:install`; its stats go to run.json
+  (`driver_hook_stats`). Its first runs on this backend (600 cars, 20% policy cars, 6 measured minutes): missed
+  splits 130 without it, 58 and 66 with it (seeds 1 and 2), no contacts. The rest are refused by the driver's 1.5 s
+  gap rule.
 - Demand-weighted goals (the plan's second goal draw) are not built yet: `GoalSequence` takes per-way `weights`,
   and no weights are passed.
 - Kinematic SUMO, not physics.
