@@ -1,0 +1,94 @@
+"""Close following on SUMO's driver: a hivemind car keeps a short time gap behind another hivemind car
+(December 11, 2026).
+
+Why this exists: the control run for queue discharge. With every automated car at a 0.8 s time gap all the time
+and no hivemind logic (`traffic.sumo_queue:ShortGapAlways`), 1,000 cars at 100% share completed 26% more goals
+than with the layers off (two seeds, 20 minutes), more than queue discharge alone (+7%, +16%) and more than all the
+layers stacked (+11%, +17%). The gain is the following gap. The gap a lone automated car can hold is limited by
+what it can sense; behind a car that shares its braking it can be shorter. So the rule here is the connected one:
+the short gap only behind a hivemind leader, the car's own gap behind anyone else.
+
+The layer: every `decide_s` each hivemind car looks at its leader (within `look_m`). Leader is a hivemind car: its
+time gap moves towards `tau_s`. Otherwise (regular leader, no leader): back towards its own. The time gap moves by
+at most `step_s` per decision, so a car whose leader changes to a regular car opens the gap over about
+(own - tau_s) / step_s decisions instead of braking for it at once. SUMO's car-following, safe speed and
+lane-change checks stay on throughout; nothing here can make a car drive closer than SUMO's own safe gap.
+
+`CloseFollowSilent` changes nothing and counts. Layer interface: Class(env, legs, seed), tick(), counts, release().
+Do not stack with `QueueDischarge` (this includes it: a queue of hivemind cars already has the short gap).
+"""
+from __future__ import annotations
+
+from collections import defaultdict
+
+DT = .1
+SETTINGS = dict(
+    decide_s=0.5,
+    look_m=80.,      # a leader further than this is no leader
+    tau_s=0.8,       # the time gap behind a hivemind leader
+    step_s=0.05,     # the time gap moves this much per decision at most (0.1 s of gap per second)
+)
+
+
+class CloseFollow:
+    name = 'sumo-follow-v01'
+    comm = True
+
+    def __init__(self, env, legs, seed, settings=None):
+        self.env, self.legs, self.seed = env, legs, seed
+        self.s = dict(SETTINGS, **(settings or {}))
+        self.v = env.conn.vehicle
+        self.hive = frozenset(legs.hive)
+        self.every = max(1, int(round(self.s['decide_s'] / DT)))
+        self.steps = 0
+        self.own, self.now = {}, {}       # car -> its own time gap, the one it has now
+        self.counts = defaultdict(int)
+
+    def _decide(self, states):
+        s, c = self.s, self.counts
+        for car in self.hive:
+            if car not in states:
+                continue
+            try:
+                if car not in self.own:
+                    self.own[car] = self.now[car] = self.v.getTau(car)
+                lead = self.v.getLeader(car, s['look_m'])
+            except Exception:
+                continue
+            own = self.own[car]
+            behind_hive = bool(lead and lead[0] in self.hive)
+            c['behind_hive_car_s' if behind_hive else 'behind_other_car_s'] += s['decide_s']
+            if not self.comm or own <= s['tau_s']:
+                continue
+            goal = s['tau_s'] if behind_hive else own
+            now = self.now[car]
+            if abs(goal - now) < 1e-6:
+                continue
+            new = min(goal, now + s['step_s']) if goal > now else max(goal, now - s['step_s'])
+            try:
+                self.v.setTau(car, new)
+            except Exception:
+                continue
+            self.now[car] = new
+            if new == s['tau_s']:
+                c['short_gap_reached'] += 1
+
+    def tick(self):
+        if self.steps % self.every == 0:
+            self._decide(self.env.states)
+        self.steps += 1
+
+    def release(self):
+        for car, own in self.own.items():
+            try:
+                self.v.setTau(car, own)
+            except Exception:
+                pass
+        self.own.clear()
+        self.now.clear()
+
+
+class CloseFollowSilent(CloseFollow):
+    """Changes nothing; counts the time behind hivemind and other leaders."""
+    name = 'sumo-follow-v01-silent'
+    comm = False
