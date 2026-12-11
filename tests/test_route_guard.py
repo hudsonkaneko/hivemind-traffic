@@ -148,3 +148,33 @@ def test_two_cars_do_not_ask_for_the_same_lane_at_the_same_place_in_one_step():
     assert guard.lane(env, 'other', 0) == 0 and guard.stats['claimed'] == 1
     env.time = 1.1
     assert guard.lane(env, 'other', 0) == 1
+
+
+def _shared_lane_env(position, route):
+    """A_1 leads both to B (the plan's way) and to C (an exit); SUMO's route for the car is `route`."""
+    graph = Graph()
+    graph.links['A_1'] = ['B_1', 'C_0']
+    graph.lane_route = lambda lane, rng, keep, planned=(): (list(planned), None)
+    env = Env(graph, 'A_1', position, route)
+    env._keep = {'A', 'B', 'C', 'D'}
+    env.conn.vehicle.set = []
+    env.conn.vehicle.setRoute = lambda car, ways: env.conn.vehicle.set.append((car, list(ways)))
+    return env
+
+
+def test_a_route_that_leaves_by_the_other_way_of_a_shared_lane_is_set_back_to_the_plan(monkeypatch):
+    monkeypatch.setattr(R, 'FOLLOW_PLAN', True)
+    guard = R.RouteGuard(R.RouteLanes(Graph(), {'A', 'B', 'C', 'D'}), plan=lambda env, agent, state: ['A', 'B', 'D'])
+    env = _shared_lane_env(1800., ['A', 'C'])
+    guard.lane(env, 'car', 0)
+    assert env.conn.vehicle.set == [('car', ['A', 'B', 'D'])] and guard.stats['rerouted'] == 1
+
+
+def test_a_route_is_left_alone_far_from_the_split_or_when_it_already_follows_the_plan(monkeypatch):
+    monkeypatch.setattr(R, 'FOLLOW_PLAN', True)
+    plan = lambda env, agent, state: ['A', 'B', 'D']
+    guard = R.RouteGuard(R.RouteLanes(Graph(), {'A', 'B', 'C', 'D'}), plan=plan)
+    for env in (_shared_lane_env(1000., ['A', 'C']), _shared_lane_env(1800., ['A', 'B', 'D'])):
+        guard.lane(env, 'car', 0)
+        assert env.conn.vehicle.set == []
+    assert guard.stats['rerouted'] == 0

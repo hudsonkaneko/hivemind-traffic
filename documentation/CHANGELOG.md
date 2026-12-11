@@ -4,6 +4,13 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-11 - Matched fuel measurement; rule-driver fuel work stopped unfinished
+
+- `experiments/matched_fuel_run.py`, `matched_fuel_compare.py`: fuel, speed and acceleration work of the same places
+  driven by SUMO (share 0) and by the policy. First results and what was ruled out: documentation/fuel-matched-v01.md
+  (policy cars 6.84 to 7.47 L/100 km against SUMO's 6.68, at lower speed).
+- `traffic/smooth_approach.py` and `RouteGuard._follow_plan`: written and tested, off by default, not settled.
+
 ## 2026-12-11 - Hard braking at 50% and 80% policy cars: cause and a first fix
 
 - Most hard braking of policy cars is the environment's following bound reacting to a faster SUMO car that has

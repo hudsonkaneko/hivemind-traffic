@@ -211,7 +211,9 @@ class RouteGuard:
         # SUMO's route for the car. A scene that sets SUMO's route along the car's lane (traffic/goal_legs.py)
         # gives the goal's ways here.
         self.lanes, self.plan = route_lanes, plan or _ahead
-        self.stats = dict(decisions=0, commanded=0, overridden=0, vetoed=0, needed=0, eased=0, held=0, pulled=0, claimed=0)
+        self.stats = dict(decisions=0, commanded=0, overridden=0, vetoed=0, needed=0, eased=0, held=0, pulled=0, claimed=0, rerouted=0)
+        import random
+        self._rng = random.Random('route-guard:follow-plan')
         self._claims_at, self._claims = None, {}
         self._need = None
         self.why = {}                    # per car, what the layer last made of its route (for a trace)
@@ -269,6 +271,28 @@ class RouteGuard:
             note['speed'] = 'pull'
         return command, request, note
 
+    def _follow_plan(self, env, agent, state, ahead):
+        """Where the car's lane leads both to the plan's next way and to another, and SUMO's route for the car takes
+        the other, the route is set along the lane by the plan. The sandbox keeps a route its lane can follow
+        (la_sandbox loop_tick), so a route laid along an exit-only lane stayed after the car had moved to the shared
+        lane beside it: the car then left by the exit against its plan, braked by SUMO at its full 4.5 m/s^2 for the
+        exit's lower limit (integration branch, 50% policy cars, December 11, 2026)."""
+        graph = env.graph
+        if len(ahead) < 2 or not hasattr(graph, 'lane_route') or not hasattr(env, '_keep'):
+            return
+        lane = state['lane_id']
+        if graph.lanes[lane]['length'] - state['lane_position'] > REROUTE_M:
+            return
+        route = state['route']
+        at = env.conn.vehicle.getRouteIndex(agent)
+        following = route[at + 1] if 0 <= at < len(route) - 1 else None
+        if following == ahead[1] or not any(graph.lanes[l]['edge'] == ahead[1] for l in graph.links[lane]):
+            return
+        ways, _ = graph.lane_route(lane, self._rng, env._keep, planned=list(ahead))
+        if len(ways) >= 2 and ways[1] == ahead[1]:
+            env.conn.vehicle.setRoute(agent, ways)
+            self.stats['rerouted'] += 1
+
     def _claim(self, env, agent, state, delta):
         """True when no car has asked, at this step, for the same lane within CLAIM_S of travel (CLAIM_MIN_M at
         least) of this car's place. The environment checks the cars in the lane a change goes to, not a car two lanes
@@ -300,6 +324,8 @@ class RouteGuard:
         if not ahead or ahead[0] != env.graph.lanes[state['lane_id']]['edge']:
             self.why[agent] = 'no plan from this way'
             return requested
+        if FOLLOW_PLAN:
+            self._follow_plan(env, agent, state, ahead)
         need = self._need = self.lanes.need(state['lane_id'], state['lane_position'], ahead)
         if need is None:
             self.why[agent] = 'no lane drives the plan'
@@ -350,8 +376,8 @@ class RouteTeacher:
     """A driver with the route layer on its commands, with the driver's own call: decide(env, agent, ceiling) ->
     (acceleration request m/s^2, lane -1/0/+1, record). Everything else is the driver's."""
 
-    def __init__(self, driver, guard):
-        self.__dict__.update(driver=driver, guard=guard)
+    def __init__(self, driver, guard, approach=None):
+        self.__dict__.update(driver=driver, guard=guard, approach=approach)
 
     def __getattr__(self, name):
         return getattr(self.__dict__['driver'], name)
@@ -364,6 +390,11 @@ class RouteTeacher:
         lane, request, note = self.guard.apply(env, agent, lane, request, ceiling)
         if note is not None and isinstance(record, dict):
             record['route'] = note
+        approach = self.__dict__.get('approach')
+        if approach is not None:
+            request, slowed = approach.apply(env, agent, request, self.driver)
+            if slowed is not None and isinstance(record, dict):
+                record['approach'] = slowed
         return request, lane, record
 
 
@@ -470,6 +501,9 @@ def goal_plan(env, agent, state):
     return None if read is None else read(agent, env.graph.lanes[state['lane_id']]['edge'])
 
 
+REROUTE_M = 300.         # within this of its way's end, SUMO's route for the car is checked against its plan
+FOLLOW_PLAN = False      # SUMO's route set back to the plan on a shared lane (RouteGuard._follow_plan); off: not settled
+SMOOTH_APPROACH = False  # off: not settled (documentation/fuel-matched-v01.md). Slowing in good time for a lower speed limit ahead (traffic/smooth_approach.py)
 OPENING_GAP = True    # the softer following bound behind a faster car that moved in close ahead (traffic/opening_gap.py)
 
 
@@ -478,7 +512,11 @@ def install(box):
     the scene's driver with the route layer, reading each car's goal plan."""
     lanes = RouteLanes(box.env.graph, set(box.manifest['circulating_edges']))
     box.route_guard = RouteGuard(lanes, plan=goal_plan)
-    box.driver = RouteTeacher(box.driver, box.route_guard)
+    approach = None
+    if SMOOTH_APPROACH and hasattr(box.env.graph, 'speed_limits'):
+        from traffic import smooth_approach
+        approach = box.smooth_approach = smooth_approach.SmoothApproach(box.route_guard.plan)
+    box.driver = RouteTeacher(box.driver, box.route_guard, approach)
     if OPENING_GAP and hasattr(box.env, '_drive_limited'):
         # Hudson, December 11, 2026: on, strict version (documentation/hard-braking-v01.md)
         from traffic import opening_gap
