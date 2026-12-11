@@ -145,7 +145,9 @@ numbers, so no long validation runs were kept (40-minute runs were started and s
   `plan_ahead` and plugs in as `--driver policy --driver-hook traffic.route_guard:install`; its stats go to run.json
   (`driver_hook_stats`). Its first runs on this backend (600 cars, 20% policy cars, 6 measured minutes): missed
   splits 130 without it, 58 and 66 with it (seeds 1 and 2), no contacts. The rest are refused by the driver's 1.5 s
-  gap rule.
+  gap rule. On this backend with the kept-lane routes and the 1,000 m + 500 m notice (deeb9c9) and that layer at
+  4067916, 600 cars, 20% policy cars, 6 measured minutes, seeds 1 and 2 (that thread's runs): missed splits 111 and
+  114 without the layer, 20 and 21 with it; arrivals 65 and 61 without, 124 and 128 with; 0 contacts, 0 teleports.
 - Demand-weighted goals (the plan's second goal draw) are not built yet: `GoalSequence` takes per-way `weights`,
   and no weights are passed.
 - Kinematic SUMO, not physics.
