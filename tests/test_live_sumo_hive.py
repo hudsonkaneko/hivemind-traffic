@@ -62,8 +62,17 @@ def test_live_scene_changes_share_in_place():
         assert len(scene.pending) < 45                                  # taken on as they get room
         assert set(scene.legs.legs) <= scene.hive
 
+        # quick moves while cars still wait for goals (Hudson's PC: 20 -> 100 -> 60 failed a step)
+        scene.command('share', 100)
+        waiting = set(scene.pending)
+        scene.command('share', 60)
+        assert waiting & scene.hive <= scene.pending | set(scene.legs.sequences)
+        for _ in range(50):
+            scene.step()
+        assert set(scene.legs.hive) <= set(scene.legs.sequences)
+
         scene.command('share', 20)
-        assert len(scene.hive) == 30 and scene.hive <= before
+        assert len(scene.hive) == 30 and scene.hive <= before         # nested: 20% is inside the old 50%
         assert set(scene.legs.legs) <= scene.hive and scene.legs.hive <= scene.hive
         for _ in range(50):
             scene.step()

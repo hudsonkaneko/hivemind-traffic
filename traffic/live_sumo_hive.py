@@ -230,7 +230,10 @@ class LiveSumoHive:
             legs.sequences.pop(car, None)
             if car in legs.books:
                 legs.books[car].kind = 'regular'
-        self.pending = set(added)                # taken on by the goal legs as each has room (`_take_on`)
+        # taken on by the goal legs as each has room (`_take_on`); cars still waiting from an earlier change keep
+        # waiting if they stay hivemind (forgetting them left hivemind cars with no goal sequence: KeyError in
+        # GoalLegs._start, seen on Hudson's PC going 20% -> 100% -> 60% within seconds)
+        self.pending = set(added) | (self.pending & new)
         legs.hive = frozenset(new - self.pending)
         env.committed = set(legs.hive)
         self._take_on()
