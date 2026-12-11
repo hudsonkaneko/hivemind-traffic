@@ -694,6 +694,11 @@ class IntentCoopPolicy(IntentCoop):
         bad = self._bad.get(car, ())
         want = dict(rear=rear if rear and rear[1] <= s['near_m'] else None,
                     front=front if front and 'front' in bad else None)
+        from traffic import route_guard as rg
+        if want['front'] and want['front'][1] < rg.LEVEL_M and \
+                goes_first(car, w['need'], front[0], (self.windows.get(front[0]) or {}).get('need', 0.)):
+            # a car level with the asker, which goes first (CoopDriver._who_yields): that car eases off behind it
+            want = dict(rear=(front[0], 0.), front=None)
         new = {}
         for role, got in want.items():
             if not got:
@@ -751,11 +756,38 @@ class CoopDriver:
     def __setattr__(self, name, value):
         setattr(self.__dict__['driver'], name, value)
 
+    def _who_yields(self, env, agent, state, request, ceiling, note, layer):
+        """With communication on, the priority order decides which of two level hivemind cars pulls ahead and which
+        eases off, in place of the route layer's rule by name (traffic/route_guard.py, LEVEL_M), which stays as it
+        is with communication off. Only where the route layer is seeking a gap for this car now (its note says how)."""
+        from traffic import route_guard as rg
+        if not note or not note.get('speed'):
+            return request
+        try:
+            beside = env._context(agent)['neighbors']['left' if note['delta'] > 0 else 'right']
+        except Exception:
+            return request
+        level = [n for n in (beside.get('front'), beside.get('rear'))
+                 if n and n['bumper_gap_m'] < rg.LEVEL_M and n.get('id') in layer.hive]
+        if not level:
+            return request
+        other = level[0]['id']
+        need = lambda car: (layer.windows.get(car) or {}).get('need', 0.)
+        if goes_first(agent, need(agent), other, need(other)):
+            note['speed'], note['by'] = 'pull', 'priority'
+            self.coop_stats['first'] = self.coop_stats.get('first', 0) + 1
+            return min(max(request, rg.PULL_M_S2), ceiling)
+        note['speed'], note['by'] = 'ease', 'priority'
+        self.coop_stats['yield'] = self.coop_stats.get('yield', 0) + 1
+        return min(request, rg.DROP_M_S2) if state['speed'] > rg.DROP_FLOOR_M_S else request
+
     def decide(self, env, agent, ceiling):
         request, lane, record = self.driver.decide(env, agent, ceiling)
         layer = getattr(env, 'intent_coop', None)
         got = None if layer is None else layer.wishes.get(agent)
         state = env.states.get(agent)
+        if layer is not None and layer.comm and state is not None and isinstance(record, dict):
+            request = self._who_yields(env, agent, state, request, ceiling, record.get('route'), layer)
         if got is None or state is None:
             return request, lane, record
         role, wish = got
@@ -764,6 +796,12 @@ class CoopDriver:
         if isinstance(record, dict):
             record['coop'] = role
         return request, lane, record
+
+
+def goes_first(agent, need, other, other_need):
+    """Of two level hivemind cars, whether `agent` is the one that pulls ahead: the one whose lane change is needed
+    more (seconds), by name when they need it alike (the route layer's own rule)."""
+    return need > other_need or (need == other_need and str(agent) > str(other))
 
 
 def bounded_request(request, speed, wish, role, ceiling, s=SETTINGS):
