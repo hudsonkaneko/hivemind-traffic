@@ -225,3 +225,13 @@ def test_policy_rear_helper_with_no_anchor_eases_under_the_asker_until_the_gap_i
     assert layer._rear_wish(job, dict(speed=20.), dict(speed=20.), 'h', {}) == 17.
     job['rear_gap'] = 2.5 + 1.8 * 20.
     assert layer._rear_wish(job, dict(speed=20.), dict(speed=20.), 'h', {}) is None
+
+
+def test_a_policy_car_wish_goes_to_the_driver_bound_and_never_to_sumo():
+    layer = object.__new__(ic.IntentCoopPolicy)
+    layer.wishes = {}
+    layer._command('h', 17., 'rear')
+    assert layer.wishes == dict(h=('rear', 17.))
+    layer._command('h', 12., 'asker')
+    assert layer.wishes == {}
+    assert ic.IntentCoopPolicy._command is not ic.IntentCoop._command
