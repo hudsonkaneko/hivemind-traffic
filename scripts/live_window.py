@@ -56,7 +56,8 @@ class Window:
         self.pending_shot, self.touched, self.synced, self.echo = None, 0., {}, {}
         self.fly, self.rate, self.view = FlyInput(), FrameRate(), None
         # the sandbox (one run of the whole LA model): the policy's share is of every car, in steps of SHARE_STEP
-        sandbox = self.sandbox = getattr(args, 'scene', None) in ('la-sandbox', 'la-integrated')
+        sandbox = self.sandbox = getattr(args, 'scene', None) in ('la-sandbox', 'la-integrated',
+                                                                         'la-sumo-hive')
         root = self.root = tk.Tk()
         root.title('LA sandbox - Isaac Sim render (SUMO + hive-mind policy)' if sandbox else
                    'Live loop test - Isaac Sim render (I-110, SUMO + hive-mind policy)')

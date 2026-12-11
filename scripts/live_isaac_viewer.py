@@ -122,6 +122,7 @@ ASKING_COLOR, HELPING_COLOR = (.95, .12, .15), (.15, .85, .4)
 # the prototypes, in the order of the role number a frame carries (0 SUMO, 1 hivemind, 2 asking, 3 helping)
 KINDS = (('Sumo', SUMO_COLOR), ('Policy', POLICY_COLOR), ('Asking', ASKING_COLOR), ('Helping', HELPING_COLOR))
 FLEET_MODES = ('points', 'instanceable', 'plain')
+SHARE_SCENES = ('la-integrated', 'la-sumo-hive')    # scenes whose frames carry roles and whose share is of all cars
 VIEWS = ('overview', 'merge', 'follow', 'chase', 'free')
 
 
@@ -781,6 +782,90 @@ class FrameOut:
 
 
 # --- the viewer ------------------------------------------------------------------------------------------------------
+# --- share replay: recorded runs switched by an OpenUSD variant set ------------------------------------------------
+def nearest_variant(names, share):
+    """The variant of `names` (share_000, share_050, ...) whose share is nearest `share` percent."""
+    def pct(name):
+        return float(name.rsplit('_', 1)[1])
+    return min(names, key=lambda n: (abs(pct(n) - float(share)), pct(n))) if names else None
+
+
+class ReplayLink:
+    """--replay: plays the share replay (scripts/build_share_replay.py) instead of a traffic server. It takes the
+    window's commands as a server would: `share` picks the recorded run nearest the slider (the variant set
+    `share` on /World/Traffic/Replay), `pause` holds the clock, `restart` plays from the start. Nothing is
+    simulated: the frame drawn is the stage's time samples at the timeline's time, so 2,000 cars cost the same as
+    600. The variant switch recomposes one prim, once per move of the slider.
+
+    The fleet of the replay is its own PointInstancer, inside the referenced run layer; the live Fleet is not
+    used."""
+
+    def __init__(self, stage, path, speed=1.):
+        from pxr import Sdf
+        self.stage, self.speed, self.path = stage, float(speed), str(Path(path).resolve())
+        layer = Sdf.Layer.FindOrOpen(self.path)
+        self.tcps = layer.timeCodesPerSecond or 10.
+        self.start, self.end = layer.startTimeCode, layer.endTimeCode
+        prim = stage.DefinePrim('/World/Traffic/Replay', 'Xform')
+        prim.GetReferences().AddReference(self.path, '/World/Traffic/Replay')
+        self.variants = prim.GetVariantSets().GetVariantSet('share')
+        self.names = list(self.variants.GetVariantNames())
+        self.info = (prim.GetCustomDataByKey('share_replay') or {}).get('runs', {})
+        stage.SetTimeCodesPerSecond(self.tcps)
+        stage.SetStartTimeCode(self.start)
+        stage.SetEndTimeCode(self.end)
+        import omni.timeline
+        self.timeline = omni.timeline.get_timeline_interface()
+        self.timeline.set_time_codes_per_second(self.tcps)
+        self.timeline.set_start_time(self.start / self.tcps)
+        self.timeline.set_end_time(self.end / self.tcps)
+        self.paused, self.t, self.last = False, self.start / self.tcps, None
+        self.gap = .1
+        self.events = collections.deque(maxlen=5)
+
+    @property
+    def selected(self):
+        return self.variants.GetVariantSelection()
+
+    def select(self, share):
+        name = nearest_variant(self.names, share)
+        if name and name != self.selected:
+            self.variants.SetVariantSelection(name)
+            run = self.info.get(name, {})
+            self.events.append(dict(event='applied', note=f"recorded run {name}: {run.get('hive', '?')} of "
+                                                          f"{run.get('total', '?')} cars hivemind"))
+        return name
+
+    def send(self, **message):
+        cmd, value = message.get('cmd'), message.get('value')
+        if cmd == 'share':
+            self.select(value)
+        elif cmd == 'pause':
+            self.paused = bool(value)
+        elif cmd == 'restart':
+            self.t = self.start / self.tcps
+        elif cmd == 'rate':
+            self.speed = max(.1, min(float(value), 8.))
+        return True
+
+    def tick(self, now):
+        """Advance the replay clock by wall time x speed (looping) and show that time; returns a frame for the panel."""
+        if self.last is not None and not self.paused:
+            self.t += (now - self.last) * self.speed
+            first, last = self.start / self.tcps, self.end / self.tcps
+            if self.t > last:
+                self.t = first + (self.t - first) % max(last - first, 1e-6)
+        self.last = now
+        self.timeline.set_current_time(self.t)
+        name = self.selected
+        run = self.info.get(name, {})
+        return dict(t=round(self.t, 2), replay=dict(variant=name, variants=self.names, speed=self.speed,
+                                                     paused=self.paused, end=round(self.end / self.tcps, 1), run=run),
+                    health=dict(total=run.get('total', 0), ours=run.get('hive', 0), scene=name,
+                                collisions=run.get('collisions', 0)),
+                    events=list(self.events))
+
+
 class Viewer:
     def __init__(self, args, app):
         import omni.usd
@@ -813,12 +898,18 @@ class Viewer:
         sun.CreateIntensityAttr(2500.)
         sun.AddRotateXYZOp().Set(Gf.Vec3f(-40., -15., 30.))
         self.vehicles_layer = str(self.out / 'layers/vehicles.usda')
-        self.fleet = Fleet(stage, args.fleet_mode, args.capacity, self.vehicles_layer)
+        self.replay = None
+        if getattr(args, 'replay', None):
+            self.fleet = None
+            self.link = self.replay = ReplayLink(stage, args.replay, args.play_speed)
+        else:
+            self.fleet = Fleet(stage, args.fleet_mode, args.capacity, self.vehicles_layer)
         self.detail = 'full' if full else 'proxy'
         self.free = F.FreeCamera(limits=F.limits_from_bounds(self.bounds))
         self._cameras()
-        self.link = BufferedLink(args.port, preroll=args.buffer, speed=args.play_speed) if args.buffer \
-            else Link(args.port)
+        if self.replay is None:
+            self.link = BufferedLink(args.port, preroll=args.buffer, speed=args.play_speed) if args.buffer \
+                else Link(args.port)
         self.quit = False
         self.window_out, self.window_shot = None, None
         if args.bench:
@@ -950,11 +1041,11 @@ class Viewer:
         self.detail = 'proxy' if self.detail == 'full' else 'full'
         if self.detail == 'full' and not self.full_car:
             self.detail = 'proxy'
-        for kind in ('Sumo', 'Policy'):
-            for root in [p for p in self.stage.Traverse() if p.GetName() == kind and p.HasVariantSets()]:
-                vs = root.GetVariantSets().GetVariantSet('detail')
-                if vs:
-                    vs.SetVariantSelection(self.detail)
+        kinds = {kind for kind, _ in KINDS}             # all four role prototypes, not only Sumo and Policy
+        for root in [p for p in self.stage.Traverse() if p.GetName() in kinds and p.HasVariantSets()]:
+            vs = root.GetVariantSets().GetVariantSet('detail')
+            if vs:
+                vs.SetVariantSelection(self.detail)
         self.log('detail', detail=self.detail)
 
     def _track(self, cars):
@@ -970,7 +1061,28 @@ class Viewer:
         eye = (x - back * math.cos(yaw), y - back * math.sin(yaw), z + up)
         self._look(self.view, eye, (x + 12. * math.cos(yaw), y + 12. * math.sin(yaw), z + 1.))
 
+    def _replay_stats(self, frame):
+        r, h = frame['replay'], frame['health']
+        self.health = h
+        fps = (len(self.fps) - 1) / max(self.fps[-1] - self.fps[0], 1e-6) if len(self.fps) > 2 else 0.
+        run = r['run']
+        lines = [
+            f"REPLAY (recorded, not live)   {frame['t']:.1f} of {r['end']:.0f} s   {r['speed']:.1f}x"
+            f"   viewer {fps:.0f} FPS" + ('   PAUSED' if r['paused'] else ''),
+            f"Run shown: {r['variant']}  ({run.get('hive', '?')} of {run.get('total', '?')} cars hivemind, seed "
+            f"{run.get('seed', '?')}, {run.get('collisions', '?')} collisions)",
+            f"Recorded runs (variant set 'share'): {', '.join(r['variants'])}; the share slider picks the nearest",
+            "SUMO grey, hivemind orange, asking for a gap red, opening one green",
+            f"Detail: {self.detail}   view: {self.view}"
+            + (f' ({self.free.speed:.0f} m/s, Shift x{F.FAST:.0f})' if self.view == 'free' else ''),
+        ]
+        lines += [f"> {e['note']}" for e in frame.get('events') or () if e.get('note')]
+        self.panel.stats.text = '\n'.join(lines)
+        return fps
+
     def _stats(self, frame, drawn):
+        if 'replay' in frame:
+            return self._replay_stats(frame)
         h = frame.get('health', {})
         self.health = h
         if hasattr(self.panel, 'values') and 'ours' in h and not self.panel.pending:
@@ -1029,6 +1141,9 @@ class Viewer:
 
     def frame_tick(self):
         now = time.perf_counter()
+        if self.replay is not None:
+            self.fps.append(now)
+            return self.replay.tick(now), 0
         frames, alpha = self.link.tick(now)
         self.fps.append(now)
         if not frames:
@@ -1109,9 +1224,13 @@ class Viewer:
                         extra['loop_ms'].update(gc_max=round(1000. * longest[0], 1), gc_generation=longest[1],
                                                 gc_count=len(pauses))
                         del pauses[:]
-                    self.log('frame', sim_t=frame['t'], present=frame['present'], on_road=len(frame['cars']),
-                             drawn=drawn, ours=frame['ours_on_road'], viewer_fps=round(fps, 1), view=self.view,
-                             realtime_factor=frame.get('realtime_factor'), health=frame.get('health'), **extra)
+                    if 'replay' in frame:
+                        self.log('frame', sim_t=frame['t'], replay=frame['replay']['variant'],
+                                 viewer_fps=round(fps, 1), view=self.view, **extra)
+                    else:
+                        self.log('frame', sim_t=frame['t'], present=frame['present'], on_road=len(frame['cars']),
+                                 drawn=drawn, ours=frame['ours_on_road'], viewer_fps=round(fps, 1), view=self.view,
+                                 realtime_factor=frame.get('realtime_factor'), health=frame.get('health'), **extra)
             if script is not None and not script(self, elapsed, frame):
                 break
             self._fly()                         # after this frame's input, so the next render shows the new pose
@@ -1238,17 +1357,27 @@ def main():
     parser.add_argument('--buffer', type=float, default=0., metavar='SECONDS',
                         help='buffer-ahead playback: the server runs as fast as it can and the traffic is shown from a '
                              'buffer at --play-speed once this many simulated seconds are in hand (0: live)')
-    parser.add_argument('--play-speed', type=float, default=1., help='with --buffer: x real time')
-    parser.add_argument('--share', type=float, help='la-integrated: hivemind share of all cars, percent (default 50)')
+    parser.add_argument('--play-speed', type=float, default=1., help='with --buffer or --replay: x real time')
+    parser.add_argument('--replay', metavar='USDA',
+                        help='play a share replay (share-replay.usda from scripts/build_share_replay.py) instead of a '
+                             'live server: the share slider switches between the recorded runs (OpenUSD variant set)')
+    parser.add_argument('--share', type=float,
+                        help='la-integrated, la-sumo-hive: hivemind share of all cars, percent (default 50)')
     parser.add_argument('--arm', default='hive', choices=('hive', 'hive-quiet', 'rule'),
                         help='la-integrated: the share-sweep arm')
     parser.add_argument('--workers', type=int, default=0,
                         help="la-integrated: the sandbox's helper processes for policy cars (0, as the sweep)")
-    parser.add_argument('--scene', choices=('la', 'la-sandbox', 'la-integrated', 'la-sumo', 'i110'), default='la',
+    parser.add_argument('--scene', choices=('la', 'la-sandbox', 'la-integrated', 'la-sumo-hive', 'la-sumo', 'i110'),
+                        default='la',
                         help='la: the LA I-10/I-110 model and its loops, the policy on its Adams on-ramp corridor '
                              '(default); la-sandbox: one run of the whole model with policy cars all over it, '
-                             'no car added or removed (traffic/la_sandbox.py); la-sumo: the whole model with SUMO '
-                             'driving every car; i110: the older MLK corridor')
+                             'no car added or removed (traffic/la_sandbox.py); la-integrated: one share-sweep cell '
+                             "(route layer + cooperation on the rule driver); la-sumo-hive: the hivemind stack on "
+                             "SUMO's own driver (traffic/live_sumo_hive.py), the share slider changes the share in "
+                             'the running scene; la-sumo: the whole model with SUMO driving every car; i110: the '
+                             'older MLK corridor')
+    parser.add_argument('--behaviour', default='traffic.sumo_hive:IntentAhead',
+                        help='la-sumo-hive: the layer on the hivemind cars (module:Class, or none)')
     parser.add_argument('--total', type=int, help='cars in the scene (default: 1500 on the LA model, 80 on i110)')
     parser.add_argument('--ours', type=int, help='cars the policy drives (default: 24 on the LA model, 8 on i110)')
     parser.add_argument('--max-total', type=int, default=250)
@@ -1277,12 +1406,21 @@ def main():
     parser.add_argument('--antialias', choices=('default', 'fxaa', 'none'), default='default',
                         help="the renderer's anti-aliasing; the default one blends earlier frames, fxaa and none do not")
     args = parser.parse_args()
+    if args.replay:
+        # the replay is of the LA model; the window's slider is a share of all cars; no server to start
+        args.scene, args.launch_server = 'la-sumo-hive', False
+        info_path = Path(args.replay).with_suffix('.json')
+        if info_path.is_file():
+            info = json.loads(info_path.read_text(encoding='utf-8'))
+            shown = next((r for r in info['runs'] if f"share_{round(r['share']):03d}" == info['default']), {})
+            args.total = args.total or shown.get('total')
+            args.share = shown.get('share', args.share)
     # the LA scene's level: 1,500 cars, 24 of them the policy's (experiments/live_traffic_server.DEFAULTS; the
     # user, December 7, 2026: "Yes, 1,500 cars"; documentation/live-traffic-level-v01.md)
     total, ours = (1500, 24) if args.scene.startswith('la') else (80, 8)
     if args.scene == 'la-sandbox':
         total, ours = SANDBOX_LEVEL
-    if args.scene == 'la-integrated':                 # the sweep's 600 cars; the server keeps the share
+    if args.scene in SHARE_SCENES:                    # the sweep's 600 cars; the server keeps the share
         total = 600
         if args.share is None and args.ours is None:
             args.share = 50.
@@ -1322,6 +1460,8 @@ def main():
                                        '--out', str(out / 'traffic'), '--exit-with-viewer']
                                       + (['--share', str(args.share), '--arm', args.arm, '--workers', str(args.workers)]
                                          if args.scene == 'la-integrated' else [])
+                                      + (['--share', str(args.share), '--behaviour', args.behaviour]
+                                         if args.scene == 'la-sumo-hive' else [])
                                       + (['--ahead'] if args.buffer else []),
                                       cwd=str(ROOT), stdout=log, stderr=subprocess.STDOUT)
         viewer = Viewer(args, app)
@@ -1344,7 +1484,7 @@ def main():
                 # in the desktop window on December 9, 2026). So the overview is shown first.
                 viewer.set_view('overview')
             viewer.set_view(args.view)
-            if args.view == 'free' and args.scene in ('la-sandbox', 'la-integrated'):
+            if args.view == 'free' and args.scene in ('la-sandbox',) + SHARE_SCENES:
                 viewer.set_free_pose(F.pose_from_look(*SANDBOX_FREE_START))
             script = scripted_test(json.loads(Path(args.test[1:]).read_text(encoding='utf-8') if args.test.startswith('@') else args.test)) if args.test else None
             viewer.run(script)

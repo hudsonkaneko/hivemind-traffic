@@ -44,7 +44,10 @@ PORT = 47110
 # the sandbox simulation"); 600 before. At 2,000 the scene runs at under half of real time
 # (documentation/la-sandbox-v01.md).
 # la-integrated: the sweep's scale (600 cars), half of them hivemind (traffic/live_integrated.py)
-DEFAULTS = {'la': (1500, 24), 'i110': (80, 8), 'la-sandbox': (2000, 80), 'la-integrated': (600, 300)}
+# la-sumo-hive: the same scale on SUMO's own driver (traffic/live_sumo_hive.py)
+DEFAULTS = {'la': (1500, 24), 'i110': (80, 8), 'la-sandbox': (2000, 80), 'la-integrated': (600, 300),
+            'la-sumo-hive': (600, 300)}
+SHARE_SCENES = ('la-integrated', 'la-sumo-hive')     # --share: a percent of all cars, 50 unless given
 RATE_LIMITS = (.25, 4.)
 OVERFLOW = 10                   # cars without room after a raise before the scene starts again packed
 
@@ -104,6 +107,11 @@ class Server:
             from traffic.live_integrated import LiveCell
             self.loop = LiveCell(self.out, total=args.total, ours=args.ours, seed=args.seed, share=args.share,
                                  arm=args.arm, workers=args.workers)
+        elif args.scene == 'la-sumo-hive':
+            # the hivemind stack on SUMO's own driver: every car SUMO's, the layers command a share of them
+            from traffic.live_sumo_hive import LiveSumoHive
+            self.loop = LiveSumoHive(self.out, total=args.total, ours=args.ours, seed=args.seed, share=args.share,
+                                     behaviour=args.behaviour)
         elif args.scene == 'la-sumo':
             from traffic.la_live import LaLoop
             self.loop = LaLoop(self.out, total=args.total, ours=args.ours, seed=args.seed)
@@ -299,14 +307,20 @@ class Server:
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    parser.add_argument('--scene', choices=('la', 'la-sandbox', 'la-integrated', 'la-sumo', 'i110'), default='la',
+    parser.add_argument('--scene', choices=('la', 'la-sandbox', 'la-integrated', 'la-sumo-hive', 'la-sumo', 'i110'),
+                        default='la',
                         help='la: the LA I-10/I-110 model (the primary road model), the policy on its Adams on-ramp '
                              'corridor inside SUMO traffic on the whole model and its loops; la-sandbox: one SUMO run '
                              'on the whole model, the policy driving cars all over it, no car taken off or put back '
                              '(traffic/la_sandbox.py); la-sumo: the same model with SUMO driving every car; i110: the '
                              'older I-110 MLK corridor with the policy driving; la-integrated: one share-sweep cell '
-                             '(route layer + cooperation) with no end (traffic/live_integrated.py)')
-    parser.add_argument('--share', type=float, help='la-integrated: hivemind share of all cars, percent (default 50)')
+                             '(route layer + cooperation) with no end (traffic/live_integrated.py); la-sumo-hive: the hivemind '
+                             "stack on SUMO's own driver (traffic/live_sumo_hive.py), the share changed in the "
+                             'running scene')
+    parser.add_argument('--behaviour', default='traffic.sumo_hive:IntentAhead',
+                        help="la-sumo-hive: the layer on the hivemind cars, module:Class built as Class(env, legs, "
+                             "seed) as experiments/goal_legs_run.py's, or none")
+    parser.add_argument('--share', type=float, help='la-integrated, la-sumo-hive: hivemind share of all cars, percent (default 50)')
     parser.add_argument('--arm', default='hive', choices=('hive', 'hive-quiet', 'rule'),
                         help='la-integrated: the share-sweep arm')
     parser.add_argument('--workers', type=int, default=0,
@@ -325,7 +339,7 @@ def main(argv=None):
     parser.add_argument('--exit-with-viewer', action='store_true', help='stop when the viewer disconnects')
     parser.add_argument('--out', required=True)
     args = parser.parse_args(argv)
-    if args.scene == 'la-integrated' and args.share is None and args.ours is None:
+    if args.scene in SHARE_SCENES and args.share is None and args.ours is None:
         args.share = 50.                     # the share is kept when --total alone is given
     args.total, args.ours = defaults(args.scene, args.total, args.ours)
     try:
