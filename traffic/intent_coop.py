@@ -1,0 +1,538 @@
+"""Intent cooperation v01: hivemind cars that need a lane change for their goal ask, and hivemind cars beside the
+gap they need make room (December 11, 2026). Rules only; nothing is learned.
+
+The user (project chat, December 10 to 11): cars that are in the wrong lane with their exit near "would be able to
+chart an optimal path to the exit then the other surrounding cars would be able to see that path and try to help
+make space", by "speeding up to make space behind or slowing to make space in front"; "it shouldnt be like
+everything changes at once"; cars "form a sort of priority queue based on importance". And on December 11: "deadline
+is tomorrow. rl isn't necessary but hivemind cooperation is". Plan: the Claude Doc "Hivemind intent negotiation:
+design plan v01". This module is the smallest working version of it, not all of it.
+
+It plugs into the travel-time-to-goal backend (traffic/goal_legs.py) as a behaviour layer:
+
+    python experiments/goal_legs_run.py --share 30 --seed 1 --behaviour traffic.intent_coop:IntentCoop --out ...
+
+Scene and drivers: the LA sandbox with every car one of SUMO's own drivers (`--driver sumo`). SUMO still drives
+every car: it plans each goal car's route lane changes, checks every lane change for a safe gap, and keeps every
+car's safe speed. This layer only gives a **helper** a speed wish for a few seconds, through `setSpeed`, which SUMO
+caps at its own safe speed. The asker's lane change stays SUMO's: it changes lane the moment the gap is safe. While
+its job runs the asker is asked to keep the speed it had when the job was agreed, because SUMO's driver otherwise
+brakes to drop behind the car beside it just as that car eases off to let it in (first smoke runs: more missed
+splits with the layer on than off). A car slower than `floor_m_s` does not ask.
+
+Each decision (`decide_s`, 0.5 s), for every hivemind car:
+
+1. **Window** (the planned path, as SUMO has it: `GoalLegs.lanes_ahead`). If the car's lane does not lead on along
+   its route: how many lane changes it needs, which way, and how many metres it has left to make them (`ahead_m`).
+   `slack_s` = time left at its speed - `change_s` per change still needed. This is the intent a car broadcasts.
+2. **Need** (the priority; seconds): `miss_cost_s * clamp(1 - slack_s / slack_full_s)`. A car far from its split
+   has need 0 and is never served; a car about to miss it has need near `miss_cost_s`. Every listener can compute it
+   from the broadcast window: nothing is self-declared.
+3. **Ask**, only if a car beside it is in the way (SUMO's own "blocking" neighbours) and need > `cost_s`.
+4. **Queue.** Asks are served in order of need (ties: less slack, then car id). One job per car: a helper serves one
+   asker, and an asker that is being helped does not help. One manoeuvre per stretch: a second ask into the same
+   lane within `zone_m` of one being served waits.
+5. **Helpers** (hivemind cars within `reach_m` that the asker hears, `comm=True` only):
+   - **rear**: the car behind the gap in the target lane **eases off** (at most `ease_m_s2`) until the asker fits
+     ahead of it, never under `floor_m_s` and not more than `under_m_s` below the asker's speed. Refused when a
+     regular car is close behind it (it cannot know why the car ahead slows), or its own need is higher.
+   - **front**: the car ahead of the gap **pulls ahead** (at most `pull_m_s2`, to at most `over_m_s` above the
+     asker's speed and never above its lane's limit), if it is alongside or too close ahead.
+6. **End.** The job ends when the asker no longer needs that change (`changed`: it changed lane the way it asked;
+   `window_gone`: its plan changed, for instance a missed split and a new route), after `timeout_s`, when helper and
+   asker are more than `drop_m` apart, or when a helper's own need passes the asker's.
+   The helper's speed is handed back to SUMO at once.
+
+`IntentCoopSilent` is the same layer with the radio off: windows and needs are computed and counted, nobody helps.
+It drives exactly as `--behaviour none` and is the communication-off arm.
+
+Not in v01 (the plan has them): relayed intents, message loss and delay (a message here arrives at once within
+reach), helper cost in seconds from the cars behind, lane preference for far-goal cars, chains, the learned part.
+Everything is SUMO (kinematic), not physics.
+"""
+from __future__ import annotations
+
+import json
+import math
+from collections import defaultdict
+
+SCHEMA = 'intent_coop_v01'
+DT = .1
+
+SETTINGS = dict(
+    decide_s=.5,          # windows, needs and the queue are worked out this often
+    change_s=3.,          # a lane change takes about this long
+    slack_full_s=40.,     # with this much slack or more a car is not in need
+    miss_cost_s=90.,      # what missing a split costs (a constant in v01; the plan: the detour, from the map)
+    cost_s=3.,            # a helper serves an ask only when its need is above this
+    reach_m=250.,         # radio reach, straight line (decision H-8)
+    near_m=60.,           # a helper is a target-lane neighbour within this of the asker (along the road)
+    zone_m=80.,           # one manoeuvre at a time into the same lane within this
+    timeout_s=30.,
+    drop_m=90.,           # helper and asker further apart than this along the road: the job ends
+    gap_s=1.0,            # the room made: this time gap behind the asker for the rear helper...
+    gap_front_s=.8,       # ...and ahead of the asker for the front helper
+    min_gap_m=2.5,
+    car_m=5.,
+    ease_m_s2=1.,         # the rear helper eases off at most this
+    under_m_s=3.,         # ...to at most this far under the asker's speed
+    floor_m_s=5.,         # ...and never under this
+    pull_m_s2=.8,         # the front helper pulls ahead at most this
+    over_m_s=2.2,         # ...to at most 5 mph over the asker's speed
+    human_close_s=1.5,    # a regular car this close behind a rear helper: it does not ease off
+)
+
+# vehicle.getNeighbors mode bits (SUMO): 1 = right (else left), 2 = leaders (else followers), 4 = blocking only
+RIGHT, LEADERS, BLOCKING = 1, 2, 4
+
+
+# ---------------------------------------------------------------------------------------------------- pure helpers
+def slack_s(ahead_m, speed, changes, s=SETTINGS):
+    """Seconds a car has left to make its lane changes, beyond the time the changes themselves take."""
+    return ahead_m / max(speed, s['floor_m_s']) - s['change_s'] * abs(changes)
+
+
+def need_s(slack, s=SETTINGS):
+    """The priority of a request, in seconds: 0 with slack_full_s of slack or more, miss_cost_s with none."""
+    return s['miss_cost_s'] * min(1., max(0., 1. - slack / s['slack_full_s']))
+
+
+def order(asks):
+    """The queue: highest need first; ties to less slack, then to the lower car id. `asks`: dicts with car, need,
+    slack."""
+    return sorted(asks, key=lambda a: (-a['need'], a['slack'], a['car']))
+
+
+def rear_wish(speed, asker_speed, gap_m, s=SETTINGS):
+    """The rear helper's speed for the next step, or None when the asker already fits ahead of it at this speed.
+    `gap_m`: from the helper's front bumper to the asker's rear bumper along the road (negative: alongside)."""
+    want = s['min_gap_m'] + s['gap_s'] * speed
+    if gap_m >= want and speed <= asker_speed:
+        return None
+    low = max(s['floor_m_s'], asker_speed - s['under_m_s'])
+    if gap_m >= want:                       # room is there but it is closing: come down to the asker's speed
+        low = max(low, asker_speed)
+    return max(min(speed, low), speed - s['ease_m_s2'] * DT)
+
+
+def front_wish(speed, asker_speed, gap_m, limit, s=SETTINGS):
+    """The front helper's speed for the next step, or None when the asker already fits behind it.
+    `gap_m`: from the asker's front bumper to the helper's rear bumper (negative: alongside)."""
+    want = s['min_gap_m'] + s['gap_front_s'] * asker_speed
+    if gap_m >= want:
+        return None
+    top = min(limit, asker_speed + s['over_m_s'])
+    if speed >= top:
+        return None
+    return min(top, speed + s['pull_m_s2'] * DT)
+
+
+# -------------------------------------------------------------------------------------------------------- the layer
+class IntentCoop:
+    """Built by experiments/goal_legs_run.py as IntentCoop(env, legs, seed); `tick()` after every SUMO step."""
+    name = 'intent-coop-v01'
+    comm = True
+
+    def __init__(self, env, legs, seed, settings=None):
+        self.env, self.legs, self.seed = env, legs, seed
+        self.s = dict(SETTINGS, **(settings or {}))
+        self.v = env.conn.vehicle
+        self.hive = frozenset(legs.hive)
+        self.every = max(1, int(round(self.s['decide_s'] / DT)))
+        self.steps = 0
+        self.jobs = {}                 # asker -> dict(asker, since, need, delta, rear, front, rear_gap, front_gap)
+        self.helping = {}              # helper -> asker
+        self.windows = {}              # car -> dict(changes, delta, ahead_m, slack, need): the broadcast intent
+        self.asked = set()             # askers already counted for their current window
+        self.counts = defaultdict(int)
+        self.trace = []                # per job and decision: t, asker, gaps and speeds (for a look at one job)
+        self.log = []                  # (t, event, asker, rear, front, delta, need_s, ahead_m)
+
+    # -- what a car knows -----------------------------------------------------------------------------------------
+    def _window(self, car, st):
+        """The car's lane-change window from SUMO's plan for its route, or None when its lane leads on."""
+        lane = st['lane_id']
+        if lane.startswith(':'):
+            return None
+        try:
+            index = int(lane.rsplit('_', 1)[1])
+            best = self.legs.lanes_ahead(car).get(index)
+        except Exception:
+            return None
+        if not best or not best['changes']:
+            return None
+        changes = int(best['changes'])
+        slack = slack_s(best['ahead_m'], st['speed'], changes, self.s)
+        return dict(car=car, changes=changes, delta=1 if changes > 0 else -1, ahead_m=best['ahead_m'],
+                    slack=slack, need=need_s(slack, self.s), lane=lane)
+
+    def _neighbours(self, car, delta):
+        """(rear, front, blocked): the nearest follower and leader in the lane the car wants, as (id, gap m), and
+        whether SUMO counts any neighbour as blocking the change now."""
+        side = RIGHT if delta < 0 else 0
+        try:
+            behind = self.v.getNeighbors(car, side)
+            ahead = self.v.getNeighbors(car, side | LEADERS)
+            blocked = bool(self.v.getNeighbors(car, side | BLOCKING)) or \
+                bool(self.v.getNeighbors(car, side | LEADERS | BLOCKING))
+        except Exception:
+            return None, None, False
+        rear = min(behind, key=lambda x: x[1]) if behind else None
+        front = min(ahead, key=lambda x: x[1]) if ahead else None
+        return rear, front, blocked
+
+    def _hears(self, a, b, states):
+        if not self.comm:
+            return False
+        try:
+            (ax, ay), (bx, by) = self.v.getPosition(a), self.v.getPosition(b)
+        except Exception:
+            return False
+        return math.hypot(ax - bx, ay - by) <= self.s['reach_m']
+
+    def _apart(self, a, b):
+        try:
+            (ax, ay), (bx, by) = self.v.getPosition(a), self.v.getPosition(b)
+        except Exception:
+            return True
+        return math.hypot(ax - bx, ay - by) > self.s['drop_m']
+
+    def _human_close_behind(self, car, speed):
+        try:
+            got = self.v.getFollower(car, 60.)
+        except Exception:
+            return False
+        if not got or not got[0]:
+            return False
+        other, gap = got
+        return other not in self.hive and gap < self.s['human_close_s'] * max(speed, 1.)
+
+    def _command(self, car, wish, role):
+        """Give `car` a speed wish for the next step (None: none, its own driver decides). Here: SUMO's setSpeed,
+        which SUMO caps at the car's safe speed."""
+        try:
+            self.v.setSpeed(car, -1 if wish is None else max(0., wish))
+        except Exception:
+            pass
+
+    # -- jobs -----------------------------------------------------------------------------------------------------
+    def _end(self, asker, why):
+        job = self.jobs.pop(asker, None)
+        if job is None:
+            return
+        for role in ('rear', 'front'):
+            helper = job[role]
+            if helper is not None:
+                self.helping.pop(helper, None)
+                self._command(helper, None, role)        # back to its own driver
+        self._command(asker, None, 'asker')
+        self.counts[f'ended_{why}'] += 1
+        self.log.append((round(self.env.time, 1), f'end:{why}', asker, job['rear'] or '', job['front'] or '', job['delta'],
+                         round(job['need'], 1), ''))
+
+    def _decide(self, states):
+        s, t = self.s, self.env.time
+        self.windows = {}
+        for car in self.hive:
+            st = states.get(car)
+            if st is None:
+                continue
+            w = self._window(car, st)
+            if w is not None:
+                self.windows[car] = w
+        # jobs that are over
+        for asker, job in list(self.jobs.items()):
+            w = self.windows.get(asker)
+            st = states.get(asker)
+            if st is not None and not st['lane_id'].startswith(':'):
+                edge, _, index = st['lane_id'].rpartition('_')
+                if job['edge'] == edge and int(index) - job['index'] == job['delta']:
+                    job['changed'] = True
+                job['edge'], job['index'] = edge, int(index)
+            if w is None or w['delta'] != job['delta']:
+                self._end(asker, 'changed' if job['changed'] else 'window_gone')
+            elif t - job['since'] > s['timeout_s']:
+                self._end(asker, 'timeout')
+        self.asked &= set(self.windows)
+        # the queue
+        asks = [w for w in self.windows.values() if w['need'] > s['cost_s']]
+        self.counts['windows'] += len(self.windows)
+        served_at = [(self.windows[a]['lane'], states[a]['lane_position']) for a in self.jobs if a in self.windows]
+        for w in order(asks):
+            car = w['car']
+            if car in self.helping:
+                # a helper whose own need has passed its asker's stops helping and may ask next time
+                asker = self.helping[car]
+                if w['need'] > self.jobs[asker]['need']:
+                    self._end(asker, 'helper_withdrew')
+                continue
+            rear, front, blocked = self._neighbours(car, w['delta'])
+            if car in self.jobs:
+                # the gaps are read again where SUMO still names the helper as the nearest neighbour, and carried
+                # forward from the two speeds where it does not (a helper that has made room is often no longer it)
+                job = self.jobs[car]
+                job['need'] = w['need']
+                if rear and rear[0] == job['rear']:
+                    job['rear_gap'] = rear[1]
+                if front and front[0] == job['front']:
+                    job['front_gap'] = front[1]
+                apart = [h for h in (job['rear'], job['front']) if h is not None and self._apart(car, h)]
+                gaps = [g for g in (job['rear_gap'], job['front_gap']) if g is not None]
+                if len(apart) == sum(h is not None for h in (job['rear'], job['front'])) or \
+                        (gaps and min(gaps) > s['drop_m']):
+                    self._end(car, 'moved_apart')
+                continue
+            if not blocked:
+                continue                                         # a safe gap is there: no message
+            if states[car]['speed'] < s['floor_m_s']:
+                self.counts['asker_slow'] += 1                   # a car that is nearly standing is left to SUMO
+                continue
+            if car not in self.asked:
+                self.asked.add(car)
+                self.counts['asks'] += 1
+                self.legs.count(car, 'requests_made')
+            pos = states[car]['lane_position']
+            if any(lane == w['lane'] and abs(p - pos) < s['zone_m'] for lane, p in served_at):
+                self.counts['waited_zone'] += 1
+                continue
+            edge, _, index = w['lane'].rpartition('_')
+            job = dict(asker=car, since=t, need=w['need'], delta=w['delta'], rear=None, front=None,
+                       rear_gap=None, front_gap=None, edge=edge, index=int(index), changed=False,
+                       hold=states[car]['speed'])
+            for role, got in (('rear', rear), ('front', front)):
+                if not got:
+                    continue
+                helper, gap = got
+                why = self._refuses(helper, car, w, gap, role, states)
+                if why:
+                    self.counts[f'refused_{why}'] += 1
+                    continue
+                job[role], job[f'{role}_gap'] = helper, gap
+            if job['rear'] is None and job['front'] is None:
+                continue
+            self.jobs[car] = job
+            served_at.append((w['lane'], pos))
+            self.counts['agreed'] += 1
+            for role in ('rear', 'front'):
+                if job[role] is not None:
+                    self.helping[job[role]] = car
+                    self.counts[f'helpers_{role}'] += 1
+                    self.legs.count(job[role], 'requests_received')
+            self.log.append((round(t, 1), 'agree', car, job['rear'] or '', job['front'] or '', w['delta'], round(w['need'], 1),
+                             round(w['ahead_m'])))
+
+    def _refuses(self, helper, asker, w, gap, role, states):
+        """Why `helper` does not serve this ask ('' when it does)."""
+        s = self.s
+        if helper not in self.hive:
+            return 'regular'
+        if helper in self.helping or helper in self.jobs:
+            return 'busy'
+        if gap > s['near_m']:
+            return 'far'
+        st = states.get(helper)
+        if st is None or st['lane_id'].startswith(':'):
+            return 'junction'
+        if not self._hears(asker, helper, states):
+            return 'unheard'
+        own = self.windows.get(helper)
+        if own is not None and own['need'] >= w['need']:
+            return 'own_need'
+        if role == 'rear' and self._human_close_behind(helper, st['speed']):
+            return 'human_behind'
+        return ''
+
+    # -- every step -----------------------------------------------------------------------------------------------
+    def tick(self):
+        states = self.env.states
+        if self.steps % self.every == 0:
+            self._decide(states)
+            for asker, job in self.jobs.items():
+                a = states.get(asker)
+                sp = lambda c: '' if c is None or c not in states else round(states[c]['speed'], 2)
+                rnd = lambda g: '' if g is None else round(g, 1)
+                if a is not None and len(self.trace) < 200000:
+                    self.trace.append((round(self.env.time, 1), asker, round(job['since'], 1), job['delta'],
+                                       rnd(job['rear_gap']), rnd(job['front_gap']), sp(asker), sp(job['rear']),
+                                       sp(job['front']), a['lane_id']))
+        self.steps += 1
+        if self.steps % 300 == 0:
+            self.write()
+        s = self.s
+        for asker, job in list(self.jobs.items()):
+            a = states.get(asker)
+            if a is None:
+                self._end(asker, 'gone')
+                continue
+            for role in ('rear', 'front'):
+                helper, gap = job[role], job[f'{role}_gap']
+                if helper is None:
+                    continue
+                h = states.get(helper)
+                if h is None or gap is None or gap > s['drop_m']:
+                    continue
+                if role == 'rear':
+                    wish = rear_wish(h['speed'], a['speed'], gap, s)
+                    job['rear_gap'] = gap + (a['speed'] - h['speed']) * DT
+                else:
+                    wish = front_wish(h['speed'], a['speed'], gap, h['allowed_speed'], s)
+                    job['front_gap'] = gap + (h['speed'] - a['speed']) * DT
+                self._command(helper, wish, role)
+                if wish is not None:
+                    self.counts[f'steps_{role}'] += 1
+            # the asker keeps the speed it had when the job was agreed (SUMO's safe speed still caps it): left to
+            # itself SUMO's driver brakes to drop behind the car beside it while that car eases off to let it in
+            self._command(asker, max(job['hold'], s['floor_m_s']), 'asker')
+
+    def write(self):
+        """intent_coop.json and intent_coop_log.csv beside the run's legs.csv (rewritten every 30 s of traffic)."""
+        out = getattr(self.legs, 'out', None)
+        if out is None:
+            return
+        (out / 'intent_coop.json').write_text(json.dumps(self.summary(), indent=1), encoding='utf-8')
+        with open(out / 'intent_coop_log.csv', 'w', encoding='utf-8') as f:
+            f.write('t,event,asker,rear,front,delta,need_s,ahead_m\n')
+            for row in self.log:
+                f.write(','.join(str(x) for x in row) + '\n')
+
+        with open(out / 'intent_coop_trace.csv', 'w', encoding='utf-8') as f:
+            f.write('t,asker,since,delta,rear_gap_m,front_gap_m,asker_speed,rear_speed,front_speed,asker_lane\n')
+            for row in self.trace:
+                f.write(','.join(str(x) for x in row) + '\n')
+
+    def summary(self):
+        return dict(schema=SCHEMA, name=self.name, comm=self.comm, settings=dict(self.s),
+                    counts=dict(self.counts), open_jobs=len(self.jobs))
+
+
+class IntentCoopSilent(IntentCoop):
+    """The communication-off arm: the same windows, needs and asks are counted, nobody hears, nobody helps."""
+    name = 'intent-coop-v01-silent'
+    comm = False
+
+
+# ------------------------------------------------------------------------------------ the sandbox's policy cars
+POLICY_SETTINGS = dict(
+    slack_full_s=60.,     # the route layer commands a change from 1,000 m (one change) before the deadline: ask then
+    gap_s=1.8,            # the environment accepts a lane change only with 1.5 s gaps: make a little more than that
+    gap_front_s=1.8,
+)
+
+
+class IntentCoopPolicy(IntentCoop):
+    """The same queue and helpers for the LA sandbox's policy cars driving with the route layer
+    (traffic/route_guard.py):
+
+        python experiments/goal_legs_run.py --driver policy --driver-hook traffic.intent_coop:install \\
+            --behaviour traffic.intent_coop:IntentCoopPolicy ...
+
+    What differs from the SUMO-driven cars:
+    - **Window**: the route layer's (`RouteLanes.need` on the car's goal plan), from the distance at which the route
+      layer starts to command the change.
+    - **Blocked**: the environment's own lane-change mask refuses the change now (its 1.5 s gaps).
+    - **Commands**: a helper's and the asker's wishes are not sent to SUMO. `install` wraps the driver, and the
+      wrapper turns the wish into a bound on the driver's acceleration request for that car: a rear helper's request
+      is capped (it eases off at most `ease_m_s2`), a front helper's is raised (at most `pull_m_s2`, under the
+      environment's ceiling). The environment's guard, rate limit and safety override act on the result as on any
+      request. The asker's speed is left to the route layer, which already seeks the gap.
+    Without the hook the layer has no way to act and says so.
+    """
+    name = 'intent-coop-v01-policy'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(POLICY_SETTINGS, **(settings or {})))
+        self.guard = getattr(env, 'intent_route_guard', None)
+        if self.guard is None:
+            raise RuntimeError('IntentCoopPolicy needs --driver policy --driver-hook traffic.intent_coop:install')
+        self.wishes = {}               # car -> (role, speed wish): read by CoopDriver at the car's next decision
+        env.intent_coop = self
+
+    def _window(self, car, st):
+        from traffic import route_guard as rg
+        env = self.env
+        lane = st['lane_id']
+        if env.graph.lanes[lane]['internal'] or car in env.maneuvers:
+            return None
+        try:
+            ahead = self.guard.plan(env, car, st)
+        except Exception:
+            return None
+        if not ahead or ahead[0] != env.graph.lanes[lane]['edge']:
+            return None
+        need = self.guard.lanes.need(lane, st['lane_position'], ahead)
+        if need is None or not need['changes'] or need['distance_m'] >= rg.start_m(need['changes']):
+            return None
+        slack = slack_s(need['distance_m'], st['speed'], need['changes'], self.s)
+        return dict(car=car, changes=need['changes'] * need['delta'], delta=need['delta'],
+                    ahead_m=need['distance_m'], slack=slack, need=need_s(slack, self.s), lane=lane)
+
+    def _neighbours(self, car, delta):
+        rear, front, _ = super()._neighbours(car, delta)
+        env = self.env
+        try:
+            blocked = car not in env.maneuvers and not env._mask(car, env._context(car))[delta + 1]
+        except Exception:
+            blocked = False
+        return rear, front, blocked
+
+    def _command(self, car, wish, role):
+        if wish is None or role == 'asker':
+            self.wishes.pop(car, None)
+        else:
+            self.wishes[car] = (role, wish)
+
+
+class CoopDriver:
+    """A driver whose acceleration request is bounded by the cooperation layer's wish for that car, when it has one
+    (`env.intent_coop.wishes`). decide(env, agent, ceiling) -> (request m/s^2, lane, record), as the driver's."""
+
+    def __init__(self, driver):
+        self.__dict__.update(driver=driver, coop_stats=dict(rear=0, front=0))
+
+    def __getattr__(self, name):
+        return getattr(self.__dict__['driver'], name)
+
+    def __setattr__(self, name, value):
+        setattr(self.__dict__['driver'], name, value)
+
+    def decide(self, env, agent, ceiling):
+        request, lane, record = self.driver.decide(env, agent, ceiling)
+        layer = getattr(env, 'intent_coop', None)
+        got = None if layer is None else layer.wishes.get(agent)
+        state = env.states.get(agent)
+        if got is None or state is None:
+            return request, lane, record
+        role, wish = got
+        request = bounded_request(request, state['speed'], wish, role, ceiling, layer.s)
+        self.coop_stats[role] += 1
+        if isinstance(record, dict):
+            record['coop'] = role
+        return request, lane, record
+
+
+def bounded_request(request, speed, wish, role, ceiling, s=SETTINGS):
+    """The driver's acceleration request under a helper's speed wish. Rear: capped, never braking harder than
+    ease_m_s2 for the layer's sake. Front: raised, by at most pull_m_s2 and never above the environment's ceiling."""
+    toward = (wish - speed) / DT
+    if role == 'rear':
+        return min(request, max(toward, -s['ease_m_s2']))
+    if role == 'front':
+        return min(max(request, min(toward, s['pull_m_s2'])), max(ceiling, request))
+    return request
+
+
+def install(box):
+    """Driver hook for experiments/goal_legs_run.py (`--driver policy --driver-hook traffic.intent_coop:install`):
+    the scene's driver with the route layer (traffic/route_guard.install), then the cooperation bound on its
+    requests. With `--behaviour none` the bound never applies: that run is the route layer alone."""
+    from traffic import route_guard
+    route_guard.install(box)
+    box.env.intent_route_guard = box.route_guard
+    box.driver = CoopDriver(box.driver)
+    return box.driver
+
+
+class IntentCoopPolicySilent(IntentCoopPolicy):
+    """The communication-off arm for the policy cars."""
+    name = 'intent-coop-v01-policy-silent'
+    comm = False
