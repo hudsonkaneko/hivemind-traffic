@@ -39,6 +39,7 @@ ARMS = dict(
     lanes='traffic.sumo_lanes:EarlyLanes',
     **{'no-vacate': 'traffic.sumo_lanes:EarlyLanesNoVacate', 'no-hold': 'traffic.sumo_lanes:EarlyLanesNoHold',
        'lanes-1km': 'traffic.sumo_lanes:EarlyLanes1km', 'lanes-3km': 'traffic.sumo_lanes:EarlyLanes3km',
+       'solo-no-hold': 'traffic.sumo_lanes:EarlyLanesSoloNoHold',
        'hold-only': 'traffic.sumo_lanes:EarlyLanesHoldOnly',
        'no-cap': 'traffic.sumo_lanes:EarlyLanesNoCap', 'solo-1km': 'traffic.sumo_lanes:EarlyLanesSolo1km',
        'solo-3km': 'traffic.sumo_lanes:EarlyLanesSolo3km', 'ahead-silent': 'traffic.sumo_hive:IntentAheadSilent',

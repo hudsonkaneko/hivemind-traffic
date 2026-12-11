@@ -427,6 +427,11 @@ class EarlyLanesNoHold(EarlyLanes):
     settings = dict(hold=False)
 
 
+class EarlyLanesSoloNoHold(EarlyLanesSolo):
+    name = 'early-lanes-sumo-v01-solo-no-hold'
+    settings = dict(hold=False)
+
+
 class EarlyLanesNoCap(EarlyLanes):
     """Ablation: cars make way, nobody waits a turn."""
     name = 'early-lanes-sumo-v01-no-cap'
