@@ -1,4 +1,4 @@
-"""Driver traits on the SUMO base: human drivers that differ the way measured drivers do, and one uniform AV type.
+"""Driver traits on the SUMO base: human drivers with IDM parameters calibrated to trajectory data, and one uniform AV type.
 
 December 11, 2026, thread "Add realistic driver variation to SUMO cars" (the user: "add variation to the sumo vehicles
 so they act more similar to real drivers ... some accelerate faster, brake sooner or later, average higher or lower
@@ -44,6 +44,8 @@ _SCENE = dict(road_share=(.5, 1.5), pass_on_right=True)
 
 # A trait is (median, sigma of ln, low, high): lognormal, drawn again outside [low, high]. Sources (the note has the
 # links and the tables):
+# These are IDM parameters calibrated to trajectory data, not averages of what human drivers do: `accel` is the
+# model's acceleration on an empty road from standstill, and a driver uses less than it nearly all the time.
 #   tau      IDM time gap T. Kesting & Treiber 2008 (three drivers followed by radar): 1.03 to 1.51 s. Treiber &
 #            Kesting, Traffic Flow Dynamics, table 11.2: 1.0 s. Median 1.2 s here; with length + gap of 7.3 m a lane
 #            of such drivers carries about 2,400 cars an hour at 60 mph (Highway Capacity Manual: 2,300).
@@ -94,6 +96,7 @@ AV = dict(name='hive-av-v1', tau=1.5, accel=1.5, decel=2.0, minGap=2.5, speedFac
 # experiments/goal_legs_run.py --driver sumo use it; --drivers v2 gives the old scene back.
 DEFAULT = 'baseline-v3'
 LIMITS_NETWORK = 'network'
+ACCEL_VARIANTS = (1.0, 1.5, 2.0)
 TOP_MPH = 65.
 TOP = TOP_MPH * .44704
 # The proposed new baseline: the fitted human drivers, random start places, the network's own speed limits.
@@ -107,6 +110,16 @@ def sets():
                             limits=LIMITS_NETWORK)
     out['baseline-v3'] = dict(BASELINE_V3, start=START_RANDOM)
     out['baseline-v3r'] = dict(out['baseline-v3'], name='baseline-v3r', action_step=HUMAN_V3R['action_step'])
+    # Sensitivity to the human acceleration (the user, December 11: "is that acceleration proven to be like human
+    # average?" It is not: 1.2 m/s^2 is the IDM's parameter fitted to a few followed drivers). The baseline with the
+    # median at 1.0, 1.5 and 2.0 m/s^2: the same draw for every car scaled (bounds too), every other trait, the start
+    # places and the limits identical, so a result can be shown not to hinge on the number.
+    for median in ACCEL_VARIANTS:
+        scale = median / HUMAN_V3['accel'][0]
+        m, sigma, low, high = HUMAN_V3['accel']
+        out[f'baseline-v3-a{int(round(10 * median)):02d}'] = dict(
+            out['baseline-v3'], name=f'baseline-v3-a{int(round(10 * median)):02d}',
+            accel=(median, sigma, round(low * scale, 4), round(high * scale, 4)))
     # NAME+random: the same drivers from random start places
     out.update({f'{name}+random': dict(d, name=f'{d["name"]}+{START_RANDOM["name"]}', draws=d['name'],
                                          start=START_RANDOM)

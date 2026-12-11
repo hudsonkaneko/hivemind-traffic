@@ -6,7 +6,7 @@ default of the SUMO build** (experiments/sumo_sweep.py, experiments/goal_legs_ru
 approved it on December 11 ("yes" to realistic drivers, a uniform AV, random starts and 65 mph limits, reaction
 times off). `--drivers v2` is the scene of every earlier run; those numbers are not comparable with new ones.
 
-The user's asks, in order: drivers that differ the way real drivers do ("some accelerate faster, brake sooner or
+The user's asks, in order: drivers that differ from one another, as real drivers do ("some accelerate faster, brake sooner or
 later, average higher or lower speeds"); whether waves should not form at higher densities; hivemind cars as one
 uniform base driver ("realistically they would be autonomous and probably use the same policy"); drivers that "react
 at different speeds"; and cars that do not "spawn in so uniformly".
@@ -18,7 +18,7 @@ at different speeds"; and cars that do not "spawn in so uniformly".
 | Human trait sets | `traffic/driver_traits.py` (`SETS`, `draw`) | Each car's IDM settings drawn from (set, seed, place slot, trait name). Independent of share, arm, car id. |
 | Uniform AV type | `traffic/driver_traits.py` (`AV`, `UniformAV`) | A behaviour layer that gives every treated car one fixed parameter set, once. |
 | Random start places | `traffic/la_sandbox.place(start=...)`, `driver_traits.START_RANDOM` | Seeded uniform places along each lane, 8 m smallest gap, SUMO's fastest safe start speed. |
-| Switch | `experiments/sumo_sweep.py --drivers NAME`, `experiments/goal_legs_run.py --drivers NAME` | `baseline-v3` (default: fitted drivers + random starts + network limits), `v2` (every run before December 11), parts alone: `human-v3`, `human-v3r`, `v2+random`, `v2+limits`, `krauss`, `eidm`. |
+| Switch | `experiments/sumo_sweep.py --drivers NAME`, `experiments/goal_legs_run.py --drivers NAME` | `baseline-v3` (default: fitted drivers + random starts + network limits), `baseline-v3-a10` / `-a15` / `-a20` (acceleration sensitivity), `v2` (every run before December 11), parts alone: `human-v3`, `human-v3r`, `v2+random`, `v2+limits`, `krauss`, `eidm`. |
 | Speed limits | `la_sandbox.SandboxEnv._apply_episode_speed_limit`, `limits='network'` | The network file's limits (65 mph mainline on 93 lane-km, 45 mph ramps and connectors on 19 lane-km, OpenStreetMap's tags) instead of the merge benchmark's 60 mph ceiling on every lane. Read back in a run: 184 lanes at 65, 157 at 45; fastest car 77.6 mph. |
 | Arms | `experiments/sumo_sweep.py` | `av-off` = UniformAV alone; `av-hive` = UniformAV + the hivemind stack. `hive-off` and `hive` are unchanged. Default arms of `run`: hive-off, av-off, av-hive. |
 | Input hash | `inputs` in burden.json | `drivers`, `drivers_sha` (the set), `traits_sha` (every car's settings as SUMO reports them, by slot, before any layer). Start places were already hashed (`starts_sha`). |
@@ -37,6 +37,16 @@ change one only deliberately inside its own code (the sweep counts changed setti
 under `av-off` every treated car is counted, as intended).
 
 ## The human trait set `human-v3` and its sources
+
+**What these numbers are.** `human-v3` is a set of IDM parameters calibrated to trajectory data. It is not a
+measurement of average human behaviour, and it is not proven to be one (the user asked: "is that acceleration proven
+to be like human average?"). In particular `accel` 1.2 m/s² is the IDM's parameter *a*: the acceleration the model
+uses from standstill on an empty road, which falls towards zero as the car nears its desired speed. Fitting it to
+followed drivers gave 0.96 to 1.58 m/s² in the main source, over three drivers, each with a different value by the
+error measure used. It says how briskly the fitted model pulls away, not what a car can do (a passenger car manages
+3 m/s² and more) nor the mean of what drivers do. Because the queue results depend on this number, the baseline has
+variants with the median at 1.0, 1.5 and 2.0 m/s² (`--drivers baseline-v3-a10`, `-a15`, `-a20`: the same draw per car,
+scaled; every other trait, the start places and the limits identical), to show whether a hivemind result hinges on it.
 
 The old set (`sandbox-drivers-v2`) already varied speed, gap, acceleration, braking and lcSpeedGain per car, around
 three driver types with acceleration 2.2 to 3.0 m/s² and braking 4.5 m/s². Those two are far from fitted values.
@@ -174,3 +184,35 @@ settings of exactly the 300 treated cars and of no other; `av-hive` adds the sta
     python experiments/sumo_sweep.py cell --seed 1 --share 0 --total 1400 --minutes 20 --sample-s 2 --drivers human-v3 --out outputs/driver-traits/n1400-human-v3
     python experiments/wave_probe.py outputs/driver-traits/n1400-human-v3 --png outputs/driver-traits/n1400-human-v3.png
     python experiments/sumo_sweep.py run --totals 600 1000 --shares 0 50 100 --arms hive-off av-off av-hive --seeds 3 --tag traits-v01
+
+## 60-minute runs on the user's PC, December 11
+
+Commit 34b9b6b, all-SUMO, measured from minute 20, seeds 1 and 2, 8 runs at once, about 34 minutes wall. Outputs on the
+PC: `outputs\worktrees\driver-traits-60min\outputs\driver-traits-60min\` (`report.json` has every figure).
+
+| Mean of two seeds (seed 1 / seed 2) | 1,000 cars, v2 | 1,000, baseline-v3 | 1,400, v2 | 1,400, baseline-v3 |
+|---|---|---|---|---|
+| Mean speed (mph) | 37.5 (37.9 / 37.1) | 32.9 (33.2 / 32.5) | 28.2 (28.0 / 28.4) | 25.1 (25.7 / 24.5) |
+| Fuel (L/100 km) | 7.62 | 8.65 | 8.68 | 9.74 |
+| Hard braking per 1,000 car-steps, -3 m/s² | 4.54 | 0.14 | 3.95 | 0.13 |
+| Jerk steps per 1,000 | 4.76 | 2.79 | 4.30 | 2.32 |
+| Share of car-time standing | 10.2% | 18.9% | 15.8% | 23.6% |
+| Delay (s/km) | 17.9 | 26.8 | 32.9 | 41.4 |
+| Missed splits | 191 / 243 | 305 / 249 | 260 / 306 | 240 / 234 |
+| Collisions | 12 / 1 | 6 / 8 | 10 / 5 | 10 / 16 |
+| Emergency-braking warnings | 66 / 55 | 89 / 79 | 40 / 46 | 102 / 113 |
+| Travelling slow patches (probe) | 0 / 0 | 0 / 4 | 1 / 1 | 7 / 5 |
+
+Mean speed by 5-minute block (mph), seed 1: 1,000 v2 46 42 42 41 39 40 39 38 37 37 39 36; 1,000 baseline-v3 47 40 37 35
+34 35 34 32 32 33 33 33; 1,400 v2 43 37 34 32 31 30 30 28 26 26 26 27; 1,400 baseline-v3 40 35 30 27 26 25 26 25 27 26
+26 25.
+
+- **Queues stop growing.** The new baseline is level after 15 to 20 minutes (32 to 33 mph at 1,000 cars, 24 to 26 at
+  1,400). The old scene drifts down for about 45 minutes. This corrects the 20- and 30-minute reading above that 1,400
+  cars "never settles": it does, later. A warm-up of 20 minutes is right for the new baseline.
+- Sizes hold across both seeds: speed -12% and -11%, fuel +14% and +12%, hard braking down about 30 times.
+- **Every collision in all eight runs is inside junction n104**, nearly all at 0 to 0.3 m/s; the fastest is 5.3 m/s
+  (old scene). The count varies from 1 to 16 a run with no clear difference between the scenes.
+- No free-standing waves in an hour either.
+- One launch failed and was rerun clean: eight cells building the shared reference network at the same time in a fresh
+  worktree (netconvert error from `la_sandbox.priority_reference`; cause likely, not confirmed). Build one cell first.

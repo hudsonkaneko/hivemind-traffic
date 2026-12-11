@@ -85,3 +85,16 @@ def test_random_start_keeps_the_drivers():
     from traffic import la_sandbox as S
     profile = dict(tau=1.1, accel=2.6, decel=4.5, speedFactor=.97)
     assert S.sumo_driver(profile, 1, 'sandbox_5', T.resolve('v2+random')) == S.sumo_driver(profile, 1, 'sandbox_5')
+
+
+def test_accel_variants_change_accel_only():
+    base = T.table('baseline-v3', 1, SLOTS[:300])
+    for median in T.ACCEL_VARIANTS:
+        name = f'baseline-v3-a{int(round(10 * median)):02d}'
+        rows = T.table(name, 1, SLOTS[:300])
+        scale = median / T.HUMAN_V3['accel'][0]
+        for slot, row in rows.items():
+            assert {k: v for k, v in row.items() if k != 'accel'} == {k: v for k, v in base[slot].items() if k != 'accel'}
+            assert abs(row['accel'] - base[slot]['accel'] * scale) < .002      # the same driver, scaled
+        d = T.resolve(name)
+        assert d['start'] == T.START_RANDOM and d['limits'] == 'network' and d['draws'] == T.HUMAN_V3['name']
