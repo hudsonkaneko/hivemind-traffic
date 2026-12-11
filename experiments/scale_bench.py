@@ -158,6 +158,8 @@ def without(names):
     import math
     from traffic import la_sandbox as S, live_loop as L
     from traffic.i110_policy_interface import LaneGraph
+    if 'gapplan' in names:
+        S.FAST_GAP_PLAN = False
     if 'prefilter' in names:
         S.PAIR_PREFILTER = False
     if 'allowed' in names:
@@ -204,7 +206,7 @@ def main():
     p.add_argument('--out', required=True)
     p.add_argument('--plain', action='store_true', help='no route layer, no cooperation layer')
     p.add_argument('--exact-crossing', action='store_true')
-    p.add_argument('--without', nargs='*', default=(), choices=('allowed', 'distances', 'progress', 'prefilter'),
+    p.add_argument('--without', nargs='*', default=(), choices=('allowed', 'distances', 'progress', 'prefilter', 'gapplan'),
                    help='turn off speed-ups of scale-stress-v01 for a before/after timing (driving is the same)')
     p.add_argument('--workers', type=int, default=0, help="the sandbox's helper processes (la_sandbox.WORKERS)")
     p.add_argument('--no-lane-claims', action='store_true', help='la_sandbox.LANE_CLAIMS off (driving as before it)')
