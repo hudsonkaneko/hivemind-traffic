@@ -1,0 +1,146 @@
+{
+  "schema": "learned_driver_route_config_v01",
+  "status": "DRAFT for the user's sign-off. Nothing here has been run. No rollout and no fit starts before the user approves it.",
+  "written": "2026-12-11",
+  "branch": "d10-wide-policy",
+  "goal": "The learned driver gets into the lanes its route needs before each split, by copying the route-aware teacher, and keeps what d10-wide already does.",
+  "kind": "SUMO, kinematic. Imitation with DAgger (no reward). Fine-tuning, not a fit from random weights.",
+
+  "start": {
+    "network": "policies/learned-driver/d10-wide/policy.npz",
+    "sha256": "b32d12d69600367090740883925890bac4f366af59ae7f58ddc8feb909da1508",
+    "widened_by": "python experiments/learned_driver_run.py widen policies/learned-driver/d10-wide/policy.npz outputs/learned-driver/nets/r0-wide.npz",
+    "note": "The widened network answers exactly as d10-wide whatever the route inputs hold (tests/test_learned_driver_route.py)."
+  },
+
+  "observations": {
+    "inputs": "scene14-route (637 values): d10-wide's 635 inputs, then two route inputs",
+    "route_inputs": [
+      "lanes to move to the nearest lane that leads on, left positive, divided by 2 (4 lanes either way at most)",
+      "how near the split is: 1 - metres until it must be in that lane / 500 (0 from 500 m out and with no route)"
+    ],
+    "source": "traffic/goal_legs.GoalLegs.lanes_ahead(car), on the route thread's branch; map and goal only, no answer of the teacher",
+    "without_a_route": "both inputs 0; every sample kept before routes existed is fitted that way"
+  },
+
+  "actions": {
+    "acceleration": "the change of the request around the car's measured acceleration, in units of 0.3 m/s^2 (as d10-wide)",
+    "lane": "three scores (right, keep, left), masked by the moves the observation allows (as d10-wide)",
+    "unchanged": "the environment's guard and lane-change rule treat the network's answer as they treat the teacher's"
+  },
+
+  "labels": {
+    "teacher": "the route-aware teacher: rule driver rule:hivemind-v20-ramp with the navigation layer (owned by the route thread). Its request and lane at every decision are the labels.",
+    "requirement": "the teacher has met its own pass mark (missed splits) before any of its runs is used as labels",
+    "old_samples": "the 54 sample files d10-wide was fitted on (rounds 6 to 10) stay in every fit, as 'no route', so the merge behaviour is not forgotten"
+  },
+
+  "sampling": {
+    "mixing": "the learner drives 70% of a car's decisions in segments of five (as rounds 1 to 11); the teacher's answer is kept at every decision",
+    "before_splits": {
+      "split_weight": 4.0,
+      "means": "decisions where the route asks for a lane move, or within 500 m of where the car must be in its lane, count 4 times",
+      "thin": 4,
+      "thin_means": "of the decisions that are neither a merge moment nor before a split, one in four is kept, each counted four times"
+    },
+    "other_weights": "as d10-wide: merge moments 10, making room at a merge 3 times that"
+  },
+
+  "fit": {
+    "command": "python experiments/learned_driver_run.py fit OUT.npz <new samples> <old samples> --inputs scene14-route --init <previous network> --epochs 10 --rate 3e-4 --batch 2048 --event 10 --urgent 3 --split 4 --thin 4 --threads 16",
+    "epochs": 10,
+    "rate": 0.0003,
+    "device": "cpu (the training environment's PyTorch 2.14 has no CUDA build; --device cuda exists for one that has)",
+    "estimate": "ESTIMATE, not measured: under 15 minutes a fit (d10-wide's fit from random weights took 26 minutes for 40 epochs)"
+  },
+
+  "rollouts": {
+    "scene": "the route thread's goal-leg scenario on the LA loop (2,000 cars; its share of goal cars), plus the four ramp scenes unchanged",
+    "side_by_side": "16 runs at once, --helpers 0, --fast exact (documentation/loop-high-share-throughput-v01.md), below normal priority",
+    "seconds_a_run": 180,
+    "seeds": {
+      "training": "1001-1032",
+      "development": "1041-1056",
+      "confirmation": "1061-1076, driven once",
+      "note": "PROPOSED ranges; to be checked against the route thread's seeds before a run"
+    }
+  },
+
+  "steps": [
+    {
+      "step": 0,
+      "what": "The widened network is d10-wide.",
+      "pass_mark": "Its answers equal d10-wide's on random inputs with any route values.",
+      "state": "MET (test in the repository). No training."
+    },
+    {
+      "step": 1,
+      "what": "Teacher data: 16 teacher runs on training seeds with the route kept in every sample; 4 more on development seeds held back from the fit.",
+      "pass_mark": [
+        "every run ends without a collision of a policy car",
+        "the teacher's missed splits are at or under the route thread's own mark",
+        "at least 2,000 decisions in which the teacher asks for a lane move toward its route"
+      ],
+      "if_missed": "back to the route thread's teacher; no fit"
+    },
+    {
+      "step": 2,
+      "what": "First fit on the teacher data (no network has driven yet), scored offline on the held-back teacher runs.",
+      "pass_mark": [
+        "lane moves the teacher asks for before a split: at least 90% matched",
+        "lane moves added where the teacher asks for none: at most 1 in 1,000 decisions",
+        "acceleration error at merge moments on d10-wide's old held-back samples: no more than 10% above d10-wide's own"
+      ],
+      "if_missed": "up to 3 fits with one setting changed at a time (split weight, epochs, rate); then stop and report"
+    },
+    {
+      "step": 3,
+      "what": "DAgger rounds: the network drives 70% of decisions on 16 training seeds, its states with the teacher's labels are added, a new fit goes on from the last network; then a development drive (network alone) against the teacher on the same 16 development seeds.",
+      "pass_mark": [
+        "collisions: none more than the teacher",
+        "missed splits: no more than the teacher's share plus 5 points",
+        "hard braking events a car: at most 1.25 times the teacher's",
+        "travel-time delay per goal leg: at most 1.10 times the teacher's",
+        "the four ramp scenes and the loop without goals: d10-wide's pass mark still met (learned-driver-goal-v01.md)"
+      ],
+      "rounds": "at most 4; a round that passes ends the step",
+      "if_missed": "after round 4 stop and report; nothing is confirmed"
+    },
+    {
+      "step": 4,
+      "what": "Confirmation: the network and the teacher on the confirmation seeds, once.",
+      "pass_mark": "the marks of step 3, on seeds nothing was fitted or chosen on",
+      "if_missed": "reported as failed; the set is not run again"
+    },
+    {
+      "step": 5,
+      "what": "High share: the same network at 100% policy cars against the teacher at 100%. A later step of its own: d10-wide already collides at 100% without routes, so it is not mixed into the route marks.",
+      "pass_mark": "to be set with the user after step 4",
+      "state": "not part of this sign-off"
+    }
+  ],
+
+  "evaluation_measures": [
+    "missed splits (share of goal legs where the car is not in a lane that leads on at the split)",
+    "collisions",
+    "hard braking events a car (3 m/s^2 or more)",
+    "travel-time delay per goal leg (the route thread's metric, traffic/goal_legs.py)"
+  ],
+
+  "budget": {
+    "cap_machine_seconds": 60000,
+    "covers": "steps 1 to 4: all rollouts and fits, summed wall seconds of every process",
+    "basis": "ESTIMATE. A 180 s loop run at 80 policy cars took about 460 to 490 s; the goal-leg scenario's cost on this workstation is not measured. The first run of step 1 is a single timing run; if it shows the cap cannot hold, I stop and report before the rest.",
+    "wall_clock": "ESTIMATE: 16 runs side by side, so about 2 to 3 hours for steps 1 to 3 if a run costs what a loop run did"
+  },
+
+  "ownership": {
+    "route_thread": "the teacher, the goal-leg scenario and its runner, the delay metric",
+    "this_branch": "the network's inputs, the widened network, the fit, the rollout hook, this config"
+  },
+
+  "open_for_the_user": [
+    "Approve steps 1 to 4 and the 60,000 s cap?",
+    "The share of policy cars for steps 1 to 4: the route thread's goal-leg share (recommended, so the route skill is judged on its own) with 100% as step 5, or 100% from the start?"
+  ]
+}
