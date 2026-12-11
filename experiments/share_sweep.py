@@ -201,9 +201,11 @@ def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=
                           labels=dict(arm=arm if treated else 'none', share=share))
     burden.goals = {slot: g[-1] for slot, g in trip_goals.items()}
     legs.listeners.append(burden.on_leg)
+    if arm == 'hive-quiet' and behaviour.endswith(':IntentCoopPolicy'):
+        behaviour += 'Silent'      # traffic/intent_coop's radio-off class: same windows and counts, nobody helps
     layer = behaviour_for(behaviour, env, legs, seed) if treated and arm != 'rule' else None
     if layer is not None and arm == 'hive-quiet':
-        layer.comm = False         # traffic/intent_coop: windows and asks counted, nobody hears, nobody helps
+        layer.comm = False         # any other layer: told its radio is off (and env.hive_radio_off is True)
     H = minutes * 60.
     steps = int(round(H / .1))
     setup_s = time.time() - started
@@ -216,6 +218,8 @@ def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=
         legs.tick(t, env.states)
         burden.tick(t, env.conn)
     run_s = time.time() - t0
+    if layer is not None and hasattr(layer, 'write'):
+        layer.write()              # the layer's own summary (intent_coop.json) at the window's end
     score = burden.close(H, out)
     extra = dict(runner='experiments/share_sweep.py', scene='la-sandbox', share=share, arm=arm,
                  behaviour=behaviour if layer is not None else 'none', driver_hook=driver_hook if treated else None,
