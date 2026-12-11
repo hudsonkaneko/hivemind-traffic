@@ -33,6 +33,9 @@ from __future__ import annotations
 import collections
 import math
 
+INF = 10 ** 6
+CHANGE_ROOM_M = 400. # a way after the car's own has room for one lane change per this many metres;
+TIGHT = 100          # a change beyond that room counts as this many (taken only when nothing else drives the route)
 LOOK_M = 3000.        # how far ahead along the route the lanes are worked out
 START_BASE_M = 1500.  # a route lane change is commanded this far before the deadline, plus...
 START_PER_M = 500.    # ...this much per lane change still needed
@@ -45,6 +48,8 @@ LATE_UNDER_M_S = 8.
 DROP_FLOOR_M_S = 8.   # and never under this speed
 BESIDE_M = 10.        # a car behind in the lane beside it and this near is "right beside it"
 PULL_M_S2 = 0.8       # with only a slower car behind in the way, it asks for at least this to pull ahead
+CLAIM_S = 1.5         # two cars may not ask for the same lane at one step within this much travel of each other
+CLAIM_MIN_M = 30.
 MISS_MIN_M = 40.      # a split is missed when the car is still outside its lanes this near the deadline...
 MISS_S = 2.           # ...or within this many seconds of it at its speed
 GOAL_WAYS = 16        # a goal route is drawn this many ways long
@@ -81,47 +86,101 @@ class RouteLanes:
                 break
         return tuple(out)
 
-    def viable(self, ways):
-        """For each way of `ways`: its lanes from which the car can drive on along the rest of `ways` without a lane
-        change (dead-end lanes left out). The last way: every lane of it that goes on around the model."""
+    def costs(self, ways):
+        """(C, E, strict) for `ways`: C[i][lane] is the fewest lane changes from `lane` at the start of way i to the
+        end of `ways` (changes on way i included, as many as its length has room for at CHANGE_ROOM_M each);
+        E[i][lane] the same from the lane at the end of way i. INF: cannot. A car is never sent into a dead-end lane
+        (strict); if no lane of the first way can drive `ways` that way, every lane counts (strict False). A change
+        on a way too short for it counts TIGHT, so it is planned only where nothing else drives the route."""
         found = self._cache.get(ways)
         if found is not None:
             return found
-        g = self.graph
-        sets = [frozenset()] * len(ways)
-        sets[-1] = frozenset(l for l in g.edges[ways[-1]] if l in self.on)
-        for i in range(len(ways) - 2, -1, -1):
-            nxt = sets[i + 1]
-            sets[i] = frozenset(l for l in g.edges[ways[i]] if l in self.on and any(m in nxt for m in g.links[l]))
+        for strict in (True, False):
+            C, E = self._costs(ways, (lambda lane: lane in self.on) if strict else (lambda lane: True))
+            if min(C[0].values()) < INF:
+                break
         if len(self._cache) > 20000:
             self._cache.popitem(last=False)
-        self._cache[ways] = sets
-        return sets
+        found = self._cache[ways] = (C, E, strict)
+        return found
+
+    def _costs(self, ways, usable):
+        g = self.graph
+        index = lambda lane: g.lanes[lane]['index']
+        C, E = [None] * len(ways), [None] * len(ways)
+        for i in range(len(ways) - 1, -1, -1):
+            lanes = g.edges[ways[i]]
+            if i + 1 == len(ways):
+                leave = {l: 0 if usable(l) else INF for l in lanes}
+            else:
+                nxt = C[i + 1]
+                leave = {l: min((nxt[m] for m in g.links[l] if m in nxt), default=INF) if usable(l) else INF
+                         for l in lanes}
+            room = int(self.length(ways[i]) // CHANGE_ROOM_M)
+            E[i] = leave
+            C[i] = {l: min(min(self._moves(abs(index(l) - index(o)), room) + leave[o] for o in lanes), INF)
+                    if usable(l) else INF for l in lanes}
+        return C, E
+
+    @staticmethod
+    def _moves(changes, room):
+        return changes + TIGHT * max(0, changes - room)
+
+    def drivable(self, ways):
+        """True when some lane of the first way can drive `ways` without entering a dead-end lane."""
+        return self.costs(tuple(ways))[2]
+
+    def total(self, lane, position, ahead):
+        """The fewest lane changes a car in `lane` needs to drive `ahead` (INF: it cannot)."""
+        g = self.graph
+        _, E, _ = self.costs(self.horizon(ahead, position))
+        index = g.lanes[lane]['index']
+        return min(min(abs(index - g.lanes[o]['index']) + cost for o, cost in E[0].items()), INF)
 
     def need(self, lane, position, ahead):
         """What a car in `lane` (a normal lane, `position` m along it) needs to keep to `ahead` (its ways, its own
-        first): dict(changes, delta (+1 left, -1 right, 0), distance_m (to the end of the last way on which it can
-        still change), way (its index in `ahead`), targets (the route's lanes there)). distance_m is to the end of
-        the horizon when no change is needed. None when the route cannot be driven from any lane."""
+        first), None when no lane drives it. dict:
+        total     the fewest lane changes over the whole of `ahead` that is looked at (LOOK_M); cost: the same with
+                  TIGHT for each change on a way too short for it;
+        changes   how many of them come first, and `distance_m` the metres to the end of the way by which they must
+                  be made (the car's own way, or a later one that its lane leads to and that has room for them);
+        side      their side (+1 left, -1 right, 0 none);
+        delta     the change to ask for now: `side` when the lane beside the car on that side lowers `total`
+                  (0 when that lane is not there yet);
+        way       the index in `ahead` of the way of that deadline; targets: the lane to be in there.
+        With no change needed: changes 0 and distance_m to the end of what is looked at."""
         g = self.graph
+        index = lambda l: g.lanes[l]['index']
         ways = self.horizon(ahead, position)
-        sets = self.viable(ways)
+        C, E, _ = self.costs(ways)
+        total = self.total(lane, position, ahead)
+        if total >= INF:
+            return None
         current, distance = lane, g.lanes[lane]['length'] - position
         for i, way in enumerate(ways):
-            if current not in sets[i]:
-                targets = sets[i]
-                if not targets:
-                    return None
-                index = g.lanes[current]['index']
-                best = min(targets, key=lambda t: (abs(g.lanes[t]['index'] - index), g.lanes[t]['index']))
-                offset = g.lanes[best]['index'] - index
-                return dict(changes=abs(offset), delta=(offset > 0) - (offset < 0), distance_m=distance, way=i,
-                            targets=targets)
+            lanes = g.edges[way]
+            stay = E[i].get(current, INF)
+            if i == 0:           # on the car's own way any change is tried, whatever room is left
+                here, best = min(((abs(index(current) - index(o)) + E[i][o], abs(index(current) - index(o)), o)
+                                  for o in lanes))[::2]
+            else:
+                room = int(self.length(way) // CHANGE_ROOM_M)
+                here, best = min(((self._moves(abs(index(current) - index(o)), room) + E[i][o],
+                                   abs(index(current) - index(o)), o) for o in lanes))[::2]
+            if here < stay:
+                offset = index(best) - index(current)
+                side = (offset > 0) - (offset < 0)
+                beside, known = g.adjacent(lane, side)
+                now = side if (known and beside is not None and not g.lanes[beside]['internal']
+                               and self.total(beside, min(position, g.lanes[beside]['length']), ahead) < total) else 0
+                return dict(total=total % TIGHT, cost=total, changes=abs(offset), side=side, delta=now, distance_m=distance, way=i,
+                            targets=frozenset([best]))
             if i + 1 == len(ways):
                 break
-            current = next(m for m in g.links[current] if m in sets[i + 1])
+            current = min((m for m in g.links[current] if m in C[i + 1]), key=lambda m: (C[i + 1][m], index(m)))
             distance += g.lanes[current]['length']
-        return dict(changes=0, delta=0, distance_m=distance, way=len(ways) - 1, targets=sets[-1])
+        return dict(total=0, cost=0, changes=0, side=0, delta=0, distance_m=distance, way=len(ways) - 1,
+                    targets=frozenset([current]))
 
     def is_split(self, way, keep):
         """True when the way's lanes lead on to more than one circulating way."""
@@ -151,8 +210,10 @@ class RouteGuard:
         # SUMO's route for the car. A scene that sets SUMO's route along the car's lane (traffic/goal_legs.py)
         # gives the goal's ways here.
         self.lanes, self.plan = route_lanes, plan or _ahead
-        self.stats = dict(decisions=0, commanded=0, overridden=0, vetoed=0, needed=0, eased=0, held=0, pulled=0)
+        self.stats = dict(decisions=0, commanded=0, overridden=0, vetoed=0, needed=0, eased=0, held=0, pulled=0, claimed=0)
+        self._claims_at, self._claims = None, {}
         self._need = None
+        self.why = {}                    # per car, what the layer last made of its route (for a trace)
         self.diagnose = False            # count the environment's reasons for refusing a route change (slow)
         self.refusals = collections.Counter()
 
@@ -166,7 +227,7 @@ class RouteGuard:
         self._need = None
         command = self.lane(env, agent, lane)
         need = self._need
-        if need is None or not need['changes'] or command != need['delta'] or \
+        if need is None or not need['changes'] or not need['delta'] or command != need['delta'] or \
                 need['distance_m'] >= start_m(need['changes']):
             return command, request, None
         note = dict(changes=need['changes'], delta=need['delta'], distance_m=round(need['distance_m'], 1))
@@ -198,20 +259,48 @@ class RouteGuard:
             note['speed'] = 'pull'
         return command, request, note
 
+    def _claim(self, env, agent, state, delta):
+        """True when no car has asked, at this step, for the same lane within CLAIM_S of travel (CLAIM_MIN_M at
+        least) of this car's place. The environment checks the cars in the lane a change goes to, not a car two lanes
+        over that starts a change into that lane at the same step: two policy cars did so, from both sides, 2 s into
+        a run (December 11, 2026), and touched."""
+        if self._claims_at != env.time:
+            self._claims_at, self._claims = env.time, {}
+        lane = env.graph.lanes[state['lane_id']]
+        key = (lane['edge'], lane['index'] + delta)
+        reach = max(CLAIM_MIN_M, CLAIM_S * state['speed'])
+        places = self._claims.setdefault(key, [])
+        if any(who != agent and abs(state['lane_position'] - other) < max(reach, far)
+               for other, far, who in places):
+            return False
+        places.append((state['lane_position'], reach, agent))
+        return True
+
     def lane(self, env, agent, requested):
         requested = int(requested)
         self.stats['decisions'] += 1
         state = env.states.get(agent)
         if state is None or agent in env.maneuvers:
+            self.why[agent] = 'changing lane'
             return requested
-        ahead = None if env.graph.lanes[state['lane_id']]['internal'] else self.plan(env, agent, state)
+        if env.graph.lanes[state['lane_id']]['internal']:
+            self.why[agent] = 'on a junction lane'
+            return requested
+        ahead = self.plan(env, agent, state)
         if not ahead or ahead[0] != env.graph.lanes[state['lane_id']]['edge']:
+            self.why[agent] = 'no plan from this way'
             return requested
         need = self._need = self.lanes.need(state['lane_id'], state['lane_position'], ahead)
         if need is None:
+            self.why[agent] = 'no lane drives the plan'
             return requested
-        if need['changes'] and need['distance_m'] < start_m(need['changes']):
+        self.why[agent] = (need['changes'], need['side'], round(need['distance_m']), need['way'], need['total'])
+        if need['changes'] and need['delta'] and need['distance_m'] < start_m(need['changes']):
             self.stats['needed'] += 1
+            if not self._claim(env, agent, state, need['delta']):
+                self.stats['claimed'] += 1           # another car asked for that lane there at this step
+                self._need = None
+                return 0
             if requested != need['delta']:
                 self.stats['commanded'] += 1
                 self.stats['overridden'] += int(requested != 0)
@@ -219,13 +308,12 @@ class RouteGuard:
                 causes = env._lane_rejection_causes(agent, env._context(agent), need['delta'])
                 self.refusals.update(causes or ['accepted'])
             return need['delta']
-        if requested:
+        if requested and need['distance_m'] < VETO_M:
             target, known = env.graph.adjacent(state['lane_id'], requested)
             if known and target is not None and not env.graph.lanes[target]['internal']:
-                there = self.lanes.need(target, min(state['lane_position'], env.graph.lanes[target]['length']),
-                                        ahead)
-                if (there is None or there['changes'] > need['changes']) and min(
-                        need['distance_m'], (there or need)['distance_m']) < VETO_M:
+                there = self.lanes.total(target, min(state['lane_position'], env.graph.lanes[target]['length']),
+                                         ahead)
+                if there > need['cost']:             # it would leave the car with more lane changes to make
                     self.stats['vetoed'] += 1
                     return 0
         return requested
@@ -244,7 +332,7 @@ def route_of(route_lanes, plan=None):
         need = route_lanes.need(state['lane_id'], state['lane_position'], ahead)
         if need is None:
             return None
-        return need['delta'] * need['changes'], need['distance_m']
+        return need['side'] * need['changes'], need['distance_m']
     return read
 
 
@@ -298,7 +386,7 @@ class GoalRoutes:
                 ways = self.draw(ways, len(ways) + 1)
             if ways[-1] in self.entry_edges:
                 continue
-            if all(self.lanes.viable(tuple(ways))):      # some lane can drive every way of it
+            if self.lanes.drivable(ways):                # some lane can drive every way of it
                 return ways
         self.stats['unroutable'] += 1
         return None
