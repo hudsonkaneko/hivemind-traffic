@@ -570,6 +570,7 @@ CONTEXT_M = 150.               # a car's lane neighbours are searched among the 
 FOCUS_M = 600.                 # ...and everything else a policy car is told about lies this near
 CELL_M = 200.
 CACHE_ROUTES = 20000           # the lane graph's per-route caches are emptied past this many entries
+FAR_MERGE_M = 600.             # no gap planning around a merge farther ahead (traffic/far_merge_cull.py; None: off)
 FAST_GAP_PLAN = True           # gap-plan crossing checks in one numpy batch (traffic/fast_gap_plan.py; exact)
 PAIR_PREFILTER = True          # pair searches no road can satisfy are skipped (traffic/pair_prefilter.py; exact)
 LANE_CLAIMS = True             # a policy car does not move into a lane another policy car is moving into beside it
@@ -971,6 +972,9 @@ def _install():
     if PAIR_PREFILTER:
         from traffic import pair_prefilter
         pair_prefilter.install()
+    if FAR_MERGE_M is not None:                # changes driving slightly (far_merge_cull's text says how)
+        from traffic import far_merge_cull
+        far_merge_cull.install(FAR_MERGE_M)
 
 
 def _install_signed_progress():

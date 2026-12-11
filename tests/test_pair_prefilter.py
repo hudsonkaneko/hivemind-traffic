@@ -1,6 +1,7 @@
 """Vectorization step 1 (traffic/pair_prefilter.py): pair searches skipped by whole-graph reach give the original's
 answers exactly."""
 import json
+import math
 import random
 from pathlib import Path
 
@@ -109,3 +110,38 @@ def test_signed_progress_with_the_prefilter_is_the_original(graph):
                 found += a is not None
     assert calls == 27000 and found > 1000
     assert pair_prefilter.COUNTS['progress_shortcut'] > 1000 and pair_prefilter.COUNTS['progress_no_road'] > 1000
+
+
+def test_merge_context_copy_without_culling_is_the_original(graph):
+    """traffic/far_merge_cull's merge_context with no cut-off is highway_flow_context.merge_context exactly."""
+    import traffic.highway_flow_context as F
+    from traffic import far_merge_cull
+    g, manifest = graph
+    saved = F.merge_context
+    original = far_merge_cull._ORIGINAL.get('merge_context', F.merge_context)
+    try:
+        F.merge_context = original
+        far_merge_cull.install(math.inf)
+        copy = F.merge_context
+    finally:
+        F.merge_context = saved
+    rng = random.Random(17)
+    anchors = sorted({entry['target'] for entry in g.yield_entries.values()})
+    active = 0
+    for _ in range(150):
+        _, _, cars = _cars(g, manifest, rng, rng.choice(anchors), 40)
+        for state in cars.values():
+            state.setdefault('lateral_position', 0.)
+        for ego in rng.sample(list(cars), 4):
+            out = []
+            for fn in (original, copy):
+                try:
+                    out.append(fn(g, cars[ego], cars))
+                except ValueError as error:          # the same refusal from both
+                    out.append(('ValueError', str(error)))
+            a, b = out
+            assert repr(a) == repr(b)
+            if isinstance(a, tuple):
+                continue
+            active += bool(a.get('entry_active'))
+    assert active > 50

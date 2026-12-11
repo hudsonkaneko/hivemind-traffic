@@ -158,6 +158,8 @@ def without(names):
     import math
     from traffic import la_sandbox as S, live_loop as L
     from traffic.i110_policy_interface import LaneGraph
+    if 'cull' in names:
+        S.FAR_MERGE_M = None
     if 'gapplan' in names:
         S.FAST_GAP_PLAN = False
     if 'prefilter' in names:
@@ -206,7 +208,7 @@ def main():
     p.add_argument('--out', required=True)
     p.add_argument('--plain', action='store_true', help='no route layer, no cooperation layer')
     p.add_argument('--exact-crossing', action='store_true')
-    p.add_argument('--without', nargs='*', default=(), choices=('allowed', 'distances', 'progress', 'prefilter', 'gapplan'),
+    p.add_argument('--without', nargs='*', default=(), choices=('allowed', 'distances', 'progress', 'prefilter', 'gapplan', 'cull'),
                    help='turn off speed-ups of scale-stress-v01 for a before/after timing (driving is the same)')
     p.add_argument('--workers', type=int, default=0, help="the sandbox's helper processes (la_sandbox.WORKERS)")
     p.add_argument('--no-lane-claims', action='store_true', help='la_sandbox.LANE_CLAIMS off (driving as before it)')
@@ -258,6 +260,7 @@ def main():
                  safety=probe.summary(probe.ours), contact_events=probe.contacts,
                  loop={k: v for k, v in getattr(probe.env, '_loop', {}).items() if isinstance(v, int)},
                  lane_claims=S.LANE_CLAIMS, workers=a.workers, wall_s=round(wall, 1),
+                 cull_counts=dict(__import__('traffic.far_merge_cull', fromlist=['COUNTS']).COUNTS),
                  pair_counts=dict(__import__('traffic.pair_prefilter', fromlist=['COUNTS']).COUNTS),
                  driving_sha=probe.digest.hexdigest()[:32], steps_hashed=len(probe.digests))
     (Path(a.out) / 'driving_digests.txt').write_text('\n'.join(probe.digests) + '\n')
