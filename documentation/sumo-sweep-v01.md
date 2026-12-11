@@ -8,6 +8,32 @@ This is the capability and its documented outputs. It does not pick the experime
 (Hudson's teammate does), and it does no statistics across seeds. The numbers at the end are a one-seed smoke run
 that shows the runner works; they are not results.
 
+## How a run drives (Hudson, December 11)
+
+"the cars should be receiving a new goal point once they reach their destination. and this hsoul dbe running while
+all the other cars also have it running"; "new goals should be within reasonable distance and with reasonable distance
+from the exit".
+
+Every car, hivemind or regular, drives to goal after goal for the whole run. It gets its next goal the step it
+arrives. A car's goal sequence depends on the seed and its place only, so it is the same at every share and in every
+arm. At 600 cars in 15 minutes the cars drove 2,573 legs and finished 1,973.
+
+| Goal rule | Value | Switch |
+| --- | --- | --- |
+| Distance to a new goal, by its route | 2 to 8 km | `--goal-km 2 8` |
+| Road before the first split that needs a lane change | 1,000 m + 500 m for each lane to cross, from the worst-placed lane | `--goal-notice 1000 500` |
+| The goal itself, as the start of the next leg | leaves the same room before the next split, whichever way the next goal lies | same |
+
+At 27 m/s that is 37 s before the split plus 18 s for each lane. The numbers are the route thread's (it asks for a
+lane change 1,500 m + 500 m a lane before a split). The rule is `GoalRule` in `experiments/sumo_sweep.py`. It is
+stricter than `traffic/goal_legs.GoalSequence`, which fell back to the least-short goal when 400 draws failed and
+gave 43 of 1,219 legs a lane change with too little road (the shortest 151 m). With `GoalRule`, no goal given on the
+road fell short in any run so far (`goal_rule.driven_legs_short_of_notice` in `run.json`; `check` flags it).
+
+The first goal is the exception. It is given at the car's start place, which the scene chose, and about half the
+start places (279 of 600) are nearer a split than the rule asks. The first leg starts at t = 0, inside the warm-up,
+and is never a counted leg.
+
 ## What was missing and what this adds
 
 `experiments/goal_legs_run.py --driver sumo` gave goals to the hivemind cars only, drew them with `random.sample`
@@ -20,7 +46,7 @@ that shows the runner works; they are not results.
 | Input hashes, paired check | network, places, starts, goals, ranking, window, seed; `window_burden.paired` refuses unequal inputs |
 | Braking, jerk, fuel per car | `traffic/car_ledger.py`: `car_ledger.csv`, one row per place |
 | Fuel on matched trips | the fuel thread's method (`documentation/fuel-matched-v01.md`, PR 117) per place, plus per-trip figures |
-| Travel time | `trips.csv` (`finished_s`), `car_ledger.csv` (`trip_s`), `legs.csv` |
+| Travel time, every leg | `leg_ledger.csv`: travel time, free-flow time, delay, fuel, braking, jerk for every goal leg; `counted` marks the legs after the warm-up |
 | Collisions | every step, with ids, lane, position and speeds (`run.json`: `safety.collision_details`) |
 | Density, shares, seeds, arms | `--totals 600 1000 1400 --shares ... --seeds N --arms ...` |
 | One layer at a time | `--arm-spec NAME=module:Class[+module:Class]` |
@@ -66,9 +92,10 @@ up in `hive` and never in `hive-off`.
     python experiments/sumo_sweep.py collect --tag v01
     python experiments/sumo_sweep.py window  --tag v01 --finished 0.9
 
-`run` skips cells that already have `run.json`, so it can be stopped and started again. `--minutes` is the window H
-from t = 0. `--legs` is the number of goals in a trip (default 1). `--measure-from` (default 60 s) is where the
-comfort and fuel window figures start; trip figures start at t = 0.
+`run` skips cells that already have `run.json`, so it can be stopped and started again. `--minutes` (default 30) is
+the run length and the window H from t = 0. `--measure-from` (default 120 s) is the warm-up: legs that start before it
+are not counted, and the per-car window figures start there. `--legs` (default 1) only sets which goals make the trip
+of the atlas's burden J; cars keep driving to new goals whatever it is.
 
 ## Output files
 
@@ -79,6 +106,7 @@ comfort and fuel window figures start; trip figures start at t = 0.
 | `run.json` | everything about the cell | `arm`, `share`, `total`, `placed`, `treated`, `behaviour`, `layers`, `layer_counts`, `driver_settings_changed`, `safety` (below), `burden`, `code` (commit, dirty), `sumo_version`, `emission_class`, `ms_per_step`, `missed_splits`, `arrivals`, `sumo_collisions_total`, `sumo_teleports` |
 | `burden.json` | the atlas's ledger | `J_s`, `B_s`, `J_per_request_s`, `requests`, `completed`, `waiting`, `active`, `removed`, `J_treated_s`, `J_untreated_s`, `checks`, `inputs`, `inputs_sha`, `cohort_sha` |
 | `trips.csv` | one row per request (place) | `slot`, `car`, `treated`, `state`, `finished_s`, `b_s`, `origin`, `goal`, `teleported` |
+| `leg_ledger.csv` | one row per goal leg of every car | `slot`, `car`, `treated`, `leg`, `status` (`arrived` / `unfinished`), `counted`, `excluded_by`, `start_t`, `end_t`, `travel_s`, `freeflow_s`, `delay_s`, `tti`, `route_m`, `distance_m`, `fuel_mg`, `l_per_100km`, `hard_brakes_3`, `hard_brakes_4_5`, `jerk_over_10`, `accel_work_m2_s2`, `peak_decel_m_s2`, `missed_splits`, `reroutes`, `lane_changes`, `first_split_notice_m`, `first_split_lanes`, `goal_edge`, `goal_pos` |
 | `car_ledger.csv` | one row per car on the road | window: `steps`, `distance_m`, `fuel_mg`, `mean_speed_m_s`, `rms_accel_m_s2`, `accel_work_m2_s2`, `brake_work_m2_s2`, `hard_brakes_3`, `hard_brakes_4_5`, `jerk_over_10`, `peak_decel_m_s2`, `standing_steps`, `l_per_100km`; trip: `trip_done`, `trip_s`, `trip_m`, `trip_fuel_mg`, `trip_hard_brakes_3`, `trip_hard_brakes_4_5`, `trip_jerk_over_10`, `trip_accel_work_m2_s2`, `trip_l_per_100km` |
 | `assignment.json` | the nested ranking | `ranking` (all places in order), `k`, `N`, `salt`, `seed` |
 | `treated.json` | the treated places | list of `sandbox_k` |
@@ -98,13 +126,19 @@ Per tag: `checks.csv` (one row per cell: records add up, collisions, teleports, 
 ### cells.csv
 
 One row per finished cell: `total`, `seed`, `share`, `arm`, `J_s`, `J_per_request_s`, `completed`, `collisions`,
-`teleports`, `missed_splits`, then `hm_`, `reg_` and `all_` fleet columns, then two pairings:
+`teleports`, `missed_splits`, then `hm_`, `reg_` and `all_` fleet columns and counted-leg columns
+(`all_legs_counted`, `all_leg_travel_s_mean`, `all_leg_delay_s_mean`, `all_leg_tti_mean`, `all_leg_l_per_100km`, ...),
+then two pairings:
 
 - `vs0_...`: the same seed's share-0 cell. `vs0_D_s_per_request`, `vs0_x`, `vs0_percent` (the atlas's D and x; positive
   is better), then for the `treated` and `untreated` places of this cell, base and cell side by side: window
   `l_per_100km`, `speed`, `hb3_per_1k`, `jerk_per_1k`, and for trips finished in both runs `trips_both`, `trip_s`,
   `trip_fuel_g`, `trip_l_per_100km`.
 - `vsoff_...`: the hive-off cell of the same share, same columns. This is what the layers add at a fixed share.
+- In both pairings, for `treated`, `untreated` and `all` places: `legs_both` (leg k of a place, counted and arrived
+  in both runs) and, base and cell side by side, `leg_travel_s_mean`, `leg_delay_s_mean`, `leg_fuel_g`,
+  `leg_l_per_100km`, `leg_hard_brakes_3_per_1k`, `leg_jerk_over_10_per_1k`. This is the travel-time and fuel score on
+  matched trips.
 
 There is no pooling over seeds and no interval. The seed is the unit; an analysis pairs within a seed and car count.
 
@@ -114,39 +148,53 @@ There is no pooling over seeds and no interval. The seed is the unit; an analysi
   logged: -3.0 m/s² (the SUMO-base plan) and -4.5 m/s² (release v1, `FleetSafety`). Pick one for a report.
 - **Jerk**: car-steps where SUMO's acceleration changed by more than 10 m/s³ over one step.
 - **Fuel**: SUMO's `getFuelConsumption`, mg/s, HBEFA4/PC_petrol_Euro-4 for every car, 742 g/L.
-- **Matched trip**: a place has the same start and goal in every arm of a seed, so a trip finished in two arms is the
-  same trip. Its fuel, time and comfort counts run from t = 0 to arrival. The route can differ after a missed split,
-  so compare L/100 km as well as grams.
-- **Window figures** run from `--measure-from` to H and cover all driving, also after the trip.
+- **Counted leg**: a leg that starts after the warm-up and early enough to finish at 3 times its free-flow time before
+  the run ends (`traffic/goal_legs.counts`). The cut-off does not depend on how the leg went, so slow legs are not
+  dropped. A 15-minute run counts about a fifth of its finished legs, 30 minutes about 65%.
+- **Matched leg**: leg k of a place has the same goal in every arm of a seed and starts where leg k-1 ended, so it is
+  the same trip in two arms. Its start time differs between arms, and a faster arm reaches more legs, so only legs
+  counted and arrived in both runs are compared. The route can differ after a missed split, so compare L/100 km as
+  well as grams.
+- **Delay**: travel time minus the car's own free-flow time on the leg's route. `tti` is their ratio.
+- **Window figures** in `car_ledger.csv` run from `--measure-from` to H and cover all of a car's driving.
+- **J** (`burden.json`) is the atlas's ledger on each car's first `--legs` goals from t = 0. It is kept for the
+  atlas's contract; with one goal it only sees the first minutes.
 
 ## Checks done here
 
-- `pytest tests/test_sumo_sweep.py`: 7 pass. One runs three 1-minute cells of the LA model (120 cars) and checks
-  equal inputs, hive-off equal to share 0, records adding up, and the treated places matching the ranking.
-- Smoke, cloud container (4 cores), seed 1, 600 cars, 10 minutes, share 80: 4 cells, 0 problems, 0 collisions, 0
-  teleports.
+- `pytest tests/test_sumo_sweep.py`: 8 pass. One runs three 3-minute cells of the LA model (120 cars) and checks
+  equal inputs, hive-off equal to share 0, records adding up, the treated places matching the ranking, and no goal
+  on the road short of the distance or notice rule.
+- Smoke, cloud container (4 cores), seed 1, 600 cars, 15 minutes, share 80, at 8f68d2c: 4 cells, 0 problems, 0 flags,
+  0 collisions, 0 teleports, no goal short of notice.
 
-| Arm | Trips done | D vs share 0, s/request | Treated: hard brakes at -3 per 1k | Regular: same | Treated L/100 km | Missed splits |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| none | 600 | | | 2.64 | | 1 |
-| hive-off | 600 | 0.000 | 2.64 | 2.64 | 6.706 | 1 |
-| null-nudge | 600 | 0.000 | 2.63 | 2.64 | 6.706 | 1 |
-| hive (SumoHive at 92721d2) | 599 | -1.945 | 2.63 | 3.00 | 6.729 | 3 |
+| Arm | Counted legs | Mean leg time, s | Legs in both, vs hive-off | Treated leg time: off, arm | Treated leg L/100 km: off, arm | Untreated leg time: off, arm | Missed splits |
+| --- | ---: | ---: | ---: | --- | --- | --- | ---: |
+| none | 414 | 192.8 | | | | | 0 |
+| hive-off | 414 | 192.8 | 414 | equal | equal | equal | 0 |
+| null-nudge | 414 | 192.8 | 414 | 190.66, 190.67 | 6.855, 6.854 | 201.5, 201.5 | 0 |
+| hive (SumoHive at 92721d2) | 413 | 195.7 | 406 | 190.6, 192.8 | 6.848, 6.833 | 201.3, 206.0 | 5 |
 
 One seed: this shows the columns move, nothing more.
 
+- Emergency stops (a leg's peak deceleration at or beyond -7 m/s²) in the share-0 run: 13 of 2,573 legs. 8 were on
+  first legs (the start-up). The 5 on later legs had 3.5 to 5 km of notice, so they are SUMO's own and not from a
+  goal given too late.
 - Step time, cloud container, 100% share, `hive`, first 2 minutes, 3 runs at once: 22 ms at 600 cars, 43 ms at 1,000,
-  67 ms at 1,400. `plan` prices with these until `bench` is run on the PC. The cost of the per-car log alone was not
-  measured.
+  67 ms at 1,400. Over 15 minutes at 600 cars, 4 runs at once: 32 to 34 ms. `plan` prices with the first set until
+  `bench` is run on the PC, so it prices low. The cost of the per-car log alone was not measured.
 
 ## What to know before choosing the matrix
 
-1. **A one-goal trip is short.** At 600 cars every car finished its one-goal trip within about 6 minutes (mean 230 s).
-   After that J stops moving, so D only sees the first minutes, which are the start-up. `--legs 3` lengthens the trip;
-   the comfort and fuel window figures cover the whole run either way.
-2. **The null nudge is a weak noise floor at 600 cars.** It changed nothing measurable in 10 minutes (D 0.000, fuel
-   6.7033 to 6.7030 L/100 km). The seed-to-seed spread is what matters, and the SUMO-base thread saw about 25% in
+1. **Expected effects are small** (the research report: about zero fuel gain at 600 cars, low single digits at 1,000
+   to 1,200; benefits grow with density and roughly with the square of the share). Resolving 1 to 3% needs paired
+   seeds, and enough of them. The number has to come from the seed-to-seed spread of a pilot, which nobody has
+   measured on this runner yet.
+2. **Use the leg score, not J, for travel time.** With one goal per trip, J only sees the first minutes.
+3. **Run 30 minutes or more.** A 15-minute run counts only about a fifth of its finished legs.
+4. **The null nudge is a weak noise floor at 600 cars.** It moved the treated cars' mean leg time by 0.01 s and their fuel from
+   6.855 to 6.854 L/100 km. The seed-to-seed spread is what matters, and the SUMO-base thread saw about 25% in
    hard-brake steps between two seeds.
-3. **1,400 cars**: the density thread found SUMO's own cars collide there. `check` lists collisions as flags, not as
+5. **1,400 cars**: the density thread found SUMO's own cars collide there. `check` lists collisions as flags, not as
    record problems; `--strict` makes them fail.
-4. Not here: inflow q, ramp share z, closures, time-space speed bins, TTC, capped drain, A = 2 rankings, intervals.
+6. Not here: inflow q, ramp share z, closures, time-space speed bins, TTC, capped drain, A = 2 rankings, intervals.
