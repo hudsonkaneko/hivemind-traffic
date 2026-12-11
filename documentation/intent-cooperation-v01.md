@@ -112,6 +112,12 @@ It is `goal_legs_run.py` with the start places limited to that zone; a run of 60
 The wait is lower with the layer on in all 10 seeds (by 4 to 48%), missed splits are lower in 8 and equal in 2. Off
 and communication off miss the same splits in every seed (they drive alike).
 
+**Re-check on the route layer at 853b188** (merged later; seeds 1 to 6): 0 collisions; the wait 884.5 s with
+communication off, 640.5 s on (28% less); missed splits 21 and 19; hard-braking car-steps 579 and 520. The wait
+still falls; the gain in missed splits is smaller than on 4067916 (14 and 10 on the same six seeds). That route
+layer has a tie-break of its own for two level cars that each need the other's lane; it and this layer's priority
+order both decide who yields there, which is not yet reconciled.
+
 ### What was wrong, and the fix (the engineering read)
 
 - **Symptom.** In this scene the first version cut the wait by 11% (668 s to 596 s, 5 seeds). Two rounds of
