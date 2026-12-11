@@ -76,7 +76,7 @@ ARMS = {
 }
 BASE = 'none'
 # measured ms per 0.1 s step, one core, 4-core cloud container (documentation/sumo-sweep-v01.md); `plan` scales by it
-MS_PER_STEP = {}
+MS_PER_STEP = {600: 22.3, 1000: 43.1, 1400: 66.6}   # 100% hive, first 2 minutes, 3 runs at once
 
 
 # -------------------------------------------------------------------------------------------------- arms

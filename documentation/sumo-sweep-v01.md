@@ -1,0 +1,152 @@
+# Share sweep and scoring on the SUMO base (v01)
+
+December 11, 2026. Thread "Port sweep scoring to the SUMO build", branch `claude/project-thread-277mwn`, cut from the
+SUMO-base branch `claude/project-thread-wubp25` at 92721d2. New files only: `experiments/sumo_sweep.py`,
+`traffic/car_ledger.py`, `tests/test_sumo_sweep.py`, this page.
+
+This is the capability and its documented outputs. It does not pick the experiment matrix or the primary outcome
+(Hudson's teammate does), and it does no statistics across seeds. The numbers at the end are a one-seed smoke run
+that shows the runner works; they are not results.
+
+## What was missing and what this adds
+
+`experiments/goal_legs_run.py --driver sumo` gave goals to the hivemind cars only, drew them with `random.sample`
+(not nested across shares), had no whole-cohort ledger or J, and saved no input hashes.
+
+| Need | Here |
+| --- | --- |
+| Nested share assignment, saved | `share_sweep.nested_treated` over every place; whole ranking in `assignment.json` |
+| Whole-cohort ledger, J, B | `traffic/window_burden.py` unchanged: every car has goals and a trip (`burden.json`, `trips.csv`) |
+| Input hashes, paired check | network, places, starts, goals, ranking, window, seed; `window_burden.paired` refuses unequal inputs |
+| Braking, jerk, fuel per car | `traffic/car_ledger.py`: `car_ledger.csv`, one row per place |
+| Fuel on matched trips | the fuel thread's method (`documentation/fuel-matched-v01.md`, PR 117) per place, plus per-trip figures |
+| Travel time | `trips.csv` (`finished_s`), `car_ledger.csv` (`trip_s`), `legs.csv` |
+| Collisions | every step, with ids, lane, position and speeds (`run.json`: `safety.collision_details`) |
+| Density, shares, seeds, arms | `--totals 600 1000 1400 --shares ... --seeds N --arms ...` |
+| One layer at a time | `--arm-spec NAME=module:Class[+module:Class]` |
+| Failed runs kept | `failed.json` and `cell.log` stay in the cell's folder; `check` lists them |
+
+## Arms
+
+| Arm | Treated cars are |
+| --- | --- |
+| `none` | share 0. One run per seed and car count; the base of every pair |
+| `hive-off` | plain SUMO cars. No layer is built, no parameter of any car is touched |
+| `hive` | `traffic.sumo_hive:SumoHive`, or `--behaviour module:Class[+module:Class]` |
+| `hive-silent` | `traffic.sumo_hive:SumoHiveSilent` (windows counted, nobody helps) |
+| `null-nudge` | `traffic.intent_coop:NullNudge`: one car 0.3 m/s slower for one step |
+| any name | `--arm-spec wave=traffic.some_module:Layer`, or a stack joined with `+` |
+
+A layer is `Class(env, legs, seed)` with `tick()`, as in `goal_legs_run.py`. In the sweep every car has goals, so the
+layer gets a view of the goal legs whose `hive` is the treated cars only (`legs.all_cars` is everyone;
+`env.hive_treated` is the same set). The SUMO-base thread confirmed `SumoHive` reads only `hive`, `lanes_ahead`,
+`count` and `out` from it.
+
+**Hive-off is checked, not assumed.** Two checks:
+
+1. The driver settings of every car (type, tau, accel, decel, emergency decel, min gap, speed factor, max speed, speed
+   mode, lane-change mode, lcAssertive, lcStrategic, lcCooperative, lcSpeedGain) are read before the layers are built
+   and at the end. `run.json` `driver_settings_changed` counts the cars that differ, hivemind and regular. A setting
+   changed and restored during the run is not seen by this.
+2. `check` compares each hive-off cell with its seed's share-0 cell: every trip's burden and every car's distance,
+   fuel, hard brakes and jerk must be equal. It is a problem if they are not. In every run so far they were equal
+   to the last digit (SUMO is deterministic for a seed).
+
+Any setting a layer changes on a car (tau, lcAssertive, accel) is treatment. It belongs inside the layer so it shows
+up in `hive` and never in `hive-off`.
+
+## Commands
+
+    python experiments/sumo_sweep.py plan    --totals 600 1000 1400 --shares 0 25 50 80 100 --seeds 10 --minutes 15 --jobs 14
+    python experiments/sumo_sweep.py bench   --totals 600 1000 1400 --minutes 2 --jobs 3 --tag bench     # step time on this machine
+    python experiments/sumo_sweep.py plan    ... --cost-from bench                                         # price a sweep with it
+    python experiments/sumo_sweep.py run     --totals 600 --shares 0 80 100 --arms hive-off hive --seeds 3 --minutes 15 --jobs 14 --tag v01
+    python experiments/sumo_sweep.py cell    --seed 1 --total 600 --share 80 --arm hive --minutes 3 --out outputs/sumo-sweep/x
+    python experiments/sumo_sweep.py check   --tag v01 [--strict]
+    python experiments/sumo_sweep.py collect --tag v01
+    python experiments/sumo_sweep.py window  --tag v01 --finished 0.9
+
+`run` skips cells that already have `run.json`, so it can be stopped and started again. `--minutes` is the window H
+from t = 0. `--legs` is the number of goals in a trip (default 1). `--measure-from` (default 60 s) is where the
+comfort and fuel window figures start; trip figures start at t = 0.
+
+## Output files
+
+`outputs/sumo-sweep/<tag>/n<cars>/seed-<NN>/p<share>/<arm>/`
+
+| File | What | Key columns |
+| --- | --- | --- |
+| `run.json` | everything about the cell | `arm`, `share`, `total`, `placed`, `treated`, `behaviour`, `layers`, `layer_counts`, `driver_settings_changed`, `safety` (below), `burden`, `code` (commit, dirty), `sumo_version`, `emission_class`, `ms_per_step`, `missed_splits`, `arrivals`, `sumo_collisions_total`, `sumo_teleports` |
+| `burden.json` | the atlas's ledger | `J_s`, `B_s`, `J_per_request_s`, `requests`, `completed`, `waiting`, `active`, `removed`, `J_treated_s`, `J_untreated_s`, `checks`, `inputs`, `inputs_sha`, `cohort_sha` |
+| `trips.csv` | one row per request (place) | `slot`, `car`, `treated`, `state`, `finished_s`, `b_s`, `origin`, `goal`, `teleported` |
+| `car_ledger.csv` | one row per car on the road | window: `steps`, `distance_m`, `fuel_mg`, `mean_speed_m_s`, `rms_accel_m_s2`, `accel_work_m2_s2`, `brake_work_m2_s2`, `hard_brakes_3`, `hard_brakes_4_5`, `jerk_over_10`, `peak_decel_m_s2`, `standing_steps`, `l_per_100km`; trip: `trip_done`, `trip_s`, `trip_m`, `trip_fuel_mg`, `trip_hard_brakes_3`, `trip_hard_brakes_4_5`, `trip_jerk_over_10`, `trip_accel_work_m2_s2`, `trip_l_per_100km` |
+| `assignment.json` | the nested ranking | `ranking` (all places in order), `k`, `N`, `salt`, `seed` |
+| `treated.json` | the treated places | list of `sandbox_k` |
+| `legs.csv`, `cars.csv`, `goals.json`, `samples.csv.gz` | the goal-leg log of `traffic/goal_legs.py` | `kind` is `hivemind` or `regular`; 5 s position samples of every car |
+| `intent_coop*.json/csv` | the layer's own files | written by the layer |
+| `failed.json`, `cell.log` | a failed cell | error and trace |
+
+`safety` in `run.json` has `collisions`, `collision_events` (time and ids), `collision_details` (collider, victim,
+type, lane, position, speeds) and three fleets, `hivemind`, `regular`, `all`, each with: `cars`, `car_steps`, `km`,
+`mean_speed_m_s`, `l_per_100km`, `accel_work_per_km`, `brake_work_per_km`, `hard_brakes_3_per_1k`,
+`hard_brakes_4_5_per_1k`, `jerk_over_10_per_1k` (per 1,000 car-steps), `peak_decel_m_s2`, `standing_share`,
+`trips_done`, `trip_s_mean`, `trip_l_per_100km`.
+
+Per tag: `checks.csv` (one row per cell: records add up, collisions, teleports, `same_as_share_0`, code version),
+`cells.csv` (below), `window.json`.
+
+### cells.csv
+
+One row per finished cell: `total`, `seed`, `share`, `arm`, `J_s`, `J_per_request_s`, `completed`, `collisions`,
+`teleports`, `missed_splits`, then `hm_`, `reg_` and `all_` fleet columns, then two pairings:
+
+- `vs0_...`: the same seed's share-0 cell. `vs0_D_s_per_request`, `vs0_x`, `vs0_percent` (the atlas's D and x; positive
+  is better), then for the `treated` and `untreated` places of this cell, base and cell side by side: window
+  `l_per_100km`, `speed`, `hb3_per_1k`, `jerk_per_1k`, and for trips finished in both runs `trips_both`, `trip_s`,
+  `trip_fuel_g`, `trip_l_per_100km`.
+- `vsoff_...`: the hive-off cell of the same share, same columns. This is what the layers add at a fixed share.
+
+There is no pooling over seeds and no interval. The seed is the unit; an analysis pairs within a seed and car count.
+
+## Definitions
+
+- **Hard braking**: car-steps (0.1 s) with SUMO's acceleration at or below the threshold. Both thresholds in use are
+  logged: -3.0 m/s² (the SUMO-base plan) and -4.5 m/s² (release v1, `FleetSafety`). Pick one for a report.
+- **Jerk**: car-steps where SUMO's acceleration changed by more than 10 m/s³ over one step.
+- **Fuel**: SUMO's `getFuelConsumption`, mg/s, HBEFA4/PC_petrol_Euro-4 for every car, 742 g/L.
+- **Matched trip**: a place has the same start and goal in every arm of a seed, so a trip finished in two arms is the
+  same trip. Its fuel, time and comfort counts run from t = 0 to arrival. The route can differ after a missed split,
+  so compare L/100 km as well as grams.
+- **Window figures** run from `--measure-from` to H and cover all driving, also after the trip.
+
+## Checks done here
+
+- `pytest tests/test_sumo_sweep.py`: 7 pass. One runs three 1-minute cells of the LA model (120 cars) and checks
+  equal inputs, hive-off equal to share 0, records adding up, and the treated places matching the ranking.
+- Smoke, cloud container (4 cores), seed 1, 600 cars, 10 minutes, share 80: 4 cells, 0 problems, 0 collisions, 0
+  teleports.
+
+| Arm | Trips done | D vs share 0, s/request | Treated: hard brakes at -3 per 1k | Regular: same | Treated L/100 km | Missed splits |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| none | 600 | | | 2.64 | | 1 |
+| hive-off | 600 | 0.000 | 2.64 | 2.64 | 6.706 | 1 |
+| null-nudge | 600 | 0.000 | 2.63 | 2.64 | 6.706 | 1 |
+| hive (SumoHive at 92721d2) | 599 | -1.945 | 2.63 | 3.00 | 6.729 | 3 |
+
+One seed: this shows the columns move, nothing more.
+
+- Step time, cloud container, 100% share, `hive`, first 2 minutes, 3 runs at once: 22 ms at 600 cars, 43 ms at 1,000,
+  67 ms at 1,400. `plan` prices with these until `bench` is run on the PC. The cost of the per-car log alone was not
+  measured.
+
+## What to know before choosing the matrix
+
+1. **A one-goal trip is short.** At 600 cars every car finished its one-goal trip within about 6 minutes (mean 230 s).
+   After that J stops moving, so D only sees the first minutes, which are the start-up. `--legs 3` lengthens the trip;
+   the comfort and fuel window figures cover the whole run either way.
+2. **The null nudge is a weak noise floor at 600 cars.** It changed nothing measurable in 10 minutes (D 0.000, fuel
+   6.7033 to 6.7030 L/100 km). The seed-to-seed spread is what matters, and the SUMO-base thread saw about 25% in
+   hard-brake steps between two seeds.
+3. **1,400 cars**: the density thread found SUMO's own cars collide there. `check` lists collisions as flags, not as
+   record problems; `--strict` makes them fail.
+4. Not here: inflow q, ramp share z, closures, time-space speed bins, TTC, capped drain, A = 2 rankings, intervals.
