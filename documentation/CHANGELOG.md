@@ -4,6 +4,14 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-11 - Sweep: cars per hour through the bottlenecks, hivemind and regular apart
+
+- **Asked:** bottleneck cars per hour as one of the target metrics (with trip time per goal, missed exits, fuel per km).
+- **Built:** `traffic/bottleneck_flow.py` (five bottlenecks, counted on the road just past each, after the warm-up,
+  in 5-minute blocks, with the share of time a queue stands before it); `bottlenecks.json` and `bottlenecks` in
+  run.json; `flow_*` columns in cells.csv; `tests/test_bottleneck_flow.py`.
+- **First reading:** 1,000 cars, 50% av-off, seed 1: I-10 eastbound lane drop 1,518 cars/h, n104 through 1,254.
+
 ## 2026-12-11 - New baseline on the SUMO build: fitted human drivers, uniform AV arms, random starts, 65 mph (default)
 
 - **Asked:** SUMO cars that "act more similar to real drivers"; hivemind cars as "uniform base drivers"; drivers that
