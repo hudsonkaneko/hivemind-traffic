@@ -46,6 +46,7 @@ LATE_M = 250.
 DROP_UNDER_M_S = 4.   # ...down to this much under the speed of the lane beside it (LATE_UNDER_M_S when late),
 LATE_UNDER_M_S = 8.
 DROP_FLOOR_M_S = 8.   # and never under this speed
+LEVEL_M = 6.          # a policy car in the lane beside it and this near is level with it (see RouteGuard.apply)
 BESIDE_M = 10.        # a car behind in the lane beside it and this near is "right beside it"
 PULL_M_S2 = 0.8       # with only a slower car behind in the way, it asks for at least this to pull ahead
 CLAIM_S = 1.5         # two cars may not ask for the same lane at one step within this much travel of each other
@@ -242,7 +243,16 @@ class RouteGuard:
         if not front_bad and not rear_bad:
             return command, request, note            # refused for something else (cool-down, runway)
         late = need['distance_m'] < LATE_M * need['changes']
-        if front_bad:                # a car beside or ahead in the way: let that lane draw ahead
+        level = [n for n in (beside['front'], beside['rear'])
+                 if n and n['bumper_gap_m'] < LEVEL_M and n.get('id') in env.agents]
+        if level and str(agent) > str(level[0]['id']):
+            # a policy car right beside it: if both eased off they would stay level (two cars that each needed the
+            # other's lane did, for 4 s and more; integration run, December 11, 2026). By name, one eases and the
+            # other asks for a little more.
+            request = min(max(request, PULL_M_S2), ceiling)
+            self.stats['pulled'] += 1
+            note['speed'] = 'pull'
+        elif front_bad:              # a car beside or ahead in the way: let that lane draw ahead
             flow = state['speed'] + beside['front']['relative_speed_m_s']
             floor = max(DROP_FLOOR_M_S, flow - (LATE_UNDER_M_S if late else DROP_UNDER_M_S))
             if state['speed'] > floor:
