@@ -14,7 +14,7 @@ authority for historical measurements and failures.
   whose whole-graph shortest path lies on the joined route take that distance (bit-identical). `scale_bench.py`
   hashes every car's state every step. 3 tests.
 - **Checked:** identical driving (100 of 100 step hashes and all outputs) at 500 and 1,000 cars. 1,000 cars:
-  4.81 s to 3.46 s a step (28% less, 1.39x). Plan and estimates: `documentation/vectorization-plan-v01.md`.
+  4.81 s to 3.46 s a step (28% less, 1.39x); 2,000 cars: 13.19 s to 9.88 s (25% less, 1.33x), memory 2.9 to 1.5 GB. Plan and estimates: `documentation/vectorization-plan-v01.md`.
 
 ## 2026-12-11 - Integration test branch: goal legs, route layer, cooperation and share sweep in one branch
 

@@ -58,9 +58,10 @@ original search (5%).
 | --- | ---: | ---: | ---: | --- |
 | 500 cars, 100% share (442 policy), 10 s | 1.35 s | 1.29 s | 5% less | identical (100 of 100 step hashes) |
 | 1,000 cars, 100% share (885 policy), 10 s | 4.81 s | 3.46 s | **28% less, 1.39x faster** | identical (100 of 100 step hashes; every output file the same) |
-| 2,000 cars, 100% share, 5 s | see below | | | |
+| 2,000 cars, 100% share (1,814 policy), 5 s | 13.19 s | 9.88 s | **25% less, 1.33x faster**; peak memory 2.9 to 1.5 GB | identical (50 of 50 step hashes; every output file the same) |
 
-The gain grows with the number of cars, because the pairs grow with the square of the count. Timing noise is about
+The gain is small at 500 cars and about a quarter of a step at 1,000 and 2,000 cars. Memory falls because the
+route caches no longer fill up with one joined route per pair. Timing noise is about
 ±15% on this shared 4-core container.
 
 ## How identical driving is checked
