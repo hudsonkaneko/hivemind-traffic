@@ -645,7 +645,12 @@ class _Vehicles:
             fetch, change, place, routes, first = (vehicle.getRoute, vehicle.setRoute, vehicle.getRouteIndex,
                                                    self._routes, {})
 
-            def getRoute(vid):
+            # views: for a car with a goal, the part of its route the environment and the driver are shown
+            # (traffic/route_guard.GoalRoutes: up to the next split the car must change lane for). {car: (number of
+            # ways shown, those ways)}; `whole_route` is the route itself.
+            views = self.route_views = {}
+
+            def whole_route(vid):
                 route = routes.get(vid)
                 if route is None:
                     whole, start = fetch(vid), place(vid)
@@ -657,9 +662,22 @@ class _Vehicles:
                     route = routes[vid] = tuple(whole[start:])
                 return route
 
+            def getRoute(vid):
+                view = views.get(vid)
+                return whole_route(vid) if view is None else view[1]
+
+            def show(vid, ways):
+                """Show the first `ways` ways of the car's route (None: all of it)."""
+                if ways is None:
+                    views.pop(vid, None)
+                elif views.get(vid, (None,))[0] != ways:
+                    views[vid] = (ways, whole_route(vid)[:ways])
+
             def setRoute(vid, edges):
                 routes.pop(vid, None)
+                views.pop(vid, None)
                 change(vid, edges)
+            self.whole_route, self.show_route = whole_route, show
 
             def getRouteIndex(vid):
                 return place(vid) - first.get(vid, 0)
@@ -1570,6 +1588,7 @@ class SandboxEnv(LiveLoopEnv):
     sandbox_drivers = None       # SUMO's drivers one by one (DRIVERS), or None: three types, every car of a type alike
     sandbox_shares = None        # where a way leads to two, the share of SUMO's cars for each (`route_shares`)
     sandbox_approaches = None    # ...and which of the two a car takes by the lane it is in (`approaches`)
+    route_goals = None           # traffic/route_guard.GoalRoutes: fixed routes for the policy cars, or None
 
     def _controlled_agents(self):
         return tuple(r['vehicle_id'] for r in self.sandbox_rows if r['controlled'])
@@ -1788,6 +1807,12 @@ class SandboxEnv(LiveLoopEnv):
                                               self.sandbox_shares))
                     loop['extended'] += 1
                 continue
+            if self.route_goals is not None:     # a fixed route: kept, lengthened, and re-planned only after a miss
+                new = self.route_goals.tick(self, vid, state, self.time)
+                if new is not None and len(new) >= 2:
+                    v.setRoute(vid, new)
+                self.route_goals.show(self, vid, state)
+                continue
             lane = state['lane_id']
             if graph.lanes[lane]['internal'] or vid in self.maneuvers or vid in committed:
                 continue
@@ -1823,8 +1848,12 @@ class Sandbox(LiveLoop):
     human_profiles = LIVE_MERGE_PROFILES
 
     def __init__(self, out, total=600, ours=120, seed=1, backend='libsumo', workers=None, drivers=DRIVERS,
-                 routes='balanced'):
+                 routes='balanced', goals=False, route_guard=False, route_view=False):
         from traffic.live_runtime import ROOT
+        # goals: the policy cars keep fixed routes (traffic/route_guard.GoalRoutes) instead of following their lane;
+        # route_guard: their lane commands go through traffic/route_guard.RouteGuard
+        self.goals, self.use_route_guard, self.route_guard = bool(goals), bool(route_guard), None
+        self.route_view = bool(route_view)   # ...and are shown their route up to the next split (GoalRoutes.show)
         self.drivers = drivers           # None: the three driver types, every car of a type alike
         # 'balanced': SUMO's cars pick their next way by `route_shares` and start where cars are in the long run;
         # 'even': equal odds at every split and an even start, as the scene first was
@@ -1893,8 +1922,25 @@ class Sandbox(LiveLoop):
             raise RuntimeError('SUMO kept refusing start places')
         self.obs, _ = env.reset(seed=seed)
         env.loop_setup(random.Random(seed))
+        self.route_guard = None
+        if self.goals or self.use_route_guard:
+            from traffic import route_guard
+            keep = set(self.manifest['circulating_edges'])
+            lanes = route_guard.RouteLanes(env.graph, keep)
+            rng = random.Random(seed + 7919)
+            if self.goals:
+                shares = env.sandbox_shares
+                env.route_goals = route_guard.GoalRoutes(
+                    lanes, keep, draw=lambda ways, n: next_ways(self.manifest, ways, rng, shares, min_edges=n, add=0),
+                    along=lambda lane, planned: env.graph.lane_route(lane, rng, keep, planned=planned),
+                    view=self.route_view)
+            if self.use_route_guard:
+                self.route_guard = route_guard.RouteGuard(lanes)
         self.driver_name = ZIPPER_DRIVER
         self.driver = _driver(self.P, self.driver_name, CLOSE_FOLLOWING[self.close_following])
+        if self.route_guard is not None:         # the driver's commands go through the route layer
+            from traffic.route_guard import RouteTeacher
+            self.driver = RouteTeacher(self.driver, self.route_guard)
         self.obs.update(env.trips())
         self.agents_all = list(env._controlled_agents())
         self.np = np
