@@ -69,6 +69,39 @@ def test_matched_compares_the_same_places_and_only_trips_done_in_both():
     assert tn == 1 and tb['fuel_g'] == 20. and tr['fuel_g'] == 10.     # only s_0 finished in both
 
 
+def test_ledger_scores_every_leg_and_pairs_the_same_legs(tmp_path):
+    conn = FakeConn({'a': [(20., 0., 1000.)] * 4 + [(20., -5., 1000.)] + [(20., 0., 2000.)] * 5})
+    led = CL.CarLedger(conn, {'a': 'sandbox_0'}, treated=['a'], measure_from_s=0.)
+    led.leg_start('a', 0)                          # before the first reading, as GoalLegs starts leg 0
+    for i in range(10):
+        conn.i = i
+        led.tick(round(.1 * (i + 1), 1))
+        if i == 4:                                 # leg 0 ends after step 4, leg 1 starts at once
+            led.leg_end('a', 0)
+            led.trip_done('a')
+            led.leg_start('a', 1)
+    led.leg_end('a', 1)
+    led.trip_done('a')                             # a second call changes nothing
+    assert led.leg_rows[('a', 0)]['fuel_mg'] == pytest.approx(500.) and led.leg_rows[('a', 0)]['hard_brakes_4_5'] == 1
+    assert led.leg_rows[('a', 0)]['peak_decel_m_s2'] == -5. and led.leg_rows[('a', 1)]['peak_decel_m_s2'] == 0.
+    assert led.leg_rows[('a', 1)]['fuel_mg'] == pytest.approx(1000.) and led.leg_rows[('a', 1)]['hard_brakes_3'] == 0
+    assert led.table()[0]['trip_fuel_mg'] == pytest.approx(500.) and led.table()[0]['fuel_mg'] == pytest.approx(1500.)
+    log = [dict(car='a', leg=str(k), status='arrived', counted=str(k), excluded_by='', start_t='0', end_t='1',
+                travel_s='50', freeflow_s='40', delay_s='10', tti='1.25', route_m='1000', distance_m='1000',
+                missed_splits='0', reroutes='0', lane_changes='0', first_split_notice_m='', first_split_lanes='0',
+                goal_edge='e', goal_pos='1') for k in (0, 1)]
+    rows = led.write_legs(tmp_path, log)
+    with open(tmp_path / 'leg_ledger.csv', encoding='utf-8') as f:
+        back = list(csv.DictReader(f))
+    assert [r['leg'] for r in back] == ['0', '1'] and back[1]['slot'] == 'sandbox_0' and back[1]['treated'] == '1'
+    score = CL.leg_score(back)
+    assert score['legs'] == 1 and score['travel_s_mean'] == 50. and score['fuel_g'] == 1.     # leg 0 is not counted
+    faster = [dict(r, travel_s='45', delay_s='5') for r in back]
+    b, r, n = CL.matched_legs(back, faster)
+    assert n == 1 and b['travel_s_mean'] == 50. and r['travel_s_mean'] == 45.
+    assert CL.matched_legs(back, faster, slots={'sandbox_9'})[2] == 0 and len(rows) == 2
+
+
 def test_arms_and_cells():
     arms = SS.arm_table(['wave=mod:Wave', 'both=mod:A+mod:B', 'off2=off'], behaviour='x:Y')
     assert arms['hive-off'] is None and arms['hive'] == 'x:Y' and arms['both'] == 'mod:A+mod:B' and arms['off2'] is None
@@ -78,8 +111,8 @@ def test_arms_and_cells():
     assert len(c) == 2 * 3 * (1 + 2 * 2)
     assert sum(1 for x in c if x[2] == 0) == 6 and all(x[3] == 'none' for x in c if x[2] == 0)
     assert SS.cell_dir('t', 600, 2, 80, 'hive').parts[-4:] == ('n0600', 'seed-02', 'p080', 'hive')
-    assert SS.ms_per_step(1200, {600: 30.}) == 60. and SS.ms_per_step(600, {}) is None
-    assert SS.cost(c, 15., 4, {})['cpu_hours'] is None
+    assert SS.ms_per_step(1200, {600: 30.}) == 60. and SS.ms_per_step(600, {600: 30., 1000: 50.}) == 30.
+    assert SS.cost(c, 15., 4, {600: 36., 1000: 36.})['cpu_hours'] == pytest.approx(len(c) * 9000 * .036 / 3600., abs=.06)
 
 
 def test_assignment_is_nested_over_every_place():
@@ -127,7 +160,7 @@ def test_cells_on_the_la_model_pair_and_hive_off_drives_as_share_zero(monkeypatc
     dirs = {}
     for share, arm in ((0, 'none'), (50, 'hive-off'), (50, 'hive')):
         d = dirs[arm] = SS.cell_dir('t', 120, 1, share, arm)
-        s = SS.run_cell(1, share, arm, d, total=120, minutes=1., measure_from_s=20.)
+        s = SS.run_cell(1, share, arm, d, total=120, minutes=3., measure_from_s=20.)
         assert s['arm'] == arm and s['burden']['requests'] == 120 and s['burden']['comparison_valid']
         assert s['treated'] == (60 if share else 0)
     burden = {k: json.loads((d / 'burden.json').read_text()) for k, d in dirs.items()}
@@ -137,6 +170,15 @@ def test_cells_on_the_la_model_pair_and_hive_off_drives_as_share_zero(monkeypatc
         row, problems, _flags = SS.cell_checks(d, tmp_path / 't')
         assert not problems and row['ok'] == 1
     off = json.loads((dirs['hive-off'] / 'run.json').read_text())
+    # every car drives to goal after goal; no goal given on the road falls short of the notice before a split
+    rule = off['goal_rule']
+    assert rule['goal_m'] == [2000., 8000.] and rule['notice_m'] == [1000., 500.]
+    assert rule['later_goal_fallbacks'] == 0 and rule['driven_legs_short_of_notice'] == 0
+    with open(dirs['hive-off'] / 'leg_ledger.csv', encoding='utf-8') as f:
+        leg_rows = list(csv.DictReader(f))
+    assert len({r['slot'] for r in leg_rows}) == 120 and off['legs_driven'] == len(leg_rows) >= 120
+    assert all(2000. <= float(r['route_m']) <= 8000. for r in leg_rows if int(r['leg']) >= 1)
+    assert all(r['fuel_mg'] != '' for r in leg_rows)
     assert off['driver_settings_changed'] == dict(hivemind=0, regular=0, settings={}) and off['layers'] == []
     hive = json.loads((dirs['hive'] / 'run.json').read_text())
     assert hive['layers'] == ['sumo-hive-v01'] and hive['safety']['hivemind']['cars'] == 60
