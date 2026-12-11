@@ -74,6 +74,8 @@ SETTINGS = dict(
     merge_open_m=400.,          # ...and the normal gap within this of a lane an on-ramp joins
     chain_tau_s=.4,             # in a chain SUMO's own car-following (IDM) keeps this time gap as its safety floor
     min_gap_m=2.5,
+    regroup_s=8.,               # a follower whose peer changed lane has this long to follow it into that lane
+    lc_mode_chain=LC_MODE_CHAIN,  # lane changes allowed to a car approaching, following or leading a chain
 )
 
 
@@ -192,6 +194,7 @@ class ChainLayer:
         self.steps = 0
         env.committed = self.hive_set        # la_sandbox.loop_tick leaves these cars' routes to this layer
         self.flow = {}
+        self._last_lane, self._moved_at, self._moved = {}, {}, {}
         self.tau = {h: self.v.getTau(h) for h in self.hive}
         self.tau_now = dict(self.tau)
         self.factor = {h: self.v.getSpeedFactor(h) for h in self.hive}
@@ -354,6 +357,17 @@ class ChainLayer:
             if h not in present and self.cars[h]['role'] != LOOKING:
                 self._release(h)
         search = self.steps % s['search_every_steps'] == 1
+        # which cars changed lane on the same way within the last second (for the reason a chain breaks)
+        for h in self.hive:
+            st = present.get(h)
+            if st is None:
+                continue
+            lane = st['lane_id']
+            before = self._last_lane.get(h)
+            if before is not None and before != lane and before.rsplit('_', 1)[0] == lane.rsplit('_', 1)[0]:
+                self._moved_at[h] = env.time
+            self._last_lane[h] = lane
+            self._moved[h] = env.time - self._moved_at.get(h, -99.) <= 1.
         if search:
             self._flow_speeds()
         for h in self.hive:
@@ -372,7 +386,7 @@ class ChainLayer:
         want = {p for p, f in self.claimed.items() if self.cars[f]['role'] == IN_CHAIN}
         for h in want - self.heads:
             if h in present:
-                self.v.setLaneChangeMode(h, LC_MODE_CHAIN)
+                self.v.setLaneChangeMode(h, self.s['lc_mode_chain'])
         for h in self.heads - want:
             if h in present and self.cars[h]['role'] in (LOOKING, LEAVING):
                 self.v.setLaneChangeMode(h, 1621)
@@ -432,7 +446,7 @@ class ChainLayer:
                 self.claimed[p] = h
                 c.update(role=APPROACHING, peer=p, since=env.time, changes=0, best=math.inf, best_t=env.time,
                          lane=where, cap=flow + s['over_flow_m_s'])
-                self.v.setLaneChangeMode(h, LC_MODE_CHAIN)
+                self.v.setLaneChangeMode(h, self.s['lc_mode_chain'])
                 self._desire(h, c['cap'], st)
                 self.counts['approaches'] += 1
 
@@ -508,7 +522,27 @@ class ChainLayer:
                 # a cut-in the car does not change lane to get round the car that cut in: it waits behind it, and
                 # gives up after `stall_s` if that car stays
                 same_lane = ps['lane_id'] == st['lane_id']
-                why = 'cut_in' if same_lane and other else 'peer_moved' if not same_lane else 'lost'
+                why = 'cut_in' if same_lane and other else 'lane' if not same_lane else 'lost'
+                where, pw = self._where(st), self._where(ps)
+                if (why == 'lane' and where and pw and where[0] == pw[0] and abs(where[1] - pw[1]) == 1
+                        and ps['lane_position'] > st['lane_position']
+                        and (c.get('regroup') is None or env.time - c['regroup'] < s['regroup_s'])):
+                    # regroup: the follower follows its peer into the peer's lane (the radio says it is
+                    # changing lane), driven by SUMO at the driver's own time gap meanwhile
+                    if c.get('regroup') is None:
+                        c['regroup'] = env.time
+                        self._tau_back(h)
+                        self.v.setSpeed(h, -1)
+                        self.counts['regroups'] += 1
+                    self.v.changeLane(h, pw[1], 1.)
+                    c['cmd'] = st['acceleration']
+                    return
+                c['regroup'] = None
+                if why == 'lane':
+                    me_moved = self._moved.get(h, False)
+                    peer_moved = self._moved.get(p, False)
+                    why = ('both' if me_moved and peer_moved else 'self_moved' if me_moved
+                           else 'peer_moved' if peer_moved else 'lane_other')
                 self._tau_back(h)
                 c.update(role=APPROACHING, since=env.time, best=math.inf, best_t=env.time,
                          changes=s['max_lane_changes'] if why == 'cut_in' else 0,
@@ -518,6 +552,10 @@ class ChainLayer:
                 self.counts['chain_broken'] += 1
                 self.counts[f'chain_broken_{why}'] += 1
                 return
+        if c.get('regroup') is not None:
+            c['regroup'] = None
+            self._tau_low(h)
+            self.counts['regrouped'] += 1
         gap = leader[1] + s['min_gap_m']
         follower = self.v.getFollower(h, 100.)
         human_close = False

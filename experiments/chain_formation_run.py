@@ -78,8 +78,11 @@ def main():
     ap.add_argument('--out', required=True)
     ap.add_argument('--record-from', type=float, default=None, help='seconds after the start')
     ap.add_argument('--record', type=float, default=0., help='seconds of positions to keep')
+    ap.add_argument('--set', nargs='*', default=[], help='chain_formation SETTINGS overrides, key=value (numbers)')
     a = ap.parse_args()
-    s = run(a.share, a.chain == 'on', a.seed, a.total, a.minutes, a.warmup, a.out, a.record_from, a.record)
+    settings = {k: float(v) if '.' in v else int(v) for k, v in (x.split('=', 1) for x in a.set)}
+    s = run(a.share, a.chain == 'on', a.seed, a.total, a.minutes, a.warmup, a.out, a.record_from, a.record,
+            settings)
     print(json.dumps({k: v for k, v in s.items() if k not in ('timeline', 'settings')}, indent=1))
 
 
