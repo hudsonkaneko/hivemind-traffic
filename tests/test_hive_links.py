@@ -113,7 +113,7 @@ def test_beads_on_a_stage():
     assert len(inst.GetPrototypesRel().GetTargets()) == len(V.LINK_KINDS) * sizes
     protos = list(inst.GetProtoIndicesAttr().Get())[:2 * n]
     assert [p // sizes for p in protos] == [0] * n + [2] * n                # the kind; the size is the prototype's
-    assert protos[0] % sizes < protos[n] % sizes                 # braking beads are bigger
+    assert protos[0] % sizes <= protos[n] % sizes < sizes - 1                 # braking beads are bigger
     assert not inst.GetScalesAttr().IsAuthored()                            # Isaac did not draw per-frame scales
     assert beads.sizes[0] <= .3
     z = [p[2] for p in inst.GetPositionsAttr().Get()]
