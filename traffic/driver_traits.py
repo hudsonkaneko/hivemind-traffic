@@ -72,6 +72,29 @@ HUMAN_V3 = dict(_SCENE, name='human-drivers-v3', traits=True, model='IDM', speed
 START_RANDOM = dict(name='random-start-v1', min_gap_m=8., speed='max')
 # the same drivers deciding every 0.3 to 1.0 s instead of every 0.1 s
 HUMAN_V3R = dict(HUMAN_V3, name='human-drivers-v3r', action_step=(.3, 1.0))
+# Human-like perception and reflexes (the user, December 11: "wait we should have perception and reflexes also be
+# human-like"). Until now every SUMO car, human or AV, read its leader's gap and speed exactly and decided every 0.1 s.
+#   PERCEPTION  SUMO's driver-state device (sumo.dlr.de/docs/Driver_State.html) on the human cars: the gap and the
+#            speed difference to the leader are read with a slowly wandering error, and a change is only noticed past
+#            a threshold. Sized after the Human Driver Model (Treiber, Kesting & Helbing 2006, Physica A 360, "Delays,
+#            inaccuracies, and anticipation in microscopic traffic models"): gap error 5% of the gap, speed-difference
+#            error 0.01/s times the gap, error correlation time 20 s. With SUMO's coefficients (0.75 and 0.15 times the
+#            gap times an error of deviation 0.2 * (1 - awareness), time scale coefficient * awareness) that is
+#            awareness 2/3 and time-scale coefficient 30.
+#   REACTION  seconds between a driver's decisions (actionStepLength), lognormal, never above the car's own time gap
+#            (SUMO's IDM has no anticipation, so a decision interval above the time gap gives crashes a real driver
+#            avoids by looking further ahead; the 2006 paper's point). The mean delay to an event is half the
+#            interval. A choice, not a fit: brake reaction to an expected event is about 0.7 s, to an unexpected
+#            one about 1.25 s (Green 2000, Transportation Human Factors 2(3)). The top is 0.7 s because SUMO 1.27.1's
+#            device wraps longer intervals (MSDriverState.cpp updateReactionTime keeps three bits of remquo's
+#            quotient: 0.9 s becomes 0.1 s): so the delay here is on the short side of human, mean about 0.3 s.
+PERCEPTION = {'has.driverstate.device': 'true', 'device.driverstate.initialAwareness': '0.667',
+              'device.driverstate.errorTimeScaleCoefficient': '30'}
+REACTION = (.6, .25, .3, .7)
+# what turns the device's errors off on one car at run time (the uniform AV senses exactly)
+PERCEPTION_OFF = {'device.driverstate.originalReactionTime': '0.1', 'device.driverstate.maximalReactionTime': '0.1',
+                  'device.driverstate.awareness': '1', 'device.driverstate.headwayErrorCoefficient': '0',
+                  'device.driverstate.speedDifferenceErrorCoefficient': '0', 'device.driverstate.errorState': '0'}
 # for comparison only: SUMO's Krauss model with its random slow-downs (sigma), the same draws otherwise
 KRAUSS = dict(HUMAN_V3, name='krauss-sigma-v1', model='Krauss', sigma=(.3, .7))
 # for comparison only: SUMO's Extended IDM (Salles, Kaufmann & Reuss 2020) with its defaults for the driver's errors
@@ -114,6 +137,11 @@ def sets():
     # average?" It is not: 1.2 m/s^2 is the IDM's parameter fitted to a few followed drivers). The baseline with the
     # median at 1.0, 1.5 and 2.0 m/s^2: the same draw for every car scaled (bounds too), every other trait, the start
     # places and the limits identical, so a result can be shown not to hinge on the number.
+    # human-like perception alone (-v3p) and with human-like reaction intervals (-v3h): the baseline's draws unchanged
+    out['baseline-v3p'] = dict(out['baseline-v3'], name='baseline-v3p', perception=PERCEPTION)
+    out['baseline-v3h'] = dict(out['baseline-v3'], name='baseline-v3h', perception=PERCEPTION, reaction=REACTION)
+    # comparison only, share 0 only (UniformAV cannot take the model's errors off a car): the baseline on SUMO's EIDM
+    out['baseline-v3e'] = dict(out['baseline-v3'], name='baseline-v3e', model='EIDM')
     for median in ACCEL_VARIANTS:
         scale = median / HUMAN_V3['accel'][0]
         m, sigma, low, high = HUMAN_V3['accel']
@@ -168,6 +196,11 @@ def draw(d, profile, seed, slot):
     if d.get('action_step'):
         # a multiple of the 0.1 s step, as SUMO wants
         out['actionStepLength'] = round(round(r('action_step').uniform(*d['action_step']), 1), 1)
+    if d.get('reaction'):
+        a = min(_lognormal(r('reaction'), *d['reaction']), out['tau'])
+        out['actionStepLength'] = max(.1, min(round(a, 1), math.floor(out['tau'] * 10 + 1e-9) / 10))
+    if d.get('perception'):
+        out['params'] = dict(d['perception'])      # child <param> elements of the car's type, not attributes
     if d.get('sigma'):
         out['sigma'] = round(r('sigma').uniform(*d['sigma']), DIGITS)
     out['draw'] = round(f, 4)
@@ -208,3 +241,13 @@ def apply_av(vehicle, car, av=AV):
     vehicle.setActionStepLength(car, av['actionStepLength'])
     vehicle.setParameter(car, 'laneChangeModel.lcSpeedGain', str(av['lcSpeedGain']))
     vehicle.setParameter(car, 'laneChangeModel.lcAssertive', str(av['lcAssertive']))
+    if has_perception(vehicle, car):
+        for key, value in PERCEPTION_OFF.items():
+            vehicle.setParameter(car, key, value)
+
+
+def has_perception(vehicle, car):
+    try:
+        return vehicle.getParameter(car, 'has.driverstate.device') == 'true'
+    except Exception:
+        return False

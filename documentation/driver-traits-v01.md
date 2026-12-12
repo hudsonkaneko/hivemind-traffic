@@ -179,6 +179,57 @@ settings of exactly the 300 treated cars and of no other; `av-hive` adds the sta
 - The AV type's numbers are a design choice; no sweep of them.
 
 
+## Human-like perception and reflexes (variants `baseline-v3p`, `baseline-v3h`), December 11
+
+The user: "wait we should have perception and reflexes also be human-like", then "let's just assume they're human but
+in optimal condition so aren't distracted aggressive etc". Until now every SUMO car, human or AV, read its leader's gap
+and speed exactly and decided every 0.1 s. The variants model an attentive, undistracted human; not the baseline until
+the user approves.
+
+| Set | What changes on the human cars | AV cars (UniformAV) |
+|---|---|---|
+| `baseline-v3p` | SUMO's driver-state device: gap and speed difference to the leader read with a drifting error, changes noticed past a threshold | device errors off |
+| `baseline-v3h` | the same, and a decision every 0.3 to 0.7 s (lognormal, median 0.6 s, never above the car's time gap) | errors off, decision every 0.1 s |
+| `baseline-v3r` (older) | a decision every 0.3 to 1.0 s, exact perception | 0.1 s |
+| `baseline-v3e` | SUMO's Extended IDM with its default errors: a cross-check at share 0 only | cannot be switched off |
+
+Every other trait, the start places and the limits are the baseline's, car by car (tested).
+
+Sizes and sources. Perception follows the Human Driver Model (Treiber, Kesting & Helbing 2006, Physica A 360,
+arxiv.org/abs/cond-mat/0404736, table 1): gap error 5% of the gap, speed-difference error 0.01/s times the gap, error
+correlation time 20 s. In SUMO's device (sumo.dlr.de/docs/Driver_State.html) that is `initialAwareness` 0.667 and
+`errorTimeScaleCoefficient` 30 with the other coefficients at their defaults; the error's deviation read back from a
+run is 0.064 (intended 0.067). Reaction is a choice, not a fit. Brake reaction is about 0.7 s to an expected signal
+and 1.25 s to a lead car braking (Green 2000, Transportation Human Factors 2(3), 195-216). Two limits keep it shorter
+here, so the humans are still on the quick side:
+
+- SUMO 1.27.1's device wraps intervals of 0.8 s and more (`MSDriverState.cpp`, `updateReactionTime` keeps three bits
+  of `remquo`'s quotient: 0.9 s becomes 0.1 s, 1.1 s becomes 0.3 s; seen in a run). The interval is capped at 0.7 s.
+- An interval is a decision every so often on current information, so the mean delay is half of it (about 0.3 s), and
+  SUMO's IDM has no anticipation. The 2006 paper's point is that real drivers stay safe with reaction times above
+  their time gap only by looking several cars ahead; delay without anticipation gives crashes people avoid.
+
+Any action step above 0.1 s also makes SUMO switch the whole run to ballistic integration (its own warning), so
+`-v3h` and `-v3r` differ from the baseline in that too.
+
+All-human, 1,000 cars, seed 1, 30 minutes, measured from minute 20 (cloud, 8e889b3 + this change; one seed, a
+10-minute window: directions, not sizes):
+
+| | baseline-v3 | -v3p perception | -v3h perception + reaction | -v3e Extended IDM |
+|---|---|---|---|---|
+| Mean speed, mph | 36.3 | 35.2 | 33.3 | 34.1 |
+| Fuel, L/100 km | 8.19 | 8.38 | 8.69 | 8.77 |
+| Hard-brake steps under -3 m/s^2 per 1,000 | 0.14 | 0.41 | 0.95 | 0.59 |
+| Hard-brake steps under -4.5 per 1,000 | 0.018 | 0.019 | 0.052 | 0.013 |
+| Goals reached in 30 min | 5,140 | 5,038 | 4,639 | 5,336 |
+| I-10 EB lane drop, cars/h (share of time queued) | 1,578 (53%) | 1,224 (86%) | 1,260 (77%) | 1,536 (56%) |
+| Emergency-braking warnings | 45 | 39 | 90 | 11 |
+| Collisions | 0 | 0 | 0 | 0 |
+
+Reading: human-like sensing and reflexes cost about 3 mph, 6% fuel and 10% of goals, raise hard braking sevenfold
+(still under 1 step in 1,000) and give no collisions. The independent Extended IDM lands in the same place on speed
+and fuel, so the size is not an artefact of one mechanism. Step time rises from 49 to 73-82 ms with the device.
+
 ## Commands
 
     python experiments/sumo_sweep.py cell --seed 1 --share 0 --total 1400 --minutes 20 --sample-s 2 --drivers human-v3 --out outputs/driver-traits/n1400-human-v3

@@ -74,8 +74,8 @@ def test_av_arms_and_layer():
     assert layer.counts == dict(av_cars=2)
     assert {c[1] for c in calls} == {'sumo_1', 'sumo_2'}
     assert ('setTau', 'sumo_1', T.AV['tau']) in calls and ('setActionStepLength', 'sumo_2', .1) in calls
-    one = [c[0] for c in calls if c[1] == 'sumo_1']
-    assert one == [c[0] for c in calls if c[1] == 'sumo_2'] and len(one) == 10      # every AV car alike
+    one = [c[0] for c in calls if c[1] == 'sumo_1' and c[0] != 'getParameter']
+    assert one == [c[0] for c in calls if c[1] == 'sumo_2' and c[0] != 'getParameter'] and len(one) == 10      # every AV car alike
 
 
 def test_random_start_keeps_the_drivers():
@@ -98,3 +98,38 @@ def test_accel_variants_change_accel_only():
             assert abs(row['accel'] - base[slot]['accel'] * scale) < .002      # the same driver, scaled
         d = T.resolve(name)
         assert d['start'] == T.START_RANDOM and d['limits'] == 'network' and d['draws'] == T.HUMAN_V3['name']
+
+
+def test_perception_and_reaction_add_to_the_baseline_only():
+    base = T.table('baseline-v3', 1, SLOTS[:300])
+    seen, felt = T.table('baseline-v3p', 1, SLOTS[:300]), T.table('baseline-v3h', 1, SLOTS[:300])
+    for slot, row in base.items():
+        assert {k: v for k, v in seen[slot].items() if k != 'params'} == row
+        assert {k: v for k, v in felt[slot].items() if k not in ('params', 'actionStepLength')} == row
+        assert seen[slot]['params'] == felt[slot]['params'] == T.PERCEPTION
+        step = felt[slot]['actionStepLength']
+        # never above the car's own time gap, never where SUMO 1.27.1's device wraps the interval (0.8 s and up)
+        assert .1 <= step <= min(.7, row['tau']) and abs(step * 10 - round(step * 10)) < 1e-9
+    assert statistics.median(r['actionStepLength'] for r in felt.values()) in (.5, .6)
+
+
+def test_demand_file_carries_the_device_and_the_av_loses_it(tmp_path):
+    import xml.etree.ElementTree as ET
+    from traffic import la_sandbox as S
+    rows = [dict(vehicle_id='sumo_1', slot='sandbox_1', controlled=False, driver_profile='native_balanced',
+                 edge='a', position=10., lane=0, speed=12., ways=['a', 'b'])]
+    S.write_demand(tmp_path / 'r.xml', rows, 1, drivers=T.resolve('baseline-v3h'))
+    kind = ET.parse(tmp_path / 'r.xml').getroot().find("vType[@id='native_balanced.sumo_1']")
+    assert 'params' not in kind.attrib and kind.get('carFollowModel') == 'IDM'
+    assert {p.get('key'): p.get('value') for p in kind.findall('param')} == T.PERCEPTION
+    calls = []
+
+    class Vehicle:
+        def getParameter(self, car, key):
+            return 'true' if key == 'has.driverstate.device' else ''
+
+        def __getattr__(self, name):
+            return lambda car, *a: calls.append((name, *a))
+
+    T.apply_av(Vehicle(), 'sumo_1')
+    assert [c[1:] for c in calls if c[0] == 'setParameter'][2:] == [(k, v) for k, v in T.PERCEPTION_OFF.items()]

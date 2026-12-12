@@ -4,6 +4,17 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-11 - Driver sets with human-like perception and reflexes (variants, not the default)
+
+- **Asked:** "we should have perception and reflexes also be human-like"; humans "in optimal condition", not
+  distracted or aggressive.
+- **Built:** `--drivers baseline-v3p` (SUMO driver-state device on human cars, sized after the Human Driver Model),
+  `baseline-v3h` (the same plus a decision every 0.3 to 0.7 s), `baseline-v3e` (Extended IDM cross-check);
+  `UniformAV` switches the device off on AV cars; type `<param>` elements in the sandbox demand file.
+- **Found:** SUMO 1.27.1's device wraps reaction intervals of 0.8 s and more, so the interval is capped at 0.7 s.
+- **Measured:** all-human, 1,000 cars, seed 1, 30 min: 36.3 to 33.3 mph, fuel 8.19 to 8.69 L/100 km, hard braking
+  0.14 to 0.95 per 1,000 steps, 0 collisions (`documentation/driver-traits-v01.md`).
+
 ## 2026-12-11 - Sweep: cars per hour through the bottlenecks, hivemind and regular apart
 
 - **Asked:** bottleneck cars per hour as one of the target metrics (with trip time per goal, missed exits, fuel per km).

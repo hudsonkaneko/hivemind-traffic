@@ -1671,8 +1671,11 @@ def write_demand(path, rows, seed, *, controlled_car_follow_model='ACC', profile
         if drivers is not None and not row['controlled']:
             own = sumo_driver(by_name[row['driver_profile']], seed, row['slot'], drivers)
             row['driver'] = dict(own, type=f"{row['driver_profile']}.{row['vehicle_id']}")
-            ET.SubElement(root, 'vType', id=row['driver']['type'],
-                          **dict(common, **{key: str(value) for key, value in own.items() if key != 'draw'}))
+            kind = ET.SubElement(root, 'vType', id=row['driver']['type'],
+                                 **dict(common, **{key: str(value) for key, value in own.items()
+                                                   if key not in ('draw', 'params')}))
+            for key, value in own.get('params', {}).items():
+                ET.SubElement(kind, 'param', key=key, value=str(value))
     for row in sorted(rows, key=lambda r: (r['edge'], -r['position'], r['lane'])):
         ways = row['ways'] if row['controlled'] or manifest is None else \
             next_ways(manifest, row['ways'][:2], rng, shares)
