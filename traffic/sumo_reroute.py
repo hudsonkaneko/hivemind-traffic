@@ -222,3 +222,14 @@ class RerouteSplit(RerouteSilent):
     name = 'sumo-reroute-probe-split'
     act = True
     coordinated = True
+
+
+class RerouteNavApp(RerouteSolo):
+    """The control for "is this the hivemind link or ordinary navigation?": EVERY car, human cars included, reroutes
+    alone on travel times measured from every car, as a navigation app does, on slower data (`mean_s` 120 s). No car
+    knows what the others chose. If this does as well as `RerouteSplit`, the gain is routing, not the hivemind."""
+    name = 'sumo-reroute-probe-navapp'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(dict(mean_s=120.), **(settings or {})))
+        self.hive = frozenset(getattr(legs, 'all_cars', legs.hive))
