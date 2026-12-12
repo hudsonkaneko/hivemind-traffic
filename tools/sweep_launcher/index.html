@@ -1,6 +1,225 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>Hivemind sweep launcher</title>
-<!-- Theme variables supplied by the chat widget frame; values below approximate its dark theme. -->
-<style>:root{--text-primary:#e8e6e3;--text-secondary:#b8b5b0;--text-muted:#8a8780;--text-success:#5fbf77;--text-accent:#6ea8fe;--surface-1:#26262a;--border:#3a3a40}body{background:#1b1b1e;padding:16px}</style>
-<style>.l{font:14px system-ui;color:var(--text-primary);max-width:680px}.l h3{margin:0 0 8px}.s{background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:10px}.s>b{display:block;margin-bottom:6px}.l label{color:var(--text-secondary)}.l input[type=text],.l input[type=number],.l select{background:transparent;color:var(--text-primary);border:1px solid var(--border);border-radius:4px;padding:3px 6px;width:110px}.r{display:grid;grid-template-columns:150px 120px 1fr;gap:8px 10px;align-items:start}.ar{display:grid;grid-template-columns:170px 1fr;gap:6px 10px;align-items:start;margin-left:6px}.d{color:var(--text-muted);font-size:12px}.btn{padding:8px 18px;border-radius:6px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-accent);font-weight:600;cursor:pointer}.rec{color:var(--text-success);font-size:12px}.off{opacity:.4;pointer-events:none}pre{color:var(--text-muted);font-size:12px;white-space:pre-wrap}</style></head><body>
-<div class='l'><h3>Hivemind sweep launcher</h3><div class='s'><b>Run name</b><div class='r'><label>CSV name</label><input type='text' id='nm' value='pilot-80pct'><span class='d'>Folder and file name for the results.</span></div></div><div class='s'><b>Hivemind</b><label><input type='checkbox' id='hv' checked> Compare hivemind ON vs OFF</label><div class='d' style='margin:4px 0 8px'>Runs plain AVs (off) and AVs with the features below (on) on identical traffic. An all-human run is always added as the reference.</div><div class='ar' id='feat'><label><input type='checkbox' id='f1' checked> <span class='rec'>Close following</span></label><span class='d'>Hivemind cars drive 0.8 s behind another hivemind car (humans keep normal gaps).</span><label><input type='checkbox' id='f2' checked> <span class='rec'>Rerouting</span></label><span class='d'>Hivemind cars share road speeds and route around jams.</span><label><input type='checkbox' id='f3'> Chain forming</label><span class='d'>Hivemind cars catch up to form trains on open road. Experimental (PR 145).</span><label><input type='checkbox' id='f4'> Link outages</label><span class='d'>The link drops part of the time. For robustness tests. <select id='lo' style='width:70px'><option>10%</option><option>30%</option></select></span></div></div><div class='s'><b>Controls (optional)</b><div class='ar'><label><input type='checkbox' id='c1' checked> <span class='rec'>Same features, no link</span></label><span class='d'>AVs get the short gap behind anyone and an ordinary nav app. Shows how much of the gain needs the hivemind. Recommended at least once.</span><label><input type='checkbox' id='c2'> Each feature alone</label><span class='d'>One extra run per checked feature, to see what each adds.</span><label><input type='checkbox' id='c3'> Humans use nav app too</label><span class='d'>Sensitivity: human drivers also reroute.</span></div></div><div class='s'><b>Traffic</b><div class='r'><label>Car count</label><select id='cars'><option>600</option><option selected>1000</option><option>1400</option><option>2000</option></select><span class='d'>600 free flow, 1,000 busy, 1,400 peak, 2,000 gridlock. <span class='rec'>Rec: 1,000</span></span><label>AV share</label><select id='sh'><option>25</option><option>50</option><option selected>80</option><option>100</option></select><span class='d'>Percent of cars that are AVs. <span class='rec'>Rec: 80</span></span><label>Driver set</label><select id='dr'><option>baseline-v4</option><option>baseline-v3</option><option>baseline-v3h</option></select><span class='d'>Human behaviour. v4 is the approved baseline. <span class='rec'>Rec: v4</span></span></div></div><div class='s'><b>Run settings</b><div class='r'><label>Seeds</label><input type='number' id='sd' value='3'><span class='d'>Repeats with different random starts. <span class='rec'>Rec: 3 to test, 10+ for the paper</span></span><label>Minutes per run</label><input type='number' id='mn' value='40'><span class='d'>Simulated time per run. <span class='rec'>Rec: 40 at 1,000+</span></span><label>Warm-up (s)</label><input type='number' id='wu' value='1200'><span class='d'>Ignored while traffic fills up. <span class='rec'>Rec: 1,200 at 1,000+</span></span><label>Parallel jobs</label><input type='number' id='jb' value='14'><span class='d'>Runs at once. <span class='rec'>Rec: 14</span></span></div></div><div class='s'><b>Estimate</b><span id='est'></span></div><button class='btn' id='go'>Start sweep</button><pre id='cmd'></pre></div>
-<script>const $=id=>document.getElementById(id);function up(){const on=$('hv').checked;$('feat').classList.toggle('off',!on);const f=['f1','f2','f3','f4'].filter(x=>$(x).checked);let arms=['human'];if(on){arms.push('av-off','av-hive');if($('c1').checked)arms.push('av-gap-app');if($('c2').checked)arms.push(...f.filter(x=>x!='f4').map(x=>({f1:'av-follow',f2:'av-reroute',f3:'av-chain'})[x]));if($('c3').checked)arms.push('av-gap-nav');}else arms.push('av-off');const sd=+$('sd').value,mn=+$('mn').value,jb=+$('jb').value,n=arms.length*sd;$('est').textContent=`${arms.length} arms x ${sd} seeds = ${n} runs, about ${(Math.ceil(n/jb)*mn*1.4/60).toFixed(1)} h`;$('cmd').textContent=`arms: ${arms.join(', ')}\nhivemind features: ${on?f.map(x=>({f1:'close following',f2:'rerouting',f3:'chains',f4:'outages '+$('lo').value})[x]).join(' + '):'none'}\n-> outputs/sumo-sweep/${$('nm').value}/cells.csv`}document.querySelector('.l').addEventListener('input',up);document.querySelector('.l').addEventListener('change',up);$('go').onclick=()=>{$('go').textContent='Preview only'};up();</script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hivemind sweep launcher</title>
+<style>
+:root {
+  --text-primary: #e8e6e3; --text-secondary: #b8b5b0; --text-muted: #8a8780; --text-success: #5fbf77;
+  --text-accent: #6ea8fe; --text-error: #f0796b; --surface-1: #26262a; --border: #3a3a40; --page: #1b1b1e;
+}
+body { background: var(--page); padding: 16px; margin: 0; }
+.l { font: 14px system-ui; color: var(--text-primary); max-width: 680px; padding-bottom: 92px; }
+.l h3 { margin: 0 0 8px; }
+.s { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+.s > b { display: block; margin-bottom: 6px; }
+.l label { color: var(--text-secondary); }
+.l input[type=text], .l input[type=number], .l select {
+  background: transparent; color: var(--text-primary); border: 1px solid var(--border); border-radius: 4px;
+  padding: 3px 6px; width: 110px; font: inherit;
+}
+.l input.bad { border-color: var(--text-error); }
+.r { display: grid; grid-template-columns: 150px 120px 1fr; gap: 8px 10px; align-items: start; }
+.r.wide { grid-template-columns: 150px 1fr; }
+.ar { display: grid; grid-template-columns: 200px 1fr; gap: 6px 10px; align-items: start; margin-left: 6px; }
+.d { color: var(--text-muted); font-size: 12px; }
+.btn { padding: 8px 18px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface-1);
+  color: var(--text-accent); font: 600 14px system-ui; cursor: pointer; }
+.btn:disabled { color: var(--text-muted); cursor: not-allowed; }
+.btn.small { padding: 4px 10px; font-weight: 500; font-size: 13px; }
+.rec { color: var(--text-success); font-size: 12px; }
+.ar .rec { font-size: 14px; }
+.err { color: var(--text-error); font-size: 12px; display: block; }
+.off { opacity: .4; pointer-events: none; }
+pre { color: var(--text-muted); font-size: 12px; white-space: pre-wrap; margin: 0; }
+/* multi-pick chips */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.chip { padding: 3px 10px; border-radius: 12px; border: 1px solid var(--border); background: transparent;
+  color: var(--text-secondary); font: 13px system-ui; cursor: pointer; }
+.chip[aria-pressed=true] { border-color: var(--text-accent); color: var(--text-accent); background: rgba(110,168,254,.12); }
+.chip.recd:not([aria-pressed=true]) { border-color: var(--text-success); color: var(--text-success); }
+.presets { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+/* estimate and Start stay in view */
+.bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--page); border-top: 1px solid var(--border);
+  padding: 10px 16px; }
+.bar > div { max-width: 680px; display: flex; gap: 14px; align-items: center; font: 14px system-ui; color: var(--text-primary); }
+.bar .grow { flex: 1; }
+</style>
+</head>
+<body>
+<div class="l">
+  <h3>Hivemind sweep launcher</h3>
+
+  <div class="s"><b>Run name</b>
+    <div class="r">
+      <label for="nm">CSV name</label>
+      <input type="text" id="nm" value="pilot-80pct" spellcheck="false">
+      <span class="d">Folder and file name for the results. Reuse a name to add runs to that sweep: finished runs are kept, not repeated.<span class="err" id="e-nm"></span></span>
+    </div>
+    <div class="presets" style="margin-top:8px">
+      <span class="d">Fill in for me:</span>
+      <button class="btn small" id="p-rec" type="button">Recommended test</button>
+      <button class="btn small" id="p-atlas" type="button">Atlas pilot</button>
+      <span class="d" id="p-note"></span>
+    </div>
+  </div>
+
+  <div class="s"><b>Hivemind</b>
+    <label><input type="checkbox" id="hv" checked> Compare hivemind ON vs OFF</label>
+    <div class="d" style="margin:4px 0 8px">Runs plain AVs (off) and AVs with the features below (on) on identical traffic. An all-human run is always added as the reference.</div>
+    <div class="ar" id="feat">
+      <label><input type="checkbox" id="f1" checked> <span class="rec">Close following</span></label>
+      <span class="d">Hivemind cars drive 0.8 s behind another hivemind car (humans keep normal gaps).</span>
+      <label><input type="checkbox" id="f2" checked> <span class="rec">Rerouting</span></label>
+      <span class="d">Hivemind cars share road speeds and route around jams.</span>
+      <label><input type="checkbox" id="f3"> Chain forming</label>
+      <span class="d">Hivemind cars catch up to form trains on open road. Experimental (PR 145).</span>
+      <label><input type="checkbox" id="f4"> Link outages</label>
+      <span class="d">Adds one more run of the hivemind cars with the link down part of the time. For robustness tests.
+        <select id="lo" style="width:70px"><option>10%</option><option>30%</option></select></span>
+    </div>
+    <span class="err" id="e-feat"></span>
+  </div>
+
+  <div class="s"><b>Controls (optional)</b>
+    <div class="ar" id="ctl">
+      <label><input type="checkbox" id="c1" checked> <span class="rec">Same features, no link</span></label>
+      <span class="d">AVs get the short gap behind anyone and an ordinary nav app. Shows how much of the gain needs the hivemind. Recommended at least once.</span>
+      <label><input type="checkbox" id="c2"> Each feature alone</label>
+      <span class="d">One extra run per checked feature, to see what each adds.</span>
+      <label><input type="checkbox" id="c3"> Humans use nav app too</label>
+      <span class="d">Sensitivity: human drivers also reroute.</span>
+    </div>
+  </div>
+
+  <div class="s"><b>Traffic</b>
+    <div class="r wide">
+      <label>Car count</label>
+      <div><div class="chips" id="cars"></div>
+        <span class="d">Pick one or more. 600 free flow, 1,000 busy, 1,400 peak, 2,000 gridlock. <span class="rec">Rec: 1,000</span><span class="err" id="e-cars"></span></span></div>
+      <label>AV share</label>
+      <div><div class="chips" id="sh"></div>
+        <span class="d">Pick one or more. Percent of cars that are AVs. <span class="rec">Rec: 80</span><span class="err" id="e-sh"></span></span></div>
+      <label for="dr">Driver set</label>
+      <div><select id="dr"><option>baseline-v4</option><option>baseline-v3</option><option>baseline-v3h</option></select>
+        <span class="d" style="margin-left:8px">Human behaviour. v4 is the approved baseline. <span class="rec">Rec: v4</span></span></div>
+    </div>
+  </div>
+
+  <div class="s"><b>Run settings</b>
+    <div class="r">
+      <label for="sd">Seeds</label><input type="number" id="sd" value="3" min="1" max="200" step="1">
+      <span class="d">Repeats with different random starts. <span class="rec">Rec: 3 to test, 10+ for the paper</span><span class="err" id="e-sd"></span></span>
+      <label for="mn">Minutes per run</label><input type="number" id="mn" value="40" min="5" max="240" step="5">
+      <span class="d">Simulated time per run, warm-up included. <span class="rec">Rec: 40 at 1,000+</span><span class="err" id="e-mn"></span></span>
+      <label for="wu">Warm-up (s)</label><input type="number" id="wu" value="1200" min="0" step="60">
+      <span class="d">Ignored while traffic fills up. <span class="rec">Rec: 1,200 at 1,000+</span><span class="err" id="e-wu"></span></span>
+      <label for="jb">Parallel jobs</label><input type="number" id="jb" value="14" min="1" max="32" step="1">
+      <span class="d">Runs at once. <span class="rec">Rec: 14</span><span class="err" id="e-jb"></span></span>
+    </div>
+  </div>
+
+  <div class="s"><b>What will run</b><pre id="cmd"></pre></div>
+</div>
+
+<div class="bar"><div>
+  <div class="grow"><b>Estimate</b> <span id="est"></span><div class="d" id="est2"></div></div>
+  <button class="btn" id="go" type="button">Start sweep</button>
+</div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const CARS = [600, 1000, 1400, 2000], SHARES = [10, 25, 50, 75, 80, 100];
+// Wall minutes per simulated minute of one run: step time on the 16-core PC (December 11 benchmark: 16 / 33 / 48 ms
+// at 600 / 1,000 / 1,400 cars; 2,000 extrapolated) times 1.45 for long runs. Rough until timed on a real sweep.
+const WALL = {600: .23, 1000: .48, 1400: .69, 2000: 1.1}, SETUP_MIN = 1;
+
+function chips(id, values, on, rec) {
+  for (const v of values) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip' + (v === rec ? ' recd' : ''); b.dataset.v = v;
+    b.textContent = v.toLocaleString('en-US') + (id === 'sh' ? '%' : '');
+    b.setAttribute('aria-pressed', on.includes(v));
+    b.onclick = () => { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); $('p-note').textContent = ''; up(); };
+    $(id).append(b);
+  }
+}
+const picked = id => [...$(id).children].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => +b.dataset.v);
+const pick = (id, vs) => [...$(id).children].forEach(b => b.setAttribute('aria-pressed', vs.includes(+b.dataset.v)));
+chips('cars', CARS, [1000], 1000); chips('sh', SHARES, [80], 80);
+
+function preset(o, note) {
+  $('nm').value = o.name; pick('cars', o.cars); pick('sh', o.shares); $('sd').value = o.seeds;
+  $('hv').checked = true; $('f1').checked = $('f2').checked = true; $('f3').checked = $('f4').checked = false;
+  $('c1').checked = o.control; $('c2').checked = $('c3').checked = false;
+  $('mn').value = 40; $('wu').value = 1200; $('jb').value = 14; $('dr').value = 'baseline-v4';
+  up(); $('p-note').textContent = note;
+}
+$('p-rec').onclick = () => preset({name: 'pilot-80pct', cars: [1000], shares: [80], seeds: 3, control: true},
+  '1,000 cars, 80% AVs, 3 seeds, with the no-link control.');
+$('p-atlas').onclick = () => preset({name: 'atlas-pilot', cars: [600, 1000, 1400], shares: [10, 25, 50, 75, 100], seeds: 20, control: false},
+  '3 densities x shares 10/25/50/75/100 (0 = the all-human run) x 20 seeds, hivemind on vs off.');
+
+const hrs = h => h < 1 ? `${Math.round(h * 60 / 5) * 5} min` : h < 10 ? `${h.toFixed(1)} h` : `${Math.round(h)} h`;
+
+function up() {
+  const on = $('hv').checked;
+  $('feat').classList.toggle('off', !on); $('ctl').classList.toggle('off', !on);
+  const f = ['f1', 'f2', 'f3', 'f4'].filter(x => $(x).checked), core = f.filter(x => x !== 'f4');
+  const out = 'av-hive-out' + parseInt($('lo').value);
+  let arms = ['av-off'];
+  if (on) {
+    arms.push('av-hive');
+    if ($('f4').checked) arms.push(out);
+    // the no-link control mirrors the ticked features: short gap for close following, nav app for rerouting
+    const ctl = ['av-gap', 'av-app'].filter((_, i) => $(['f1', 'f2'][i]).checked);
+    if ($('c1').checked && ctl.length) arms.push(ctl.length === 2 ? 'av-gap-app' : ctl[0]);
+    if ($('c2').checked && core.length > 1) arms.push(...core.map(x => ({f1: 'av-follow', f2: 'av-reroute', f3: 'av-chain'})[x]));
+    if ($('c3').checked) arms.push('av-gap-nav');
+  }
+  const cars = picked('cars'), shares = picked('sh');
+  const num = id => $(id).value.trim() === '' ? NaN : +$(id).value;
+  const sd = num('sd'), mn = num('mn'), wu = num('wu'), jb = num('jb'), nm = $('nm').value.trim();
+
+  // checks: a red line beside the field, and Start stays off until all are clear
+  const E = {};
+  if (!nm) E.nm = 'Give the run a name.';
+  else if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(nm)) E.nm = 'Use letters, digits, dot, dash and underscore only (no spaces).';
+  if (on && !core.length) E.feat = 'Tick at least one of close following, rerouting or chain forming, or switch the comparison off.';
+  if (!cars.length) E.cars = 'Pick at least one car count.';
+  if (!shares.length) E.sh = 'Pick at least one AV share.';
+  if (!Number.isInteger(sd) || sd < 1 || sd > 200) E.sd = 'Whole number from 1 to 200.';
+  if (!(mn >= 5 && mn <= 240)) E.mn = 'From 5 to 240 minutes.';
+  if (!(wu >= 0)) E.wu = 'Zero or more seconds.';
+  else if (mn > 0 && wu >= mn * 60 * .75) E.wu = `Too long for a ${mn} minute run: at most ${Math.floor(mn * 60 * .75 / 60) * 60} s, so something is left to measure.`;
+  if (!Number.isInteger(jb) || jb < 1 || jb > 32) E.jb = 'Whole number from 1 to 32.';
+  for (const k of ['nm', 'feat', 'cars', 'sh', 'sd', 'mn', 'wu', 'jb']) {
+    $('e-' + k).textContent = E[k] || '';
+    if ($(k) && $(k).tagName === 'INPUT') $(k).classList.toggle('bad', !!E[k]);
+  }
+  const bad = Object.keys(E).length;
+
+  const human = cars.length * sd, av = cars.length * shares.length * arms.length * sd, n = human + av;
+  if (bad) { $('est').textContent = ''; $('est2').textContent = bad === 1 ? Object.values(E)[0] : `${bad} fields need fixing (marked in red).`; $('est2').className = 'err'; }
+  else {
+    const wall = cars.reduce((t, c) => t + (1 + shares.length * arms.length) * sd * (mn * WALL[c] + SETUP_MIN), 0) / jb / 60;
+    const one = (mn * WALL[Math.max(...cars)] + SETUP_MIN) / 60;      // never shorter than its longest single run
+    $('est').textContent = `${n.toLocaleString('en-US')} runs, about ${hrs(Math.max(wall, one))}`;
+    $('est2').className = 'd';
+    $('est2').textContent = `${human} all-human + ${av.toLocaleString('en-US')} AV (${cars.length} car count${cars.length > 1 ? 's' : ''} x ${shares.length} share${shares.length > 1 ? 's' : ''} x ${arms.length} arm${arms.length > 1 ? 's' : ''} x ${sd} seeds). Rough: scales with car count.`;
+  }
+  if ($('go').dataset.clicked) { $('go').textContent = 'Start sweep'; delete $('go').dataset.clicked; }
+  $('go').disabled = !!bad;
+  const words = {f1: 'close following', f2: 'rerouting', f3: 'chains', f4: 'outages ' + $('lo').value};
+  $('cmd').textContent = `arms: human, ${arms.join(', ')}\n` +
+    `hivemind features: ${on ? f.map(x => words[x]).join(' + ') || 'none' : 'none (comparison off)'}\n` +
+    `cars: ${cars.map(c => c.toLocaleString('en-US')).join(', ') || '-'}   AV share: ${shares.map(s => s + '%').join(', ') || '-'}   drivers: ${$('dr').value}\n` +
+    `-> outputs/sumo-sweep/${nm || '?'}/cells.csv`;
+}
+document.querySelector('.l').addEventListener('input', () => { $('p-note').textContent = ''; up(); });
+document.querySelector('.l').addEventListener('change', up);
+$('go').onclick = () => { $('go').textContent = 'Preview only'; $('go').dataset.clicked = 1; };
+up();
+</script>
+</body>
+</html>
