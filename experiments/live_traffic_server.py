@@ -322,7 +322,7 @@ def main(argv=None):
                         help="la-sumo-hive: trait set of SUMO's drivers (traffic/driver_traits.py; default baseline-v3)")
     parser.add_argument('--human-hive', action='store_true',
                         help='la-sumo-hive: hivemind cars keep their human traits (default: the uniform AV type)')
-    parser.add_argument('--behaviour', default='traffic.sumo_hive:IntentAhead',
+    parser.add_argument('--behaviour', default='traffic.sumo_follow:CloseFollow',
                         help="la-sumo-hive: the layer on the hivemind cars, module:Class built as Class(env, legs, "
                              "seed) as experiments/goal_legs_run.py's, or none")
     parser.add_argument('--share', type=float, help='la-integrated, la-sumo-hive: hivemind share of all cars, percent (default 50)')

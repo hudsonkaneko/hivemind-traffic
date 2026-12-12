@@ -1425,7 +1425,7 @@ def main():
                              "SUMO's own driver (traffic/live_sumo_hive.py), the share slider changes the share in "
                              'the running scene; la-sumo: the whole model with SUMO driving every car; i110: the '
                              'older MLK corridor')
-    parser.add_argument('--behaviour', default='traffic.sumo_hive:IntentAhead',
+    parser.add_argument('--behaviour', default='traffic.sumo_follow:CloseFollow',
                         help='la-sumo-hive: the layer on the hivemind cars (module:Class, or none)')
     parser.add_argument('--total', type=int, help='cars in the scene (default: 1500 on the LA model, 80 on i110)')
     parser.add_argument('--ours', type=int, help='cars the policy drives (default: 24 on the LA model, 8 on i110)')

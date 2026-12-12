@@ -40,7 +40,7 @@ import time
 from pathlib import Path
 
 DEFAULT_SHARE = 50.
-DEFAULT_BEHAVIOUR = 'traffic.sumo_hive:IntentAhead'   # the main thread's default layer since 7bd9e85
+DEFAULT_BEHAVIOUR = 'traffic.sumo_follow:CloseFollow'   # release v2's hivemind arm (IntentAhead before it)
 NO_SAMPLES_S = 1e12            # GoalLegs writes a position sample of every car this often: never, in a live scene
 
 

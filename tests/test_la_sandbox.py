@@ -795,7 +795,7 @@ def test_the_policys_share_goes_from_none_of_the_cars_to_all_of_them(graph):
     # the window's slider and the viewer that starts it
     window = (ROOT / 'scripts/live_window.py').read_text(encoding='utf-8')
     assert 'SHARE_STEP = 10' in window and 'resolution=SHARE_STEP if sandbox else 1' in window
-    assert "getattr(args, 'scene', None) in ('la-sandbox', 'la-integrated')" in window
+    assert "getattr(args, 'scene', None) in ('la-sandbox', 'la-integrated'," in window and "'la-sumo-hive')" in window
     viewer = (ROOT / 'scripts/live_isaac_viewer.py').read_text(encoding='utf-8')
     assert "'--scene', str(args.scene)," in viewer
     import ast

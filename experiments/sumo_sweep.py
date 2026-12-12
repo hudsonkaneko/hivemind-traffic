@@ -30,6 +30,13 @@ What a cell is (one SUMO run of the whole LA model, traffic/la_sandbox.py, `ours
     hive-silent traffic.sumo_hive:SumoHiveSilent: windows and needs counted, nobody helps
     null-nudge  traffic.intent_coop:NullNudge: one car, 0.3 m/s slower for one step. Not hivemind: the noise floor
                 a difference between two arms has to exceed.
+    av-off      treated cars are the one uniform automated type (traffic.driver_traits:UniformAV), no cooperation
+    av-hive     av-off + close following: 0.8 s only behind a hivemind car (traffic.sumo_follow:CloseFollow).
+                The hivemind result is av-hive against av-off of the same seed and share (`vsav_` in cells.csv).
+    av-gap      av-off + 0.8 s behind anyone, all the time, no hivemind (traffic.sumo_queue:ShortGapAlways): the
+                control that separates "a shorter gap" from "cooperation"
+    av-gap-queue  av-off + 0.8 s behind anyone only when leaving a queue (traffic.sumo_queue:QueueAnyLeader)
+    The default arms of `run` are av-off, av-hive and av-gap (release v2, documentation/release-v2.md).
   A layer is Class(env, legs, seed) with tick(), as in goal_legs_run.py; here `legs.hive` is the treated cars only
   (every car has goals; `legs.all_cars` is everyone) and several layers joined with + are ticked in order: that is
   how one layer at a time, or any stack, becomes an arm. Whatever a layer changes on a car is treatment and belongs
@@ -44,6 +51,7 @@ What a cell is (one SUMO run of the whole LA model, traffic/la_sandbox.py, `ours
 
 The seed is the statistical unit: compare arms and shares within a seed and car count, never pool cars across seeds.
 
+    python experiments/sumo_sweep.py smoke                    # the release check: 300 cars, 6 min, every release arm
     python experiments/sumo_sweep.py plan  --totals 600 1000 1400 --shares 0 25 50 80 100 --seeds 10
     python experiments/sumo_sweep.py run   --totals 600 --shares 0 80 100 --arms hive-off hive --seeds 3 --minutes 15 --jobs 14 --tag v01
     python experiments/sumo_sweep.py cell  --seed 1 --total 600 --share 80 --arm hive --minutes 3 --out outputs/sumo-sweep/x
@@ -78,6 +86,7 @@ MEASURE_FROM_S = 120.
 GOAL_KM = (2., 8.)           # a goal is this far by its route from where the car gets it
 GOAL_NOTICE_M = (1000., 500.)   # road before the first split of the route: base, plus this for each lane to cross
 HIVE = 'traffic.sumo_hive:SumoHive'
+FOLLOW = 'traffic.sumo_follow:CloseFollow'
 ARMS = {
     'hive-off': None,
     'hive': HIVE,
@@ -85,8 +94,15 @@ ARMS = {
     'null-nudge': 'traffic.intent_coop:NullNudge',
     # hivemind cars as one uniform AV type (traffic/driver_traits.py): alone, and in front of the hivemind stack
     'av-off': 'traffic.driver_traits:UniformAV',
-    'av-hive': 'traffic.driver_traits:UniformAV+' + HIVE,
+    # release v2 (documentation/release-v2.md): the hivemind arm is close following, 0.8 s only behind a hivemind car
+    'av-hive': 'traffic.driver_traits:UniformAV+' + FOLLOW,
+    # the short-gap controls, no hivemind: 0.8 s behind anyone all the time, and behind anyone when leaving a queue
+    'av-gap': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:ShortGapAlways',
+    'av-gap-queue': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:QueueAnyLeader',
+    # av-hive as it was before release v2 (the v01 gap-request layer: worse than no layer, kept for old tags only)
+    'av-hive-v01': 'traffic.driver_traits:UniformAV+' + HIVE,
 }
+RELEASE_ARMS = ('av-off', 'av-hive', 'av-gap')    # share 0 (arm `none`, every car human) is added to every seed
 DRIVERS = 'baseline-v4'      # the trait set of SUMO's drivers (traffic/driver_traits.DEFAULT); 'v2' is the old scene
 BASE = 'none'
 # measured ms per 0.1 s step, one core, 4-core cloud container (documentation/sumo-sweep-v01.md); `plan` scales by it
@@ -437,6 +453,17 @@ def cell_dirs(tag):
     return sorted(d for d in (OUT / tag).glob('n*/seed-*/p*/*') if d.is_dir())
 
 
+def cmd_smoke(a):
+    """The release check: one seed, few cars, a short window, every release arm and the A/A arm; then `check
+    --strict` (records add up, hive-off drives as share 0, no collisions or teleports) and `collect`."""
+    a.seeds, a.totals, a.shares = 1, [a.total], [0, 50, 100]
+    a.arms = ['hive-off', *RELEASE_ARMS, 'av-gap-queue']
+    cmd_run(a)
+    cmd_collect(a)
+    a.strict = True
+    cmd_check(a)
+
+
 def ms_per_step(total, known=None):
     """Step cost at `total` cars: measured where it was, else scaled by car count from the nearest measured one."""
     known = known or MS_PER_STEP
@@ -694,7 +721,8 @@ def _pair_cols(prefix, base_dir, d, slots):
 
 def cmd_collect(a):
     """cells.csv: one row per finished cell. Its own figures, then the same seed's share 0 as the pair (`vs0_`), then
-    the hive-off cell of the same share (`vsoff_`: what the layers add at a fixed share). No pooling over seeds and
+    the hive-off cell of the same share (`vsoff_`) and the av-off cell of the same share (`vsav_`: what the hivemind
+    layer adds to the same automated cars, the release's headline pair). No pooling over seeds and
     no statistics: those are the analysis's."""
     from traffic.window_burden import paired
     root = OUT / a.tag
@@ -722,7 +750,7 @@ def cmd_collect(a):
         for name, spot in (run.get('bottlenecks') or {}).items():      # cars per hour through each bottleneck
             row.update({f'flow_{name}_per_h': spot['cars_per_hour'], f'flow_{name}_hm_per_h': spot['hivemind_per_hour'],
                         f'flow_{name}_reg_per_h': spot['regular_per_hour'], f'flow_{name}_queued': spot['queued_share']})
-        for prefix, other in (('vs0', _base_dir(d)), ('vsoff', d.parent / 'hive-off')):
+        for prefix, other in (('vs0', _base_dir(d)), ('vsoff', d.parent / 'hive-off'), ('vsav', d.parent / 'av-off')):
             if other == d or not (other / 'burden.json').exists():
                 continue
             c = paired(json.loads((other / 'burden.json').read_text()), b)
@@ -803,7 +831,7 @@ def main():
         p.add_argument('--totals', type=int, nargs='+', default=[600], help=f'car counts, e.g. {TOTALS}')
         p.add_argument('--seeds', type=int, default=SEEDS, help='seeds 1..N')
         p.add_argument('--shares', type=int, nargs='+', default=list(SHARES))
-        p.add_argument('--arms', nargs='+', default=['hive-off', 'av-off', 'av-hive'])
+        p.add_argument('--arms', nargs='+', default=list(RELEASE_ARMS))
         p.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 2))
         p.add_argument('--tag', default='v01')
 
@@ -822,6 +850,11 @@ def main():
     p.add_argument('--arm', default='hive')
     p.add_argument('--jobs', type=int, default=1)
     p.add_argument('--tag', default='bench')
+    p = sub.add_parser('smoke'); common(p)
+    p.add_argument('--total', type=int, default=300)
+    p.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 2))
+    p.add_argument('--tag', default='smoke')
+    p.set_defaults(minutes=6., measure_from=60.)
     p = sub.add_parser('check'); p.add_argument('--tag', default='v01')
     p.add_argument('--strict', action='store_true', help='collisions and teleports fail the check too')
     p = sub.add_parser('collect'); p.add_argument('--tag', default='v01')
@@ -832,7 +865,7 @@ def main():
         unknown = [x for x in a.arms if x not in arm_table(a.arm_spec, a.behaviour)]
         if unknown:
             raise SystemExit(f'Unknown arms {unknown}: add them with --arm-spec NAME=module:Class')
-    dict(plan=cmd_plan, run=cmd_run, cell=cmd_cell, check=cmd_check, collect=cmd_collect, window=cmd_window,
+    dict(plan=cmd_plan, smoke=cmd_smoke, run=cmd_run, cell=cmd_cell, check=cmd_check, collect=cmd_collect, window=cmd_window,
          bench=cmd_bench)[a.cmd](a)
 
 
