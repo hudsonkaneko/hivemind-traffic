@@ -38,7 +38,7 @@ def test_ranges_and_population():
 def test_old_set_is_untouched_and_default():
     from traffic import la_sandbox as S
     from experiments import sumo_sweep as W
-    assert W.DRIVERS == T.DEFAULT == 'baseline-v3' and T.resolve('v2') is S.DRIVERS and not S.DRIVERS.get('traits')
+    assert W.DRIVERS == T.DEFAULT == 'baseline-v4' and T.resolve('v2') is S.DRIVERS and not S.DRIVERS.get('traits')
     assert not T.resolve(T.DEFAULT).get('action_step') and T.resolve(T.DEFAULT)['limits'] == 'network'
     profile = dict(tau=1.1, accel=2.6, decel=4.5, speedFactor=.97)
     assert S.sumo_driver(profile, 1, 'sandbox_5') == S.sumo_driver(profile, 1, 'sandbox_5', S.DRIVERS)
@@ -140,3 +140,10 @@ def test_start2_is_the_same_draws_clear_of_lane_ends():
     assert b['start']['draws'] == a['start']['name'] and b['start']['end_clear_m'] == 150.
     assert T.table(a, 3, SLOTS[:50]) == T.table(b, 3, SLOTS[:50])
     assert T.resolve('baseline-v3h+start2')['perception'] == T.PERCEPTION
+
+
+def test_baseline_v4_is_v3_with_perception_and_the_start_fix():
+    d = T.resolve('baseline-v4')
+    assert d['perception'] == T.PERCEPTION and d['start'] == T.START_RANDOM_V2 and not d.get('reaction')
+    base, new = T.table('baseline-v3', 2, SLOTS[:200]), T.table('baseline-v4', 2, SLOTS[:200])
+    assert all({k: v for k, v in new[s].items() if k != 'params'} == base[s] for s in base)

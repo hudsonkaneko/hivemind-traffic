@@ -25,7 +25,8 @@ What this adds.
   cooperation adds; the difference between `av-off` and share 0 is what replacing human drivers with a uniform AV
   adds. A cooperation layer after it may still change a setting deliberately, inside its own code.
 
-`DEFAULT` ('baseline-v3') is the SUMO build's baseline since the user approved it on December 11, 2026;
+`DEFAULT` ('baseline-v4': baseline-v3 plus human-like perception and the start fix) is the SUMO build's baseline
+since the user approved it on the evening of December 11, 2026; baseline-v3 was the baseline for some hours before;
 `--drivers v2` is the scene every earlier run used. la_sandbox.Sandbox's own default is still v2 (the policy-driver
 scenes are not changed).
 """
@@ -122,7 +123,9 @@ AV = dict(name='hive-av-v1', tau=1.5, accel=1.5, decel=2.0, minGap=2.5, speedFac
 # The default of the SUMO build since December 11, 2026 (the user's "yes" to realistic drivers, a uniform AV, random
 # starts and 65 mph limits as the new baseline, reaction times off): experiments/sumo_sweep.py and
 # experiments/goal_legs_run.py --driver sumo use it; --drivers v2 gives the old scene back.
-DEFAULT = 'baseline-v3'
+# Since the evening of December 11 ('yes' to perception errors plus the start fix, no slower reflexes): baseline-v4 =
+# baseline-v3's drivers with PERCEPTION, from START_RANDOM_V2. baseline-v3 stays selectable (every result before it).
+DEFAULT = 'baseline-v4'
 LIMITS_NETWORK = 'network'
 ACCEL_VARIANTS = (1.0, 1.5, 2.0)
 TOP_MPH = 65.
@@ -148,6 +151,7 @@ def sets():
     # the same two sets from start places kept clear of lane ends (the start-up collision fix): not yet a default
     for name in ('baseline-v3', 'baseline-v3h'):
         out[f'{name}+start2'] = dict(out[name], name=f'{name}+start2', start=START_RANDOM_V2)
+    out['baseline-v4'] = dict(out['baseline-v3'], name='baseline-v4', perception=PERCEPTION, start=START_RANDOM_V2)
     # comparison only, share 0 only (UniformAV cannot take the model's errors off a car): the baseline on SUMO's EIDM
     out['baseline-v3e'] = dict(out['baseline-v3'], name='baseline-v3e', model='EIDM')
     for median in ACCEL_VARIANTS:

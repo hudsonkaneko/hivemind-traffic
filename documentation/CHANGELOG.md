@@ -4,6 +4,15 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-11 - Baseline v4: human-like perception and start places clear of lane ends (default)
+
+- **Asked:** a test of our car against human-like drivers at 50/50; then "yes" to perception errors plus the start
+  fix as the baseline, without slower reflexes.
+- **Found:** slower human reflexes (action step above 0.1 s) double the humans' missed splits beside AV cars
+  (6.5 to 13.1 per 100 legs, 3 seeds); perception errors do not. A start-up collision in seed 3 came from a car
+  placed 40 m before its lane's end.
+- **Built:** `baseline-v4` (default), `+start2` sets; `baseline-v3` stays selectable.
+
 ## 2026-12-11 - Driver sets with human-like perception and reflexes (variants, not the default)
 
 - **Asked:** "we should have perception and reflexes also be human-like"; humans "in optimal condition", not

@@ -240,6 +240,27 @@ same place draws without the last 150 m of a lane. First minute, 1,000 cars, all
 3/0/1 to 0/0/0, emergency-braking warnings 7/5/8 to 0/0/0, collisions 0/0/2 to 0/0/0. Not a default: it moves the
 start places of every seed, so it belongs with the next baseline change.
 
+## Missed splits in mixed traffic, and the baseline `baseline-v4`, December 11 evening
+
+50% share, 1,000 cars, 40 minutes, 3 seeds on the user's PC (tags `h50` on `-v3h`, `h50-base` on `baseline-v3`;
+commit e9f1220). Missed splits per 100 legs, all legs:
+
+| Drivers | Arm | Cars that become AV | Cars that stay human |
+|---|---|---|---|
+| baseline-v3 | all human / av-off / av-follow | 5.9 / 5.1 / 4.6 | 5.8 / 5.4 / 5.1 |
+| baseline-v3h | all human / av-off / av-follow | 6.3 / 3.9 / 4.1 | 6.5 / 13.1 / 10.9 |
+
+Isolation (cloud, seed 1, 15 minutes, human cars, all human against 50% av-off): perception only (`-v3p`) 3.8 against
+3.8; reaction only (`-v3r`) 5.7 against 13.7. A human deciding every 0.3 to 1.0 s among cars deciding every 0.1 s
+misses twice the splits; among its own kind it does not. Whether that is behaviour or an artefact of SUMO's
+lane-change model with mixed action steps is not known, so mixed-share results on `-v3h` and `-v3r` are not to be
+quoted (same legs against all-human, all cars, on `-v3h`: av-follow -5.5%, av-off -2.6%; on baseline-v3: -2.2%, 0%).
+
+The user's "yes" (6:35 PM): the baseline is **`baseline-v4`** = baseline-v3's drivers with the perception errors,
+from the start places clear of lane ends, without slower reflexes. It is the default of `sumo_sweep.py` and
+`goal_legs_run.py --driver sumo`; `--drivers baseline-v3` gives the earlier scene. Results before it are on
+baseline-v3 (other start places): not comparable cell by cell.
+
 ## Commands
 
     python experiments/sumo_sweep.py cell --seed 1 --share 0 --total 1400 --minutes 20 --sample-s 2 --drivers human-v3 --out outputs/driver-traits/n1400-human-v3

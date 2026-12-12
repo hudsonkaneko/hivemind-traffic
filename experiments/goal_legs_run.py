@@ -154,7 +154,7 @@ def main():
     ap.add_argument('--goal-km', nargs=2, type=float, default=(2., 8.), help='a goal is this far by its route')
     ap.add_argument('--sample-s', type=float, default=1., help='seconds between position samples (every car)')
     ap.add_argument('--drivers', default=None, help="trait set of SUMO's drivers (traffic/driver_traits.py); default: "
-                    "baseline-v3 with --driver sumo, v2 with --driver policy")
+                    "baseline-v4 with --driver sumo, v2 with --driver policy")
     ap.add_argument('--driver', choices=('sumo', 'policy'), default='sumo',
                     help="who drives the goal cars: SUMO's own drivers, or the sandbox's policy driver")
     ap.add_argument('--driver-hook', default=None, help='module:function(box) that installs another policy driver, '
