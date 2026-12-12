@@ -43,12 +43,28 @@ Share 0 (arm `none`: every car human) is run once per seed and car count and is 
 | --- | --- | --- |
 | `none` (share 0) | nobody treated | the all-human base |
 | `av-off` | the uniform automated driver, no cooperation | what automation alone does |
-| `av-hive` | `av-off` + close following (0.8 s only behind a hivemind car) | **the hivemind arm** |
+| `av-hive` | `av-off` + close following (0.8 s only behind a hivemind car) + rerouting on the travel times hivemind cars share (`traffic.sumo_reroute:RerouteSolo`) | **the hivemind arm** (since Dec 12) |
+| `av-follow` | `av-off` + close following only | the first part alone (this was `av-hive` in release v2 as first merged) |
+| `av-reroute` | `av-off` + rerouting only | the second part alone, optional |
+| `av-nav` | `av-off` + every car, humans included, reroutes alone as with a navigation app (`RerouteNavApp`) | control: rerouting with no hivemind |
 | `av-gap` | `av-off` + 0.8 s behind anyone, all the time (`traffic.sumo_queue:ShortGapAlways`) | control: a short gap with no cooperation |
 | `av-gap-queue` | `av-off` + 0.8 s behind anyone, only when leaving a queue (`traffic.sumo_queue:QueueAnyLeader`) | second control, optional |
 | `hive-off` | plain human cars, nothing touched | the A/A arm: must drive exactly as share 0 (`check` proves it) |
 
-`run` uses `av-off av-hive av-gap` unless `--arms` says otherwise.
+`run` uses `av-off av-hive av-follow av-gap av-nav` unless `--arms` says otherwise.
+
+**What may be claimed (Hudson agreed the wording, Dec 12).** The hivemind arm's capacity and trip-time gains come from
+the short gap and from rerouting. Neither needs communication to produce the gain: `av-gap` (a short gap behind
+anyone) and `av-nav` (everyone reroutes alone) did as well in 3-seed runs, so both controls go in every reported
+sweep. The cooperation claim is about safety: the link keeps a 0.8 s gap safe for a car that reacts slowly (about
+1 s) or brakes weaker than the car ahead (`documentation/shared-brake-test-v01.md`). Its limits: with fast sensors
+and equal brakes the gap is safe without the link, and that test is a separate small model, not the SUMO loop.
+Never write that communication produces the speed-up.
+
+Dec 12 note: `av-hive` = close following + `RerouteSolo` has not itself been run on 3 seeds; the measured
+combination was close following + the coordinated split (`RerouteSplit`): goals +29%, matched trip time -11.4% at
+80% share. Solo and split were level on their own, so the same is expected, not shown. The rerouting code is probe
+quality (no tests; it sets a leg's route directly).
 
 **The headline comparison is `av-hive` against `av-off` at the same seed and share** (`vsav_` columns in
 cells.csv). Comparing either against share 0 mixes in the difference between the automated driver and the human

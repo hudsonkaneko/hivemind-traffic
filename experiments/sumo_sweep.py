@@ -87,6 +87,7 @@ GOAL_KM = (2., 8.)           # a goal is this far by its route from where the ca
 GOAL_NOTICE_M = (1000., 500.)   # road before the first split of the route: base, plus this for each lane to cross
 HIVE = 'traffic.sumo_hive:SumoHive'
 FOLLOW = 'traffic.sumo_follow:CloseFollow'
+REROUTE = 'traffic.sumo_reroute:RerouteSolo'
 ARMS = {
     'hive-off': None,
     'hive': HIVE,
@@ -94,15 +95,23 @@ ARMS = {
     'null-nudge': 'traffic.intent_coop:NullNudge',
     # hivemind cars as one uniform AV type (traffic/driver_traits.py): alone, and in front of the hivemind stack
     'av-off': 'traffic.driver_traits:UniformAV',
-    # release v2 (documentation/release-v2.md): the hivemind arm is close following, 0.8 s only behind a hivemind car
-    'av-hive': 'traffic.driver_traits:UniformAV+' + FOLLOW,
+    # The hivemind arm (the user, December 12, 2026: rerouting "should still be under the hivemind toggle ... the
+    # hivemind cars communicate which ways are busier and then tells others to reroute"): close following, 0.8 s only
+    # behind a hivemind car, plus each hivemind car routing on the travel times the hivemind cars share.
+    'av-hive': 'traffic.driver_traits:UniformAV+' + FOLLOW + '+' + REROUTE,
+    # its two parts alone (av-follow is what av-hive was in release v2)
+    'av-follow': 'traffic.driver_traits:UniformAV+' + FOLLOW,
+    'av-reroute': 'traffic.driver_traits:UniformAV+' + REROUTE,
+    # the rerouting control, no hivemind: every car, humans included, reroutes alone as with a navigation app. It
+    # did as well as hivemind rerouting (3 seeds, 50% and 80%), so keep it in any sweep that reports av-hive.
+    'av-nav': 'traffic.driver_traits:UniformAV+traffic.sumo_reroute:RerouteNavApp',
     # the short-gap controls, no hivemind: 0.8 s behind anyone all the time, and behind anyone when leaving a queue
     'av-gap': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:ShortGapAlways',
     'av-gap-queue': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:QueueAnyLeader',
     # av-hive as it was before release v2 (the v01 gap-request layer: worse than no layer, kept for old tags only)
     'av-hive-v01': 'traffic.driver_traits:UniformAV+' + HIVE,
 }
-RELEASE_ARMS = ('av-off', 'av-hive', 'av-gap')    # share 0 (arm `none`, every car human) is added to every seed
+RELEASE_ARMS = ('av-off', 'av-hive', 'av-follow', 'av-gap', 'av-nav')    # share 0 (arm `none`, every car human) is added to every seed
 DRIVERS = 'baseline-v4'      # the trait set of SUMO's drivers (traffic/driver_traits.DEFAULT); 'v2' is the old scene
 BASE = 'none'
 # measured ms per 0.1 s step, one core, 4-core cloud container (documentation/sumo-sweep-v01.md); `plan` scales by it
