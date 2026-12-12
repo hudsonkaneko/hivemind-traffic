@@ -613,6 +613,92 @@ def link_beads(cars, links, now, eye=None, beads=LINK_BEADS):
     return pos.astype(np.float32), radius.astype(np.float32), k
 
 
+LINK_LINE_POINTS = 9
+# (width m, most at once) of each kind's line, in LINK_KINDS' order. Beads on a link up to 80 m long were loose dots in
+# Isaac Sim (December 12), so every link is also a thin glowing line along the same arc; the violet kind is a line only.
+LINK_LINES = ((.22, 700), (.1, 1500), (.4, 300), (1.2, 100))
+
+
+def link_lines(cars, links, points=LINK_LINE_POINTS):
+    """(positions n x points x 3, kind index n): each link's arc as a polyline from sender to receiver, the same arc
+    `link_beads` moves its beads along."""
+    import numpy as np
+    index = {kind: i for i, (kind, *_rest) in enumerate(LINK_KINDS)}
+    a, b, k = [], [], []
+    for src, dst, kind in links:
+        p, q = cars.get(src), cars.get(dst)
+        if p is None or q is None or kind not in index:
+            continue
+        a.append((p[0] - LINK_BACK_M * math.cos(p[3]), p[1] - LINK_BACK_M * math.sin(p[3]), p[2] + LINK_ROOF_M))
+        b.append((q[0] - LINK_BACK_M * math.cos(q[3]), q[1] - LINK_BACK_M * math.sin(q[3]), q[2] + LINK_ROOF_M))
+        k.append(index[kind])
+    if not a:
+        return np.zeros((0, points, 3), np.float32), np.zeros(0, np.int32)
+    a, b, k = np.asarray(a, np.float64), np.asarray(b, np.float64), np.asarray(k, np.int32)
+    length = np.linalg.norm(b - a, axis=1)
+    keep = (length > .5) & ((length < LINK_NEAR_M) | (k == index[4]))
+    a, b, k, length = a[keep], b[keep], k[keep], length[keep]
+    u = np.linspace(0., 1., points)[None, :]
+    pos = a[:, None, :] + (b - a)[:, None, :] * u[:, :, None]
+    pos[:, :, 2] += 4. * np.clip(.12 * length, .8, 80.)[:, None] * u * (1. - u)
+    return pos.astype(np.float32), k
+
+
+class LinkLines:
+    """The links as glowing lines: one BasisCurves prim per kind (its own emissive look and width), a fixed number of
+    polylines each, so only the points are written per frame; a line not in use lies under the road."""
+
+    def __init__(self, stage, points=LINK_LINE_POINTS):
+        from pxr import Gf, Sdf, UsdGeom, UsdShade, Vt
+        import numpy as np
+        self.points, self.curves, self.buffers, self.shown = points, [], [], [0] * len(LINK_KINDS)
+        root = '/World/Traffic/LinkLines'
+        if stage.GetPrimAtPath(root):
+            stage.RemovePrim(root)
+        UsdGeom.Xform.Define(stage, root)
+        for (_kind, name, color, _hz, _size), (width, most) in zip(LINK_KINDS, LINK_LINES):
+            look = UsdShade.Material.Define(stage, f'{root}/Looks/{name}')
+            shader = UsdShade.Shader.Define(stage, f'{root}/Looks/{name}/Shader')
+            shader.CreateIdAttr('UsdPreviewSurface')
+            shader.CreateInput('diffuseColor', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*color))
+            shader.CreateInput('emissiveColor', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*color) * LINK_GLOW[name])
+            shader.CreateInput('roughness', Sdf.ValueTypeNames.Float).Set(.5)
+            look.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), 'surface')
+            curves = UsdGeom.BasisCurves.Define(stage, f'{root}/{name}')
+            curves.CreateTypeAttr('linear')
+            curves.CreateWrapAttr('nonperiodic')
+            curves.CreateCurveVertexCountsAttr(Vt.IntArray([points] * most))
+            curves.CreateWidthsAttr(Vt.FloatArray([width]))
+            curves.SetWidthsInterpolation('constant')
+            curves.CreateDisplayColorAttr([Gf.Vec3f(*color)])
+            UsdShade.MaterialBindingAPI.Apply(curves.GetPrim()).Bind(look)
+            buffer = np.zeros((most, points, 3), np.float32)
+            buffer[:, :, 0] = np.linspace(0., 1., points)[None, :]      # never zero length, under the road
+            buffer[:, :, 2] = -500.
+            curves.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(buffer.reshape(-1, 3)))
+            self.curves.append(curves)
+            self.buffers.append(buffer)
+
+    def draw(self, cars, links):
+        """The frame's links over the blended car poses; returns how many lines are drawn."""
+        from pxr import Vt
+        if not links and not any(self.shown):
+            return 0
+        pos, kinds = link_lines(cars, links, self.points)
+        drawn = 0
+        for i, (curves, buffer) in enumerate(zip(self.curves, self.buffers)):
+            mine = pos[kinds == i][:len(buffer)]
+            n = len(mine)
+            if not n and not self.shown[i]:
+                continue
+            buffer[:n] = mine
+            buffer[n:self.shown[i], :, 2] = -500.
+            curves.GetPointsAttr().Set(Vt.Vec3fArray.FromNumpy(buffer.reshape(-1, 3)))
+            self.shown[i] = n
+            drawn += n
+        return drawn
+
+
 class LinkBeads:
     """The links on the stage: one PointInstancer of glowing spheres, a prototype per link kind and bead radius."""
 
@@ -1049,9 +1135,10 @@ class Viewer:
         # the road: the LA model itself (its own layers, unchanged) or the corridor built from the SUMO lanes
         road.GetPayloads().AddPayload(str(LA_MODEL) if self.la else str(self.out / 'layers/road.usda'))
         stage.DefinePrim('/World/Traffic', 'Xform')
-        UsdLux.DomeLight.Define(stage, '/World/Lights/Sky').CreateIntensityAttr(900.)
+        dusk = getattr(args, 'light', 'day') == 'dusk'
+        UsdLux.DomeLight.Define(stage, '/World/Lights/Sky').CreateIntensityAttr(110. if dusk else 900.)
         sun = UsdLux.DistantLight.Define(stage, '/World/Lights/Sun')
-        sun.CreateIntensityAttr(2500.)
+        sun.CreateIntensityAttr(250. if dusk else 2500.)
         sun.AddRotateXYZOp().Set(Gf.Vec3f(-40., -15., 30.))
         self.vehicles_layer = str(self.out / 'layers/vehicles.usda')
         self.replay = None
@@ -1062,6 +1149,12 @@ class Viewer:
             self.fleet = Fleet(stage, args.fleet_mode, args.capacity, self.vehicles_layer,
                                near_cars=args.full_cars if full else 0)
         self.links = LinkBeads(stage, args.link_capacity) if self.fleet is not None and args.links != 'off' else None
+        self.link_lines = None
+        if self.links is not None and args.link_style == 'lines':
+            try:
+                self.link_lines = LinkLines(stage)
+            except Exception as error:
+                print('link lines unavailable, beads only:', repr(error), flush=True)
         self.links_drawn, self.links_logged = 0, 0.
         self.detail = 'full' if full else 'proxy'
         self.free = F.FreeCamera(limits=F.limits_from_bounds(self.bounds))
@@ -1326,11 +1419,21 @@ class Viewer:
             links = frames[-1].get('links') or ()
             if self.args.links == 'tight':                       # the pairs driving the short gap, and braking
                 links = [x for x in links if x[2] != 2]
-            self.links_drawn = self.links.draw(cars, links, now, self.fleet.eye)
+            if self.link_lines is not None:
+                try:
+                    self.link_lines.draw(cars, links)
+                except Exception as error:                       # the beads still show the links
+                    self.log('link lines failed', error=repr(error))
+                    self.link_lines = None
+                links_beads = [x for x in links if x[2] != 2]    # the violet kind is a line only
+            else:
+                links_beads = links
+            self.links_drawn = self.links.draw(cars, links_beads, now, self.fleet.eye)
             if links and now - self.links_logged > 10.:
                 self.links_logged = now
                 self.log('links', counts=frames[-1].get('link_counts'), drawn=self.links_drawn,
-                         bead_radius_m=self.links.sizes, eye=self.fleet.eye)
+                         bead_radius_m=self.links.sizes, eye=self.fleet.eye,
+                         lines=self.link_lines.shown if self.link_lines is not None else None)
         self._track(cars)
         return frames[-1], drawn
 
@@ -1577,6 +1680,11 @@ def main():
     parser.add_argument('--links', choices=('on', 'tight', 'off'), default='on',
                         help='la-sumo-hive: draw the links between hivemind cars (arcs of moving beads, coloured by '
                              'kind); tight: without the violet ones (allowed the short gap, not that close)')
+    parser.add_argument('--link-style', choices=('lines', 'beads'), default='lines',
+                        help='lines: every link a thin glowing line, with moving beads on all but the violet kind; '
+                             'beads: moving beads only')
+    parser.add_argument('--light', choices=('day', 'dusk'), default='day',
+                        help='dusk: a dim sky and sun, so the glowing links and the hivemind marks stand out')
     parser.add_argument('--link-capacity', type=int, default=1500, help='links drawn at once at most')
     parser.add_argument('--launch-server', action='store_true', help='start experiments/live_traffic_server.py')
     parser.add_argument('--test', help='a JSON list of [seconds, action, value] steps, or @file holding one: a scripted test')

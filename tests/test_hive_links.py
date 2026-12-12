@@ -127,6 +127,26 @@ def test_beads_on_a_stage():
     assert max(p[2] for p in inst.GetPositionsAttr().Get()) == -500.
 
 
+def test_lines_on_a_stage():
+    pytest.importorskip('pxr')
+    from pxr import Usd, UsdGeom
+    stage = Usd.Stage.CreateInMemory()
+    lines = V.LinkLines(stage)
+    cars = {'a': (100., 0., 5., 0., 1), 'b': (80., 0., 5., 0., 1), 'c': (60., 0., 5., 0., 1)}
+    assert lines.draw(cars, [['a', 'b', 1], ['b', 'c', 2], ['a', 'c', 2]], ) == 3
+    n = V.LINK_LINE_POINTS
+    follow = UsdGeom.BasisCurves(stage.GetPrimAtPath('/World/Traffic/LinkLines/Follow'))
+    closing = UsdGeom.BasisCurves(stage.GetPrimAtPath('/World/Traffic/LinkLines/Closing'))
+    pts = follow.GetPointsAttr().Get()
+    assert len(pts) == n * V.LINK_LINES[0][1] == sum(follow.GetCurveVertexCountsAttr().Get())      # fixed topology
+    assert pts[0][0] == pytest.approx(100. - V.LINK_BACK_M) and pts[n - 1][0] == pytest.approx(80. - V.LINK_BACK_M)
+    assert pts[n // 2][2] > pts[0][2] > 5. and pts[n][2] == -500.                  # arched; the next line unused
+    z = [p[2] for p in closing.GetPointsAttr().Get()]
+    assert min(z[:2 * n]) > 5. and max(z[2 * n:]) == -500.
+    assert lines.draw(cars, [['a', 'b', 1]]) == 1                                  # the violet lines go under the road
+    assert max(p[2] for p in closing.GetPointsAttr().Get()) == -500.
+
+
 def _run(out, links, steps):
     live = L.LiveSumoHive(out, total=150, share=80., seed=1, links=links)
     try:
