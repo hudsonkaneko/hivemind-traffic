@@ -12,9 +12,9 @@ authority for historical measurements and failures.
 - **Built:** `traffic/sumo_chain.py` (`ChainForm`: wished speed 1.08 x the limit while catching up, raised further
   once near so the car can stay; no speed commands), controls `ChainFormHold` and `FasterAlways`, variant
   `ChainFormEase`, `ChainMeter`; `experiments/chain_clip.py`, `experiments/chain_report.py`; 5 tests.
-- **Measured (one seed, 1,000 cars, 80%):** open-road hivemind time in a chain 7% to 55%, 0 collisions, hard braking
-  unchanged; over the current hivemind arm goals +4% (inside noise), trip time 3 points better, fuel 3.9% worse.
-  Staying alone gives 48% chains. Not in any release arm.
+- **Measured (three seeds, 1,000 cars, 80%):** open-road hivemind time in a chain 8% to 54%, 0 collisions, hard braking
+  unchanged; but goals +37.6% against +46.5% for the current hivemind arm, trip time -8.3% against -12.2%, fuel per km
+  +2.8% against -3.9%. Chains form and do not help. Not in any release arm.
 - **Pitfall:** the runner's `counted` goals depend on a car's wished speed; see the note.
   [Details](sumo-chain-forming-v01.md).
 

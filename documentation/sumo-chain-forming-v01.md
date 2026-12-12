@@ -1,8 +1,8 @@
 # Chain forming on the SUMO base, v01
 
 December 12, 2026. Code: `traffic/sumo_chain.py`, `experiments/chain_clip.py`, `experiments/chain_report.py`,
-`tests/test_sumo_chain.py`. Built on `sumo-base-hivemind` (baseline-v4 drivers). One seed so far; the 3-seed run is
-on the workstation (tag `chain-v01`).
+`tests/test_sumo_chain.py`. Built on `sumo-base-hivemind` (baseline-v4 drivers). One seed in the cloud, then three seeds on the workstation
+(tag `chain-v01`). **The three seeds overturn the one-seed reading: chains form, and they do not help.**
 
 ## What was asked
 
@@ -62,7 +62,32 @@ With that flag the chain arm showed +53% goals where an honest count shows +49%.
 that started after the warm-up and arrived, in every arm. This applies to any layer that changes a car's speed
 factor or top speed. The numbers below are not comparable with reports that use `counted`.
 
-## Results: seed 1, 1,000 cars, 80% share, 40 minutes, read from minute 20, cloud
+## Results: three seeds, workstation, tag `chain-v01` (the result to use)
+
+1,000 cars, 80% share, 40 minutes read from minute 20, commit `6c4dfae`, 12 cells, 0 collisions. Means of three
+seeds, with the range by seed, against `off`:
+
+| Arm | Open-road hivemind time in a chain | Goals reached | Matched trip time | Matched fuel per km | Lane-drop cars/h | Missed exits | Cars that braked hard |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| hive (current arm) | 7.9% | +46.5% (+43.2 .. +51.0) | -12.2% (-16.2 .. -9.2) | -3.9% (-5.7 .. -2.9) | 1,693 | 47 | 151 |
+| hive + chain forming | 54.1% | +37.6% (+30.6 .. +49.2) | -8.3% (-8.9 .. -7.4) | +2.8% (+2.1 .. +3.5) | 1,569 | 42 | 157 |
+| hive + staying only | 48.3% | +42.0% (+26.7 .. +54.2) | -8.7% (-13.8 .. -4.9) | -1.2% (-3.7 .. +0.8) | 1,582 | 47 | 139 |
+
+- **Chains form reliably**: 52 to 57% of open-road hivemind time in every seed, against 7 to 8%.
+- **Chain forming does not beat the current hivemind arm.** It is behind on goals in two seeds of three and on
+  matched trip time in all three, and its fuel per km is worse than the plain automated cars in all three.
+- **Staying only** is not separable from the current arm on goals (its range is 27 points wide) and is behind on
+  trip time in all three seeds.
+- **Why it probably does not help** (not tested further): the loop's limit is its bottlenecks, and close following
+  already gives the short gap in queues, which is where capacity is decided. A train on open road adds no capacity,
+  arrives at the same queue, and the catching costs fuel. The lane-drop flow is lower with chains, not higher.
+- **Run-to-run spread is large.** Seed 1 on the workstation gave hive 3,519 goals and chain 3,267; the same seed in
+  the cloud gave 3,328 and 3,461. The same seed does not reproduce across machines, so the one-seed table below
+  could not have settled anything, and three seeds settle only the direction.
+- Three seed-1 cells failed at start on the first pass (netconvert reading a half-written scene file while six
+  cells started at once: likely a race on shared scene files, not confirmed) and passed on re-run.
+
+## Results: seed 1, 1,000 cars, 80% share, 40 minutes, read from minute 20, cloud (superseded by the three seeds)
 
 All against the automated cars with nothing on (`off`). `hive` is the current hivemind arm
 (UniformAV + CloseFollow + RerouteSolo); the others add one layer to it.
@@ -100,7 +125,6 @@ is the same. Re-render: the commands at the top of `experiments/chain_clip.py`.
 
 ## Not done
 
-- Three seeds (workstation, tag `chain-v01`: off, hive, chain, staying-only).
 - Joining a hivemind car in the next lane. The dropped rule-driver version found lane changes to join were what
   caused its jams, so v01 joins in the car's own lane only.
 - A sensor-only control (catch up with any car ahead). Catching needs to know the car ahead is a hivemind car going
