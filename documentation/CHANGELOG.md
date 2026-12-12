@@ -4,6 +4,58 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-11 - Release v2: the hivemind sim on SUMO's own driver
+
+- **Asked:** "also start building this new version into v2 of the release".
+- **Built:** the SUMO-base build with the live Isaac view and early lane planning merged in;
+  `experiments/sumo_sweep.py`: `av-hive` is now close following (`traffic.sumo_follow:CloseFollow`), new control arms
+  `av-gap` and `av-gap-queue`, the old stack kept as `av-hive-v01`, default arms `av-off av-hive av-gap`, `vsav_`
+  pairing against `av-off` in cells.csv, and a `smoke` command; the live scene's default layer is close following.
+- **Written:** `documentation/release-v2.md` (how to run, arms, output files, known limits).
+- **Not in it:** wave smoothing, the split-reflex variants, the shared-braking safety test (still being built).
+
+## 2026-12-11 - Baseline v4: human-like perception and start places clear of lane ends (default)
+
+- **Asked:** a test of our car against human-like drivers at 50/50; then "yes" to perception errors plus the start
+  fix as the baseline, without slower reflexes.
+- **Found:** slower human reflexes (action step above 0.1 s) double the humans' missed splits beside AV cars
+  (6.5 to 13.1 per 100 legs, 3 seeds); perception errors do not. A start-up collision in seed 3 came from a car
+  placed 40 m before its lane's end.
+- **Built:** `baseline-v4` (default), `+start2` sets; `baseline-v3` stays selectable.
+
+## 2026-12-11 - Driver sets with human-like perception and reflexes (variants, not the default)
+
+- **Asked:** "we should have perception and reflexes also be human-like"; humans "in optimal condition", not
+  distracted or aggressive.
+- **Built:** `--drivers baseline-v3p` (SUMO driver-state device on human cars, sized after the Human Driver Model),
+  `baseline-v3h` (the same plus a decision every 0.3 to 0.7 s), `baseline-v3e` (Extended IDM cross-check);
+  `UniformAV` switches the device off on AV cars; type `<param>` elements in the sandbox demand file.
+- **Found:** SUMO 1.27.1's device wraps reaction intervals of 0.8 s and more, so the interval is capped at 0.7 s.
+- **Measured:** all-human, 1,000 cars, seed 1, 30 min: 36.3 to 33.3 mph, fuel 8.19 to 8.69 L/100 km, hard braking
+  0.14 to 0.95 per 1,000 steps, 0 collisions (`documentation/driver-traits-v01.md`).
+
+## 2026-12-11 - Sweep: cars per hour through the bottlenecks, hivemind and regular apart
+
+- **Asked:** bottleneck cars per hour as one of the target metrics (with trip time per goal, missed exits, fuel per km).
+- **Built:** `traffic/bottleneck_flow.py` (five bottlenecks, counted on the road just past each, after the warm-up,
+  in 5-minute blocks, with the share of time a queue stands before it); `bottlenecks.json` and `bottlenecks` in
+  run.json; `flow_*` columns in cells.csv; `tests/test_bottleneck_flow.py`.
+- **First reading:** 1,000 cars, 50% av-off, seed 1: I-10 eastbound lane drop 1,518 cars/h, n104 through 1,254.
+
+## 2026-12-11 - New baseline on the SUMO build: fitted human drivers, uniform AV arms, random starts, 65 mph (default)
+
+- **Asked:** SUMO cars that "act more similar to real drivers"; hivemind cars as "uniform base drivers"; drivers that
+  "react at different speeds"; cars that do not "spawn in so uniformly"; "raise the speed limit ... to match the
+  actual speed limit"; then "yes" to all of it as the new baseline, reaction times off.
+- **Built:** `traffic/driver_traits.py` (trait sets per place slot from IDM fits, `UniformAV` layer, random start,
+  network limits), `--drivers` in `experiments/sumo_sweep.py` and `experiments/goal_legs_run.py` (default
+  `baseline-v3`; `v2` is the old scene), sweep arms `av-off` and `av-hive`, traits in the input hash,
+  `experiments/wave_probe.py`, `tests/test_driver_traits.py`.
+- **Measured (one seed, all-SUMO):** at 1,000 cars 40.5 -> 35.2 mph, hard braking 4.15 -> 0.13 per 1,000 car-steps,
+  fuel 7.35 -> 8.34 L/100 km; at 1,400 cars 31.6 -> 27.0 mph. No spontaneous waves under any driver set; every
+  collision is at junction n104 at walking pace, in both scenes. Earlier numbers are not comparable with new ones.
+- **Note:** `documentation/driver-traits-v01.md`.
+
 ## 2026-12-11 - Integration test branch: goal legs, route layer, cooperation and share sweep in one branch
 
 - **Asked:** one branch that runs like the final version, so metrics can be run later; then "make sure thertes no

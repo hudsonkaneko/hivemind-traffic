@@ -72,14 +72,17 @@ def hive_cars(cars, share, seed):
 
 
 def run(share, seed, total, minutes, warmup_s, out, behaviour='none', min_km=2., max_km=8., sample_s=1.,
-        driver='sumo', driver_hook=None, notice=None):
+        driver='sumo', driver_hook=None, notice=None, drivers=None):
     from traffic import la_sandbox as S
+    from traffic import driver_traits
     from traffic.goal_legs import GoalLegs, RoadMap, SCHEMA
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     started = time.time()
     ours = 0 if driver == 'sumo' else round(share / 100. * total)
-    box = S.Sandbox(out / 'scene', total=total, ours=ours, seed=seed, workers=0)
+    # SUMO's drivers (traffic/driver_traits.py): the approved baseline on the SUMO base; the policy scene keeps its own
+    drivers = driver_traits.resolve(drivers or (driver_traits.DEFAULT if driver == 'sumo' else 'v2'))
+    box = S.Sandbox(out / 'scene', total=total, ours=ours, seed=seed, workers=0, drivers=drivers)
     box.restart(total, ours, seed=seed)
     if driver_hook:
         # e.g. the learned driver (branch d10-wide-policy, traffic/learned_driver.Hook): `module:function`, called as
@@ -127,7 +130,7 @@ def run(share, seed, total, minutes, warmup_s, out, behaviour='none', min_km=2.,
         legs.tick(round(env.time - env.start_time, 1), env.states)
     run_s = time.time() - t0
     summary = legs.close(extra=dict(
-        runner='experiments/goal_legs_run.py', scene='la-sandbox', driver=driver,
+        runner='experiments/goal_legs_run.py', scene='la-sandbox', driver=driver, drivers=drivers['name'],
         policy=box.driver_name if driver == 'policy' else None, driver_hook=driver_hook, share=share, behaviour=behaviour, total=total,
         placed=len(env.sandbox_rows), minutes=minutes, goal_km=[min_km, max_km], sample_s=sample_s,
         setup_s=round(setup_s, 1), run_s=round(run_s, 1), ms_per_step=round(1000. * run_s / max(steps, 1), 1),
@@ -150,6 +153,8 @@ def main():
     ap.add_argument('--behaviour', default='none', help=f"{', '.join(BEHAVIOURS)} or module:Class")
     ap.add_argument('--goal-km', nargs=2, type=float, default=(2., 8.), help='a goal is this far by its route')
     ap.add_argument('--sample-s', type=float, default=1., help='seconds between position samples (every car)')
+    ap.add_argument('--drivers', default=None, help="trait set of SUMO's drivers (traffic/driver_traits.py); default: "
+                    "baseline-v4 with --driver sumo, v2 with --driver policy")
     ap.add_argument('--driver', choices=('sumo', 'policy'), default='sumo',
                     help="who drives the goal cars: SUMO's own drivers, or the sandbox's policy driver")
     ap.add_argument('--driver-hook', default=None, help='module:function(box) that installs another policy driver, '
@@ -161,7 +166,7 @@ def main():
     a = ap.parse_args()
     notice = None if a.goal_notice is None else ('off' if a.goal_notice == ['off'] else [float(x) for x in a.goal_notice])
     s = run(a.share, a.seed, a.total, a.minutes, a.warmup, a.out, a.behaviour, *a.goal_km, a.sample_s, a.driver,
-            a.driver_hook, notice)
+            a.driver_hook, notice, a.drivers)
     print(json.dumps(s, indent=1))
 
 
