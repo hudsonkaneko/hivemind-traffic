@@ -32,6 +32,9 @@ body { background: var(--page); padding: 16px; margin: 0; }
 .err { color: var(--text-error); font-size: 12px; display: block; }
 .off { opacity: .4; pointer-events: none; }
 pre { color: var(--text-muted); font-size: 12px; white-space: pre-wrap; margin: 0; }
+details { margin-bottom: 10px; }
+summary { cursor: pointer; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1); }
+details[open] summary { margin-bottom: 10px; }
 /* multi-pick chips */
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
 .chip { padding: 3px 10px; border-radius: 12px; border: 1px solid var(--border); background: transparent;
@@ -64,6 +67,22 @@ pre { color: var(--text-muted); font-size: 12px; white-space: pre-wrap; margin: 
     </div>
   </div>
 
+  <div class="s"><b>Traffic</b>
+    <div class="r wide">
+      <label>Car count</label>
+      <div><div class="chips" id="cars"></div>
+        <span class="d">Pick one or more. 600 free flow, 1,000 busy, 1,400 peak, 2,000 gridlock. <span class="rec">Rec: 1,000</span><span class="err" id="e-cars"></span></span></div>
+      <label>AV share</label>
+      <div><div class="chips" id="sh"></div>
+        <span class="d">Pick one or more. Percent of cars that are AVs. <span class="rec">Rec: 80</span><span class="err" id="e-sh"></span></span></div>
+      <label for="sd">Seeds</label>
+      <div style="display:flex;gap:10px;align-items:flex-start"><input type="number" id="sd" value="3" min="1" max="200" step="1">
+        <span class="d">Repeats with different random starts. <span class="rec">Rec: 3 to test, 10+ for the paper</span><span class="err" id="e-sd"></span></span></div>
+    </div>
+  </div>
+
+  <details id="more">
+    <summary><b>More options</b> <span class="d" id="more-sum"></span></summary>
   <div class="s"><b>Hivemind</b>
     <label><input type="checkbox" id="hv" checked> Compare hivemind ON vs OFF</label>
     <div class="d" style="margin:4px 0 8px">Runs plain AVs (off) and AVs with the features below (on) on identical traffic. An all-human run is always added as the reference.</div>
@@ -92,24 +111,10 @@ pre { color: var(--text-muted); font-size: 12px; white-space: pre-wrap; margin: 
     </div>
   </div>
 
-  <div class="s"><b>Traffic</b>
-    <div class="r wide">
-      <label>Car count</label>
-      <div><div class="chips" id="cars"></div>
-        <span class="d">Pick one or more. 600 free flow, 1,000 busy, 1,400 peak, 2,000 gridlock. <span class="rec">Rec: 1,000</span><span class="err" id="e-cars"></span></span></div>
-      <label>AV share</label>
-      <div><div class="chips" id="sh"></div>
-        <span class="d">Pick one or more. Percent of cars that are AVs. <span class="rec">Rec: 80</span><span class="err" id="e-sh"></span></span></div>
-      <label for="dr">Driver set</label>
-      <div><select id="dr"><option>baseline-v4</option><option>baseline-v3</option><option>baseline-v3h</option></select>
-        <span class="d" style="margin-left:8px">Human behaviour. v4 is the approved baseline. <span class="rec">Rec: v4</span></span></div>
-    </div>
-  </div>
-
   <div class="s"><b>Run settings</b>
     <div class="r">
-      <label for="sd">Seeds</label><input type="number" id="sd" value="3" min="1" max="200" step="1">
-      <span class="d">Repeats with different random starts. <span class="rec">Rec: 3 to test, 10+ for the paper</span><span class="err" id="e-sd"></span></span>
+      <label for="dr">Driver set</label><select id="dr"><option>baseline-v4</option><option>baseline-v3</option><option>baseline-v3h</option></select>
+      <span class="d">Human behaviour. v4 is the approved baseline. <span class="rec">Rec: v4</span></span>
       <label for="mn">Minutes per run</label><input type="number" id="mn" value="40" min="5" max="240" step="5">
       <span class="d">Simulated time per run, warm-up included. <span class="rec">Rec: 40 at 1,000+</span><span class="err" id="e-mn"></span></span>
       <label for="wu">Warm-up (s)</label><input type="number" id="wu" value="1200" min="0" step="60">
@@ -118,6 +123,8 @@ pre { color: var(--text-muted); font-size: 12px; white-space: pre-wrap; margin: 
       <span class="d">Runs at once. <span class="rec">Rec: 14</span><span class="err" id="e-jb"></span></span>
     </div>
   </div>
+
+  </details>
 
   <div class="s"><b>What will run</b><pre id="cmd"></pre></div>
 </div>
@@ -198,6 +205,11 @@ function up() {
     if ($(k) && $(k).tagName === 'INPUT') $(k).classList.toggle('bad', !!E[k]);
   }
   const bad = Object.keys(E).length;
+  if (E.feat || E.mn || E.wu || E.jb) $('more').open = true;
+  $('more-sum').textContent = 'Now: ' + [on ? core.map(x => ({f1: 'close following', f2: 'rerouting', f3: 'chains'})[x]).join(' + ') || 'no feature' : 'hivemind off',
+    ...(on && $('f4').checked ? ['outages ' + $('lo').value] : []), ...(on && $('c1').checked ? ['no-link control'] : []),
+    ...(on && $('c2').checked ? ['each feature alone'] : []), ...(on && $('c3').checked ? ['humans on nav app'] : []),
+    $('dr').value, mn + ' min', jb + ' jobs'].join(', ') + '.';
 
   const human = cars.length * sd, av = cars.length * shares.length * arms.length * sd, n = human + av;
   if (bad) { $('est').textContent = ''; $('est2').textContent = bad === 1 ? Object.values(E)[0] : `${bad} fields need fixing (marked in red).`; $('est2').className = 'err'; }
