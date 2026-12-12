@@ -29,6 +29,12 @@ that window works.
 The window "Live loop test" holds the sliders: cars in the scene (SUMO cars added or taken off at once) and cars the
 policy drives (0-24, which starts a new scene), the camera views, and the scene's numbers as the server reports
 them.
+
+The view `free` is a camera the person flies (scripts/free_camera.py holds the maths): in the desktop window, drag
+with the left mouse button over the image to look around, W/A/S/D to move along the view, Q/E (or Ctrl/Space) down
+and up, Shift four times as fast, the mouse wheel to change the speed. It starts from the pose of the camera shown
+before. The window sends only what is held and dragged; this script moves the pose once per rendered frame by the
+wall-clock time since the frame before. A scripted test (`--test`) flies it with the steps `free` and `fly`.
 """
 from __future__ import annotations
 
@@ -46,11 +52,19 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from scripts import free_camera as F  # noqa: E402  (pure Python: no Isaac Sim imports)
+
 NETWORK = ROOT / 'outputs/highway-flow-rl/v02/network-screen-01/candidate/network.net.xml'
 LA_NETWORK = ROOT / 'outputs/live-loop/la-net-01/network.net.xml'     # traffic/la_loop_network.py builds it
 LA_CORRIDOR_NETWORK = ROOT / 'outputs/highway-flow-rl/v12/la-corridors-exact-01/la-110-sb-adams-onramp/network.net.xml'
 LA_MODEL = ROOT / 'highway_usd/la_10_110/la_10_110.usda'
 LA_VIEWS = dict(overview='Overview_FromSouth', merge='Interchange_FromSE', loops='TopDown_WithLoops')
+SANDBOX_LEVEL = (2000, 80)          # experiments/live_traffic_server.DEFAULTS['la-sandbox']
+# Where the sandbox's free camera starts (eye, target; metres): 60 m up beside the I-10 main lanes, looking along
+# them, where cars and the pins over policy cars can be told apart
+SANDBOX_FREE_START = ((600., -420., 60.), (396., -163., 7.))
 MAINTAINER = Path(r'C:\Users\hudso\Documents\highwaysim')       # the maintainer's checkout (worktrees share its venvs)
 
 
@@ -82,11 +96,36 @@ def simready_vehicle(root=ROOT, maintainer=MAINTAINER):
     return root / relative if (root / relative).is_file() else maintainer / relative
 
 
+def ensure_network(network, python=None, run=None):
+    """The LA lanes this viewer reads (outputs/ is not in the repository): where the file is missing, as in a fresh
+    clone, traffic/la_loop_network.py builds it from the tracked road model with the traffic environment's Python
+    (netconvert comes with that environment's SUMO). True when it was built."""
+    network = Path(network)
+    if network.is_file():
+        return False
+    import subprocess
+    (run or subprocess.run)([str(python or TRAFFIC_PYTHON), '-c',
+                             'import sys; from traffic.la_loop_network import build; build(sys.argv[1])',
+                             str(network.parent)], cwd=str(ROOT), check=True)
+    if not network.is_file():
+        raise FileNotFoundError(f'{network} was not built; see {network.parent / "netconvert.log"}')
+    return True
+
+
 TRAFFIC_PYTHON = traffic_python()
 SIMREADY = simready_vehicle()
 PORT = 47110
 SUMO_COLOR, POLICY_COLOR = (.55, .6, .66), (1., .42, .05)
+# --scene la-integrated (experiments/share_sweep.Cell) sends each car's role in the cooperation layer: a hivemind car
+# asking for a gap (red) and one opening a gap for it (green); other hivemind cars stay orange
+ASKING_COLOR, HELPING_COLOR = (.95, .12, .15), (.15, .85, .4)
+# the prototypes, in the order of the role number a frame carries (0 SUMO, 1 hivemind, 2 asking, 3 helping)
+FAR = 'Far'             # name suffix of the far (block car) copy of each role's prototype
+COOP_PIN_M = 1.5        # radius of the pin always drawn over asking (red) and helping (green) cars
+KINDS = (('Sumo', SUMO_COLOR), ('Policy', POLICY_COLOR), ('Asking', ASKING_COLOR), ('Helping', HELPING_COLOR))
 FLEET_MODES = ('points', 'instanceable', 'plain')
+SHARE_SCENES = ('la-integrated', 'la-sumo-hive')    # scenes whose frames carry roles and whose share is of all cars
+VIEWS = ('overview', 'merge', 'follow', 'chase', 'free')
 
 
 # --- the link to the traffic server --------------------------------------------------------------------------
@@ -96,6 +135,7 @@ class Link:
     def __init__(self, port):
         self.port, self.sock, self.frames = port, None, collections.deque(maxlen=3)
         self.lock, self.alive = threading.Lock(), True
+        self.gap = None                 # wall seconds between frames as they arrive (smoothed): the blend's interval
         threading.Thread(target=self._run, daemon=True).start()
 
     def _run(self):
@@ -116,13 +156,24 @@ class Link:
                     body = self._exact(sock, struct.unpack('>I', head)[0])
                     if body is None:
                         break
-                    frame = json.loads(body)
-                    frame['_received'] = time.perf_counter()
-                    with self.lock:
-                        self.frames.append(frame)
+                    self._arrived(body)
             except OSError:
                 pass
             self.sock = None
+
+    def _arrived(self, body):
+        frame = json.loads(body)
+        frame['_received'] = now = time.perf_counter()
+        with self.lock:
+            if self.frames:
+                gap = min(max(now - self.frames[-1]['_received'], .005), 5.)
+                self.gap = gap if self.gap is None else .8 * self.gap + .2 * gap
+            self.frames.append(frame)
+
+    def tick(self, now):
+        """(frames, alpha) to draw at wall time `now`: the two newest frames, blended by the time since the newest
+        arrived over the measured interval between arrivals (alpha None: blend works it out)."""
+        return self.latest(), None
 
     @staticmethod
     def _exact(sock, size):
@@ -148,6 +199,86 @@ class Link:
     def latest(self):
         with self.lock:
             return list(self.frames)[-2:]
+
+
+class BufferedLink(Link):
+    """Buffer-ahead playback (--buffer SECONDS). The server steps as fast as it can (--ahead) and every frame is
+    kept, as the bytes received; the viewer plays them by simulated time at `speed` x real time once `preroll`
+    seconds of simulated time are in hand, blending the two frames either side of the play time, so motion is
+    smooth at the render rate whatever the server's speed. When playback catches up with the newest frame it waits
+    there ("buffering") until `preroll` is in hand again. A new scene (another share, total or a restart) empties
+    the buffer. The free camera and every view work as live: only the traffic is from a few seconds or minutes
+    before. Memory: about 35 kB per frame at 600 cars, 10 frames per simulated second (about 200 MB for 10 minutes).
+    """
+
+    def __init__(self, port, preroll=60., speed=1., keep_s=1800.):
+        self.preroll, self.speed, self.keep_s = float(preroll), float(speed), float(keep_s)
+        self.buffer = collections.deque()       # (t, scene, bytes)
+        self.play_t, self.playing, self.scene, self.last_wall = None, False, None, None
+        self.parsed = {}                         # t -> frame, for the two frames being blended
+        super().__init__(port)
+
+    def _arrived(self, body):
+        frame = json.loads(body)
+        scene = frame.get('health', {}).get('scene')
+        with self.lock:
+            if scene != self.scene:              # a new scene: what was buffered is another scene's
+                self.buffer.clear()
+                self.parsed.clear()
+                self.scene, self.play_t, self.playing = scene, None, False
+            if not self.buffer or frame['t'] > self.buffer[-1][0]:
+                self.buffer.append((float(frame['t']), scene, body))
+            while self.buffer and self.buffer[-1][0] - self.buffer[0][0] > self.keep_s:
+                self.buffer.popleft()
+
+    def _frame(self, item):
+        t, _, body = item
+        frame = self.parsed.get(t)
+        if frame is None:
+            frame = self.parsed[t] = json.loads(body)
+            frame['_received'] = time.perf_counter()
+        return frame
+
+    def status(self):
+        with self.lock:
+            if not self.buffer:
+                return dict(ahead_s=0., playing=False, preroll_s=self.preroll, speed=self.speed)
+            newest = self.buffer[-1][0]
+            at = self.buffer[0][0] if self.play_t is None else self.play_t
+            return dict(ahead_s=round(newest - at, 1), playing=self.playing, preroll_s=self.preroll,
+                        speed=self.speed)
+
+    def tick(self, now):
+        with self.lock:
+            wall, self.last_wall = self.last_wall, now
+            if not self.buffer:
+                return [], None
+            first, newest = self.buffer[0][0], self.buffer[-1][0]
+            if self.play_t is None:
+                self.play_t = first
+            if self.playing and wall is not None:
+                self.play_t += (now - wall) * self.speed
+            if self.play_t >= newest:            # caught up: wait for the server
+                self.play_t, self.playing = newest, False
+            elif not self.playing and newest - self.play_t >= min(self.preroll, self.keep_s / 2.):
+                self.playing = True
+            self.play_t = max(self.play_t, first)
+            # the frames either side of the play time; older ones are dropped after keep_s
+            items = self.buffer
+            lo, hi = 0, len(items) - 1
+            while lo < hi:                        # the last frame at or before play_t
+                mid = (lo + hi + 1) // 2
+                if items[mid][0] <= self.play_t + 1e-9:
+                    lo = mid
+                else:
+                    hi = mid - 1
+            a = items[lo]
+            b = items[lo + 1] if lo + 1 < len(items) else a
+            pair = [self._frame(a), self._frame(b)]
+            for t in [t for t in self.parsed if t not in (a[0], b[0])]:
+                del self.parsed[t]
+            alpha = 1. if b[0] <= a[0] else (self.play_t - a[0]) / (b[0] - a[0])
+            return pair, max(0., min(1., alpha))
 
 
 # --- static layers, written once ---------------------------------------------------------------------------------
@@ -219,7 +350,9 @@ def _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker=0.):
 
     cars = new('vehicles.usda', '/Vehicles')
     material = {}
-    for name, color, emissive in (('Beacon', POLICY_COLOR, POLICY_COLOR), ('Paint', POLICY_COLOR, (0, 0, 0))):
+    looks = [('Beacon', POLICY_COLOR, POLICY_COLOR), ('Paint', POLICY_COLOR, (0, 0, 0))]
+    looks += [(f'Beacon{kind}', color, color) for kind, color in KINDS[2:]]
+    for name, color, emissive in looks:
         shader_path = f'/Vehicles/Looks/{name}'
         look = UsdShade.Material.Define(cars, shader_path)
         shader = UsdShade.Shader.Define(cars, shader_path + '/Shader')
@@ -229,7 +362,7 @@ def _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker=0.):
         shader.CreateInput('roughness', Sdf.ValueTypeNames.Float).Set(.4)
         look.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), 'surface')
         material[name] = look
-    for kind, color in (('Sumo', SUMO_COLOR), ('Policy', POLICY_COLOR)):
+    for kind, color in KINDS:
         root = UsdGeom.Xform.Define(cars, f'/Vehicles/{kind}').GetPrim()
         Usd.ModelAPI(root).SetKind('component')
         variants = root.GetVariantSets().AddVariantSet('detail')
@@ -244,35 +377,53 @@ def _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker=0.):
                     model = UsdGeom.Xform.Define(cars, f'/Vehicles/{kind}/Model').GetPrim()
                     model.GetPayloads().AddPayload(prepared)          # deferred-loadable car model
         variants.SetVariantSelection('full' if prepared else 'proxy')
-        if kind == 'Policy':                                           # the policy's mark, in both details
-            beacon = cube(cars, '/Vehicles/Policy/Beacon', (-2.4, 0., 2.05), (1.5, 1.3, .16), POLICY_COLOR)
-            UsdShade.MaterialBindingAPI.Apply(beacon.GetPrim()).Bind(material['Beacon'])
-            ring = cube(cars, '/Vehicles/Policy/Underglow', (-2.3, 0., .04), (5.4, 2.4, .04), POLICY_COLOR)
-            UsdShade.MaterialBindingAPI.Apply(ring.GetPrim()).Bind(material['Beacon'])
-            if marker > 0.:                         # a pin over the car, to pick the policy's cars out from far above
+        if kind != 'Sumo':                                             # the policy's mark, in both details
+            glow = material['Beacon' if kind == 'Policy' else f'Beacon{kind}']
+            beacon = cube(cars, f'/Vehicles/{kind}/Beacon', (-2.4, 0., 2.05), (1.5, 1.3, .16), color)
+            UsdShade.MaterialBindingAPI.Apply(beacon.GetPrim()).Bind(glow)
+            ring = cube(cars, f'/Vehicles/{kind}/Underglow', (-2.3, 0., .04), (5.4, 2.4, .04), color)
+            UsdShade.MaterialBindingAPI.Apply(ring.GetPrim()).Bind(glow)
+            # a pin over the car, to pick the policy's cars out from far above; asking and helping cars always get
+            # one (Hudson, December 11: only yellow and grey could be told apart at 600 cars, with 3 to 6 cars in a
+            # job at a time, their colour only on the roof plate and underglow)
+            size = marker if kind == 'Policy' else max(marker, COOP_PIN_M)
+            if size > 0.:
+                marker_was, marker = marker, size
                 top = 2.2 + 3. * marker
-                pole = UsdGeom.Cylinder.Define(cars, '/Vehicles/Policy/Marker/Pole')
+                pole = UsdGeom.Cylinder.Define(cars, f'/Vehicles/{kind}/Marker/Pole')
                 pole.CreateAxisAttr('Z')
                 pole.CreateHeightAttr(top - 2.2)
                 pole.CreateRadiusAttr(.12 * marker)
                 UsdGeom.XformCommonAPI(pole).SetTranslate(Gf.Vec3d(-2.3, 0., (top + 2.2) / 2.))
-                ball = UsdGeom.Sphere.Define(cars, '/Vehicles/Policy/Marker/Ball')
+                ball = UsdGeom.Sphere.Define(cars, f'/Vehicles/{kind}/Marker/Ball')
                 ball.CreateRadiusAttr(marker)
                 UsdGeom.XformCommonAPI(ball).SetTranslate(Gf.Vec3d(-2.3, 0., top + marker))
                 for item in (pole, ball):
-                    item.CreateDisplayColorAttr([Gf.Vec3f(*POLICY_COLOR)])
-                    UsdShade.MaterialBindingAPI.Apply(item.GetPrim()).Bind(material['Beacon'])
+                    item.CreateDisplayColorAttr([Gf.Vec3f(*color)])
+                    UsdShade.MaterialBindingAPI.Apply(item.GetPrim()).Bind(glow)
+                marker = marker_was
     cars.GetRootLayer().Save()
     return lanes, bounds, prepared is not None
+
+
+def role_index(ours):
+    """A frame's role number (0 SUMO, 1 hivemind, 2 asking, 3 helping; older scenes send 0 or 1) as a prototype."""
+    role = int(ours)
+    return role if 0 <= role < len(KINDS) else 1
 
 
 # --- the fleet ---------------------------------------------------------------------------------------------------
 class Fleet:
     """Car slots on the stage. `points`: one PointInstancer; `instanceable`/`plain`: one prim per slot."""
 
-    def __init__(self, stage, mode, capacity, vehicles_layer):
+    def __init__(self, stage, mode, capacity, vehicles_layer, near_cars=0):
         from pxr import Sdf, UsdGeom
         self.stage, self.mode, self.capacity = stage, mode, capacity
+        # level of detail by distance (`points` only): the `near_cars` cars nearest the camera use the prototypes as
+        # they are (the full car when detail is full); every other car uses a copy of its role's prototype held at
+        # the `proxy` detail. 0: every car as the prototypes are. Hudson, December 11: 17 FPS with the full car at
+        # 2,500 cars, against about 60 with block cars.
+        self.near_cars, self.eye = int(near_cars), None
         self.root = '/World/Traffic/Fleet'
         if stage.GetPrimAtPath(self.root):
             stage.RemovePrim(self.root)
@@ -282,11 +433,20 @@ class Fleet:
         if mode == 'points':
             instancer = UsdGeom.PointInstancer.Define(stage, self.root)
             protos = []
-            for i, kind in enumerate(('Sumo', 'Policy')):
+            for i, (kind, _) in enumerate(KINDS):
                 path = f'{self.root}/Prototypes/{kind}'
                 prim = stage.DefinePrim(path, 'Xform')
                 prim.GetReferences().AddReference(vehicles_layer, f'/Vehicles/{kind}')
                 protos.append(path)
+            if self.near_cars > 0:                   # prototypes len(KINDS)..: the far copies, always the block car
+                for kind, _ in KINDS:
+                    path = f'{self.root}/Prototypes/{kind}{FAR}'
+                    prim = stage.DefinePrim(path, 'Xform')
+                    prim.GetReferences().AddReference(vehicles_layer, f'/Vehicles/{kind}')
+                    detail = prim.GetVariantSets().GetVariantSet('detail')
+                    if detail:
+                        detail.SetVariantSelection('proxy')
+                    protos.append(path)
             instancer.CreatePrototypesRel().SetTargets([Sdf.Path(p) for p in protos])
             self.instancer = instancer
             self._write_arrays([(0., 0., -500.)] * capacity, [0.] * capacity, force_proto=True)
@@ -301,11 +461,11 @@ class Fleet:
                 translate, rotate = car.AddTranslateOp(), car.AddRotateZOp()
                 translate.Set(Gf.Vec3d(0., 0., -500.))
                 rotate.Set(0.)
-                for kind in ('Sumo', 'Policy'):
+                for kind, _ in KINDS:
                     model = stage.DefinePrim(f'{path}/{kind}', 'Xform')
                     model.GetReferences().AddReference(vehicles_layer, f'/Vehicles/{kind}')
                     model.SetInstanceable(mode == 'instanceable')
-                    UsdGeom.Imageable(model).CreateVisibilityAttr('invisible' if kind == 'Policy' else 'inherited')
+                    UsdGeom.Imageable(model).CreateVisibilityAttr('inherited' if kind == 'Sumo' else 'invisible')
                 UsdGeom.Imageable(car.GetPrim()).CreateVisibilityAttr('invisible')
                 self.ops.append(path)
             self.layer = stage.GetEditTarget().GetLayer()
@@ -319,6 +479,19 @@ class Fleet:
             if vid not in self.slot_of and self.free:
                 self.slot_of[vid] = self.free.pop()
         return self.slot_of
+
+    def far_cars(self, cars):
+        """The cars drawn with the far (block car) prototypes: all but the `near_cars` nearest the camera."""
+        if self.near_cars <= 0 or self.eye is None or len(cars) <= self.near_cars:
+            return frozenset()
+        import numpy as np
+        ids = list(cars)
+        xy = np.array([cars[v][:2] for v in ids], np.float64)
+        d = np.hypot(xy[:, 0] - self.eye[0], xy[:, 1] - self.eye[1])
+        near = np.argpartition(d, self.near_cars - 1)[:self.near_cars]
+        keep = np.ones(len(ids), bool)
+        keep[near] = False
+        return frozenset(ids[i] for i in np.flatnonzero(keep))
 
     def _write_arrays(self, positions, yaws, protos=None, force_proto=False):
         from pxr import Gf, Vt
@@ -341,6 +514,7 @@ class Fleet:
             positions[:, 2] = -500.
             yaws = [0.] * self.capacity
             protos, changed = list(self.proto), False
+            far = self.far_cars(cars)
             for vid, (x, y, z, yaw, ours) in cars.items():
                 slot = slots.get(vid)
                 if slot is None:
@@ -348,8 +522,9 @@ class Fleet:
                 positions[slot] = (x, y, z)
                 yaws[slot] = yaw
                 visible.add(slot)
-                if protos[slot] != int(ours):
-                    protos[slot], changed = int(ours), True
+                role = role_index(ours) + (len(KINDS) if vid in far else 0)
+                if protos[slot] != role:
+                    protos[slot], changed = role, True
             self._write_arrays(positions, yaws, protos if changed else None)
             self.proto = protos
             hidden = set(range(self.capacity)) - visible
@@ -368,10 +543,12 @@ class Fleet:
                 layer.GetAttributeAtPath(f'{path}.xformOp:translate').default = Gf.Vec3d(x, y, z)
                 layer.GetAttributeAtPath(f'{path}.xformOp:rotateZ').default = math.degrees(yaw)
                 visible.add(slot)
-                if self.proto[slot] != int(ours) or slot in self.hidden:
-                    layer.GetAttributeAtPath(f'{path}/Sumo.visibility').default = 'invisible' if ours else 'inherited'
-                    layer.GetAttributeAtPath(f'{path}/Policy.visibility').default = 'inherited' if ours else 'invisible'
-                    self.proto[slot] = int(ours)
+                role = role_index(ours)
+                if self.proto[slot] != role or slot in self.hidden:
+                    for k, (kind, _) in enumerate(KINDS):
+                        layer.GetAttributeAtPath(f'{path}/{kind}.visibility').default = \
+                            'inherited' if k == role else 'invisible'
+                    self.proto[slot] = role
             for slot in visible - (set(range(self.capacity)) - self.hidden):
                 layer.GetAttributeAtPath(f'{self.ops[slot]}.visibility').default = 'inherited'
             for slot in (set(range(self.capacity)) - self.hidden) - visible:
@@ -381,7 +558,7 @@ class Fleet:
 
 
 # --- blending between SUMO frames ---------------------------------------------------------------------------------
-def blend(frames, now, interval):
+def blend(frames, now, interval, alpha=None):
     """{id: (x, y, z, yaw, ours)} at `now`: the two newest frames blended by wall-clock time (display one frame
     behind, so motion is smooth). A car that jumped more than 30 m (the loop's recycling) is drawn where it is now."""
     if not frames:
@@ -392,7 +569,8 @@ def blend(frames, now, interval):
         alpha, older = 1., {}
     else:
         older = {c[0]: c for c in frames[-2]['cars']}
-        alpha = max(0., min(1., (now - newest['_received']) / max(interval, 1e-3)))
+        if alpha is None:
+            alpha = max(0., min(1., (now - newest['_received']) / max(interval, 1e-3)))
     out = {}
     for vid, c in poses.items():
         x, y, z, angle = c[1], c[2], c[3], c[4]
@@ -431,6 +609,9 @@ class Panel:
                     ui.Button('Merge', clicked_fn=lambda: viewer.set_view('merge'))
                     ui.Button('Follow policy car', clicked_fn=lambda: viewer.set_view('follow'))
                     ui.Button('Chase', clicked_fn=lambda: viewer.set_view('chase'))
+                    # in this window Isaac Sim's own viewport navigation moves the camera (not run: the window
+                    # crashes on this workstation); the keys of scripts/free_camera.py are the desktop window's
+                    ui.Button('Free camera', clicked_fn=lambda: viewer.set_view('free'))
                 ui.Spacer(height=4)
                 self.stats = ui.Label('waiting for the traffic server...', word_wrap=True)
         self.total.add_value_changed_fn(lambda m: self._changed('total', m.get_value_as_int()))
@@ -514,8 +695,10 @@ class RemotePanel:
             self.viewer.log('command', cmd='pause', value=self.paused)
         elif cmd == 'detail':
             self.viewer.toggle_detail()
-        elif cmd == 'view' and message.get('value') in ('overview', 'merge', 'follow', 'chase'):
+        elif cmd == 'view' and message.get('value') in VIEWS:
             self.viewer.set_view(message['value'])
+        elif cmd == 'fly':                      # keys held, mouse drag, wheel: the free camera's input
+            self.viewer.fly_input(message)
         elif cmd == 'quit':
             self.viewer.quit = True
 
@@ -533,6 +716,9 @@ class FrameOut:
         self.commands, self.busy, self.sent = collections.deque(), False, 0
         self.outbox = collections.deque(maxlen=1)
         self.ready = threading.Event()
+        # seconds per frame at each stage, the last 120: asking the renderer until the pixels arrive, the copy out of
+        # the renderer's buffer, the JPEG, the socket
+        self.timing = {k: collections.deque(maxlen=120) for k in ('capture', 'copy', 'encode', 'send')}
         server = self.server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         server.bind(('127.0.0.1', port))
@@ -575,16 +761,20 @@ class FrameOut:
             return
         from omni.kit.viewport.utility import capture_viewport_to_buffer, get_active_viewport
         self.busy = True
+        asked = time.perf_counter()
 
         def done(buffer, size, width, height, fmt):
             import ctypes
             import numpy as np
             try:
+                arrived = time.perf_counter()
                 ctypes.pythonapi.PyCapsule_GetPointer.restype = ctypes.c_void_p
                 ctypes.pythonapi.PyCapsule_GetPointer.argtypes = [ctypes.py_object, ctypes.c_char_p]
                 pointer = ctypes.pythonapi.PyCapsule_GetPointer(buffer, None)
                 pixels = np.ctypeslib.as_array((ctypes.c_ubyte * size).from_address(pointer))
                 self.outbox.append((header, pixels.reshape(height, width, 4)[:, :, :3].copy()))
+                self.timing['capture'].append(arrived - asked)
+                self.timing['copy'].append(time.perf_counter() - arrived)
                 self.ready.set()
             finally:
                 self.busy = False
@@ -600,9 +790,10 @@ class FrameOut:
                 header, pixels = self.outbox.popleft()
             except IndexError:
                 continue
-            data = io.BytesIO()
+            data, t0 = io.BytesIO(), time.perf_counter()
             Image.fromarray(pixels).save(data, format='JPEG', quality=85)
             head, jpeg = json.dumps(header).encode(), data.getvalue()
+            t1 = time.perf_counter()
             with self.lock:
                 conn = self.conn
             if conn is None:
@@ -610,8 +801,14 @@ class FrameOut:
             try:
                 conn.sendall(struct.pack('>I', len(head)) + head + struct.pack('>I', len(jpeg)) + jpeg)
                 self.sent += 1
+                self.timing['encode'].append(t1 - t0)
+                self.timing['send'].append(time.perf_counter() - t1)
             except OSError:
                 pass
+
+    def timing_ms(self):
+        """Mean milliseconds per frame at each stage over the last frames sent."""
+        return {k: round(1000. * sum(v) / len(v), 1) for k, v in ((k, list(v)) for k, v in self.timing.items()) if v}
 
     def close(self):
         try:
@@ -621,6 +818,90 @@ class FrameOut:
 
 
 # --- the viewer ------------------------------------------------------------------------------------------------------
+# --- share replay: recorded runs switched by an OpenUSD variant set ------------------------------------------------
+def nearest_variant(names, share):
+    """The variant of `names` (share_000, share_050, ...) whose share is nearest `share` percent."""
+    def pct(name):
+        return float(name.rsplit('_', 1)[1])
+    return min(names, key=lambda n: (abs(pct(n) - float(share)), pct(n))) if names else None
+
+
+class ReplayLink:
+    """--replay: plays the share replay (scripts/build_share_replay.py) instead of a traffic server. It takes the
+    window's commands as a server would: `share` picks the recorded run nearest the slider (the variant set
+    `share` on /World/Traffic/Replay), `pause` holds the clock, `restart` plays from the start. Nothing is
+    simulated: the frame drawn is the stage's time samples at the timeline's time, so 2,000 cars cost the same as
+    600. The variant switch recomposes one prim, once per move of the slider.
+
+    The fleet of the replay is its own PointInstancer, inside the referenced run layer; the live Fleet is not
+    used."""
+
+    def __init__(self, stage, path, speed=1.):
+        from pxr import Sdf
+        self.stage, self.speed, self.path = stage, float(speed), str(Path(path).resolve())
+        layer = Sdf.Layer.FindOrOpen(self.path)
+        self.tcps = layer.timeCodesPerSecond or 10.
+        self.start, self.end = layer.startTimeCode, layer.endTimeCode
+        prim = stage.DefinePrim('/World/Traffic/Replay', 'Xform')
+        prim.GetReferences().AddReference(self.path, '/World/Traffic/Replay')
+        self.variants = prim.GetVariantSets().GetVariantSet('share')
+        self.names = list(self.variants.GetVariantNames())
+        self.info = (prim.GetCustomDataByKey('share_replay') or {}).get('runs', {})
+        stage.SetTimeCodesPerSecond(self.tcps)
+        stage.SetStartTimeCode(self.start)
+        stage.SetEndTimeCode(self.end)
+        import omni.timeline
+        self.timeline = omni.timeline.get_timeline_interface()
+        self.timeline.set_time_codes_per_second(self.tcps)
+        self.timeline.set_start_time(self.start / self.tcps)
+        self.timeline.set_end_time(self.end / self.tcps)
+        self.paused, self.t, self.last = False, self.start / self.tcps, None
+        self.gap = .1
+        self.events = collections.deque(maxlen=5)
+
+    @property
+    def selected(self):
+        return self.variants.GetVariantSelection()
+
+    def select(self, share):
+        name = nearest_variant(self.names, share)
+        if name and name != self.selected:
+            self.variants.SetVariantSelection(name)
+            run = self.info.get(name, {})
+            self.events.append(dict(event='applied', note=f"recorded run {name}: {run.get('hive', '?')} of "
+                                                          f"{run.get('total', '?')} cars hivemind"))
+        return name
+
+    def send(self, **message):
+        cmd, value = message.get('cmd'), message.get('value')
+        if cmd == 'share':
+            self.select(value)
+        elif cmd == 'pause':
+            self.paused = bool(value)
+        elif cmd == 'restart':
+            self.t = self.start / self.tcps
+        elif cmd == 'rate':
+            self.speed = max(.1, min(float(value), 8.))
+        return True
+
+    def tick(self, now):
+        """Advance the replay clock by wall time x speed (looping) and show that time; returns a frame for the panel."""
+        if self.last is not None and not self.paused:
+            self.t += (now - self.last) * self.speed
+            first, last = self.start / self.tcps, self.end / self.tcps
+            if self.t > last:
+                self.t = first + (self.t - first) % max(last - first, 1e-6)
+        self.last = now
+        self.timeline.set_current_time(self.t)
+        name = self.selected
+        run = self.info.get(name, {})
+        return dict(t=round(self.t, 2), replay=dict(variant=name, variants=self.names, speed=self.speed,
+                                                     paused=self.paused, end=round(self.end / self.tcps, 1), run=run),
+                    health=dict(total=run.get('total', 0), ours=run.get('hive', 0), scene=name,
+                                collisions=run.get('collisions', 0)),
+                    events=list(self.events))
+
+
 class Viewer:
     def __init__(self, args, app):
         import omni.usd
@@ -653,10 +934,19 @@ class Viewer:
         sun.CreateIntensityAttr(2500.)
         sun.AddRotateXYZOp().Set(Gf.Vec3f(-40., -15., 30.))
         self.vehicles_layer = str(self.out / 'layers/vehicles.usda')
-        self.fleet = Fleet(stage, args.fleet_mode, args.capacity, self.vehicles_layer)
+        self.replay = None
+        if getattr(args, 'replay', None):
+            self.fleet = None
+            self.link = self.replay = ReplayLink(stage, args.replay, args.play_speed)
+        else:
+            self.fleet = Fleet(stage, args.fleet_mode, args.capacity, self.vehicles_layer,
+                               near_cars=args.full_cars if full else 0)
         self.detail = 'full' if full else 'proxy'
+        self.free = F.FreeCamera(limits=F.limits_from_bounds(self.bounds))
         self._cameras()
-        self.link = Link(args.port)
+        if self.replay is None:
+            self.link = BufferedLink(args.port, preroll=args.buffer, speed=args.play_speed) if args.buffer \
+                else Link(args.port)
         self.quit = False
         self.window_out, self.window_shot = None, None
         if args.bench:
@@ -684,7 +974,7 @@ class Viewer:
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
         span = max(x1 - x0, y1 - y0)
         self.cameras = {}
-        for name in ('overview', 'merge', 'follow', 'chase'):
+        for name in VIEWS:
             camera = UsdGeom.Camera.Define(self.stage, f'/World/Cameras/{name}')
             camera.CreateFocalLengthAttr(18. if name == 'overview' else 24.)
             camera.CreateHorizontalApertureAttr(36.)
@@ -733,8 +1023,48 @@ class Viewer:
         ops = xform.GetOrderedXformOps()
         (ops[0] if ops else xform.AddTransformOp()).Set(matrix)
 
+    def _enter_free(self):
+        """The free camera takes the pose and the lens of the camera shown now, so the picture does not jump."""
+        from omni.kit.viewport.utility import get_active_viewport
+        from pxr import Usd, UsdGeom
+        prim = self.stage.GetPrimAtPath(str(get_active_viewport().camera_path))
+        if prim and prim.IsA(UsdGeom.Camera) and str(prim.GetPath()) != '/World/Cameras/free':
+            matrix = UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(Usd.TimeCode.Default())
+            self.free.set_pose(F.pose_from_matrix([[matrix[i][j] for j in range(4)] for i in range(4)]))
+            shown, mine = UsdGeom.Camera(prim), self.cameras['free']
+            for get, put in ((shown.GetFocalLengthAttr, mine.GetFocalLengthAttr),
+                             (shown.GetHorizontalApertureAttr, mine.GetHorizontalApertureAttr)):
+                value = get().Get()
+                if value:
+                    put().Set(value)
+        self.free.release()
+        self.free.last = None
+        self._place_free()
+
+    def _place_free(self):
+        self._look('free', *F.eye_target(self.free.pose))
+
+    def set_free_pose(self, pose):
+        """Put the free camera at (x, y, z, yaw, pitch) and show it (a scripted step)."""
+        if self.view != 'free':
+            self.set_view('free')
+        self.free.set_pose(pose)
+        self._place_free()
+        self.log('free', pose=[round(v, 3) for v in self.free.pose])
+
+    def fly_input(self, message):
+        """The free camera's input (scripts/free_camera.py); it only moves while it is the view shown."""
+        if self.view == 'free':
+            self.free.handle(message, time.perf_counter())
+
+    def _fly(self):
+        if self.view == 'free' and self.free.advance(time.perf_counter()):
+            self._place_free()
+
     def set_view(self, name):
         from omni.kit.viewport.utility import get_active_viewport
+        if name == 'free' and self.view != 'free':
+            self._enter_free()
         self.view = name
         if name in ('follow', 'chase'):
             self.follow_id = None
@@ -748,11 +1078,11 @@ class Viewer:
         self.detail = 'proxy' if self.detail == 'full' else 'full'
         if self.detail == 'full' and not self.full_car:
             self.detail = 'proxy'
-        for kind in ('Sumo', 'Policy'):
-            for root in [p for p in self.stage.Traverse() if p.GetName() == kind and p.HasVariantSets()]:
-                vs = root.GetVariantSets().GetVariantSet('detail')
-                if vs:
-                    vs.SetVariantSelection(self.detail)
+        kinds = {kind for kind, _ in KINDS}             # all four role prototypes, not only Sumo and Policy
+        for root in [p for p in self.stage.Traverse() if p.GetName() in kinds and p.HasVariantSets()]:
+            vs = root.GetVariantSets().GetVariantSet('detail')
+            if vs:
+                vs.SetVariantSelection(self.detail)
         self.log('detail', detail=self.detail)
 
     def _track(self, cars):
@@ -768,7 +1098,28 @@ class Viewer:
         eye = (x - back * math.cos(yaw), y - back * math.sin(yaw), z + up)
         self._look(self.view, eye, (x + 12. * math.cos(yaw), y + 12. * math.sin(yaw), z + 1.))
 
+    def _replay_stats(self, frame):
+        r, h = frame['replay'], frame['health']
+        self.health = h
+        fps = (len(self.fps) - 1) / max(self.fps[-1] - self.fps[0], 1e-6) if len(self.fps) > 2 else 0.
+        run = r['run']
+        lines = [
+            f"REPLAY (recorded, not live)   {frame['t']:.1f} of {r['end']:.0f} s   {r['speed']:.1f}x"
+            f"   viewer {fps:.0f} FPS" + ('   PAUSED' if r['paused'] else ''),
+            f"Run shown: {r['variant']}  ({run.get('hive', '?')} of {run.get('total', '?')} cars hivemind, seed "
+            f"{run.get('seed', '?')}, {run.get('collisions', '?')} collisions)",
+            f"Recorded runs (variant set 'share'): {', '.join(r['variants'])}; the share slider picks the nearest",
+            "SUMO grey, hivemind orange, asking for a gap red, opening one green",
+            f"Detail: {self.detail}   view: {self.view}"
+            + (f' ({self.free.speed:.0f} m/s, Shift x{F.FAST:.0f})' if self.view == 'free' else ''),
+        ]
+        lines += [f"> {e['note']}" for e in frame.get('events') or () if e.get('note')]
+        self.panel.stats.text = '\n'.join(lines)
+        return fps
+
     def _stats(self, frame, drawn):
+        if 'replay' in frame:
+            return self._replay_stats(frame)
         h = frame.get('health', {})
         self.health = h
         if hasattr(self.panel, 'values') and 'ours' in h and not self.panel.pending:
@@ -793,8 +1144,18 @@ class Viewer:
             + (f"{mean[False]:.0f}" if speeds[False] else "-") + ")",
             'Cars per km per lane: ' + '  '.join(f'{k} {v["per_km_lane"]:.0f}' for k, v in density.items()),
             f"Fleet: {self.args.fleet_mode}   detail: {self.detail}   view: {self.view}"
+            + (f' ({self.free.speed:.0f} m/s, Shift x{F.FAST:.0f})' if self.view == 'free' else '')
             + ('   PAUSED' if frame.get('paused') else ''),
         ]
+        coop = frame.get('coop')
+        if coop is not None:
+            lines.append(f"Cooperation now: {coop['asking']} asking for a gap (red), {coop['helping']} opening one "
+                         f"(green); hivemind cars orange, SUMO grey")
+        if isinstance(self.link, BufferedLink):
+            b = self.link.status()
+            state = f"playing at {b['speed']:.1f}x" if b['playing'] else \
+                f"filling to {b['preroll_s']:.0f} s before playing"
+            lines.append(f"Buffer: {b['ahead_s']:.0f} s of traffic ahead of what is shown, {state}")
         for event in frame.get('events') or ():
             if event and event.get('event') in ('refused', 'step failed, new scene', 'new scene refused'):
                 lines.append(f"! {event.get('event')}: {event.get('error', '')[:90]}")
@@ -816,23 +1177,63 @@ class Viewer:
         return path
 
     def frame_tick(self):
-        frames = self.link.latest()
         now = time.perf_counter()
+        if self.replay is not None:
+            self.fps.append(now)
+            return self.replay.tick(now), 0
+        frames, alpha = self.link.tick(now)
         self.fps.append(now)
         if not frames:
             return None, 0
-        interval = .1 / max(frames[-1].get('rate', 1.), 1e-3) / max(frames[-1].get('realtime_factor', 1.), .05) \
-            if frames[-1].get('realtime_factor', 1.) < .95 else .1 / max(frames[-1].get('rate', 1.), 1e-3)
-        cars = blend(frames, now, interval)
+        # live: blend over the measured time between frames as they arrive (the server's real step time, slow or
+        # fast), so cars glide at the render rate between 0.1 s updates; before two have arrived, the server's word
+        interval = self.link.gap
+        if interval is None:
+            interval = .1 / max(frames[-1].get('rate', 1.), 1e-3) / max(frames[-1].get('realtime_factor', 1.), .05) \
+                if frames[-1].get('realtime_factor', 1.) < .95 else .1 / max(frames[-1].get('rate', 1.), 1e-3)
+        cars = blend(frames, now, interval, alpha)
+        self.fleet.eye = self._eye()
         drawn = self.fleet.draw(cars)
         self._track(cars)
         return frames[-1], drawn
 
+    def _eye(self):
+        """Where the camera shown is (model metres), for the fleet's level of detail; None if it cannot be read."""
+        try:
+            from omni.kit.viewport.utility import get_active_viewport
+            from pxr import Usd, UsdGeom
+            prim = self.stage.GetPrimAtPath(str(get_active_viewport().camera_path))
+            t = UsdGeom.Xformable(prim).ComputeLocalToWorldTransform(Usd.TimeCode.Default()).ExtractTranslation()
+            return float(t[0]), float(t[1]), float(t[2])
+        except Exception:
+            return None
+
     def run(self, script):
         """The main loop: render, take frames, blend, draw, poll the sliders; `script` drives a scripted test."""
-        last_record = 0.
+        last_record, last_sent = 0., (time.perf_counter(), 0)
+        spent = dict(render=[], python=[])      # seconds per loop: Isaac Sim's update (the render), and the rest
+        loop_end = None
+        import gc
+        pauses, began = [], [0.]                # Python's garbage collections: (seconds, generation)
+
+        def collected(phase, info):
+            if phase == 'start':
+                began[0] = time.perf_counter()
+            else:
+                pauses.append((time.perf_counter() - began[0], info['generation']))
+        gc.callbacks.append(collected)
+        # Isaac Sim's Python holds a great many long-lived objects, and a full collection walked all of them: about
+        # 0.22 s with nothing drawn, every 5 s or so (measured December 8, 2026, 1,500 cars). What is alive now is
+        # set aside for good, so a full collection only looks at what the loop itself makes.
+        gc.collect()
+        gc.freeze()
         while self.app.is_running():
+            loop_start = time.perf_counter()
+            if loop_end is not None:
+                spent['python'].append(loop_start - loop_end)
             self.app.update()
+            loop_end = time.perf_counter()
+            spent['render'].append(loop_end - loop_start)
             frame, drawn = self.frame_tick()
             if self.window_out is not None:
                 while self.window_out.commands:
@@ -843,7 +1244,7 @@ class Viewer:
                         self.panel.handle(message)
                 header = dict(stats=self.panel.stats.text, share=self.panel.share_text(),
                               total=self.panel.values['total'], ours=self.panel.values['ours'],
-                              share_pct=self.panel.share_pct())
+                              share_pct=self.panel.share_pct(), view=self.view, fly_speed=round(self.free.speed, 1))
                 if self.window_shot and not self.window_out.busy and self.window_out.connected():
                     header['shot'], self.window_shot = self.window_shot, None
                 self.window_out.capture(header)
@@ -856,19 +1257,46 @@ class Viewer:
                 fps = self._stats(frame, drawn)
                 self.last_stats = time.perf_counter()
                 if time.perf_counter() - last_record > 1.:
-                    last_record = time.perf_counter()
-                    self.log('frame', sim_t=frame['t'], present=frame['present'], on_road=len(frame['cars']),
-                             drawn=drawn, ours=frame['ours_on_road'], viewer_fps=round(fps, 1),
-                             realtime_factor=frame.get('realtime_factor'), health=frame.get('health'))
+                    last_record, extra = time.perf_counter(), {}
+                    if self.window_out is not None:         # frames that reached the window's socket, per second
+                        sent = self.window_out.sent
+                        extra['window_fps'] = round((sent - last_sent[1]) / max(last_record - last_sent[0], 1e-6), 1)
+                        extra['window_ms'] = self.window_out.timing_ms()
+                        last_sent = (last_record, sent)
+                    if self.view == 'free':
+                        extra['free'] = [round(v, 2) for v in self.free.pose]
+                    extra['loop_ms'] = {f'{k}_{name}': round(1000. * f(v), 1) for k, v in spent.items() if v
+                                        for name, f in (('mean', lambda v: sum(v) / len(v)), ('max', max))}
+                    spent = dict(render=[], python=[])
+                    if pauses:
+                        longest = max(pauses)
+                        extra['loop_ms'].update(gc_max=round(1000. * longest[0], 1), gc_generation=longest[1],
+                                                gc_count=len(pauses))
+                        del pauses[:]
+                    if 'replay' in frame:
+                        self.log('frame', sim_t=frame['t'], replay=frame['replay']['variant'],
+                                 viewer_fps=round(fps, 1), view=self.view, **extra)
+                    else:
+                        self.log('frame', sim_t=frame['t'], present=frame['present'], on_road=len(frame['cars']),
+                                 drawn=drawn, ours=frame['ours_on_road'], viewer_fps=round(fps, 1), view=self.view,
+                                 realtime_factor=frame.get('realtime_factor'), health=frame.get('health'), **extra)
             if script is not None and not script(self, elapsed, frame):
                 break
+            self._fly()                         # after this frame's input, so the next render shows the new pose
             if self.args.exit_after and elapsed > self.args.exit_after:
                 break
 
 
 # --- scripted test and bench ---------------------------------------------------------------------------------------
 def scripted_test(steps):
-    """steps: [(seconds, action, value)], action in total, ours, share, view, look, shot, detail, restart."""
+    """steps: [(seconds, action, value)], action in total, ours, share, view, look, free, fly, shot, detail,
+    restart, end.
+
+    `free`: show the free camera; value None keeps the pose of the camera shown before, [x, y, z, yaw, pitch] (model
+    metres, degrees; scripts/free_camera.py) or dict(eye=[x, y, z], target=[x, y, z]) puts it there.
+    `fly`: the input a person would give, as scripts/free_camera.py takes it: dict(keys=['forward', ...],
+    seconds=s) holds those keys for s seconds, `look` is a mouse drag in pixels, `turn` [yaw, pitch] degrees, `wheel`
+    notches, `speed` metres per second."""
     pending = list(sorted(steps, key=lambda s: s[0]))
 
     def script(viewer, elapsed, frame):
@@ -884,6 +1312,19 @@ def scripted_test(steps):
                 viewer.view = 'overview'
                 get_active_viewport().camera_path = '/World/Cameras/overview'
                 viewer.log('look', eye=value[0], target=value[1])
+            elif action == 'free':
+                if value is None:
+                    viewer.set_view('free')
+                    viewer.log('free', pose=[round(v, 3) for v in viewer.free.pose])
+                else:
+                    viewer.set_free_pose(F.pose_from_look(value['eye'], value['target'])
+                                         if isinstance(value, dict) else value)
+            elif action == 'fly':
+                if viewer.view != 'free':
+                    viewer.set_view('free')
+                before = viewer.free.pose
+                viewer.fly_input(dict(value))
+                viewer.log('fly', value=value, pose=[round(v, 3) for v in before], speed=viewer.free.speed)
             elif action == 'shot':
                 viewer.screenshot(value)
             elif action == 'detail':
@@ -962,15 +1403,39 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--out', required=True)
     parser.add_argument('--port', type=int, default=PORT)
-    parser.add_argument('--scene', choices=('la', 'la-sumo', 'i110'), default='la',
+    parser.add_argument('--buffer', type=float, default=0., metavar='SECONDS',
+                        help='buffer-ahead playback: the server runs as fast as it can and the traffic is shown from a '
+                             'buffer at --play-speed once this many simulated seconds are in hand (0: live)')
+    parser.add_argument('--play-speed', type=float, default=1., help='with --buffer or --replay: x real time')
+    parser.add_argument('--replay', metavar='USDA',
+                        help='play a share replay (share-replay.usda from scripts/build_share_replay.py) instead of a '
+                             'live server: the share slider switches between the recorded runs (OpenUSD variant set)')
+    parser.add_argument('--share', type=float,
+                        help='la-integrated, la-sumo-hive: hivemind share of all cars, percent (default 50)')
+    parser.add_argument('--arm', default='hive', choices=('hive', 'hive-quiet', 'rule'),
+                        help='la-integrated: the share-sweep arm')
+    parser.add_argument('--workers', type=int, default=0,
+                        help="la-integrated: the sandbox's helper processes for policy cars (0, as the sweep)")
+    parser.add_argument('--scene', choices=('la', 'la-sandbox', 'la-integrated', 'la-sumo-hive', 'la-sumo', 'i110'),
+                        default='la',
                         help='la: the LA I-10/I-110 model and its loops, the policy on its Adams on-ramp corridor '
-                             '(default); la-sumo: the same with SUMO driving every car; i110: the older MLK corridor')
+                             '(default); la-sandbox: one run of the whole model with policy cars all over it, '
+                             'no car added or removed (traffic/la_sandbox.py); la-integrated: one share-sweep cell '
+                             "(route layer + cooperation on the rule driver); la-sumo-hive: the hivemind stack on "
+                             "SUMO's own driver (traffic/live_sumo_hive.py), the share slider changes the share in "
+                             'the running scene; la-sumo: the whole model with SUMO driving every car; i110: the '
+                             'older MLK corridor')
+    parser.add_argument('--behaviour', default='traffic.sumo_follow:CloseFollow',
+                        help='la-sumo-hive: the layer on the hivemind cars (module:Class, or none)')
     parser.add_argument('--total', type=int, help='cars in the scene (default: 1500 on the LA model, 80 on i110)')
     parser.add_argument('--ours', type=int, help='cars the policy drives (default: 24 on the LA model, 8 on i110)')
     parser.add_argument('--max-total', type=int, default=250)
     parser.add_argument('--physics', type=int, default=0, help='with --launch-server --scene la: this many cars of ours drive as PhysX cars (a second Isaac process)')
     parser.add_argument('--capacity', type=int, default=640, help='car slots (more than the most cars at once)')
     parser.add_argument('--fleet-mode', choices=FLEET_MODES, default='points')
+    parser.add_argument('--full-cars', type=int, default=150,
+                        help='with the full car: this many cars nearest the camera are drawn as the full car, the rest '
+                             'as block cars in the same role colours (0: every car full; points fleet only)')
     parser.add_argument('--vehicle', choices=('full', 'proxy'), default='full')
     parser.add_argument('--launch-server', action='store_true', help='start experiments/live_traffic_server.py')
     parser.add_argument('--test', help='a JSON list of [seconds, action, value] steps, or @file holding one: a scripted test')
@@ -980,8 +1445,8 @@ def main():
                         help='desktop: headless Isaac Sim shown in scripts/live_window.py (default; Isaac Sim\'s own '
                              'window crashes on this workstation); isaac: Isaac Sim\'s own window')
     parser.add_argument('--window-port', type=int, default=47111)
-    parser.add_argument('--view', choices=('merge', 'overview', 'follow', 'chase'), default='merge',
-                        help='the camera at the start')
+    parser.add_argument('--view', choices=VIEWS, default='merge',
+                        help='the camera at the start (free: the camera the person flies, scripts/free_camera.py)')
     parser.add_argument('--no-window-process', action='store_true', help='do not start scripts/live_window.py')
     parser.add_argument('--width', type=int, default=1280)
     parser.add_argument('--height', type=int, default=720)
@@ -993,14 +1458,33 @@ def main():
     parser.add_argument('--antialias', choices=('default', 'fxaa', 'none'), default='default',
                         help="the renderer's anti-aliasing; the default one blends earlier frames, fxaa and none do not")
     args = parser.parse_args()
+    if args.replay:
+        # the replay is of the LA model; the window's slider is a share of all cars; no server to start
+        args.scene, args.launch_server = 'la-sumo-hive', False
+        info_path = Path(args.replay).with_suffix('.json')
+        if info_path.is_file():
+            info = json.loads(info_path.read_text(encoding='utf-8'))
+            shown = next((r for r in info['runs'] if f"share_{round(r['share']):03d}" == info['default']), {})
+            args.total = args.total or shown.get('total')
+            args.share = shown.get('share', args.share)
     # the LA scene's level: 1,500 cars, 24 of them the policy's (experiments/live_traffic_server.DEFAULTS; the
     # user, December 7, 2026: "Yes, 1,500 cars"; documentation/live-traffic-level-v01.md)
     total, ours = (1500, 24) if args.scene.startswith('la') else (80, 8)
+    if args.scene == 'la-sandbox':
+        total, ours = SANDBOX_LEVEL
+    if args.scene in SHARE_SCENES:                    # the sweep's 600 cars; the server keeps the share
+        total = 600
+        if args.share is None and args.ours is None:
+            args.share = 50.
+        if args.share is not None:
+            ours = round(args.share / 100. * (total if args.total is None else args.total))
     args.total = total if args.total is None else args.total
     args.ours = ours if args.ours is None else args.ours
     global NETWORK
     if args.scene.startswith('la'):
         NETWORK = LA_NETWORK
+        if ensure_network(NETWORK):
+            print(f'built {NETWORK} from the road model (first start in this checkout)', flush=True)
         if args.max_total == 250:
             args.max_total = 2500                     # the LA loops hold about 2,000 cars at 15 per km per lane
     args.capacity = max(args.capacity, args.max_total + 100)
@@ -1025,13 +1509,19 @@ def main():
                                        '--total', str(args.total), '--ours', str(args.ours),
                                        '--physics', str(args.physics),
                                        '--port', str(args.port), '--max-total', str(args.max_total),
-                                       '--out', str(out / 'traffic'), '--exit-with-viewer'],
+                                       '--out', str(out / 'traffic'), '--exit-with-viewer']
+                                      + (['--share', str(args.share), '--arm', args.arm, '--workers', str(args.workers)]
+                                         if args.scene == 'la-integrated' else [])
+                                      + (['--share', str(args.share), '--behaviour', args.behaviour]
+                                         if args.scene == 'la-sumo-hive' else [])
+                                      + (['--ahead'] if args.buffer else []),
                                       cwd=str(ROOT), stdout=log, stderr=subprocess.STDOUT)
         viewer = Viewer(args, app)
         if viewer.window_out is not None and not args.no_window_process:
             window = subprocess.Popen([str(TRAFFIC_PYTHON), str(ROOT / 'scripts/live_window.py'),
                                        '--port', str(args.window_port), '--total', str(args.total),
                                        '--ours', str(args.ours), '--max-total', str(args.max_total),
+                                       '--scene', str(args.scene),
                                        '--width', str(args.width), '--height', str(args.height),
                                        '--shots', str(Path(args.out).resolve() / 'window-shots'),
                                        '--exit-with-viewer'], cwd=str(ROOT))
@@ -1040,7 +1530,14 @@ def main():
             get_active_viewport().camera_path = '/World/Cameras/overview'
             bench(viewer, [int(c) for c in args.bench.split(',')])
         else:
+            if args.view == 'free':
+                # Started straight into the free camera, there is no shown view to take the pose from: Kit's own
+                # default camera stands at the model's origin, inside the roads, and the picture is black (seen
+                # in the desktop window on December 9, 2026). So the overview is shown first.
+                viewer.set_view('overview')
             viewer.set_view(args.view)
+            if args.view == 'free' and args.scene in ('la-sandbox',) + SHARE_SCENES:
+                viewer.set_free_pose(F.pose_from_look(*SANDBOX_FREE_START))
             script = scripted_test(json.loads(Path(args.test[1:]).read_text(encoding='utf-8') if args.test.startswith('@') else args.test)) if args.test else None
             viewer.run(script)
         viewer.log('end')

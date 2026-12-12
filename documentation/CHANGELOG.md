@@ -4,6 +4,177 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-11 - Release v2: the hivemind sim on SUMO's own driver
+
+- **Asked:** "also start building this new version into v2 of the release".
+- **Built:** the SUMO-base build with the live Isaac view and early lane planning merged in;
+  `experiments/sumo_sweep.py`: `av-hive` is now close following (`traffic.sumo_follow:CloseFollow`), new control arms
+  `av-gap` and `av-gap-queue`, the old stack kept as `av-hive-v01`, default arms `av-off av-hive av-gap`, `vsav_`
+  pairing against `av-off` in cells.csv, and a `smoke` command; the live scene's default layer is close following.
+- **Written:** `documentation/release-v2.md` (how to run, arms, output files, known limits).
+- **Not in it:** wave smoothing, the split-reflex variants, the shared-braking safety test (still being built).
+
+## 2026-12-11 - Baseline v4: human-like perception and start places clear of lane ends (default)
+
+- **Asked:** a test of our car against human-like drivers at 50/50; then "yes" to perception errors plus the start
+  fix as the baseline, without slower reflexes.
+- **Found:** slower human reflexes (action step above 0.1 s) double the humans' missed splits beside AV cars
+  (6.5 to 13.1 per 100 legs, 3 seeds); perception errors do not. A start-up collision in seed 3 came from a car
+  placed 40 m before its lane's end.
+- **Built:** `baseline-v4` (default), `+start2` sets; `baseline-v3` stays selectable.
+
+## 2026-12-11 - Driver sets with human-like perception and reflexes (variants, not the default)
+
+- **Asked:** "we should have perception and reflexes also be human-like"; humans "in optimal condition", not
+  distracted or aggressive.
+- **Built:** `--drivers baseline-v3p` (SUMO driver-state device on human cars, sized after the Human Driver Model),
+  `baseline-v3h` (the same plus a decision every 0.3 to 0.7 s), `baseline-v3e` (Extended IDM cross-check);
+  `UniformAV` switches the device off on AV cars; type `<param>` elements in the sandbox demand file.
+- **Found:** SUMO 1.27.1's device wraps reaction intervals of 0.8 s and more, so the interval is capped at 0.7 s.
+- **Measured:** all-human, 1,000 cars, seed 1, 30 min: 36.3 to 33.3 mph, fuel 8.19 to 8.69 L/100 km, hard braking
+  0.14 to 0.95 per 1,000 steps, 0 collisions (`documentation/driver-traits-v01.md`).
+
+## 2026-12-11 - Sweep: cars per hour through the bottlenecks, hivemind and regular apart
+
+- **Asked:** bottleneck cars per hour as one of the target metrics (with trip time per goal, missed exits, fuel per km).
+- **Built:** `traffic/bottleneck_flow.py` (five bottlenecks, counted on the road just past each, after the warm-up,
+  in 5-minute blocks, with the share of time a queue stands before it); `bottlenecks.json` and `bottlenecks` in
+  run.json; `flow_*` columns in cells.csv; `tests/test_bottleneck_flow.py`.
+- **First reading:** 1,000 cars, 50% av-off, seed 1: I-10 eastbound lane drop 1,518 cars/h, n104 through 1,254.
+
+## 2026-12-11 - New baseline on the SUMO build: fitted human drivers, uniform AV arms, random starts, 65 mph (default)
+
+- **Asked:** SUMO cars that "act more similar to real drivers"; hivemind cars as "uniform base drivers"; drivers that
+  "react at different speeds"; cars that do not "spawn in so uniformly"; "raise the speed limit ... to match the
+  actual speed limit"; then "yes" to all of it as the new baseline, reaction times off.
+- **Built:** `traffic/driver_traits.py` (trait sets per place slot from IDM fits, `UniformAV` layer, random start,
+  network limits), `--drivers` in `experiments/sumo_sweep.py` and `experiments/goal_legs_run.py` (default
+  `baseline-v3`; `v2` is the old scene), sweep arms `av-off` and `av-hive`, traits in the input hash,
+  `experiments/wave_probe.py`, `tests/test_driver_traits.py`.
+- **Measured (one seed, all-SUMO):** at 1,000 cars 40.5 -> 35.2 mph, hard braking 4.15 -> 0.13 per 1,000 car-steps,
+  fuel 7.35 -> 8.34 L/100 km; at 1,400 cars 31.6 -> 27.0 mph. No spontaneous waves under any driver set; every
+  collision is at junction n104 at walking pace, in both scenes. Earlier numbers are not comparable with new ones.
+- **Note:** `documentation/driver-traits-v01.md`.
+
+## 2026-12-11 - Integration test branch: goal legs, route layer, cooperation and share sweep in one branch
+
+- **Asked:** one branch that runs like the final version, so metrics can be run later; then "make sure thertes no
+  collisions, mimmal hard breakign and jerking".
+- **Built:** merges PRs 115, 117, 116, 118 in that order; `traffic/sweep_safety.py` (collisions, hard braking and
+  jerk for every car, hivemind and regular); `share_sweep.py check` (records add up, no collision) and `smoke` (the
+  integration test in one command); a `plain` rule-driver reference arm. Details and how to run:
+  `documentation/integration-test-v01.md`.
+- **Fixed:** the lane graph's neighbour scan skipped a car exactly level with ego (float noise), so two level
+  policy cars side-collided in a lane change (smoke seed 1, 25%). Quiet mode (PR 120) merged too.
+- **Smoke, final (one seed, 300 cars, 3 minutes, shares 0/25/50, 4 arms):** 0 collisions, 0 teleports, records add
+  up in all 9 cells. Missed splits about a third of the plain rule driver's. Cooperation shows no effect on this
+  seed. Policy-car hard braking 1.0 to 1.5 per 1,000 car-steps, close to the plain driver's 0.95 to 1.36; SUMO's
+  cars brake no more than with no hivemind car.
+
+## 2026-12-11 - Quiet mode for share-sweep runs: debug output off, car behaviour byte-identical (3.6-6.6% faster)
+
+- **Asked:** "check how we can reduce the debug text and wtv of the cars to speed up performance"; report it as
+  numbers.
+- **Done:** `traffic/quiet_mode.py`, on by default in `experiments/share_sweep.py` (`--verbose` for the old output):
+  per-car log off, merge tracker summaries not built when nobody reads them, a plain-data copy instead of
+  `deepcopy` for report copies, cooperation trace off and its files written once at the end.
+- **Checked:** every car's state hashed every step and every metric file identical, quiet vs verbose, at 150, 300 and
+  600 cars. 92.3 to 86.6 ms a step at 150 cars (6.6% faster), 232.1 to 218.5 at 300 (6.2%), 656.3 to 633.2 at 600
+  (3.6%). About 150 MB less disk per 30-minute 600-car cell.
+- **Found:** debug text was under 2% of a step; the environment's training bookkeeping is most of it. A lean
+  environment step is the next lever (documentation/quiet-mode-v01.md).
+
+## 2026-12-11 - Scale stress v01: the LA sandbox with up to 1,814 policy cars (speed-ups, a lane-change contact fixed)
+
+- **Asked:** how the simulation performs with about 2,000 policy cars and 80 to 100% share; no collisions, minimal
+  hard braking and jerk; every speed change reported as before/after.
+- **Found:** the step grows with policy cars times the cars around each (1.8 ms per policy car at 200 cars, 9.4 ms
+  at 2,000); 2,000 cars at 100% took 17 s per 0.1 s step (1/170 of real time), start-up 198 s, 3.5 GB.
+- **Speed-ups, byte-identical:** `allowed(route)` by index, the cached `distances` cut by halving, the merge
+  context's pair search stopped at its limit. Step 20 to 22% less (1.25x to 1.29x), start-up 27 to 71% less.
+- **Safety:** policy cars level with each other two lanes apart both moved into the lane between them (contacts at
+  600 cars 50%, 1,000 and 2,000 cars 100%). Lane claims (`LANE_CLAIMS`): the second car waits. Contacts 0 with it.
+- **Not practical:** a 10-minute cell at 2,000 cars, 100% is still about 22 CPU hours. Details, profile and the cost
+  table: `documentation/scale-stress-v01.md`.
+
+## 2026-12-11 - Intent cooperation v01: policy cars make room for each other's route lane changes (rules; built and safe, no gain in missed splits)
+
+## 2026-12-11 - Intent cooperation v01: policy cars make room for each other's route lane changes (rules; built, safe, and opening gaps in the test scene)
+
+- **Asked:** cars near their exit broadcast the lane change they need, nearby hivemind cars make room by easing off
+  or pulling ahead, in a priority order, one manoeuvre at a time; "rl isn't necessary but hivemind cooperation is";
+  ready for metrics to be run later; "sumo cars shouldn't be using the hivemind stuff. it should only be the policy
+  controlled one".
+- **Built:** `traffic/intent_coop.py`: for the sandbox's policy cars with the route layer (`--driver policy
+  --driver-hook traffic.intent_coop:install`), the window, priority in seconds, the queue, hole / pull, the ends;
+  arms off (`none`), communication off (`IntentCoopPolicySilent`) and on (`IntentCoopPolicy`) for
+  `experiments/goal_legs_run.py`. A helper's wish only bounds its driver's acceleration request. SUMO's cars are
+  regular traffic. 15 tests. Details and how to run: `documentation/intent-cooperation-v01.md`.
+- **Test scene:** `experiments/coop_section.py`: 20 cars, all policy cars, started before a 5-lane split; for testing
+  and debugging, not a result. 10 seeds: 0 collisions; missed splits 31 off, 31 communication off, 18 on; seconds a
+  needed change waited for a gap 1,467 to 931, lower in all 10 seeds.
+- **Found and fixed:** helpers kept the role given at the ask while the asker moved against them; a "front" helper
+  that had fallen behind pulled ahead into the gap. Helpers are now chosen again at every decision from who is in
+  the way.
+- **Whole model, 300 cars, one seed, 2 minutes:** at an 80% share (60 regular cars) the wait 195 s to 91 s, missed
+  splits 9 to 8; at 100% 203 s to 112 s, 16 to 13; 0 collisions; lost time equal within 1%.
+- **Before the fix, at a 50% share:** missed splits 45 and 45; most cars in the way were regular cars.
+- **Cost of helping (test scene, 10 seeds):** car-steps braking harder than 3 m/s^2 754 to 667 and with jerk over
+  10 m/s^3 265 to 186 with the layer on; a rear helper loses 16 m on average (an upper bound), a front helper none.
+- **Not measured yet:** a paired delay report over seeds.
+- **Development record:** the layer was first tried on SUMO-driven stand-in cars (23 runs, 0 collisions, missed
+  splits higher with it on). Not a configuration; kept in the note as where the manoeuvre's design came from.
+
+## 2026-12-11 - Share sweep v01: the research atlas's experiment, ready to run (no results)
+
+- **Asked:** align the metric work with the research atlas; deadline tomorrow; "we need the policy and simulation to
+  be ready for metrics to be ran at a later time"; hivemind cars are always policy cars, SUMO's cars regular traffic.
+- **Built:** `experiments/share_sweep.py` (nested share assignment, arms rule / hive / hive-quiet, plan, run,
+  window, report), `traffic/window_burden.py` (atlas J over a fixed cohort with the per-car ledger, reconcile
+  checks, input hashes, second-window rescoring), 5 tests. Details: `documentation/share-sweep-v01.md`.
+- **Found:** policy cars dominate cost (25%: 0.63 s a step at 600 cars, 100%: 2.7 s); a full 10-seed sweep at
+  H = 30 min is about 690 CPU hours. At 600 cars only 533 places can take a policy car, so "100%" is 89%.
+
+## 2026-12-10 - Travel time to goal: goal legs, the per-leg log and the paired delay report (LA sandbox)
+
+- **Asked:** a metric for the paper, travel time to a goal point; a branch with its backend: goal points for the
+  hivemind cars, a new one on arrival, every data point logged per the design plan's metric section.
+- **Built:** `traffic/goal_legs.py` (goals drawn from seed, car and leg; fastest-route routing; missed splits
+  rerouted and counted; per-leg rows; lost time of every car), `experiments/goal_legs_run.py` (SUMO goal cars or the
+  sandbox's policy cars, a behaviour slot for intent negotiation), `experiments/goal_legs_report.py` (paired on/off by
+  seed), 8 tests. Details: `documentation/travel-time-to-goal-v01.md`.
+- **Pass marks met:** same goals on and off; 0 reroute failures and 0 teleports at 2,000 cars; lone-car TTI 1.007
+  and 1.008 (mark 1.00 ± 0.02); A/A runs byte-identical; policy-car mode clean.
+- **Found:** B0 (SUMO drives goal cars) is about 30% over free flow at 2,000 cars (TTI median 1.31 to 1.36), so the
+  plan's Gate 1 has time to win at this density (2 seeds). With 10 measured minutes only about 10% of legs count
+  under the 3x rule, the short ones: the runner now defaults to 30 measured minutes (about 65% counted) and the
+  report warns under 50%.
+
+## 2026-12-11 - Hard braking at 50% and 80% policy cars: cause and a first fix
+
+- Most hard braking of policy cars is the environment's following bound reacting to a faster SUMO car that has
+  begun moving into the lane close ahead; the route layer is not the cause (documentation/hard-braking-v01.md).
+- `traffic/opening_gap.py`: sandbox-only softer bound (-2 m/s^2) when the leader is at least as fast and the gap
+  covers the worst-case stopping distance. Hard braking 1.08 to 0.77 at 50% and 0.83 to 0.53 at 80% per 1,000
+  car-steps, 0 collisions, one seed of 3 minutes each. On with the route layer (Hudson, December 11: strict version); `route_guard.OPENING_GAP = False` turns it off.
+
+## 2026-12-11 - Route following for the policy cars: a route layer on the rule driver
+
+- **Asked:** the learned driver to follow its route to a goal; then, for time, "just use the rule based policy".
+- **Built:** `traffic/route_guard.py`: the lanes that lead along a car's route, a lane command toward them from
+  1,500 m before a split, and gap seeking by speed when the environment refuses the change. Off by default; the
+  travel-time run takes it as a driver hook. No training. The environment's rules are unchanged.
+- **Measured (SUMO, 600 cars, 120 policy cars, 6 minutes, two seeds):** missed splits 20 to 6 and 23 to 7 in the
+  module's own scene; 111 to 20 and 114 to 21 in the travel-time scene, with about twice the arrivals; no contact;
+  hard braking 0.96 to 1.17 times the run without the layer.
+- **Not met:** the mark set beforehand (at most 5% of the splits that need a lane change): 18% and 16% in the own
+  scene. The changes are refused for the 1.5 s gap beside the car.
+- **Found and fixed on the way:** the layer went silent on routes that need a change on a later way (the first
+  numbers reported were from that version); two policy cars changed into the same lane at one step and touched;
+  two level cars that each needed the other's lane eased off together. Hard braking at 25% and 50% policy cars in
+  the travel-time scene (1.3 and 2.0 times the plain driver in the integration smoke run) is open.
+- Note: [route-following-v01.md](route-following-v01.md).
+
 ## 2026-12-03 - Hive-mind showcase: the close line. Eight of our cars 7.9 m apart at 60 mph in SUMO
 
 - **Asked:** "Yes, build it", in answer to "Build the close line first, about 8 m apart at 60 mph, with up to 200 s
@@ -2692,7 +2863,6 @@ Prepared the authorized retraining with a stronger applied-lane-change cost, str
 
 Authorized retraining completed in 21 min 31 s without runtime errors or agent monitoring. Selected update 175 passes all declared gates across 50 fresh test scenarios: 74 passes, 3.175% aggregate interventions, at most two lane changes/car/minute and zero collisions/overspeed/gap deficits. Latest update 233 regressed and is not the accepted actor. All metrics/checkpoints retained, independently audited, and [documented](sumo-mappo-v4-stability.md). Google guide and Markdown mirror synchronized. This is SUMO acceptance, not physical or sensor-driven validation.
 
-
 ## 2026-10-30 — Semantic mask and LiDAR fusion v01
 
 Implemented calibrated front-camera mask projection onto five native RTX LiDARs,
@@ -2706,7 +2876,6 @@ parked ego and scripted traffic are bounded sensing tests.
 [Results, limitations and actual screenshots](semantic-lidar-fusion-v01.md);
 [draft PR 31](https://github.com/hudsonkaneko/hivemind-traffic/pull/31).
 
-
 ## 2026-10-30 — Pretrained segmentation preview v01
 
 Added frozen SegFormer B0 RGB-only inference on all 24 saved fusion captures,
@@ -2717,7 +2886,6 @@ The model visibly overpredicts drivable space; quality is not accepted for drivi
 26 focused tests and independent artifact/panel audits pass. No training, new
 simulator run, policy change or predicted-mask-to-LiDAR integration occurred.
 [Actual previews, provenance and limitations](pretrained-segmentation-preview-v01.md).
-
 
 ## October 31: Saved-capture segmentation refinement v02
 
@@ -2753,7 +2921,6 @@ two-hour pilot. Existing v04r2 and segmentation work are preserved.
 [Configuration, measured results and limits](highway-curriculum-v01.md).
 Engineering guide and full 42-tab Markdown mirror synchronized and verified.
 
-
 ## November 2, 2026: highway curriculum pilot completed, not accepted
 
 - Completed the approved MAPPO pilot: 499,998 transitions, 177 updates and 8,184
@@ -2766,7 +2933,6 @@ Engineering guide and full 42-tab Markdown mirror synchronized and verified.
   test claim. Faster diagnostic actor and all original evidence retained locally.
 - Recorded [results and artifact hashes](highway-curriculum-training-v01.md),
   and synchronized the native engineering guide and complete Markdown mirror.
-
 
 ## November 2, 2026: persistent sensor-driven training roadmap
 
@@ -2781,14 +2947,12 @@ remain explicit. Two sub-agents audited evidence/research and reviewed the plan.
 Documentation-only change: no training, simulator run, model download or runtime
 change. Native guide and full 42-tab Markdown mirror synchronized and verified.
 
-
 ## November 2, 2026: Stage 1 structured highway preparation v02
 
 - Added a separate 93-field graph/message actor contract, connected-road merge observations and causal action journals; historical runners and policies remain unchanged.
 - Added an observation-only feasible teacher, BC plus fresh on-policy MAPPO preparation, fixed mixed curriculum, bounded resume accounting and immutable selected actor generations. Training remains disabled.
 - Corrected generated ramps in a separate right-entry v02 geometry bank after the first full preflight exposed crossing through-lane connectors. Preserve failed tests and original networks; imported I-110 is unchanged.
 - Results, exact disabled configuration and retained evidence: [Stage 1 preparation v02](highway-stage1-preparation-v02.md). The [living plan](sensor-driven-training-roadmap.md) records the next training-review gate.
-
 
 ## November 3, 2026: Stage 1 training completed; not accepted
 
@@ -2798,7 +2962,6 @@ change. Native guide and full 42-tab Markdown mirror synchronized and verified.
 
 - Added the requested [versioned policy catalog](../policies/versions/README.md), intentionally publishing the accepted v04r2 actor and experimental highway-stage1-v02 actor with exact configs, contracts, evaluations and hashes. Historical actor files are preserved.
 
-
 ## November 3, 2026: Stage 1 v03 diagnostics and disabled revision
 
 - Measured retained acceleration mismatch magnitude/duration and target agreement; the after-BC actor has 0.2013 m/s² training-label acceleration RMSE despite 99.886% lane-label agreement.
@@ -2806,13 +2969,11 @@ change. Native guide and full 42-tab Markdown mirror synchronized and verified.
 - Added versioned ranking that prioritizes per-case interventions after safety/task gates and rejects invalid/incomplete evidence. Offline ranking favors retained phase 2; original selections and published weights are preserved.
 - Prepared twelve-epoch, acceleration-weighted BC and longer retained imitation within the existing 500k/two-hour budget. Training remains disabled. [Diagnosis, configuration and verification](highway-stage1-v03-preparation.md).
 
-
 ## November 3, 2026: Stage 1 v03 learning completed after recovery
 
 - Ran the approved twelve-epoch, acceleration-weighted BC/MAPPO revision: 499,990 transitions, 162 PPO updates and 59m04s aggregate runtime. One Windows checkpoint access failure resumed from the valid checkpoint without changing sources or resetting budget.
 - Selected validation improves pooled overrides from 18.15% to 14.97% and failing cases from eight to five; 6/6 merges and 12 passes remain. Four-lane passing regressed, and retained phase 0 has fewer pooled overrides than final; the actor remains unaccepted.
 - Preserved failed/resumed logs, intermediate metrics and exact provenance. Published the frozen experimental actor in the versioned catalog and verified CPU inference/previous-package preservation. No held-out traffic or further learning ran. [Results](highway-stage1-training-v03.md).
-
 
 ## November 4, 2026: Stage 1 v04 improved training plan
 
@@ -2820,14 +2981,12 @@ change. Native guide and full 42-tab Markdown mirror synchronized and verified.
 - Defined explicit warm-start provenance, buffer/PPO separation, fixed evaluation milestones, worst-case-first selection, efficiency protections and unchanged acceptance gates. Proposed screen: 100k decisions/30 minutes per arm; no automatic scale-up.
 - Updated the living roadmap and synchronized the engineering guide. This is planning only; no learner/config implementation, simulator run or training occurred. [Complete plan](highway-stage1-v04-training-plan.md).
 
-
 ## November 4, 2026 — variable-population MAPPO preparation
 
 - Added reset-based 0–8 AV population fixtures, six-message selection and a masked population critic; old four-car behavior remains covered.
 - Added bounded 100k/30-minute runner with verified actor warm start, critic-only warmup, fixed validation, atomic recovery and retained coverage.
 - 157 targeted tests and final no-learning SUMO preflight pass. Failed spawn/API checks and repairs are retained.
 - [Plan and resolved configuration](highway-population-training-v01.md). User authorized this pilot; result and engineering-guide milestone sync follow process exit. No training result is claimed yet.
-
 
 ## November 4, 2026 — population pilot result, no promotion
 
@@ -2837,16 +2996,13 @@ change. Native guide and full 42-tab Markdown mirror synchronized and verified.
 - Published the frozen experimental actor and exact configuration without replacing older policies. [Result and next action](highway-population-training-v01.md).
 - Google guide updated with revision guard and verified native readback; all 42 tabs/history preserved, 40 unaffected tabs unchanged. Generated Markdown and manifest passed synchronization checks.
 
-
 ### November 4: population v02 retraining completed
 
 [Population v02](highway-population-training-v02.md): 99,998 decisions in 514.516 seconds. Pooled overrides 29.97%, worst 86.75%; twelve failing cases. Rejected for promotion. Metrics, native warnings and experimental weights retained. Next: diagnose acceleration errors before another revision. Google guide sync pending.
 
-
 ## November 4: restored analysis baseline and AV research comparison
 
 Pinned exact Stage 1 v03 phase-0 actor as the lowest-intervention population-tested reference; no acceptance or runtime rollback. Added reproducible offline comparisons, public AV-policy differences and ranked improvements. Preserved all later candidates. No simulator/training ran. Verified 42-tab Google guide sync includes pending v02 outcome; generated mirror checked. See [review](policy-baseline-av-comparison.md).
-
 
 ## November 4, 2026: frozen population control and loss diagnostics
 
@@ -2855,7 +3011,6 @@ Pinned exact Stage 1 v03 phase-0 actor as the lowest-intervention population-tes
 - Sealed 1,536 balanced loss rows from twelve training-only rollouts. Measured opposing PPO/imitation gradients and fresh-critic coupling through global clipping; these do not reconstruct historical post-warm-up updates.
 - Reconciled twelve earlier controlled-car lane-end emergency stops missed by sampled acceleration counters (9 training, 1 initial validation, 2 final validation). Corrected diagnostic parser; preserved original logs and summaries.
 - Retained metrics, hashes, plots and offline reproduction tools; all weights and production runtime code unchanged. Living roadmap v09 and verified 42-tab engineering guide updated. No training or policy promotion. [Results](population-control-diagnostics-v01.md).
-
 
 ## November 4, 2026: population v03 control correction and diagnostics prepared
 
@@ -2871,7 +3026,6 @@ Pinned exact Stage 1 v03 phase-0 actor as the lowest-intervention population-tes
 - Unchanged best actor cruises and passes, but remains unaccepted: 82.11% cruise and 27.76% passing speed-ceiling interventions. Zero nominal contacts/overlaps/overspeed/fallbacks; zero optimizer steps.
 - 209 CPU tests and six fresh-process USD reopen checks pass. [Results, exact scope, screenshots and both attempts](mappo-physical-adapter-v01.md). Living roadmap updated; guide synchronization recorded in the sync ledger.
 
-
 ## November 5, 2026: population v04 near-limit correction prepared
 
 - Added opt-in raw deterministic acceleration supervision in physical units near the local speed limit, using the existing shared v3 teacher target. Kept all guards, inference behavior and historical defaults.
@@ -2880,7 +3034,6 @@ Pinned exact Stage 1 v03 phase-0 actor as the lowest-intervention population-tes
 - Three sub-agents contributed implementation and review. 171 tests and the 27.657-second zero-update SUMO preflight passed; one teacher-fixture background emergency remains disclosed. No experiment training or new Isaac run.
 - [Final configuration and evidence](population-near-limit-v04.md); living roadmap v12 updated. Guide synchronization is recorded in the sync ledger. The actor remains unchanged and unaccepted.
 
-
 ## November 5, 2026 — I-110 frozen-policy merge visual test
 
 - Added a bounded deterministic recorder and layered 3D replay renderer for final Stage 1 v03, selected by matched merge-specific results; original v2 observation/control semantics retained.
@@ -2888,26 +3041,21 @@ Pinned exact Stage 1 v03 phase-0 actor as the lowest-intervention population-tes
 - Saved an 11-second/110-frame MP4 and actual event screenshots; video decode, zero pose error and unchanged authored layers verified. Six CPU/OpenUSD tests pass. Fixed/preserved the first preview's premature Isaac shutdown failure.
 - [Results, provenance, screenshots and replay commands](i110-merge-visual-v01.md); living sensor roadmap and 42-tab Google/Markdown engineering guide updated. Video and bulk trajectories remain local outputs.
 
-
 ## November 5, 2026 — continuous-maneuver highway environment v05
 
 Implemented the user-authorized environment revision: native three-second lane changes, measured moving-neighbor corridor context, 99 actor inputs, 24 controlled slots, eight-second stable-merge/full-route metrics, varied ramp/demand generation and a resumable competence curriculum. Preserved the failed 14/81 post-merge teacher corrections and paired 0/81 fix without weakening the 5% gate. 256 targeted tests and a 64.750-second zero-update final preflight pass; I-110 teacher still fails the overall intervention gate at 75/1404 (5.34%), so readiness is not driving acceptance. Prepared frozen recording and the existing SimReady car as the focal replay asset. The bounded 250k-decision/3,600-second pilot is authorized and queued; training results are pending. [Configuration and evidence](highway-environment-v05.md). Guide synchronization is pending the completed milestone.
-
 
 ## November 5, 2026 — v05 pre-learning failure repair
 
 The first authorized launch stopped during initial validation, before any training decisions or optimizer updates. Preserved the 125.344-second failed attempt and checkpoint. Corrected sustained-departure millisecond serialization, native interrupted-maneuver cleanup, and map-based lane-change runway masks. The exact failed departure/ending-lane cases now complete 80 seconds with frozen weights and no native warnings; their 34.62%/29.535% intervention failures remain. 265 tests pass. A guarded, reviewed zero-update migration preserves weights, optimizer, RNG and consumed budget; fresh readiness precedes resume. [Diagnosis and evidence](highway-environment-v05.md#first-launch-preserved-pre-learning-failure).
 
-
 ## November 5, 2026 — v05 native insertion repair
 
 The second launch stopped before learning: native ACC delayed an initial closing follower, allowing later inflow to mix with the fixed cohort. Preserved both failed checkpoints and 512.048 cumulative seconds. Added source-backed ACC insertion clearance before AV assignment; counts/speeds/guards remain fixed, while initial positions and density change where needed. All 132 native reset cases pass with all initial vehicles departing at zero and present at 0.1 seconds, no collisions/teleports/warnings. 269 tests pass. [Failure, density comparison and recovery](highway-environment-v05.md#second-launch-native-insertion-feasibility).
 
-
 ## November 5, 2026 — v05 pilot completed and rejected
 
 Completed 249,999 active-agent decisions,50 update batches and 2,455.032 cumulative seconds including both failures, without progress monitoring during training. Stable merges improve2/9→8/9 and passes 55→59, but pooled interventions regress 13.37%→19.83%; 19/24 cases fail and I-110 stays 0/1 merged. No recorded collisions/teleports/overspeed/emergency events under protections; no held-out promotion or physical/sensor qualification. Published the small frozen 99-input candidate with exact config, contract, checksums and per-seed evaluation; older policies stay intact. [Results and measured plots](highway-environment-v05-results.md); [policy](../policies/versions/highway-environment-v05/README.md).
-
 
 ## November 6, 2026 — I-110 merge blockage correction v01
 
@@ -2917,7 +3065,6 @@ Completed 249,999 active-agent decisions,50 update batches and 2,455.032 cumulat
 - Verified a 251-frame SimReady v14 main-car replay with lightweight backgrounds, exact poses, unchanged source assets and screenshots. No training or policy promotion.
 - [Results, evidence and reproduction](i110-merge-blocking-v01.md). Both engineering-guide copies synchronized from a full revision-guarded native readback; all 42 tabs preserved.
 
-
 ## November 6, 2026 — remaining overrides and smooth-control proposal v01
 
 - Audited all 244 remaining corrected-I-110 interventions: 233 native following responses and 11 minor-entry braking responses. Frozen MAPPO still fails the unchanged 5% limit at 8.52%; no safety setting, threshold or learned weight changed.
@@ -2925,7 +3072,6 @@ Completed 249,999 active-agent decisions,50 update batches and 2,455.032 cumulat
 - Preserved raw metrics, hashes, objective/gradient evidence, scientific plots and a fresh 251-frame SimReady visual. The ordinary 801-frame replay exactly repeats the prior corrected trajectory.
 - Published a disabled reference/reward proposal: anticipate entry, recover from measured acceleration smoothly, strengthen alignment/imitation after preflight, and use uncapped Huber jerk plus reference-error slew penalties. Proposed paired pilot is 100k decisions/one hour total, pending preparation and training approval.
 - [Diagnostic and visual evidence](highway-smooth-control-v01.md); [proposed weights and gates](highway-smooth-training-plan-v01.md). Living roadmap v17 and both engineering-guide copies updated. No training or policy promotion.
-
 
 ## November 6, 2026 — Smooth-control preparation v01, no training
 
@@ -2935,73 +3081,59 @@ All six retained reference fixtures pass the original safety/task/5% override ch
 
 195 CPU checks and eight subtests verified across the full run plus one corrected metadata recheck; 11 actual USD/renderer checks pass. Frozen-gradient checks preserve parameters and optimizer state. Fresh 30-second SimReady main-car replays compare the frozen actor and reference with exact SUMO poses and lightweight backgrounds. [Implementation, config, screenshots, failures and metrics](highway-smooth-preparation-v01.md). Google guide and generated Markdown mirror synchronized from verified full native readback; raw videos/checkpoints remain local.
 
-
 ## November 6, 2026 — Highway training rethink v01 (audit and plan only)
 
 Three read-only audits inspected the native control/learning chain, reward scales, saved trajectories and existing weights. Seven actors exactly match trusted finite checkpoints; 70 local weight files inventoried. Saved I-110 data shows the scripted main car travels 55 m less during the 30-second replay and another car slows to 1.456 m/s after an unnecessary ending-lane pass. Controlled mean boundary time is identical to frozen MAPPO. Four comfort peaks have exact offline ACC/occupancy fits, including a farther slow leader missed by nearest-only corridor reduction. Last v05 training covered only difficulty 0 and no I-110 merge episode.
 
 [The new plan and measured figure](highway-training-rethink-v01.md) prioritize roadway/visibility semantics, route-useful targets and occupied-lane anticipation before stronger imitation or comfort penalties. It separates pilot factors, adds all-car progress gates and guarantees broader training exposure. Proposed budgets require new reviewed contracts and explicit launch approval. No runtime source, weights, rewards or disabled training config changed; no new simulator or optimizer run. Living roadmap v19 and Google/GitHub guide synchronized. Compact audits/evidence published; full local catalogue retained.
 
-
 ## November 6, 2026 — Highway flow preparation v01
 
 Implemented the separate 117-field environment/reference, versioned counterfactual bank, qualified-label MAPPO adapters, paired imitation-only configuration and strict budget/resume/readiness gates with three subagents. Preserved all historical runtime sources and weights. The 81-recording allocation uses verified compatible cached evidence plus fresh runs and an explicit deadline repair; failures and 978.186 seconds of preparation cost remain retained. Reference passes 17/27 combined cases: all raw safety/5% checks pass, but four nominal jerk gates and six task gates fail. I-110 main-car flow regresses while the ending-lane detour is removed. Initializer selection/readiness remain null and training disabled. Four verified 60-second SimReady replays, raw metrics, compact evidence, candidate-only frozen gradients and the prepared configuration are linked in [the technical note](highway-flow-preparation-v01.md).
-
 
 ## November 6, 2026 — bounded I-110 approach ablations
 
 Two short candidates failed: arrival 49.3 -> 63.2 s, stopped exposure 0 -> 12.3 s; zero overrides in all runs. Restored reference code/tests, retained failed source snapshots/metrics and measured speed plot. No training/config changes. [Evidence](highway-flow-preparation-v01.md#focused-approach-ablation--november-6-2026). Incremental guide sync pending.
 
-
 ## November 6, 2026 — GPUDrive frozen I-110 transfer v01
 
 Added pinned CPU actor inference and a continuous-action bridge, with 13 passing tests. One native baseline and one pretrained test ran; pretrained transfer oversped and crossed the road boundary at 13.4 s. Saved raw observations/actions, source hashes, metrics, actual SimReady replay and screenshots. Existing policies unchanged; no training. [Evidence](gpudrive-i110-v01.md). Incremental Google guide sync pending.
-
 
 ## November 6, 2026 — GPUDrive guarded I-110 v02
 
 Added a documented steering-to-lane adapter to reuse native SUMO/v05 safety and a60mph ceiling. Paired80-second tests: no collisions/overspeed; frozen actor fails to merge, stops71.9s and needs92.25% combined interventions.17focused tests pass. Saved metrics, native commands and SimReady replay. No training. [Evidence](gpudrive-i110-v02.md); guide sync pending.
 
-
 ## 2026-11-06 — GPUDrive continuous steering repair (v03)
 
 Restored continuous steering instead of tactical lane conversion, with opt-in longitudinal/speed/footprint safeguards and exact action audit. 23 tests plus 4 subtests pass. A bounded CPU test and error-handling retry retain all metrics: 1.1 s simulated, 8.269 m, no stop/overspeed/contact, but unsupported upstream-mainline route association ends the test. Adapter fix verified; transfer remains unqualified. No training or new render. [Evidence and limitations](gpudrive-i110-v03.md). Google guide incremental sync pending.
-
 
 ## 2026-11-06 — GPUDrive destination-preserving route repair (v04)
 
 Fixed off-route continuous-pose association and rebuilt the edge route to the original goal; validated readback and rejected false truncated-route arrivals. One short CPU test completes the merge criterion at 8.3 s and goal at 28.5 s, with no stops/contact/overspeed. Thirty tests plus 14 subtests pass. Acceleration interventions remain 89.79%, so no policy acceptance. [Metrics and limits](gpudrive-i110-v04.md). No training or rendering; guide sync pending.
 
-
 ## 2026-11-07 — GPUDrive crossing audit and comfort filter (v05)
 
 Implemented network-transition verification, separate range/comfort/guard accounting, anticipatory following and routine jerk limiting before unchanged safety controls. Forty tests plus 16 subtests pass. One short run reaches goal in 28.4 s; peak longitudinal jerk60→3 m/s³, no stop/contact/overspeed. Audit exposes an early unconnected ramp exit in both v04/v05; raw-command modification remains99.29%, so neither proper merging nor policy acceptance is established. [Evidence, settings and limits](gpudrive-i110-v05.md). No training/render; guide sync pending.
-
 
 ## 2026-11-07 — GPUDrive lessons applied to a MAPPO plan
 
 Saved a staged [transfer plan](mappo-gpudrive-lessons-plan-v01.md) for the prepared flow117 path: valid merge corridors and stage-wise control metrics, persistent gap alignment/native-response qualification, bounded CPU checks, then the existing initializer and MAPPO comparison gates. Keeps current safety/action limits and budgets, explicitly distinguishes 93/99/117 input generations, and requires actual merge-event exposure rather than scheduled coverage. No implementation, config/weights change, simulation or training. Living roadmap v27 updated; guide incremental sync pending.
 
-
 ## 2026-11-08 — Teacher-free flow117 MAPPO pilot, two completed rounds
 
 Implemented separately versioned training without unqualified teacher rewards/losses, preserving native SUMO safety and the original disabled imitation study. Fixed runtime population validation and independent critic/PPO curriculum cursors. User-authorized learning and terminal-only review collected 59,995 decisions in two rounds; round2 increased jerk penalty after measured failure. Pooled development interventions fell 24.94%→16.44%→7.61%; I-110 merge is 0.67% with one stable target passed. Comfort and three per-case intervention gates still fail; no promotion. [Full evidence](highway-flow-rl-v01.md) and [downloadable experimental actor](../policies/versions/highway-flow-rl-v01/README.md). 88 focused tests, source-bound preflight and exact CPU export parity pass. All failed/runtime costs retained; Google guide incremental sync pending.
-
 
 ## 2026-11-08 - Final flow117 merge video
 
 - Added frozen117 recorder and saved a 25-second I-110 replay using the SimReady main car. Same seed and ten compared metrics match the completed evaluation exactly; 250-frame encode/decode and unchanged asset/pose checks pass. No training or promotion. [Evidence](highway-flow-rl-v01.md#november-8-frozen-policy-merge-video). Guide sync pending.
 
-
 ## 2026-11-08 - Offline MAPPO slowdown diagnosis
 
 - Saved speed/velocity/command traces and graphs from the existing SimReady replay. Identified native junction braking despite positive policy acceleration, later policy-requested speed dips and an ending-lane detour. Verified exact speed-change decomposition across 399 steps; actual episode cap is 18 m/s. [Analysis](highway-flow-rl-velocity-analysis.md). No simulation/training or control changes. Guide sync pending.
 
-
 ## 2026-11-08 - Proposed flow117 v02 plan
 
 - Saved the staged [ramp and policy improvement plan](highway-flow-rl-v02-plan.md), with frozen-policy network comparisons, route-aware lane-choice checks, cruise/comfort reward design and full-route acceptance. Defined bounded diagnostic and proposed training budgets with terminal-only review. Documentation only; no controller changes, simulator runs or training. Guide sync pending.
-
 
 ## 2026-11-08 - Flow117 v02 preparation implemented
 
@@ -3009,41 +3141,33 @@ Implemented separately versioned training without unqualified teacher rewards/lo
 - 158 tests and zero-update native preflight pass. The matched screen removes empty-approach braking while retaining conflict braking; five development evaluations still fail driving gates. Failed attempts and metrics are retained; preparation CPU cost is 115.734 seconds.
 - Full 54.6-second SimReady replay, configuration and evidence saved. Training is disabled for review; no new actor or promotion. [Details](highway-flow-rl-v02.md). Google guide synchronization pending.
 
-
 ## November 8, 2026 - Offline adjacent traffic comparison
 
 Compared frozen MAPPO agent_0 with geometry-selected native IDM main_8 in the saved v02 replay. The native car accelerates more steadily; retained speed/acceleration plots, raw traces, hashes and explicit unequal-start/route limitations. Finite/cadence/kinematic checks passed. No simulator runs, training or parameter changes. See [analysis](highway-flow-rl-v02.md#november-8---speed-comparison-with-adjacent-native-traffic). Google guide sync remains pending.
-
 
 ## November 8, 2026 - Research-backed reward revision proposal
 
 Saved a [reward revision plan](highway-flow-rl-reward-revision-plan.md) and source-hashed offline audit. The v02 cruise addition pays zero during both focal speed dips; proposed changes prioritize target/eligibility design, normalized Huber comfort and optional-ending-lane cost. Two sub-agents supplied research and code review. Candidate weights and reserve reallocation require review; runtime configuration, weights and training remain unchanged. No simulator runs. Google guide synchronization pending.
 
-
 ## November 8, 2026 - Repair clean-clone initialization test
 
 [CI diagnosis and repair](ci-clean-clone-checkpoint-fixture-fix.md): replace an ignored local checkpoint dependency with real deterministic test artifacts, retain production checks and add corruption/fresh-critic assertions. All 67 module tests pass locally and in a clean checkout. No training, policy, runtime or workflow changes. Remote full-suite verification remains separate.
-
 
 ## November 8, 2026 - Remove branch prefixes without losing work
 
 [Branch naming cleanup](branch-naming-cleanup.md): renamed all 62 repository branches locally and on GitHub, preserving their commits. Recreated 48 affected PRs with original metadata and historical-discussion links; teammate fork PR #16 remains open. Active work is mappo-flow-rl-v02 / PR #108. Future names omit codex/ and push CI covers all branch names. The earlier checkpoint-fixture repair passed GitHub full CI (4,105 tests). No policy or training changes.
 
-
 ## November 8, 2026 - Repair CI across historical open PRs
 
 [Open-PR audit](ci-open-pr-audit-2026-11-08.md): inspected all failure groups and backported the portable checkpoint fixture to ten historical branches; added the missing Pillow CI dependency to semantic-lidar-fusion. Local oldest-branch module: 67 passed. Semantic tests: seven passed; full collection: 3,169 tests. Exact repair commits and logs retained; per-head GitHub checks remain the remote acceptance evidence. No policy or training changes.
-
 
 ## November 8, 2026 - Integrate passing PRs in dependency order
 
 [Ordered integration](pr-integration-2026-11-08.md) records the 44-PR main chain and four sensor PRs, preservation of all original heads, documentation conflict resolutions, local validation and its corrected output-directory setup. Preserve the newer verified engineering-guide pair and all historical sensor evidence. GitHub checks on the revised heads and final main remain the remote acceptance record. No training or policy acceptance changes.
 
-
 ## November 9, 2026 - Review-ready highway reward plan
 
 [Reward plan v03](highway-smooth-reward-plan-v03.md) specifies candidate safe-target error (0.30), Huber comfort (0.09 at 2 m/s3 scale) and optional-detour (-2.0) terms for the latest flow117 actor. Target qualification, command-stage braking diagnosis, unchanged safety gates and a bounded pilot precede learning. Updates living roadmap v35; planning only, no runnable config or training changes. Existing cost ledger retained; Google guide incremental sync pending.
-
 
 ## November 9, 2026 - v03 reward implementation and saved-trace qualification
 
@@ -3057,7 +3181,6 @@ component metrics retained; no new simulator runs or learning. v03 training
 remains disabled pending final configuration review and fresh native preflight.
 The existing ledger now totals 121.328 seconds; no budget reset.
 [Implementation and final config](highway-flow-rl-v03.md). Guide sync pending.
-
 
 ## November 9, 2026 - v03 round-one training completed, candidate rejected
 
@@ -3073,7 +3196,6 @@ Actor, full checkpoint, traces and per-car metrics are preserved locally; compac
 comparison and checksums are committed. Study costs total 418.687 seconds.
 [Results](highway-flow-rl-v03.md#round-one-training-result). Guide sync pending.
 
-
 ## November 9, 2026 - authorized extended v03 continuation
 
 Prepared the user-requested longer continuation: 300,000 additional decisions,
@@ -3082,7 +3204,6 @@ warm-start round-one actor/critic, fresh optimizer. The explicit budget profile
 preserves all prior ledger costs and adds one required native preflight.
 95 CPU tests and fresh zero-update native preflight pass. No third round or
 held-out evaluation. [Configuration](highway-flow-rl-v03.md#authorized-longer-continuation).
-
 
 ## November 9, 2026 - extended v03 completed after spawn repair
 
@@ -3099,7 +3220,6 @@ pass; raw journals, checkpoints, costs and compact evidence saved. No third
 round or held-out run. Study total: 2,169.579 seconds.
 [Results and repair](highway-flow-rl-v03.md#longer-continuation-result-and-spawn-repair).
 
-
 ## November 9, 2026 - offline audit of the long v03 policy
 
 Replayed 17,230 saved decisions through the full and exported actors; actions
@@ -3113,7 +3233,6 @@ mask/native timing differences and evaluation limits. Proposed fixes prioritize
 gap formation, full episode coverage and compatible maneuver feasibility before
 scalar weight tuning. No runtime changes, training, simulator run or promotion.
 [Full audit and metrics](highway-policy-audit-v01.md). Guide sync remains pending.
-
 
 ## November 10, 2026 - v04 merge rewards and full-episode training setup
 
@@ -3129,7 +3248,6 @@ Prepared unattended launch, automatic validation and best/latest snapshots;
 training results pending, no promotion. [Configuration and evidence](highway-merge-rewards-v04.md).
 Google engineering-guide sync remains pending.
 
-
 ## November 10, 2026 - v04 long training completed
 
 Completed normally at the declared wall limit after about 7h47m: 3,643,488
@@ -3141,7 +3259,6 @@ jerk; the retained best candidate (update 1078) passes 1/6. Final and best
 actors/checkpoints, raw metrics and source hashes preserved; no promotion,
 held-out test or additional training. [Results](highway-merge-rewards-v04.md#completed-long-run---november-10-2026). Guide sync pending.
 
-
 ## November 11, 2026 - v05 step: peak-jerk diagnosis (saved traces only)
 
 New step on branch `highway-jerk-diagnosis-v05`. Labeled all 26 samples above
@@ -3152,7 +3269,6 @@ fleet maximum comes from SUMO's own unattributed maximum braking on on-ramp
 at most 8.46 m/s3. The uncommitted Nov 10 "continuity v05" draft is absorbed as
 starting material (no training authorized). No simulation, training or
 promotion. [Diagnosis](highway-jerk-diagnosis-v05.md). Guide sync pending.
-
 
 ## November 11, 2026 - v05: native ramp braking explained
 
@@ -3166,7 +3282,6 @@ rows). Network, actor-guard and metric-attribution options are listed for
 decision; none implemented. No policy, training or promotion.
 [Explanation](highway-jerk-diagnosis-v05.md#native-braking-on-mlk_on_0-explained-november-11-2026).
 
-
 ## November 11, 2026 - v05: ramp-started acceleration lane networks
 
 Built corrected copies of all six v05-bank ramp networks where the ramp
@@ -3177,7 +3292,6 @@ acceleration 0.0 m/s2 instead of -4.5). The only remaining difference is the
 ramp's legal speed cap, an open-loop artifact. Historical bank unchanged; no
 closed-loop run or training. Closed-loop use needs the `sb1` lane-ID shift
 integrated first. [Details](highway-jerk-diagnosis-v05.md#corrected-ramp-networks-acceleration-lane-starts-at-the-ramp-november-11-2026).
-
 
 ## November 11, 2026 - v05: frozen actor on ramp-started networks
 
@@ -3192,7 +3306,6 @@ jerk and merge quality (46% vs 90%). Generalization to other merge designs is
 not demonstrated; no held-out geometry exists yet. A stale draft ledger
 segment was reconciled conservatively. [Details](highway-jerk-diagnosis-v05.md#frozen-actor-on-ramp-started-networks-november-11-2026).
 
-
 ## November 11, 2026 - v05: held-out merge geometry bank
 
 Built and froze the project's first held-out *geometry* bank (earlier
@@ -3204,7 +3317,6 @@ the environment with native SUMO driving (no policy). Left entries, no
 acceleration lane, lane drops, weaving, consecutive ramps and loop ramps need
 environment changes and are listed, not faked. The policy has not been
 evaluated on the bank yet. [Details](highway-jerk-diagnosis-v05.md#held-out-merge-geometry-bank-november-11-2026).
-
 
 ## November 11, 2026 - v05: startup handoff ramp
 
@@ -3219,7 +3331,6 @@ actor then stayed in the acceleration lane until its end (17.9% overrides,
 28.9 m/s3), exposing fragile merge decisions. No training. The dev-case run
 was blocked by the 60-episode diagnostic budget. [Details](highway-jerk-diagnosis-v05.md#startup-handoff-ramp-november-11-2026).
 
-
 ## November 13, 2026 - v05: startup mode on v04 development cases
 
 User raised the v05 diagnostic episode cap from 60 to 80. The frozen v04
@@ -3228,7 +3339,6 @@ gate (v04 final 0/6, best 1/6), and failing cars fell from 18 to 7, with zero
 collisions. Remaining failures: historical ramp120 gore braking, I-110
 mid-episode jerk (5.3-10.5 m/s3), one following-car intervention and one
 avoidable-braking car. Merge quality still fails. No training. [Details](highway-jerk-diagnosis-v05.md#startup-mode-on-the-v04-development-cases-november-13-2026).
-
 
 ## November 13, 2026 - v05: remaining jerk peaks explained
 
@@ -3241,7 +3351,6 @@ on or off at lane transitions, which training barely penalizes (jerk weight
 0.0, huber 0.09, against shaping swings of about 1). Fix options are recorded
 for decision. No simulation or training. [Details](highway-jerk-diagnosis-v05.md#remaining-jerk-peaks-explained-november-13-2026).
 
-
 ## November 13, 2026 - v05: native car-following and road-end fixes
 
 Added two opt-in options. `controlled_car_follow_model: Krauss` stops SUMO's
@@ -3253,7 +3362,6 @@ fell from 7 to 3, interventions from 0.60% to 0.26%, with zero collisions. Side
 effect: on one ramp layout a native car cut in 3 m ahead, because Krauss gives
 slower AVs no secure gap (headway 0.34 s, TTC 38 s). No training. [Details](highway-jerk-diagnosis-v05.md#native-car-following-and-road-end-fixes-november-13-2026).
 
-
 ## November 13, 2026 - v06: merge training plan proposed
 
 Proposed plan for merge speed matching (42% and 48% vs 90%), missed-gap
@@ -3262,7 +3370,6 @@ never-completed v05 `full` variant. Phases: environment and measurement fixes
 with a frozen-v04 re-baseline under the original gate rules, implementation
 with tests, an offline reward audit, then a training configuration for user
 approval. Nothing implemented, run or authorized. [Plan](highway-merge-training-plan-v06.md).
-
 
 ## November 14, 2026 - v06 Phase 0: Krauss cut-ins and merge-target feasibility
 
@@ -3430,7 +3537,6 @@ round 9 under the shared ceilings already used by v07/v08 (4.93M / 46,800 s),
 leaving 166,011 decisions and 7,108 s.
 [Details](highway-merge-training-plan-v06.md#launch-correction-runs-as-round-9-under-the-shared-study-ceilings-november-17-2026).
 
-
 ## 2026-11-17 - shared Claude/Codex coordination
 
 [Shared training plan](shared-training-plan.md) and [saved comparison](evidence/training-coordination-2026-11-17/comparison.json) now define one Claude/Codex handoff, source ownership, canonical ledger/lock, matched evaluation and completion-only review. Claude-authored v05 lineage is identified; latest separate v06 round 7 is terminal, round 8 is an unauthorized proposal, and no active local training job was found. Later v06 launcher attribution remains unconfirmed. No training/source changes, simulator runs or interruptions; neither candidate promoted. Discovery pointers are installed in both the canonical checkout and existing worktree. Claude acknowledgement and any external run location remain pending; guide synchronization pending.
@@ -3447,26 +3553,21 @@ final actor is kept. Nothing is promoted, and the shared study budget is used
 up (8,054 decisions left).
 [Details](highway-merge-training-plan-v06.md#round-9-result-november-17-2026-full-updates-small-merge-gains-no-gate-change).
 
-
 ## 2026-11-17 - Claude round-9 handoff and common evaluation proposal
 
 Verified Claude acknowledgement and round-9 results: both 5c56f76 and b5378eb already existed on the remote shared branch at inspection. Round 9 reports 45.43% merge matching, 4/4 stable merges and 4.0 m/s3 realized peak, but still fails acceptance and uses different lane/scoring semantics. [Shared plan](shared-training-plan.md) now links a disabled, hash-pinned [common evaluation proposal](../configs/evaluation/highway-shared-2026-11-17.json): three actors, eight nominal plus two cut-in cases, proposed 30 episodes / 900 seconds. No new training/evaluation, branch switch or runtime edits. Isolated Claude worktree and evaluation approval remain pending; old training authorizations are spent. Guide sync pending.
-
 
 ## 2026-11-17 - Claude v09 round-11 training proposal
 
 Claude drafted [v09 round 11](highway-merge-training-plan-v09.md), a reward-only change on the v06 environment, warm-started from the complete round-9 final checkpoint. Round 9 plateaued because merge-speed tracking is flat after 2 m/s of error (saturated on 37% of I-110 and 53-63% of ramp-start merge decisions), the all-or-nothing quality bonus is never paid, and 99.6% of jerk-excess charges fall in the 5-decision insertion lag. V09 keeps the tracking slope out to 8 m/s, adds a graded quality payment (5 x speed match x neighbor-calm fraction, own-car conditions required), and stops charging the raw request during the insertion lag. Everything else is validated against the round-9 profile. The resolved config (SHA-256 918c313f...) has training_authorized=false; it needs user approval and a +300,000 study decision ceiling (wall clock unchanged, about 2,900 s expected). The merge floor (0.4343) now stops the run. 26 v09 tests pass; two v07/v08 tests fail only because a fresh worktree has no outputs/ network files. No training, staging, preflight or ledger write. Guide sync pending.
 
-
 ## 2026-11-17 - Claude v09 round 11 stopped by the merge floor
 
 The user approved [v09 round 11](highway-merge-training-plan-v09.md#round-11-result-november-17-2026-stopped-by-the-merge-floor-at-100k) (config c02a2c33..., the proposal 918c313f... with only the authorization changed). The preflight passed (zero updates, 3.4 s). Training stopped itself at the first periodic validation: 100,457 decisions, 1,084 s, no collisions, merge-speed match 0.211 against the 0.4343 floor. Two of four merging cars lost their stable merge to post-merge override counts (a 5% gate): I-110 merged 6.1 s later and then had 32 of 81 native-realization overrides; the 2-lane ramp-180 car hit the speed ceiling on 6 of 81 decisions. The two ramp cars that stayed stable improved by only 0.007 each. Gate counts unchanged (4/8, 3/8); interventions 0.26% to 0.51%; peak jerk 4.0. The round-9 policy stays best; nothing promoted. Ledger: 5,022,403 of 5,230,000 decisions, 42,600 s of 46,800 s, diagnostic episodes 126/126. Guide sync pending.
 
-
 ## 2026-11-17 - Claude v10 round-12 training proposal
 
 Claude drafted [v10 round 12](highway-merge-training-plan-v10.md) after v09 round 11 was stopped by its merge floor. Diagnosis from round 11's own records: two validation merging cars failed the stable-merge gate (at most 4 of 81 post-merge override decisions), and training episodes 16-43 had 6 of 17 stable-merge failures (round 9: 2 of 17), four with 47-54 native-realization changes as cars kept requesting small positive acceleration behind slower leaders. Each override cost only 0.2. V10 keeps the v09 terms and adds one: -1.0 per decision the stable-merge tracker counts as an intervention in its 8 s post-merge window, so failing the gate costs more than the largest graded payment. Warm start is round 9 again. One 200,000-decision round fits in the 207,597 decisions left, so no new ceiling; wall clock unchanged (about 2,100 s of 3,300 s); diagnostic-episode cap 127. Config SHA-256 08730eaf... has training_authorized=false. 22 v10 and 26 v09 tests pass; two v07/v08 tests fail only because pytest's temp directory is outside outputs/ (they pass with --basetemp inside it). Expected gain is small. No training, preflight or ledger write. Guide sync pending.
-
 
 ## 2026-11-17 - Claude v10 round 12 stopped by the merge floor
 

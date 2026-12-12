@@ -40,7 +40,14 @@ PORT = 47110
 # (cars in the scene, cars the policy drives) when not given. The LA model: 1,500, not the 2,000 the merge was
 # measured at until December 7, 2026 (the user: "Yes, 1,500 cars"): with driver v15-ramp on 16 unused seeds the
 # lane the Adams ramp joins is under 30 mph on 2 seeds, not 9 (documentation/live-traffic-level-v01.md).
-DEFAULTS = dict(la=(1500, 24), i110=(80, 8))
+# The sandbox: 2,000 since December 9, 2026 (the user: "keep workign until we have around 2000 cars total running on
+# the sandbox simulation"); 600 before. At 2,000 the scene runs at under half of real time
+# (documentation/la-sandbox-v01.md).
+# la-integrated: the sweep's scale (600 cars), half of them hivemind (traffic/live_integrated.py)
+# la-sumo-hive: the same scale on SUMO's own driver (traffic/live_sumo_hive.py)
+DEFAULTS = {'la': (1500, 24), 'i110': (80, 8), 'la-sandbox': (2000, 80), 'la-integrated': (600, 300),
+            'la-sumo-hive': (600, 300)}
+SHARE_SCENES = ('la-integrated', 'la-sumo-hive')     # --share: a percent of all cars, 50 unless given
 RATE_LIMITS = (.25, 4.)
 OVERFLOW = 10                   # cars without room after a raise before the scene starts again packed
 
@@ -70,7 +77,7 @@ def _exact(sock, size):
 
 def defaults(scene, total=None, ours=None):
     """(total, ours) for `scene`, each as given or the scene's default."""
-    level = DEFAULTS['la' if scene.startswith('la') else 'i110']
+    level = DEFAULTS[scene if scene in DEFAULTS else 'la' if scene.startswith('la') else 'i110']
     return (level[0] if total is None else total, level[1] if ours is None else ours)
 
 
@@ -91,6 +98,21 @@ class Server:
         elif args.scene == 'la':
             from traffic.la_live import LaPolicyLoop
             self.loop = LaPolicyLoop(self.out, total=args.total, ours=args.ours, seed=args.seed)
+        elif args.scene == 'la-sandbox':
+            # one SUMO run on the whole model, the policy's cars all over it, no car taken off or put back
+            from traffic.la_sandbox import Sandbox
+            self.loop = Sandbox(self.out, total=args.total, ours=args.ours, seed=args.seed)
+        elif args.scene == 'la-integrated':
+            # the integration stack (route layer + cooperation) as one share-sweep cell with no end
+            from traffic.live_integrated import LiveCell
+            self.loop = LiveCell(self.out, total=args.total, ours=args.ours, seed=args.seed, share=args.share,
+                                 arm=args.arm, workers=args.workers)
+        elif args.scene == 'la-sumo-hive':
+            # the hivemind stack on SUMO's own driver: every car SUMO's, the layers command a share of them
+            from traffic.live_sumo_hive import LiveSumoHive
+            self.loop = LiveSumoHive(self.out, total=args.total, ours=args.ours, seed=args.seed, share=args.share,
+                                     behaviour=args.behaviour, drivers=args.drivers,
+                                     uniform_av=not args.human_hive)
         elif args.scene == 'la-sumo':
             from traffic.la_live import LaLoop
             self.loop = LaLoop(self.out, total=args.total, ours=args.ours, seed=args.seed)
@@ -155,6 +177,10 @@ class Server:
     def _apply(self, message):
         cmd, value = message.get('cmd'), message.get('value')
         loop = self.loop
+        if hasattr(loop, 'command'):                # a scene with its own meaning of total, ours and share
+            event = loop.command(cmd, value, self.args.max_total)
+            if event is not None:
+                return event
         if cmd == 'total':
             total = max(1, min(int(value), self.args.max_total))
             if total < len(loop.env.agents):
@@ -252,6 +278,8 @@ class Server:
                 continue
             ms = (time.perf_counter() - tick) * 1000.
             self.step_ms.append(ms)
+            if len(self.step_ms) > 1000:      # a scene without end: only the last ten are read
+                del self.step_ms[:-100]
             simulated += .1
             wall = time.perf_counter() - started
             frame = self.loop.frame()
@@ -271,7 +299,7 @@ class Server:
                 self.health_file.flush()
             # pace: one step per 0.1 s / rate of wall time, or as fast as the step allows
             lag = simulated / self.rate - (time.perf_counter() - started)
-            if lag > 0:
+            if lag > 0 and not self.args.ahead:     # --ahead: never wait; the viewer plays from its buffer
                 time.sleep(lag)
         self.stop.set()
         self.health_file.close()
@@ -280,10 +308,30 @@ class Server:
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    parser.add_argument('--scene', choices=('la', 'la-sumo', 'i110'), default='la',
+    parser.add_argument('--scene', choices=('la', 'la-sandbox', 'la-integrated', 'la-sumo-hive', 'la-sumo', 'i110'),
+                        default='la',
                         help='la: the LA I-10/I-110 model (the primary road model), the policy on its Adams on-ramp '
-                             'corridor inside SUMO traffic on the whole model and its loops; la-sumo: the same model '
-                             'with SUMO driving every car; i110: the older I-110 MLK corridor with the policy driving')
+                             'corridor inside SUMO traffic on the whole model and its loops; la-sandbox: one SUMO run '
+                             'on the whole model, the policy driving cars all over it, no car taken off or put back '
+                             '(traffic/la_sandbox.py); la-sumo: the same model with SUMO driving every car; i110: the '
+                             'older I-110 MLK corridor with the policy driving; la-integrated: one share-sweep cell '
+                             '(route layer + cooperation) with no end (traffic/live_integrated.py); la-sumo-hive: the hivemind '
+                             "stack on SUMO's own driver (traffic/live_sumo_hive.py), the share changed in the "
+                             'running scene')
+    parser.add_argument('--drivers', default=None,
+                        help="la-sumo-hive: trait set of SUMO's drivers (traffic/driver_traits.py; default baseline-v3)")
+    parser.add_argument('--human-hive', action='store_true',
+                        help='la-sumo-hive: hivemind cars keep their human traits (default: the uniform AV type)')
+    parser.add_argument('--behaviour', default='traffic.sumo_follow:CloseFollow',
+                        help="la-sumo-hive: the layer on the hivemind cars, module:Class built as Class(env, legs, "
+                             "seed) as experiments/goal_legs_run.py's, or none")
+    parser.add_argument('--share', type=float, help='la-integrated, la-sumo-hive: hivemind share of all cars, percent (default 50)')
+    parser.add_argument('--arm', default='hive', choices=('hive', 'hive-quiet', 'rule'),
+                        help='la-integrated: the share-sweep arm')
+    parser.add_argument('--workers', type=int, default=0,
+                        help="la-integrated: the sandbox's helper processes for policy cars (0, as the sweep)")
+    parser.add_argument('--ahead', action='store_true',
+                        help='step as fast as the scene allows, never paced to the clock (for the viewer\'s --buffer)')
     parser.add_argument('--total', type=int, help='cars in the scene (default: DEFAULTS, by scene)')
     parser.add_argument('--ours', type=int, help='cars the policy drives (default: DEFAULTS, by scene)')
     parser.add_argument('--seed', type=int, default=1)
@@ -296,6 +344,8 @@ def main(argv=None):
     parser.add_argument('--exit-with-viewer', action='store_true', help='stop when the viewer disconnects')
     parser.add_argument('--out', required=True)
     args = parser.parse_args(argv)
+    if args.scene in SHARE_SCENES and args.share is None and args.ours is None:
+        args.share = 50.                     # the share is kept when --total alone is given
     args.total, args.ours = defaults(args.scene, args.total, args.ours)
     try:
         import os
