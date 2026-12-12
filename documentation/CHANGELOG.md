@@ -4,6 +4,20 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-11 - Decision record: hivemind cars move to SUMO's own driver as their base
+
+- **Asked:** "can you document the shift and why in the github so we can note it in the paper".
+- **Recorded:** [ADR 002](decisions/002-sumo-base-driver-for-hivemind-cars.md). Hivemind cars use SUMO's
+  car-following and lane-change models; route, cooperation and the later layers adjust them through TraCI, with
+  SUMO's checks off per car only during a manoeuvre and the ported rule guard in charge then.
+- **Why:** one baseline driver for every car, so differences between hivemind and plain cars come from the
+  hivemind layer alone, not from two base drivers. **As measured before the change:** on matched trips the rule driver never matched SUMO's 51.5 mph without
+  4.7 to 12.5% more fuel (about 4 to 5 times SUMO's acceleration work per km; root cause not established);
+  vectorization gave 1.33 to 1.39x; a 10-minute release-v1 run had one untraced junction collision. The SUMO base
+  ran 600 cars at 30 to 41 ms a step on a partial stack.
+- **Trade-off stated:** parity and collision-freedom become largely true by construction, so claims must rest on
+  what the hivemind layers add. No runs were made for this record.
+
 ## 2026-12-03 - Hive-mind showcase: the close line. Eight of our cars 7.9 m apart at 60 mph in SUMO
 
 - **Asked:** "Yes, build it", in answer to "Build the close line first, about 8 m apart at 60 mph, with up to 200 s
