@@ -1669,6 +1669,11 @@ def write_demand(path, rows, seed, *, controlled_car_follow_model='ACC', profile
     by_name = PROFILES if profiles is None else profiles
     common = {key: value for key, value in root.find("vType[@id='native_balanced']").attrib.items()
               if key not in ('id', *by_name['native_balanced'])}
+    if drivers is not None and drivers.get('av_type'):
+        # the AV's own type (traffic/driver_traits.UniformAV moves a treated car to it): needed where the human cars'
+        # car-following model is not the AV's, since a model cannot be changed on a running car
+        ET.SubElement(root, 'vType', id=drivers['av_type']['id'],
+                      **dict(common, **{key: str(value) for key, value in drivers['av_type'].items() if key != 'id'}))
     for row in sorted(rows, key=lambda r: (r['edge'], -r['position'], r['lane'])):
         if drivers is not None and not row['controlled']:
             own = sumo_driver(by_name[row['driver_profile']], seed, row['slot'], drivers)

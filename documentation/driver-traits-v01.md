@@ -261,6 +261,28 @@ from the start places clear of lane ends, without slower reflexes. It is the def
 `goal_legs_run.py --driver sumo`; `--drivers baseline-v3` gives the earlier scene. Results before it are on
 baseline-v3 (other start places): not comparable cell by cell.
 
+## Reflexes on braking and accelerating only (`baseline-v4e05/-e10/-e15`), December 11 night
+
+Asked: human reflexes of 1 to 1.5 s to the car ahead without slowing lane-change decisions. SUMO's action step
+cannot split the two. Its Extended IDM can in part: the acceleration is renewed at action points `treaction` apart
+(`MSCFModel_EIDM.cpp`), lane changes stay every step. Two limits: a wanted braking more than `epsilonacc` (1 m/s^2)
+harder than at the last action point is acted on in the next step, so it is not a delay to a hard-braking leader; and
+the model is not the calibrated IDM (Improved IDM base, its own errors with SUMO's defaults, smaller lane-change gaps,
+randomness that differs between platforms). AV cars move to a type of their own (`hive_av`, IDM).
+
+Seed 1, 1,000 cars, 15 minutes from the start (cloud; one seed, short):
+
+| | Human cars missed splits per 100 legs, all-human / beside 50% av-off | Goals reached, all-human / 50% av-off | Collisions |
+|---|---|---|---|
+| `-v3r` action step 0.3-1.0 s | 5.7 / 13.7 | | 0 |
+| `-v3p` perception only (the baseline's drivers) | 3.8 / 3.8 | 2,500 / 2,569 | 0 |
+| `-v4e10` Extended IDM, 1.0 s | 2.0 / 2.6 | 2,758 / 2,645 | 0 |
+| `-v4e15` Extended IDM, 1.5 s | 2.1 / 2.7 | 2,790 / 2,603 | 0 |
+
+The missed-split artefact is gone. But the Extended IDM humans reach about 10% more goals than the IDM humans and miss
+half as many splits, and replacing half of them by the plain AV lowers goals by 4 to 7%: on this model the plain AV is
+the worse driver. Variants, not the baseline.
+
 ## Commands
 
     python experiments/sumo_sweep.py cell --seed 1 --share 0 --total 1400 --minutes 20 --sample-s 2 --drivers human-v3 --out outputs/driver-traits/n1400-human-v3

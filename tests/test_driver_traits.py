@@ -152,3 +152,18 @@ def test_baseline_v4_is_v3_with_perception_and_the_start_fix():
     assert d['perception'] == T.PERCEPTION and d['start'] == T.START_RANDOM_V2 and not d.get('reaction')
     base, new = T.table('baseline-v3', 2, SLOTS[:200]), T.table('baseline-v4', 2, SLOTS[:200])
     assert all({k: v for k, v in new[s].items() if k != 'params'} == base[s] for s in base)
+
+
+def test_eidm_reflex_sets_keep_the_draws_and_give_the_av_its_type(tmp_path):
+    import xml.etree.ElementTree as ET
+    from traffic import la_sandbox as S
+    d = T.resolve('baseline-v4e10')
+    base, new = T.table('baseline-v3', 1, SLOTS[:100]), T.table(d, 1, SLOTS[:100])
+    assert all({**base[s], 'carFollowModel': 'EIDM', 'treaction': 1.} == new[s] for s in base)
+    rows = [dict(vehicle_id='sumo_1', slot='sandbox_1', controlled=False, driver_profile='native_balanced',
+                 edge='a', position=10., lane=0, speed=12., ways=['a', 'b'])]
+    S.write_demand(tmp_path / 'r.xml', rows, 1, drivers=d)
+    root = ET.parse(tmp_path / 'r.xml').getroot()
+    av = root.find("vType[@id='hive_av']")
+    assert av.get('carFollowModel') == 'IDM' and float(av.get('tau')) == T.AV['tau'] and av.get('length')
+    assert root.find("vType[@id='native_balanced.sumo_1']").get('treaction') == '1.0'
