@@ -33,6 +33,8 @@ SETTINGS = dict(
     tight_x=1.5,          # a pair is tight when its real gap is within this x the short time gap (1.2 s at 0.8)
     brake_mps2=2.5,       # a leader braking harder than this lights its link (the uniform AV's comfortable is 2.0)
     brake_hold_s=1.0,
+    settle_s=40.,         # no braking links this long after a scene starts (cars settling from their start places:
+                          # 147 at once were read at 37 s on Hudson's PC)
     report_hold_s=6.0,
     most=4000,            # links in a frame at most
 )
@@ -96,6 +98,8 @@ class LinkView:
         return out
 
     def _brakes(self, pairs, t):
+        if t - float(getattr(self.env, 'start_time', 0.) or 0.) < self.s['settle_s']:
+            return
         hard = {}
         for lead in {lead for lead, _ in pairs.values()}:
             try:

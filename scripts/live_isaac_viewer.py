@@ -563,14 +563,15 @@ class Fleet:
 # (kind, name, colour, bead spacings a second, bead size)
 LINK_KINDS = ((1, 'Follow', (.0, .85, 1.), 1.5, 1.),      # driving the short gap behind a hivemind leader: cyan
               (2, 'Closing', (.3, .1, 1.), 1., .6),       # allowed the short gap but not that close, or catching up
-                                                          # to join a line: violet, smaller, every other bead
+                                                          # to join a line: violet, smaller
               (3, 'Braking', (1., .05, .03), 6., 1.6),    # the leader of a linked pair braking hard: red, fast, big
               (4, 'Report', (1., .1, .7), 2.5, 1.))       # a slow way reported, and the car that rerouted on it: pink
 # Seen in Isaac Sim on December 12: an emissive colour x 8 rendered violet as white, and per-instance `scales` written
 # every frame were not drawn (every bead stayed the prototype's 1 m). So the glow is the colour x LINK_GLOW (violet
 # less), and a bead's size is its prototype: one sphere per kind and per radius in LINK_RADII, chosen by index.
 LINK_GLOW = {'Follow': 2.5, 'Closing': 1.2, 'Braking': 3., 'Report': 2.5}
-LINK_RADII = (.16, .3, .6, 1.2, 2.4, 4.5)
+LINK_RADII = (.1, .16, .3, .6, 1.2, 2.4, 4.5)
+LINK_PAIR_M = .16        # bead radius of a link between two cars near the camera (x the kind's size)
 LINK_BEADS = 8
 LINK_ROOF_M, LINK_BACK_M = 2.3, 2.3          # the arc's ends: over the middle of the car (a pose is the car's nose)
 LINK_NEAR_M = 150.                           # links of kinds 1-3 longer than this are stale (a car recycled): not drawn
@@ -601,12 +602,14 @@ def link_beads(cars, links, now, eye=None, beads=LINK_BEADS):
     u = ((np.arange(beads)[None, :] + (now * hz)[:, None] % 1.) / beads)                 # n x beads, in 0..1
     pos = a[:, None, :] + (b - a)[:, None, :] * u[:, :, None]
     pos[:, :, 2] += 4. * np.clip(.12 * length, .8, 80.)[:, None] * u * (1. - u)
-    radius = np.clip(length / (beads * 10.), LINK_RADII[0], LINK_RADII[-1])[:, None] * np.ones((1, beads))
+    # a pair's beads are thin whatever its length (an 80 m link drew 1 m balls beside the camera); only a report,
+    # hundreds of metres long and looked at from above, grows with its length
+    radius = np.where(k == index[4], np.clip(length / (beads * 10.), LINK_PAIR_M, LINK_RADII[-1]), LINK_PAIR_M)
+    radius = radius[:, None] * np.ones((1, beads))
     if eye is not None:                         # about the same size on screen from far away
         away = np.linalg.norm(pos - np.asarray(eye, np.float64)[None, None, :], axis=2)
         radius = np.maximum(radius, np.minimum(away / 400., LINK_RADII[-1]))
     radius *= np.array([kind[4] for kind in LINK_KINDS])[k][:, None]
-    pos[k == index[2], 1::2, 2] = -500.         # the many links that are not tight: every other bead, under the road
     return pos.astype(np.float32), radius.astype(np.float32), k
 
 

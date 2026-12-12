@@ -46,7 +46,7 @@ def test_short_gap_pairs_are_links_from_leader_to_follower():
 
 def test_links_are_read_every_half_second_and_a_braking_leader_lights_its_link():
     env = scene({'b': ('a', 12.)}, accel={'a': -4.})
-    view = H.LinkView(env, 'ab', follow_layer({'b': .8}))
+    view = H.LinkView(env, 'ab', follow_layer({'b': .8}), settings=dict(settle_s=0.))
     assert view.refresh() == [['a', 'b', H.BRAKING]]
     env.conn.vehicle.accel['a'] = 0.
     env.time = .3
@@ -96,7 +96,9 @@ def test_beads_run_from_sender_to_receiver_on_an_arc():
     _, from_above, _ = V.link_beads(cars, links, now=0., eye=(90., 0., 800.))
     assert from_above[0, 0] > 4 * radius[0, 0]                                            # still seen from far above
     loose, small, _ = V.link_beads(cars, [['a', 'b', 2]], now=0.)
-    assert small[0, 0] < radius[0, 0] and list(loose[0, :, 2] > 0) == [True, False] * (V.LINK_BEADS // 2)
+    assert small[0, 0] < radius[0, 0] and loose[0, :, 2].min() > 5.
+    far_pair = {'a': (100., 0., 5., 0., 1), 'b': (30., 0., 5., 0., 1)}
+    assert V.link_beads(far_pair, [['a', 'b', 1]], now=0.)[1][0, 0] == pytest.approx(V.LINK_PAIR_M)     # thin at 70 m too
     assert V.link_beads(cars, [], 0.)[0].shape == (0, V.LINK_BEADS, 3)
 
 
@@ -115,7 +117,7 @@ def test_beads_on_a_stage():
     assert [p // sizes for p in protos] == [0] * n + [2] * n                # the kind; the size is the prototype's
     assert protos[0] % sizes <= protos[n] % sizes < sizes - 1                 # braking beads are bigger
     assert not inst.GetScalesAttr().IsAuthored()                            # Isaac did not draw per-frame scales
-    assert beads.sizes[0] <= .3
+    assert beads.sizes[0] <= .16
     z = [p[2] for p in inst.GetPositionsAttr().Get()]
     assert min(z[:2 * n]) > 5. and max(z[2 * n:]) == -500.
     assert beads.draw(cars, [['a', 'b', 1]], now=1.) == 1                 # the link that ended goes under the road
