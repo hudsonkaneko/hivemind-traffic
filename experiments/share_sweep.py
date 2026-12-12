@@ -142,96 +142,139 @@ def apply_arm(box, arm):
 
 # -------------------------------------------------------------------------------------------------- one cell
 
-def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=LEGS, behaviour='none',
-             warmup_s=120., sample_s=5., exact_rewards=False, driver_hook=None, workers=0, exact_crossing=False, quiet=True):
-    from experiments.goal_legs_run import behaviour_for
-    from traffic import la_sandbox as S
-    from traffic.goal_legs import GoalLegs, RoadMap
-    from traffic.window_burden import WindowBurden
+class Cell:
+    """One share-sweep cell, set up and stepped: the scene, the arm, the driver hook (route layer, cooperation), the
+    goal legs, the behaviour layer and the counts, exactly as `run_cell` runs them. `run_cell` steps it for the
+    cell's window and writes the results; experiments/live_traffic_server.py (`--scene la-integrated`) steps it with
+    no end and streams it to the Isaac Sim viewer. `measure=False` leaves the per-leg burden out (it only reads)."""
 
-    out = Path(out)
-    out.mkdir(parents=True, exist_ok=True)
-    started = time.time()
-    if not exact_crossing:
-        from traffic import fast_crossing
-        fast_crossing.install()      # bit-identical (tests/test_fast_crossing.py), about 2x on that function
-    record = {}
-    original = install_placement(S, share, seed, record)
-    try:
-        k = treated_count(share, total)
-        box = S.Sandbox(out / 'scene', total=total, ours=min(k, S.NAMES), seed=seed, workers=workers)
-        box.restart(total, min(k, S.NAMES), seed=seed)
-    finally:
-        S.place = original
-    env = box.env
-    treated = sorted(box.agents_all)
-    arm_settings = apply_arm(box, arm) if treated else dict(note='share 0: no treated car')
-    if not exact_rewards:
-        skip_unused_reward_work(env)
-    if driver_hook and treated and arm != PLAIN:
-        # e.g. the route layer (traffic/route_guard:install) or the route layer with the cooperation layer's
-        # wrapper (traffic/intent_coop:install): every policy arm gets it, so arms differ only in cooperation
-        import importlib
-        module, _, fn = driver_hook.partition(':')
-        getattr(importlib.import_module(module), fn)(box)
-    placed = sorted(env.states)
-    untreated = sorted(set(placed) - set(treated))
-    env.committed = set(untreated)                   # SUMO's cars: routed to their goals, not by the sandbox's shares
-    roads = RoadMap(env.network, keep=box.manifest['circulating_edges'])
-    starts = {r['vehicle_id']: (r['edge'], float(r['position'])) for r in env.sandbox_rows}
-    graph, route_rng = env.graph, random.Random(f'goal-legs-lanes:{seed}')
+    def __init__(self, seed, share, arm, out, total=TOTAL, legs_per_trip=LEGS, behaviour='none', warmup_s=120.,
+                 sample_s=5., exact_rewards=False, driver_hook=None, workers=0, exact_crossing=False, quiet=True,
+                 measure=True, minutes=MINUTES):
+        from experiments.goal_legs_run import behaviour_for
+        from traffic import la_sandbox as S
+        from traffic.goal_legs import RoadMap
+        from traffic.window_burden import WindowBurden
 
-    def lane_router(car, lane_id, plan):
-        lane_id = lane_id or env.states[car]['lane_id']
-        return graph.lane_route(lane_id, route_rng, env._keep, planned=plan, edges=max(S.ROUTE_EDGES, len(plan)))[0]
+        self.seed, self.share, self.arm, self.total, self.legs_per_trip = seed, share, arm, total, legs_per_trip
+        self.driver_hook, self.exact_crossing, self.quiet, self.workers = driver_hook, exact_crossing, quiet, workers
+        out = self.out = Path(out)
+        out.mkdir(parents=True, exist_ok=True)
+        started = time.time()
+        if not exact_crossing:
+            from traffic import fast_crossing
+            fast_crossing.install()      # bit-identical (tests/test_fast_crossing.py), about 2x on that function
+        record = self.record = {}
+        original = install_placement(S, share, seed, record)
+        try:
+            k = treated_count(share, total)
+            box = self.box = S.Sandbox(out / 'scene', total=total, ours=min(k, S.NAMES), seed=seed, workers=workers)
+            box.restart(total, min(k, S.NAMES), seed=seed)
+        finally:
+            S.place = original
+        env = self.env = box.env
+        treated = self.treated = sorted(box.agents_all)
+        self.arm_settings = apply_arm(box, arm) if treated else dict(note='share 0: no treated car')
+        if not exact_rewards:
+            skip_unused_reward_work(env)
+        if driver_hook and treated and arm != PLAIN:
+            # e.g. the route layer (traffic/route_guard:install) or the route layer with the cooperation layer's
+            # wrapper (traffic/intent_coop:install): every policy arm gets it, so arms differ only in cooperation
+            import importlib
+            module, _, fn = driver_hook.partition(':')
+            getattr(importlib.import_module(module), fn)(box)
+        placed = sorted(env.states)
+        untreated = sorted(set(placed) - set(treated))
+        env.committed = set(untreated)                   # SUMO's cars: routed to their goals, not by the sandbox's shares
+        roads = RoadMap(env.network, keep=box.manifest['circulating_edges'])
+        starts = {r['vehicle_id']: (r['edge'], float(r['position'])) for r in env.sandbox_rows}
+        graph, route_rng = env.graph, random.Random(f'goal-legs-lanes:{seed}')
 
-    # goals are drawn from (seed, car, leg): a car's id must not depend on the share, so goals go by place
-    slot_of = {r['vehicle_id']: r['slot'] for r in env.sandbox_rows}
-    legs = SlotGoalLegs(env.conn, roads, placed, seed, out, starts=starts, warmup_s=warmup_s, sample_s=sample_s,
-                        early=treated, lane_router=lane_router, slot_of=slot_of, treated=treated)
-    env.goal_plan = legs.plan_ahead
-    # the cohort: every place asked for; one SUMO refused is a request that never enters
-    final = {r['slot']: r for r in env.sandbox_rows}
-    rows = [final.get(a['slot'], dict(slot=a['slot'], edge=a['edge'], vehicle_id=f"refused:{a['slot']}"))
-            for a in record['asked']]
-    # what every comparison of this seed must share (traffic/window_burden.paired refuses a pair that does not)
-    import hashlib
-    trip_goals = {slot_of[car]: [(g.edge, g.pos) for g in (legs.sequences[car][k] for k in range(legs_per_trip))]
-                  for car in placed}
-    inputs = dict(seed=seed, total=total, H_s=minutes * 60., legs_per_trip=legs_per_trip,
-                  network_sha=hashlib.sha256(Path(env.network).read_bytes()).hexdigest()[:16],
-                  places_sha=hashlib.sha256(json.dumps(sorted((a['slot'], a['edge']) for a in record['asked']))
-                                            .encode()).hexdigest()[:16],
-                  starts_sha=hashlib.sha256(json.dumps(sorted((slot_of[c], *starts[c]) for c in placed))
-                                            .encode()).hexdigest()[:16],
-                  goals_sha=hashlib.sha256(json.dumps(sorted(trip_goals.items())).encode()).hexdigest()[:16],
-                  events='none')
-    burden = WindowBurden(rows, placed, treated, legs=legs_per_trip, inputs=inputs,
-                          labels=dict(arm=arm if treated else 'none', share=share))
-    burden.goals = {slot: g[-1] for slot, g in trip_goals.items()}
-    legs.listeners.append(burden.on_leg)
-    if arm == 'hive-quiet' and behaviour.endswith(':IntentCoopPolicy'):
-        behaviour += 'Silent'      # traffic/intent_coop's radio-off class: same windows and counts, nobody helps
-    layer = behaviour_for(behaviour, env, legs, seed) if treated and arm not in ('rule', PLAIN) else None
-    if layer is not None and arm == 'hive-quiet':
-        layer.comm = False         # any other layer: told its radio is off (and env.hive_radio_off is True)
-    from traffic.sweep_safety import FleetSafety
-    safety = FleetSafety(env.conn, treated)
-    if quiet:
-        from traffic import quiet_mode
-        quiet_mode.install(box, layer)   # debug output and unread report copies off; driving unchanged
-    H = minutes * 60.
-    steps = int(round(H / .1))
-    setup_s = time.time() - started
-    t0 = time.time()
-    for _ in range(steps):
+        def lane_router(car, lane_id, plan):
+            lane_id = lane_id or env.states[car]['lane_id']
+            return graph.lane_route(lane_id, route_rng, env._keep, planned=plan, edges=max(S.ROUTE_EDGES, len(plan)))[0]
+
+        # goals are drawn from (seed, car, leg): a car's id must not depend on the share, so goals go by place
+        slot_of = {r['vehicle_id']: r['slot'] for r in env.sandbox_rows}
+        legs = self.legs = SlotGoalLegs(env.conn, roads, placed, seed, out, starts=starts, warmup_s=warmup_s,
+                                        sample_s=sample_s, early=treated, lane_router=lane_router, slot_of=slot_of,
+                                        treated=treated)
+        env.goal_plan = legs.plan_ahead
+        self.burden = None
+        if measure:
+            # the cohort: every place asked for; one SUMO refused is a request that never enters
+            final = {r['slot']: r for r in env.sandbox_rows}
+            rows = [final.get(a['slot'], dict(slot=a['slot'], edge=a['edge'], vehicle_id=f"refused:{a['slot']}"))
+                    for a in record['asked']]
+            # what every comparison of this seed must share (traffic/window_burden.paired refuses a pair that does not)
+            import hashlib
+            trip_goals = {slot_of[car]: [(g.edge, g.pos) for g in (legs.sequences[car][k] for k in range(legs_per_trip))]
+                          for car in placed}
+            inputs = dict(seed=seed, total=total, H_s=minutes * 60., legs_per_trip=legs_per_trip,
+                          network_sha=hashlib.sha256(Path(env.network).read_bytes()).hexdigest()[:16],
+                          places_sha=hashlib.sha256(json.dumps(sorted((a['slot'], a['edge']) for a in record['asked']))
+                                                    .encode()).hexdigest()[:16],
+                          starts_sha=hashlib.sha256(json.dumps(sorted((slot_of[c], *starts[c]) for c in placed))
+                                                    .encode()).hexdigest()[:16],
+                          goals_sha=hashlib.sha256(json.dumps(sorted(trip_goals.items())).encode()).hexdigest()[:16],
+                          events='none')
+            burden = self.burden = WindowBurden(rows, placed, treated, legs=legs_per_trip, inputs=inputs,
+                                                labels=dict(arm=arm if treated else 'none', share=share))
+            burden.goals = {slot: g[-1] for slot, g in trip_goals.items()}
+            legs.listeners.append(burden.on_leg)
+        if arm == 'hive-quiet' and behaviour.endswith(':IntentCoopPolicy'):
+            behaviour += 'Silent'      # traffic/intent_coop's radio-off class: same windows and counts, nobody helps
+        self.behaviour = behaviour
+        layer = self.layer = behaviour_for(behaviour, env, legs, seed) if treated and arm not in ('rule', PLAIN) else None
+        if layer is not None and arm == 'hive-quiet':
+            layer.comm = False         # any other layer: told its radio is off (and env.hive_radio_off is True)
+        from traffic.sweep_safety import FleetSafety
+        self.safety = FleetSafety(env.conn, treated)
+        if quiet:
+            from traffic import quiet_mode
+            quiet_mode.install(box, layer)   # debug output and unread report copies off; driving unchanged
+        self.started = started
+
+    def step(self):
+        """One 0.1 s step of the cell; returns its time from the scene's start."""
+        box, env, layer = self.box, self.env, self.layer
         box.step()
         if layer is not None:
             layer.tick()
         t = round(env.time - env.start_time, 1)
-        legs.tick(t, env.states)
-        burden.tick(t, env.conn)
-        safety.tick(t)
+        self.legs.tick(t, env.states)
+        if self.burden is not None:
+            self.burden.tick(t, env.conn)
+        self.safety.tick(t)
+        return t
+
+    def roles(self):
+        """{car: role} for the viewer: 1 a hivemind car, 2 one asking for a gap, 3 one making a gap for another.
+        SUMO's cars are not listed (0)."""
+        out = {car: 1 for car in self.treated}
+        layer = self.layer
+        if layer is not None:
+            for asker in getattr(layer, 'jobs', {}) or {}:
+                out[asker] = 2
+            for helper in getattr(layer, 'helping', {}) or {}:
+                out[helper] = 3
+        return out
+
+
+def run_cell(seed, share, arm, out, total=TOTAL, minutes=MINUTES, legs_per_trip=LEGS, behaviour='none',
+             warmup_s=120., sample_s=5., exact_rewards=False, driver_hook=None, workers=0, exact_crossing=False, quiet=True):
+    cell = Cell(seed, share, arm, out, total=total, legs_per_trip=legs_per_trip, behaviour=behaviour,
+                warmup_s=warmup_s, sample_s=sample_s, exact_rewards=exact_rewards, driver_hook=driver_hook,
+                workers=workers, exact_crossing=exact_crossing, quiet=quiet, minutes=minutes)
+    box, env, legs, layer, safety, burden = cell.box, cell.env, cell.legs, cell.layer, cell.safety, cell.burden
+    treated, record, out = cell.treated, cell.record, cell.out
+    behaviour, arm_settings = cell.behaviour, cell.arm_settings
+    H = minutes * 60.
+    steps = int(round(H / .1))
+    setup_s = time.time() - cell.started
+    t0 = time.time()
+    for _ in range(steps):
+        cell.step()
     run_s = time.time() - t0
     if layer is not None and hasattr(layer, 'write'):
         from traffic import quiet_mode

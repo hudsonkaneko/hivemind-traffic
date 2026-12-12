@@ -1,0 +1,144 @@
+# Live Isaac Sim view on the SUMO base (v01)
+
+December 11, 2026. Milestone M6 of `documentation/sumo-base-plan-v01.md`. It builds on the integration viewer
+(`documentation/live-integrated-v01.md`, PR 124): same viewer, same window, same role colours. It is still a
+kinematic replay of SUMO's poses drawn in Isaac Sim, not physics.
+
+Hudson's requirements (December 11): the Isaac Sim view must be usable live, not only as an offline replay. Keep
+the share slider (it tells the traffic server to reassign cars). Use a PointInstancer with one prototype per role
+for the live role colours. Use OpenUSD variant sets to switch between recorded runs at 0/50/80/100% share for demo
+replays, including 2,000-car runs.
+
+## What it is
+
+`--scene la-sumo-hive` runs the hivemind stack on SUMO's own driver (`traffic/live_sumo_hive.py`). The scene is
+built the way `experiments/goal_legs_run.py --driver sumo` builds it:
+
+- the LA sandbox, with every car one of SUMO's own drivers
+- a share of the cars are hivemind cars, with goal legs (`setRoute` plus SUMO's own lane changing)
+- a behaviour layer on top, `traffic.sumo_hive:IntentAhead` by default (the main thread's default layer).
+  `--behaviour module:Class` picks another one, and `none` runs route following only.
+
+**Drivers (since PR 130).** SUMO's cars use the approved baseline (`traffic/driver_traits.py`, `baseline-v3`): fitted
+human traits, random start places, and 65 mph mainline limits (fast drivers reach about 78 mph). Hivemind cars are
+the one uniform AV type (`driver_traits.AV`). A car taken on gets the AV type, and a car let go gets its own human
+traits back. `--drivers NAME` picks another trait set, and `--human-hive` keeps human traits on hivemind cars. With
+this baseline, 600 cars at 50% ran at 3.1x real time for 2 minutes in the cloud, with 0 collisions.
+
+**The share slider works in the running scene.** Every car is already a SUMO car, so a new share only changes which
+cars the layers command. No new SUMO run is started:
+
+- A car that stays hivemind keeps its goal and route.
+- A car that is let go drives on as a plain SUMO car.
+- A car that is taken on gets goals once it has room to reach its lanes (see below).
+- The layer is released (`release()` puts back every per-car SUMO setting) and built again for the new set.
+
+A change from 50% to 80% at 600 cars took 0.5 s. A new scene takes about 40 s to build. The hivemind cars are a
+nested prefix of one seeded order of cars, so raising the share keeps every car that was hivemind.
+
+This is not the same draw as `goal_legs_run.hive_cars`, which uses `random.sample` per share. So live 50% is a
+different set of cars than a sweep run at 50% with the same seed.
+
+**Taking a car on mid-run.** A SUMO car can be 30 m before a split, in the lane for the other branch. Given its
+first goal there, it did a 9 m/s² emergency stop at the end of its lane (600 cars, seed 1, 50% to 80% at 30 s). The
+cause is that `GoalSequence` falls back to the least-short draw when no goal gives notice. A car taken on now waits
+until it has the goal rule's notice before the next split (1,000 m plus 500 m per lane to cross). At 600 cars,
+87 of 180 had to wait, and all but 3 were taken on within 2 minutes. PR 127's `GoalRule` fixes the fallback order
+itself; the live scene should switch to it once that PR lands.
+
+**Roles in a frame:** 0 SUMO (grey), 1 hivemind (orange), 2 asking for a gap (red, the layer's `jobs`), 3 opening
+one (green, `helping`). The viewer draws these with the PointInstancer that PR 124 added: four prototypes, with
+per-car proto indices written only when a role changes. With usd-core it took 1.6 ms a frame at 600 cars and
+4.5 ms at 2,000. The window's full/proxy detail toggle now switches all four prototypes. Before, it skipped the
+asking and helping cars.
+
+## Speed (cloud, 4 cores, seed 1, 3 simulated minutes, unpaced)
+
+Step plus frame plus JSON, as the server does it. Real-time factor is the mean.
+
+| Cars | Share | ms per step (mean / median / p95) | Real-time factor | SUMO | Layer | Goal legs | Frame |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 600 | 50% | 34.5 / 29.9 / 43.3 | **2.9x** | 20.1 | 0.6 | 4.1 | 8.7 |
+| 600 | 100% | 39.5 / 31.9 / 47.7 | **2.5x** | 21.1 | 1.2 | 7.1 | 9.0 |
+| 1,000 | 50% | 68.0 / 58.0 / 86.1 | **1.5x** | 41.7 | 1.2 | 7.5 | 15.5 |
+| 1,400 | 50% | 98.1 / 84.0 / 125.3 | **1.0x** | 60.8 | 1.8 | 10.2 | 22.5 |
+| 1,400 | 100% | 111.8 / 92.3 / 136.7 | **0.9x** | 64.2 | 4.4 | 16.7 | 23.6 |
+
+The old live scene on the Python rule driver ran 600 cars at 50% at about **0.1x** (`live-integrated-v01.md`). That
+makes this about **29x faster** at 600 cars, so 600 and 1,000 cars run live with no buffer. At 1,400 cars it is at
+real time with no headroom. Hudson's PC has 16 cores, but SUMO is single-threaded, so expect a gain from its faster
+cores, not from the core count. This still needs measuring there.
+
+These numbers are for the old SumoHive layer. The layer costs 1 to 4 ms either way, so IntentAhead should not
+change the table much.
+
+- **Start-up hitch.** The first step routes every hivemind car's first goal, which took 4.7 s at 600 cars and 50%,
+  and 20.6 s at 1,400 cars and 100%. The window shows nothing until it is done.
+- **The over-the-socket check.** The server ran 600 cars paced at 1.00x for 90 simulated seconds, with 43 ms steps
+  and a client like the viewer reading every frame. A share change from 50% to 80% was applied in the running scene.
+  All four roles appeared, and there were 0 collisions and 0 teleports.
+
+## Share replay (OpenUSD variant set)
+
+Live, the simulation decides which cars are hivemind. For the demo, recorded runs at several shares are switched
+instead:
+
+1. `experiments/record_share_runs.py` runs the SUMO-base scene at each share, with the same seed, unpaced. It writes
+   one `share-P.frames.jsonl.gz` and one `share-P.json` per share.
+2. `scripts/build_share_replay.py` (pure OpenUSD) writes `share-replay.usda`. Its prim `/World/Traffic/Replay`
+   carries the variant set `share` (`share_000`, `share_050`, ...). Each variant references one run layer
+   `share-P.usdc`, which holds a PointInstancer with the same four role prototypes. Positions, orientations, proto
+   indices and invisible ids are time-sampled, at 10 time codes per second. Each car keeps one slot for the whole
+   run, so interpolation never blends two cars. A car off the road is hidden.
+3. `live_isaac_viewer.py --replay share-replay.usda` loads it in place of a server. The share slider picks the
+   nearest recorded run, a variant switch recomposes one prim, the clock loops, and `--play-speed` sets the
+   playback rate. Nothing is simulated, so a 2,000-car run plays like a 600-car one.
+
+Checked here: runs at 600 cars, 60 s, 0/50/100% (0 collisions in each) built into three layers of 3.6 MB each,
+at 5 frames a second. Switching the variant changes the roles drawn: at 30 s, 0% has 600 grey cars, 50% has 300
+grey and 300 orange, and 100% has 594 orange, 3 red and 3 green. Size grows with cars times seconds. A 2,000-car,
+5-minute run is about 60 MB per share. `tests/test_share_replay.py` covers the variant set, the role switch,
+interpolation, hiding and orientation.
+
+## Run it (Hudson's PC)
+
+Live, 600 cars at 50%:
+
+    C:\isaacsim\python.bat scripts/live_isaac_viewer.py --scene la-sumo-hive --launch-server --view free --vehicle proxy --out outputs/live-loop/sumo-hive
+
+Add `--total 1000` for 1,000 cars, or `--buffer 120` above about 1,400 cars.
+
+Share replay at 2,000 cars, 5 minutes per share. Recording takes about an hour in all; a recording run does not need
+Isaac:
+
+    .venv-traffic\Scripts\python.exe experiments/record_share_runs.py --total 2000 --seconds 300 --shares 0 50 80 100 --out outputs/share-replay/la-2000
+    C:\isaacsim\python.bat scripts/build_share_replay.py --runs outputs/share-replay/la-2000 --out outputs/share-replay/la-2000/usd
+    C:\isaacsim\python.bat scripts/live_isaac_viewer.py --replay outputs/share-replay/la-2000/usd/share-replay.usda --view free --out outputs/live-loop/replay
+
+`build_share_replay.py` needs OpenUSD's Python: Isaac's has it, or run `pip install usd-core` in the traffic venv.
+`--vehicles outputs/live-loop/sumo-hive/layers/vehicles.usda` uses the live viewer's car layer instead of block
+cars, which gives the full car model.
+
+## Checked on Hudson's PC (December 11, afternoon)
+
+Hudson: "isaacsim viewer works fine".
+
+- **Server alone:** 600 cars, 50% share. Steps took 12 to 14 ms, and it ran at 1.00x paced, with 0 collisions.
+- **Viewer with block cars:** 61 to 75 FPS at 600 cars and about 59 at 1,682. All four role colours appeared in a
+  screenshot.
+- **Share changes in the running scene:** 50 to 20 to 100% worked. 100 to 60% failed a step (`KeyError` on cars
+  still waiting for goals from the change before). That is fixed in 668fb68, and the test fails without the fix.
+- **Asking and helping cars:** only 2 to 6 of 600 at a time, so they were hard to see. They now always carry a pin
+  (8290798).
+- **Full car at 2,500 cars:** 30 to 35 FPS, with dips to 15 to 17 FPS. The sim ran at 0.55x real time, which is the
+  real limit at that size. With the level of detail (41902a1: the nearest 150 cars as the full car, the rest as
+  block cars, `--full-cars`), the viewer held 34.6 FPS and the render took 15.7 ms a frame, against about 20 ms
+  before.
+- **The car model:** a local asset of unverified origin. `/vehicles/` is in `.gitignore`, and Hudson's rule is that
+  it is never pushed.
+
+## Not checked
+
+- **The `--replay` mode inside Isaac.** The timeline driving and the variant switch have not been seen on screen.
+  The live view has.
+- **The 2,000-car replay.** Only a 600-car, 1-minute replay was built.

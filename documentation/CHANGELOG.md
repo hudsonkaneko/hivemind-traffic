@@ -4,6 +4,16 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-11 - Release v2: the hivemind sim on SUMO's own driver
+
+- **Asked:** "also start building this new version into v2 of the release".
+- **Built:** the SUMO-base build with the live Isaac view and early lane planning merged in;
+  `experiments/sumo_sweep.py`: `av-hive` is now close following (`traffic.sumo_follow:CloseFollow`), new control arms
+  `av-gap` and `av-gap-queue`, the old stack kept as `av-hive-v01`, default arms `av-off av-hive av-gap`, `vsav_`
+  pairing against `av-off` in cells.csv, and a `smoke` command; the live scene's default layer is close following.
+- **Written:** `documentation/release-v2.md` (how to run, arms, output files, known limits).
+- **Not in it:** wave smoothing, the split-reflex variants, the shared-braking safety test (still being built).
+
 ## 2026-12-11 - Baseline v4: human-like perception and start places clear of lane ends (default)
 
 - **Asked:** a test of our car against human-like drivers at 50/50; then "yes" to perception errors plus the start
