@@ -64,6 +64,11 @@ class CloseFollow:
             except Exception:
                 continue
             own = self.own[car]
+            held = (self.env.__dict__.get('tau_holds') or {}).get(car)
+            if held is not None:          # another layer holds this car's time gap for now (traffic/sumo_gap.py):
+                self.now[car] = held      # leave it, and go on from that value once it lets go
+                c['held_car_s'] += s['decide_s']
+                continue
             behind_hive = bool(lead and lead[0] in self.hive)
             if behind_hive and s['link_down'] > 0. and self._down(car):
                 behind_hive = False
