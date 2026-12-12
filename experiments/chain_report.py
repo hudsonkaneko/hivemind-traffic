@@ -25,8 +25,13 @@ def rows(path, key):
 def cell(d):
     run = json.loads((d / 'run.json').read_text(encoding='utf-8'))
     legs, ledger = rows(d / 'legs.csv', 'car'), rows(d / 'leg_ledger.csv', 'car')
-    good = {k: r for k, r in legs.items() if r['counted'] == '1' and r['status'] == 'arrived'}
-    counted = [r for r in legs.values() if r['counted'] == '1']
+    # A goal reached = a leg that started after the warm-up and arrived. NOT the runner's `counted` flag: that one
+    # asks whether the leg could finish at 2.5x its free-flow time, and the free-flow time is computed from the
+    # car's wished speed, which chain forming raises. With `counted` the chain arm showed +53% goals where the
+    # count below shows +49% (seed 1): an artefact of the flag, not of the driving.
+    warm = float(run['warmup_s'])
+    good = {k: r for k, r in legs.items() if float(r['start_t']) >= warm and r['status'] == 'arrived'}
+    counted = [r for r in legs.values() if float(r['start_t']) >= warm]
     m = run['layer_counts'].get(METER, {})
     open_s = max(m.get('open_car_s', 0), 1)
     everywhere = max(sum(m.get(f'{b}_car_s', 0) for b in ('open', 'mid', 'queue')), 1)
@@ -39,7 +44,9 @@ def cell(d):
         time=st.mean(float(r['travel_s']) for r in good.values()) if good else float('nan'),
         missed=sum(int(r['missed_splits']) for r in counted),
         fuel=s['all'].get('l_per_100km'), fuel_hive=s['hivemind'].get('l_per_100km'),
-        speed=s['all'].get('mean_speed_m_s'),
+        speed=s['all'].get('mean_speed_m_s'), km=s['all'].get('km'),
+        hard45_hive=s['hivemind'].get('hard_brakes_4_5_per_1k'), hard45_regular=s['regular'].get('hard_brakes_4_5_per_1k'),
+        brakers=s['all'].get('cars_hard_braking'),
         hard=s['all'].get('hard_brakes_3_per_1k'), hard_regular=s['regular'].get('hard_brakes_3_per_1k'),
         drop=drop.get('cars_per_hour'), drop_queued=drop.get('queued_share'),
         collisions=run.get('sumo_collisions_total'), teleports=run.get('sumo_teleports'),
@@ -78,9 +85,9 @@ def main():
             continue
         print(f'\n## seed {seed}\n')
         print('| arm | hivemind time on open road in a chain | ... in a line of 4+ | mean line | open road share of time | '
-              'goals | vs base | matched trip time | hivemind | regular | matched fuel/km | fleet L/100km | lane-drop cars/h '
-              '(queued) | missed exits | hard brakes /1k (regular) | collisions |')
-        print('|' + ' --- |' * 16)
+              'goals reached | vs base | km driven | matched trip time | hivemind | regular | matched fuel/km | fleet L/100km | lane-drop cars/h '
+              '(queued) | missed exits | brakes over 4.5 m/s2 per 1k car-s: hivemind (regular) | cars that braked hard | collisions |')
+        print('|' + ' --- |' * 18)
         for arm in arms:
             if arm not in by:
                 continue
@@ -91,13 +98,14 @@ def main():
             g = 100. * (c['goals'] / b['goals'] - 1.)
             vals = dict(linked=100 * c['open_linked'], line4=100 * c['open_line_4'], line=c['open_line'],
                         open=100 * c['open_share'], goals=c['goals'], goals_pct=g, time=t, time_h=th, time_r=tr, fuel=f,
-                        l100=c['fuel'], drop=c['drop'], missed=c['missed'], hard=c['hard'], hard_r=c['hard_regular'],
+                        l100=c['fuel'], drop=c['drop'], missed=c['missed'], hard45_hive=c['hard45_hive'], hard45_regular=c['hard45_regular'],
+                        km_pct=100. * (c['km'] / b['km'] - 1.), brakers=c['brakers'],
                         collisions=c['collisions'], all_linked=100 * c['all_linked'])
             for k, v in vals.items():
                 table[arm][k].append(v)
             print(f"| {arm} | {vals['linked']:.1f}% | {vals['line4']:.1f}% | {vals['line']:.1f} | {vals['open']:.0f}% | "
-                  f"{c['goals']} | {g:+.1f}% | {t:+.1f}% | {th:+.1f}% | {tr:+.1f}% | {f:+.1f}% | {c['fuel']} | "
-                  f"{c['drop']:.0f} ({c['drop_queued']}) | {c['missed']} | {c['hard']} ({c['hard_regular']}) | "
+                  f"{c['goals']} | {g:+.1f}% | {100. * (c['km'] / b['km'] - 1.):+.1f}% | {t:+.1f}% | {th:+.1f}% | {tr:+.1f}% | {f:+.1f}% | {c['fuel']} | "
+                  f"{c['drop']:.0f} ({c['drop_queued']}) | {c['missed']} | {c['hard45_hive']} ({c['hard45_regular']}) | {c['brakers']} | "
                   f"{c['collisions']} |")
             if c['counts']:
                 print(f"|  | chain layer: {c['counts']} |")

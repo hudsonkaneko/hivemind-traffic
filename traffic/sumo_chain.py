@@ -55,6 +55,7 @@ SETTINGS = dict(
     ease_factor=1.0,     # the chased chain's head slows to this share of its wished speed (1 = never)
     ease_max_s=45.,      # ... for at most this long, then not again for ease_rest_s
     ease_rest_s=120.,
+    wind_m_s2=1.0,       # a released car that is above its own wished speed slows to it at this rate
 )
 
 
@@ -97,6 +98,7 @@ class ChainForm:
         self.every = max(1, int(round(self.s['decide_s'] / DT)))
         self.steps = 0
         self.saved = {}        # car -> (speed factor, top speed, lane-change mode) as they were
+        self.leaving = {}      # car -> the same, while a released car slows to its own wished speed
         self.set = {}          # car -> the factor it has now
         self.catch = {}        # car -> [leader, since, best gap, time of best gap]
         self.rest = {}         # car -> (leader, until)
@@ -129,6 +131,12 @@ class ChainForm:
         return st['speed'] >= self.s['open_frac'] * self.limit(lane)
 
     def _take(self, car, factor):
+        if car in self.leaving:                    # back in a role before it had slowed to its own speed
+            self.saved[car] = self.leaving.pop(car)
+            try:
+                self.v.setLaneChangeMode(car, self.saved[car][2] & ~SPEED_GAIN_BITS)
+            except Exception:
+                pass
         if car not in self.saved:
             try:
                 saved = (self.v.getSpeedFactor(car), self.v.getMaxSpeed(car), self.v.getLaneChangeMode(car))
@@ -144,17 +152,38 @@ class ChainForm:
                 return
             self.set[car] = factor
 
-    def _give_back(self, car):
+    def _give_back(self, car, at_once=False):
+        """The car's own wished speed, top speed and lane-change mode again. SUMO cuts a car that is above its
+        wished speed down to it in ONE step (a car released at 70 mph on a 65 mph lane lost 2 m/s in 0.1 s: logged
+        as braking at 9 m/s^2, ten times the hard brakes of close following alone). So a car that is faster than
+        its own wished speed keeps a wished speed just under its current speed, lowered every step at
+        `wind_m_s2`, until it is back at its own."""
         saved = self.saved.pop(car, None)
         self.set.pop(car, None)
         if saved is None:
             return
         try:
+            self.v.setLaneChangeMode(car, saved[2])
+            if not at_once and self._wind(car, saved):
+                self.leaving[car] = saved
+                return
             self.v.setSpeedFactor(car, saved[0])
             self.v.setMaxSpeed(car, saved[1])
-            self.v.setLaneChangeMode(car, saved[2])
         except Exception:
             pass
+
+    def _wind(self, car, saved):
+        """One step of slowing a released car to its own wished speed. False once it is there (or gone)."""
+        st = self.env.states.get(car)
+        if st is None:
+            return False
+        limit = self.limit(st['lane_id'])
+        own = min(limit * saved[0], saved[1])
+        target = st['speed'] - self.s['wind_m_s2'] * DT
+        if limit <= 0. or target <= own:
+            return False
+        self.v.setSpeedFactor(car, target / limit)
+        return True
 
     def _shared(self, car, lead):
         try:
@@ -203,8 +232,10 @@ class ChainForm:
                         c['skipped_line_full'] += 1
                         continue
                     closing = max(s['chase_factor'] - 1., 0.) + max(1. - s['ease_factor'], 0.)
+                    if closing <= 0. and gap_s > s['far_s']:
+                        continue                   # nothing closes the gap (the staying-only control)
                     need = (gap - s['near_s'] * states[car]['speed']) / max(closing, .01)
-                    if self._shared(car, lead) < need + s['share_m']:
+                    if closing > 0. and self._shared(car, lead) < need + s['share_m']:
                         c['skipped_routes_part'] += 1
                         self.rest[car] = (lead, t + 10.)
                         continue
@@ -247,13 +278,29 @@ class ChainForm:
             self._take(car, factor)
 
     def tick(self):
+        for car in list(self.leaving):
+            saved = self.leaving[car]
+            try:
+                if not self._wind(car, saved):
+                    self.leaving.pop(car)
+                    self.v.setSpeedFactor(car, saved[0])
+                    self.v.setMaxSpeed(car, saved[1])
+            except Exception:
+                self.leaving.pop(car, None)
         if self.steps % self.every == 0:
             self._decide(self.env.states, round(self.env.time - getattr(self.env, 'start_time', 0.), 1))
         self.steps += 1
 
     def release(self):
         for car in list(self.saved):
-            self._give_back(car)
+            self._give_back(car, at_once=True)
+        for car, saved in list(self.leaving.items()):
+            try:
+                self.v.setSpeedFactor(car, saved[0])
+                self.v.setMaxSpeed(car, saved[1])
+            except Exception:
+                pass
+        self.leaving.clear()
         self.catch.clear()
 
 
@@ -278,6 +325,34 @@ class ChainFormBoth(ChainForm):
 
     def __init__(self, env, legs, seed, settings=None):
         super().__init__(env, legs, seed, dict(dict(ease_factor=.92), **(settings or {})))
+
+
+class ChainFormHold(ChainForm):
+    """Control: no catching up. Only the staying part: a car that happens to come within `far_s` of a hivemind
+    leader at speed gets the raised wished speed, so it can settle at the short gap. Nobody exceeds the limit to
+    close a gap. Separates "cars drive 5 mph faster" from "cars hold the short gap at speed"."""
+    name = 'sumo-chain-v01-hold-only'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(dict(chase_factor=1.0), **(settings or {})))
+
+
+class FasterAlways:
+    """Control: no chains at all. Every hivemind car's wished speed is `chase_factor` x the limit all the time
+    (what a catching car is allowed). If this does as well as ChainForm, the gain was the speeding."""
+    name = 'sumo-chain-v01-faster-always'
+
+    def __init__(self, env, legs, seed, settings=None):
+        f = dict(SETTINGS, **(settings or {}))['chase_factor']
+        v = env.conn.vehicle
+        self.counts = dict(cars=0)
+        for car in sorted(legs.hive):
+            v.setMaxSpeed(car, v.getMaxSpeed(car) * f)
+            v.setSpeedFactor(car, v.getSpeedFactor(car) * f)
+            self.counts['cars'] += 1
+
+    def tick(self):
+        pass
 
 
 # ----------------------------------------------------------------------------------------------------- the measure
