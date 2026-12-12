@@ -97,9 +97,10 @@ from traffic.live_loop import CONTROL, LA_ROW, LIVE_MERGE_PROFILES, LiveLoop, Li
     _OpenLedger, cache_lane_graph, forget, vehicle_types
 
 SCHEMA = 'la_sandbox_v01'
-SANDBOX_DIR = 'outputs/live-loop/la-sandbox-net-03'      # the live network with the funnel's paths uncrossed and
-#                                                          no lane changes inside the junctions of NO_CHANGE_FROM
-#                                                          (net-02: junction n104 only; net-01: none)
+SANDBOX_DIR = 'outputs/live-loop/la-sandbox-net-04'      # the live network with the funnel's paths uncrossed, no lane
+#   changes inside the junctions of NO_CHANGE_FROM and the posted speed limits of SPEED_LIMITS.
+#   net-03: the same without the speed limits (65 / 45 mph everywhere); net-02: lane changes closed at n104 only;
+#   net-01: none. Cells on different networks are not to be paired.
 # The lead road onto the south-west loop funnels two 4-lane roads into one of 5 lanes over 62 m (node n129): way
 # 9000000013 comes in on the right, 9000000014 on the left. The model's lane links send 13's lanes to lanes 0-3 and
 # 14's to lanes 1-4, so 14's right lanes cross 13's left lanes. In SUMO that junction locked up: with 600 cars a
@@ -130,6 +131,44 @@ NO_CHANGE_FROM = ('w25448113',      # n104
                   'w1119801766', 'w27767428', 'w969805084',                    # n59, n94, n92
                   'w1343737681', 'w519326495', 'w866658576', 'w970050655')     # n63, n14, n50, n102
 NO_CHANGE_CONNECTIONS = 45
+# Posted speed limits (the user, December 12, 2026, after the road audit, project file
+# i10-lane-drop/road-layout-audit-v01.md: "sure, just make sure it doesn't add like crazy traffic buildup").
+# Until net-04 every mainline way was 65 mph and every ramp and connector 45 mph.
+#   55 mph  CA 110 (Harbor Freeway) and the I-10 express lanes: OpenStreetMap's maxspeed on 25 of these ways; the few
+#           pieces of the same two roads that carry no tag get the road's limit too. I-10 itself and I-110 south of
+#           the interchange (w1528876153) stay 65 mph, as tagged.
+#   ramps   OpenStreetMap tags almost none (one 30 mph advisory at exit 21), so a ramp's limit is the speed its
+#           tightest curve allows: v = sqrt(2.5 m/s^2 * R), R the smallest radius through three points 25 m apart
+#           along the way's line, rounded down to 5 mph, never under 25 mph and never over the 45 mph it had.
+#           2.5 m/s^2 is about the side friction plus superelevation highway design allows at 30 mph. By that rule
+#           the San Pedro connector (w148356688, R = 178 m) and 60 other ramp ways keep 45 mph.
+#   The loops that close the model (w9000000...) are not real roads and keep 65 mph.
+# Measured before and after: documentation/posted-limits-v01.md.
+MPH = .44704
+UNLIMITED_EDGES = 'edges-before-limits.edg.xml'
+SPEED_LIMITS_MPH = {
+    55: (
+    'w1013054037', 'w113403566', 'w113403568', 'w113403570', 'w11340357200', 'w11340357201', 'w113403573',
+    'w113403574', 'w113403575', 'w113403576', 'w113403577', 'w121941957', 'w124165201', 'w124165214',
+    'w148238652', 'w148238656', 'w148249774', 'w148249776', 'w148252661', 'w148252682', 'w148252691',
+    'w229633966', 'w229633967', 'w24849554', 'w25448110', 'w48118014', 'w51538573', 'w866658576',
+    ),
+    40: (
+    'w11988242700', 'w148356733', 'w148356783', 'w27767422', 'w27767428', 'w386112881', 'w783516709',
+    'w783516710',
+    ),
+    35: (
+    'w148356684', 'w148356719', 'w148356743', 'w148356776', 'w25448202', 'w25448293', 'w27767404', 'w674641353',
+    ),
+    30: (
+    'w113403563', 'w119882426', 'w148356685', 'w386112912', 'w399273685',
+    ),
+    25: (
+    'w1007348266', 'w1020818512', 'w1021935648', 'w148356702', 'w148356718', 'w148356775', 'w25448214',
+    'w25448217', 'w27767423', 'w386112880',
+    ),
+}
+SPEED_LIMITS = {way: round(mph * MPH, 2) for mph, ways in SPEED_LIMITS_MPH.items() for way in ways}
 NO_CHANGE_CLASS = 'authority'      # SUMO's "who may change lane here" is a list of vehicle classes; no car is this
 # SUMO's drivers, one by one (`sumo_driver`). Each of SUMO's cars keeps its driver type and gets its own values:
 #   speed       the car's desired speed, as a share of its type's: normal, mean 1, deviation 0.10, drawn again outside
@@ -219,11 +258,23 @@ def sandbox_network(root):
         m = json.loads(made.read_text(encoding='utf-8'))
         if m.get('source_sha256') == _digest(source / 'network.net.xml') and m.get('funnel') == funnel \
                 and m.get('no_change_from') == list(NO_CHANGE_FROM) \
+                and m.get('speed_limits') == SPEED_LIMITS \
                 and m.get('network_sha256') == _digest(target / 'network.net.xml'):
             return target
     target.mkdir(parents=True, exist_ok=True)
-    for name in ('nodes.nod.xml', 'edges.edg.xml'):
-        (target / name).write_bytes((source / name).read_bytes())
+    (target / 'nodes.nod.xml').write_bytes((source / 'nodes.nod.xml').read_bytes())
+    edges = ET.parse(source / 'edges.edg.xml')
+    limited = 0
+    for e in edges.getroot().iter('edge'):
+        if e.get('id') in SPEED_LIMITS:
+            e.set('speed', f"{SPEED_LIMITS[e.get('id')]:.2f}")
+            limited += 1
+    if limited != len(SPEED_LIMITS):
+        raise ValueError(f'{limited} of the {len(SPEED_LIMITS)} ways with a posted limit are in {source}')
+    edges.write(target / 'edges.edg.xml', encoding='utf-8', xml_declaration=True)
+    # for `priority_reference`: which lane gives way at a merge is read from a compile with the old speeds, so a
+    # lower limit on one ramp does not turn round who gives way where two ramps meet (n36 did)
+    (target / UNLIMITED_EDGES).write_bytes((source / 'edges.edg.xml').read_bytes())
     connections = ET.parse(source / 'connections.con.xml')
     changed = 0
     for c in connections.getroot().iter('connection'):
@@ -245,10 +296,11 @@ def sandbox_network(root):
     manifest = json.loads((source / 'manifest.json').read_text(encoding='utf-8'))
     manifest.update(sandbox_schema=SCHEMA, source=f'{NETWORK_DIR}/network.net.xml',
                     source_sha256=_digest(source / 'network.net.xml'), funnel=funnel, funnel_into=FUNNEL_INTO,
-                    no_change_from=list(NO_CHANGE_FROM),
+                    no_change_from=list(NO_CHANGE_FROM), speed_limits=SPEED_LIMITS,
                     network_sha256=_digest(target / 'network.net.xml'),
                     note='the live network with the funnel into way 9000000012 connected in lane order and no lane '
-                         'changes inside the junctions where one lane leads onto two ways (NO_CHANGE_FROM)')
+                         'changes inside the junctions where one lane leads onto two ways (NO_CHANGE_FROM) and posted speed '
+                         'limits (SPEED_LIMITS)')
     made.write_text(json.dumps(manifest, indent=1) + '\n', encoding='utf-8')
     return target
 
@@ -268,8 +320,9 @@ def priority_reference(root, network=SANDBOX_DIR):
                 and m.get('network_sha256') == _digest(target / 'network.net.xml'):
             return target / 'network.net.xml'
     target.mkdir(parents=True, exist_ok=True)
-    for name in ('edges.edg.xml', 'connections.con.xml'):
-        (target / name).write_bytes((source / name).read_bytes())
+    (target / 'connections.con.xml').write_bytes((source / 'connections.con.xml').read_bytes())
+    unlimited = source / UNLIMITED_EDGES
+    (target / 'edges.edg.xml').write_bytes((unlimited if unlimited.is_file() else source / 'edges.edg.xml').read_bytes())
     nodes = ET.parse(source / 'nodes.nod.xml')
     changed = 0
     for n in nodes.getroot().iter('node'):
