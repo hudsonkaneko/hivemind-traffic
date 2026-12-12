@@ -70,6 +70,11 @@ HUMAN_V3 = dict(_SCENE, name='human-drivers-v3', traits=True, model='IDM', speed
 # each car the fastest speed that is safe behind its leader ('max') instead of 12 m/s for all. The place depends on
 # the seed and the car count only. la_sandbox.place does it; a set carries it as `start`.
 START_RANDOM = dict(name='random-start-v1', min_gap_m=8., speed='max')
+# START_RANDOM without the places in the last 150 m of a lane. A car placed 40 m before its lane's end at 75 mph whose
+# first goal leads off another lane cannot stop: SUMO stops it dead at the end ("emergency stop ... no connection") and
+# the car behind hits it (seed 3, sumo_348 into sumo_344 on w9000000007_3 at 2 s, in every arm). 150 m is the stopping
+# distance from 75 mph at 4 m/s^2 with a margin. The other places are the same draws; freed cars fill later places.
+START_RANDOM_V2 = dict(START_RANDOM, name='random-start-v2', draws=START_RANDOM['name'], end_clear_m=150.)
 # the same drivers deciding every 0.3 to 1.0 s instead of every 0.1 s
 HUMAN_V3R = dict(HUMAN_V3, name='human-drivers-v3r', action_step=(.3, 1.0))
 # Human-like perception and reflexes (the user, December 11: "wait we should have perception and reflexes also be
@@ -140,6 +145,9 @@ def sets():
     # human-like perception alone (-v3p) and with human-like reaction intervals (-v3h): the baseline's draws unchanged
     out['baseline-v3p'] = dict(out['baseline-v3'], name='baseline-v3p', perception=PERCEPTION)
     out['baseline-v3h'] = dict(out['baseline-v3'], name='baseline-v3h', perception=PERCEPTION, reaction=REACTION)
+    # the same two sets from start places kept clear of lane ends (the start-up collision fix): not yet a default
+    for name in ('baseline-v3', 'baseline-v3h'):
+        out[f'{name}+start2'] = dict(out[name], name=f'{name}+start2', start=START_RANDOM_V2)
     # comparison only, share 0 only (UniformAV cannot take the model's errors off a car): the baseline on SUMO's EIDM
     out['baseline-v3e'] = dict(out['baseline-v3'], name='baseline-v3e', model='EIDM')
     for median in ACCEL_VARIANTS:

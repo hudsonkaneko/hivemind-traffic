@@ -230,6 +230,16 @@ Reading: human-like sensing and reflexes cost about 3 mph, 6% fuel and 10% of go
 (still under 1 step in 1,000) and give no collisions. The independent Extended IDM lands in the same place on speed
 and fuel, so the size is not an artefact of one mechanism. Step time rises from 49 to 73-82 ms with the device.
 
+## Start-up collision in seed 3 and the start variant `+start2`, December 11
+
+Found by the 3-seed PC runs and the lane-planning thread: on seed 3, in every arm, `sumo_348` runs into `sumo_344` on
+`w9000000007_3` about 2 s after the start. Cause: the random start placed `sumo_344` 40 m before its lane's end at
+75 mph, and its first goal leads off another lane; SUMO stops such a car dead at the lane's end and the next car hits
+it. Seed 1 has three such emergency stops without a collision. `baseline-v3+start2` and `baseline-v3h+start2` use the
+same place draws without the last 150 m of a lane. First minute, 1,000 cars, all-human, seeds 1/2/3: emergency stops
+3/0/1 to 0/0/0, emergency-braking warnings 7/5/8 to 0/0/0, collisions 0/0/2 to 0/0/0. Not a default: it moves the
+start places of every seed, so it belongs with the next baseline change.
+
 ## Commands
 
     python experiments/sumo_sweep.py cell --seed 1 --share 0 --total 1400 --minutes 20 --sample-s 2 --drivers human-v3 --out outputs/driver-traits/n1400-human-v3

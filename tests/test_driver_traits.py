@@ -133,3 +133,10 @@ def test_demand_file_carries_the_device_and_the_av_loses_it(tmp_path):
 
     T.apply_av(Vehicle(), 'sumo_1')
     assert [c[1:] for c in calls if c[0] == 'setParameter'][2:] == [(k, v) for k, v in T.PERCEPTION_OFF.items()]
+
+
+def test_start2_is_the_same_draws_clear_of_lane_ends():
+    a, b = T.resolve('baseline-v3'), T.resolve('baseline-v3+start2')
+    assert b['start']['draws'] == a['start']['name'] and b['start']['end_clear_m'] == 150.
+    assert T.table(a, 3, SLOTS[:50]) == T.table(b, 3, SLOTS[:50])
+    assert T.resolve('baseline-v3h+start2')['perception'] == T.PERCEPTION

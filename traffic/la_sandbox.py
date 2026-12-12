@@ -1567,7 +1567,7 @@ def place(graph, keep, total, ours, seed, road_share=None, cars_per_km=None, sta
             if start is not None:
                 # random places (traffic/driver_traits.START_RANDOM): anywhere along the lane's usable stretch, each
                 # lane with as many candidates as cars `min_gap_m` apart would fit; `free` below keeps that gap
-                scatter = random.Random(f'{DRIVER_SALT}:{start["name"]}:{int(seed)}:{lane}')
+                scatter = random.Random(f'{DRIVER_SALT}:{start.get("draws", start["name"])}:{int(seed)}:{lane}')
                 for k in range(int(usable // (LENGTH + start['min_gap_m'])) + 1):
                     spots.append((lane, round(pitch + LENGTH + scatter.uniform(0., usable), 2)))
                 continue
@@ -1581,6 +1581,8 @@ def place(graph, keep, total, ours, seed, road_share=None, cars_per_km=None, sta
         if start is None:
             return True
         near = LENGTH + start['min_gap_m']
+        if graph.lanes[lane]['length'] - position < start.get('end_clear_m', 0.):
+            return False        # too near the lane's end to stop there if its first goal leads off another lane
         if any(abs(position - other) < near for other in taken.get(lane, ())):
             return False
         taken.setdefault(lane, []).append(position)
