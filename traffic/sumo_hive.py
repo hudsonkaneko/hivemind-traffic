@@ -185,7 +185,10 @@ AHEAD = dict(
     rear_s=1.2,            # ...from the new follower at the follower's speed...
     min_m=3.,              # ...this much bumper room either side...
     closing_m_s2=2.,       # ...and dv^2 / (2 x this) more for a faster follower (or a slower leader)
-    pin_s=40.,             # after an early change the car keeps its lane this long (no change back for speed or keep-right)
+    # After an early change the car can be kept in its lane this long (no change back for speed or keep-right). Off:
+    # on baseline-v3 (80% share, 30 min, seeds 1-3, the lane-planning thread) a 40 s pin cost goal time in every
+    # seed at 1,000 cars (+2.0 to +5.6% against -2.4 to +4.8% without) and cut no more missed exits.
+    pin_s=0.,
     # -- the helper: the hivemind car that would be the new follower, when the hole is too short --
     # Helpers act upstream only: for a car blocked this long with slack between help_until_s and help_from_s. Nearer
     # than that, SUMO's own urgent lane changing takes the first gap it calls safe, before the hole is comfortable:
@@ -368,9 +371,10 @@ class IntentAhead(IntentCoop):
         except Exception:
             return
         self.counts['early_requests'] += 1
-        if car not in self.pinned:
-            self._pin(car, True)
-        self.pinned[car] = self.env.time + self.a['pin_s']
+        if self.a['pin_s'] > 0:
+            if car not in self.pinned:
+                self._pin(car, True)
+            self.pinned[car] = self.env.time + self.a['pin_s']
 
     def release(self):
         """Put back every per-car SUMO setting this layer changed (the live view calls it before it builds a new
