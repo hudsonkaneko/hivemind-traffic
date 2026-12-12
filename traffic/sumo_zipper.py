@@ -32,6 +32,8 @@ from __future__ import annotations
 import json
 from collections import defaultdict
 
+from traffic.sumo_hive import send_wish
+
 DT = .1
 SETTINGS = dict(
     decide_s=0.5,
@@ -189,7 +191,7 @@ class Zipper:
     def _hand_back(self, car):
         self.plans.pop(car, None)
         try:
-            self.v.setSpeed(car, -1)
+            send_wish(self.v, car, None)
         except Exception:
             pass
 
@@ -209,7 +211,7 @@ class Zipper:
             # car's speed is a command to speed up: see traffic/sumo_hive.py, the helpers' collisions)
             wish = max(target, v - s['ease_m_s2'] * DT) if v > target else None
             try:
-                self.v.setSpeed(car, -1 if wish is None else max(0., wish))
+                send_wish(self.v, car, wish)
                 self.counts['steps_eased'] += wish is not None
             except Exception:
                 pass

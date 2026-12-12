@@ -487,7 +487,7 @@ class IntentAhead(IntentCoop):
         self._claim(helper, False)
         self.wish.pop(helper, None)
         try:
-            self.v.setSpeed(helper, -1)
+            send_wish(self.v, helper, None)
         except Exception:
             pass
 
@@ -522,7 +522,7 @@ class IntentAhead(IntentCoop):
             wish = max(low, v - a['drift_m_s2'] * DT) if v > low else None
             self.wish[job['rear']] = wish
             try:
-                self.v.setSpeed(job['rear'], -1 if wish is None else max(0., wish))
+                send_wish(self.v, job['rear'], wish)
                 self.counts['steps_rear'] += wish is not None
             except Exception:
                 pass
@@ -548,6 +548,31 @@ class IntentAheadRelax(IntentAhead):
 
     def __init__(self, env, legs, seed, settings=None):
         super().__init__(env, legs, seed, dict(settings or {}, relax=True))
+
+
+# ------------------------------------------------------------------------------------ speed wishes, safely
+# A car held on `setSpeed` brakes no harder than its comfortable braking (`decel`, 2.0 m/s^2 for the uniform AV), even
+# when its own car-following asks for more: SUMO raises the commanded speed to "speed - decel x step" (speed mode bit
+# 4, "regard maximum deceleration"). Shown in a two-car test (leader brakes at 6 m/s^2, follower on a gentle wish):
+# speed mode 31 = the follower brakes at 2.0 and runs into it; with bit 4 cleared it brakes at 5.2 and stops behind,
+# as it does with no command at all. This is what the collisions of cars on a wish were (the guard's follower and
+# the four-layer stack on the PC: 8 collisions in 24 cells, an automated car at 1 to 6 m/s into a stopped car, none
+# in the arms without wishes). So a wish is sent with that bit cleared, and the bit goes back when the wish ends.
+# The wishes themselves are rate-limited by the layers, so clearing the bit lets only SUMO's own safe speed brake hard.
+MAX_DECEL_BIT = 0b100
+
+
+def send_wish(vehicle, car, speed):
+    """Hold `car` at `speed` (m/s) for the next step, free to brake as hard as its car-following asks; None hands
+    the car back to SUMO."""
+    if speed is None:
+        vehicle.setSpeed(car, -1)
+        vehicle.setSpeedMode(car, vehicle.getSpeedMode(car) | MAX_DECEL_BIT)
+        return
+    mode = vehicle.getSpeedMode(car)
+    if mode & MAX_DECEL_BIT:
+        vehicle.setSpeedMode(car, mode & ~MAX_DECEL_BIT)
+    vehicle.setSpeed(car, max(0., speed))
 
 
 # ------------------------------------------------------------------------------------ the guarded late manoeuvre
@@ -694,7 +719,7 @@ class IntentAheadGuard(IntentAhead):
         except Exception:
             pass
         try:
-            self.v.setSpeed(f, -1)
+            send_wish(self.v, f, None)
         except Exception:
             pass
         if r['tau'] > self.g['gap_s']:        # back to its own time gap gradually (IntentAhead._restore)
@@ -749,12 +774,12 @@ class IntentAheadGuard(IntentAhead):
                 pass
             if rear is not None and rear[0] == r['follower']:
                 try:
-                    self.v.setSpeed(r['follower'], follower_speed(fs['speed'], rear[1], st['speed'], g))
+                    send_wish(self.v, r['follower'], follower_speed(fs['speed'], rear[1], st['speed'], g))
                 except Exception:
                     pass
             else:
                 try:
-                    self.v.setSpeed(r['follower'], -1)
+                    send_wish(self.v, r['follower'], None)
                 except Exception:
                     pass
 
