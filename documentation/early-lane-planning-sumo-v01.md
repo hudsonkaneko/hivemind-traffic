@@ -133,7 +133,10 @@ car-hour on this baseline in every arm, so it is no longer a useful score.
 | Gated | 112 / 109 / 107 (mean -17%) | +2.8% / -1.3% / +1.2% | -7% / -2% / -2% | +1.5% / -0.3% / +1.1% | 38 / 21 / 27 |
 
 Collisions: 0 to 3 events a run in every arm including `av-off`, all side contacts at 0 to 1 m/s inside junction
-n104 (the standing-queue map problem the driver-traits thread reported). No arm adds any elsewhere.
+n104 (the standing-queue map problem the driver-traits thread reported; fixed later on the main branch, network
+la-sandbox-net-02, which these runs do not have). The one collision elsewhere is a start-up one: seed 3, cars
+sumo_348 into sumo_344 on w9000000007_3 at 2.3 to 2.4 s, at 600 and 1,000 cars, in every arm including `av-off`
+(two cars placed too close for their speeds). No layer adds a collision.
 
 ### What round 2 says
 
@@ -158,8 +161,17 @@ and `EarlyChangeFrom30` (no pin) start the early change only inside 60 s or 30 s
 | 600 | From first sight / 60 s / 30 s | 43 / 40 / 59 | +0.8% / +1.0% / +1.8% |
 | 1,000 | From first sight / 60 s / 30 s | 109 / 107 / 102 | +3.0% / +1.8% / +1.4% |
 
-One seed, so only a direction: at 1,000 cars a later start keeps the fall in missed exits and roughly halves the
-time cost; at 600 cars 30 s is too late. 60 s is the candidate to validate on seeds 1 to 3.
+On that one seed, 60 s looked like it kept the fall in missed exits at half the time cost. **It did not hold up
+on the validation seeds 1 / 2 / 3:**
+
+| Cars | Arm | Hivemind missed exits | Time per goal |
+| --- | --- | --- | --- |
+| 600 | `av-off` / from first sight / from 60 s | 48 / 44 / 42, 33 / 32 / 46, 53 / 53 / 50 | from 60 s: -1.3% / +2.7% / +0.5% |
+| 1,000 | `av-off` / from first sight / from 60 s | 130 / 123 / 143, 111 / 110 / 125, 126 / 120 / 115 | from 60 s: +6.6% / +0.7% / +0.7% |
+
+Starting later loses most of the missed-exit gain (worse than off at 600 cars) and is no faster. The early change
+should start when the need is first seen. The tuning-seed result was noise, which is the reason single-seed leads
+are not acted on here.
 
 ## Open
 
