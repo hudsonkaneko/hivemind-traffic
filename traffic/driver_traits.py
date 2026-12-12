@@ -115,6 +115,12 @@ AV = dict(name='hive-av-v1', tau=1.5, accel=1.5, decel=2.0, minGap=2.5, speedFac
           actionStepLength=.1, imperfection=0., lcSpeedGain=.5, lcAssertive=1.0)
 
 
+# the AV as a vehicle type in the demand file, for sets whose human cars use another car-following model
+AV_TYPE = dict(id='hive_av', carFollowModel='IDM', tau=AV['tau'], accel=AV['accel'], decel=AV['decel'],
+               minGap=AV['minGap'], speedFactor=AV['speedFactor'], maxSpeed=round(AV['maxSpeed'], 3),
+               actionStepLength=AV['actionStepLength'], lcSpeedGain=AV['lcSpeedGain'], lcAssertive=AV['lcAssertive'])
+
+
 # Speed limits (the user, December 11: "can we raise the speed limit for the cars to match the actual speed limit"
 # ... "ok lets raise that then"). The network file carries OpenStreetMap's limits: 65 mph on the mainline (93
 # lane-km), 45 mph on ramps and connectors (19 lane-km). Every scene so far cut all lanes to the merge benchmark's
@@ -151,6 +157,14 @@ def sets():
     # the same two sets from start places kept clear of lane ends (the start-up collision fix): not yet a default
     for name in ('baseline-v3', 'baseline-v3h'):
         out[f'{name}+start2'] = dict(out[name], name=f'{name}+start2', start=START_RANDOM_V2)
+    # Reflexes on braking and accelerating only (the user, December 11 evening: "hmm try it"): SUMO's Extended IDM
+    # renews a car's acceleration at action points (`treaction` apart, sooner when the wanted acceleration moves by
+    # `epsilonacc`) and carries its own estimation errors, while lane changes are still decided every step; the
+    # action step (-v3r, -v3h) slows lane changes too and doubled the humans' missed splits beside AV cars. The AV
+    # needs a type of its own here (AV_TYPE). Variants, not a default; no driver-state device (the model has errors).
+    for tag, seconds in (('e05', .5), ('e10', 1.), ('e15', 1.5)):
+        out[f'baseline-v4{tag}'] = dict(out['baseline-v3'], name=f'baseline-v4{tag}', model='EIDM',
+                                         start=START_RANDOM_V2, extra=dict(treaction=seconds), av_type=AV_TYPE)
     out['baseline-v4'] = dict(out['baseline-v3'], name='baseline-v4', perception=PERCEPTION, start=START_RANDOM_V2)
     # comparison only, share 0 only (UniformAV cannot take the model's errors off a car): the baseline on SUMO's EIDM
     out['baseline-v3e'] = dict(out['baseline-v3'], name='baseline-v3e', model='EIDM')
@@ -213,6 +227,7 @@ def draw(d, profile, seed, slot):
         out['actionStepLength'] = max(.1, min(round(a, 1), math.floor(out['tau'] * 10 + 1e-9) / 10))
     if d.get('perception'):
         out['params'] = dict(d['perception'])      # child <param> elements of the car's type, not attributes
+    out.update(d.get('extra') or {})
     if d.get('sigma'):
         out['sigma'] = round(r('sigma').uniform(*d['sigma']), DIGITS)
     out['draw'] = round(f, 4)
@@ -234,7 +249,13 @@ class UniformAV:
         self.av = dict(AV if av is None else av)
         v = env.conn.vehicle
         self.counts = dict(av_cars=0)
+        try:
+            typed = AV_TYPE['id'] in env.conn.vehicletype.getIDList()
+        except Exception:
+            typed = False
         for car in sorted(legs.hive):
+            if typed:
+                v.setType(car, AV_TYPE['id'])
             apply_av(v, car, self.av)
             self.counts['av_cars'] += 1
 
