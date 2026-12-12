@@ -27,6 +27,10 @@ SETTINGS = dict(
     look_m=80.,      # a leader further than this is no leader
     tau_s=0.8,       # the time gap behind a hivemind leader
     step_s=0.05,     # the time gap moves this much per decision at most (0.1 s of gap per second)
+    # The link can fail (for the fallback's cost, `CloseFollowLink10` / `CloseFollowLink30`): time is cut into blocks
+    # of `link_block_s`, and in each block a car's link to the car ahead is down with probability `link_down`. With
+    # the link down the car falls back to its own time gap, as behind a regular car.
+    link_down=0., link_block_s=10.,
 )
 
 
@@ -57,6 +61,9 @@ class CloseFollow:
                 continue
             own = self.own[car]
             behind_hive = bool(lead and lead[0] in self.hive)
+            if behind_hive and s['link_down'] > 0. and self._down(car):
+                behind_hive = False
+                c['link_down_car_s'] += s['decide_s']
             c['behind_hive_car_s' if behind_hive else 'behind_other_car_s'] += s['decide_s']
             if not self.comm or own <= s['tau_s']:
                 continue
@@ -72,6 +79,11 @@ class CloseFollow:
             self.now[car] = new
             if new == s['tau_s']:
                 c['short_gap_reached'] += 1
+
+    def _down(self, car):
+        import random
+        block = int(self.env.time // self.s['link_block_s'])
+        return random.Random(f'{self.seed}:{car}:{block}').random() < self.s['link_down']
 
     def tick(self):
         if self.steps % self.every == 0:
@@ -92,3 +104,19 @@ class CloseFollowSilent(CloseFollow):
     """Changes nothing; counts the time behind hivemind and other leaders."""
     name = 'sumo-follow-v01-silent'
     comm = False
+
+
+class CloseFollowLink10(CloseFollow):
+    """Close following with each car's link down 10% of the time (10 s blocks): the fallback's cost."""
+    name = 'sumo-follow-v01-link10'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(settings or {}, link_down=.1))
+
+
+class CloseFollowLink30(CloseFollow):
+    """...down 30% of the time."""
+    name = 'sumo-follow-v01-link30'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(settings or {}, link_down=.3))
