@@ -46,13 +46,15 @@ Share 0 (arm `none`: every car human) is run once per seed and car count and is 
 | `av-hive` | `av-off` + close following (0.8 s only behind a hivemind car) + rerouting on the travel times hivemind cars share (`traffic.sumo_reroute:RerouteSolo`) | **the hivemind arm** (since Dec 12) |
 | `av-follow` | `av-off` + close following only | the first part alone (this was `av-hive` in release v2 as first merged) |
 | `av-reroute` | `av-off` + rerouting only | the second part alone, optional |
-| `av-nav` | `av-off` + every car, humans included, reroutes alone as with a navigation app (`RerouteNavApp`) | control: rerouting with no hivemind |
+| `av-app` | `av-off` + the automated cars reroute alone with a navigation app, humans keep their routes (`RerouteAppAV`) | control: rerouting with no hivemind |
+| `av-nav` | as `av-app`, and every human uses the app too (`RerouteNavApp`) | option, not in the default arms (the user, December 12: humans mostly drive their daily route without a map) |
 | `av-gap` | `av-off` + 0.8 s behind anyone, all the time (`traffic.sumo_queue:ShortGapAlways`) | control: a short gap with no cooperation |
-| `av-gap-nav` | `av-gap` + `av-nav` together | control for `av-hive` as a whole; required next to any combined figure |
+| `av-gap-app` | `av-gap` + `av-app` together | control for `av-hive` as a whole; required next to any combined figure |
+| `av-gap-nav` | `av-gap` + `av-nav` together | option: the same with humans on the app |
 | `av-gap-queue` | `av-off` + 0.8 s behind anyone, only when leaving a queue (`traffic.sumo_queue:QueueAnyLeader`) | second control, optional |
 | `hive-off` | plain human cars, nothing touched | the A/A arm: must drive exactly as share 0 (`check` proves it) |
 
-`run` uses `av-off av-hive av-follow av-gap av-nav` unless `--arms` says otherwise.
+`run` uses `av-off av-hive av-follow av-gap av-app av-gap-app` unless `--arms` says otherwise.
 
 **What may be claimed (Hudson agreed the wording, Dec 12).** The hivemind arm's capacity and trip-time gains come from
 the short gap and from rerouting. Neither needs communication to produce the gain: `av-gap` (a short gap behind

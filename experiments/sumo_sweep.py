@@ -35,7 +35,9 @@ What a cell is (one SUMO run of the whole LA model, traffic/la_sandbox.py, `ours
                 The hivemind result is av-hive against av-off of the same seed and share (`vsav_` in cells.csv).
     av-gap      av-off + 0.8 s behind anyone, all the time, no hivemind (traffic.sumo_queue:ShortGapAlways): the
                 control that separates "a shorter gap" from "cooperation"
-    av-gap-nav  av-gap + av-nav together: the control for av-hive as a whole
+    av-app      av-off + the automated cars reroute alone with a navigation app; humans keep their routes
+    av-gap-app  av-gap + av-app together: the control for av-hive as a whole
+    av-nav, av-gap-nav  options: the same two with every human on the app as well
     av-gap-queue  av-off + 0.8 s behind anyone only when leaving a queue (traffic.sumo_queue:QueueAnyLeader)
     The default arms of `run` are av-off, av-hive and av-gap (release v2, documentation/release-v2.md).
   A layer is Class(env, legs, seed) with tick(), as in goal_legs_run.py; here `legs.hive` is the treated cars only
@@ -103,18 +105,22 @@ ARMS = {
     # its two parts alone (av-follow is what av-hive was in release v2)
     'av-follow': 'traffic.driver_traits:UniformAV+' + FOLLOW,
     'av-reroute': 'traffic.driver_traits:UniformAV+' + REROUTE,
-    # the rerouting control, no hivemind: every car, humans included, reroutes alone as with a navigation app. It
-    # did as well as hivemind rerouting (3 seeds, 50% and 80%), so keep it in any sweep that reports av-hive.
+    # The rerouting control, no hivemind: the automated cars reroute alone with a navigation app (travel times from
+    # every car, slower data). Humans keep their routes (the user, December 12, 2026): that is the default world.
+    'av-app': 'traffic.driver_traits:UniformAV+traffic.sumo_reroute:RerouteAppAV',
+    # OPTION: every car, humans included, uses the app. It did as well as hivemind rerouting (3 seeds, 50% and 80%).
     'av-nav': 'traffic.driver_traits:UniformAV+traffic.sumo_reroute:RerouteNavApp',
     # the short-gap controls, no hivemind: 0.8 s behind anyone all the time, and behind anyone when leaving a queue
     'av-gap': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:ShortGapAlways',
     # both controls together: the comparison for av-hive as a whole (short gap + rerouting, no hivemind)
+    'av-gap-app': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:ShortGapAlways+traffic.sumo_reroute:RerouteAppAV',
+    # ...and the same with humans on the app too (option)
     'av-gap-nav': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:ShortGapAlways+traffic.sumo_reroute:RerouteNavApp',
     'av-gap-queue': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:QueueAnyLeader',
     # av-hive as it was before release v2 (the v01 gap-request layer: worse than no layer, kept for old tags only)
     'av-hive-v01': 'traffic.driver_traits:UniformAV+' + HIVE,
 }
-RELEASE_ARMS = ('av-off', 'av-hive', 'av-follow', 'av-gap', 'av-nav')    # share 0 (arm `none`, every car human) is added to every seed
+RELEASE_ARMS = ('av-off', 'av-hive', 'av-follow', 'av-gap', 'av-app', 'av-gap-app')    # share 0 (arm `none`, every car human) is added to every seed
 DRIVERS = 'baseline-v4'      # the trait set of SUMO's drivers (traffic/driver_traits.DEFAULT); 'v2' is the old scene
 BASE = 'none'
 # measured ms per 0.1 s step, one core, 4-core cloud container (documentation/sumo-sweep-v01.md); `plan` scales by it

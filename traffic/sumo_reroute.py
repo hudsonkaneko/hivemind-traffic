@@ -48,7 +48,8 @@ class RerouteSilent:
         self.env, self.legs, self.seed = env, legs, seed
         self.s = dict(SETTINGS, **(settings or {}))
         self.v = env.conn.vehicle
-        self.hive = frozenset(legs.hive)
+        self.hive = frozenset(legs.hive)      # the cars that may change route
+        self.seen = self.hive                 # the cars whose speeds make the travel times
         self.roads = r = legs.roads
         self.lanes = {e: len(r.lanes_of[e]) for e in r.edges}
         self.live = {e: r.speed[e] for e in r.edges}
@@ -68,7 +69,7 @@ class RerouteSilent:
     def _observe(self, states):
         s = self.s
         tot, n = defaultdict(float), defaultdict(int)
-        for car in self.hive:
+        for car in self.seen:
             st = states.get(car)
             if st is None or st['lane_id'].startswith(':'):
                 continue
@@ -232,4 +233,15 @@ class RerouteNavApp(RerouteSolo):
 
     def __init__(self, env, legs, seed, settings=None):
         super().__init__(env, legs, seed, dict(dict(mean_s=120.), **(settings or {})))
-        self.hive = frozenset(getattr(legs, 'all_cars', legs.hive))
+        self.hive = self.seen = frozenset(getattr(legs, 'all_cars', legs.hive))
+
+
+class RerouteAppAV(RerouteSolo):
+    """The same navigation app, used by the automated cars only (the user, December 12, 2026: humans "would just be
+    commiting their same daily route without a map"). Travel times come from every car, on the app's slower data;
+    only the treated cars change route. No hivemind: the rerouting control when humans keep their routes."""
+    name = 'sumo-reroute-probe-app-av'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(dict(mean_s=120.), **(settings or {})))
+        self.seen = frozenset(getattr(legs, 'all_cars', legs.hive))
