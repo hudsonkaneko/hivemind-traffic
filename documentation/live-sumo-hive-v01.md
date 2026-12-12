@@ -103,8 +103,8 @@ interpolation, hiding and orientation.
 ## Links between hivemind cars (December 12)
 
 The live view draws which hivemind cars are linked, as arcs of glowing beads that run from the sender to the
-receiver. On by default in `--scene la-sumo-hive`; `--links off` hides them in the viewer, and the server's
-`--no-links` stops reading them.
+receiver. On by default in `--scene la-sumo-hive`; `--links tight` leaves out the violet ones, `--links off` hides
+them all, and the server's `--no-links` stops reading them.
 
 | Colour | Kind | Meaning |
 |---|---|---|
@@ -129,7 +129,11 @@ Counts (1,000 cars, 80%, seed 1, first 4 minutes): 110 to 210 cyan, 430 to 520 v
 Report links need a rerouting layer (`traffic.sumo_reroute`, on `sumo-base-hivemind`, not on main yet), and
 `--behaviour` now takes a stack: `traffic.sumo_follow:CloseFollow+traffic.sumo_reroute:RerouteSolo`.
 
-Not yet seen in Isaac Sim: the beads are tested on an OpenUSD stage (positions, prototypes, hiding), not rendered.
+First render in Isaac Sim (Hudson's PC, 600 cars, 80%, commit 798bb1d): beads at roof height over the right cars,
+33 to 37 FPS beside a running sweep, but every bead 1 m in radius (per-frame `scales` were not drawn), violet washed
+out to white (emissive x 8), and the violet kind buried the cars. Since then: a bead's size is its prototype
+(`LINK_RADII`), the glow is lower, violet shows every other bead, and the viewer logs `links` (counts, bead radii,
+camera) to viewer.jsonl every 10 s. That version is not yet seen in Isaac Sim.
 
 ## Run it (Hudson's PC)
 

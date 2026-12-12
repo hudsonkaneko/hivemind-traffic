@@ -92,9 +92,11 @@ def test_beads_run_from_sender_to_receiver_on_an_arc():
     assert z[0] == pytest.approx(5. + V.LINK_ROOF_M) and z.max() > z[0] + .5               # over the roofs, arched
     later, _, _ = V.link_beads(cars, links, now=.2)
     assert np.all(later[0, :, 0] < x) and later[0, -1, 0] > 80. - V.LINK_BACK_M            # moved on, not past b
-    assert radius[1, 0] > radius[0, 0]                                                    # a long report: bigger beads
+    assert radius[0, 0] <= .25 and radius[1, 0] > 4 * radius[0, 0]         # thin up close; a long report: bigger beads
     _, from_above, _ = V.link_beads(cars, links, now=0., eye=(90., 0., 800.))
     assert from_above[0, 0] > 4 * radius[0, 0]                                            # still seen from far above
+    loose, small, _ = V.link_beads(cars, [['a', 'b', 2]], now=0.)
+    assert small[0, 0] < radius[0, 0] and list(loose[0, :, 2] > 0) == [True, False] * (V.LINK_BEADS // 2)
     assert V.link_beads(cars, [], 0.)[0].shape == (0, V.LINK_BEADS, 3)
 
 
@@ -107,8 +109,13 @@ def test_beads_on_a_stage():
     assert beads.draw(cars, [['a', 'b', 1], ['b', 'c', 3]], now=0.) == 2
     inst = UsdGeom.PointInstancer(stage.GetPrimAtPath('/World/Traffic/Links'))
     n = V.LINK_BEADS
-    assert len(inst.GetPrototypesRel().GetTargets()) == len(V.LINK_KINDS)
-    assert list(inst.GetProtoIndicesAttr().Get())[:2 * n] == [0] * n + [2] * n
+    sizes = len(V.LINK_RADII)
+    assert len(inst.GetPrototypesRel().GetTargets()) == len(V.LINK_KINDS) * sizes
+    protos = list(inst.GetProtoIndicesAttr().Get())[:2 * n]
+    assert [p // sizes for p in protos] == [0] * n + [2] * n                # the kind; the size is the prototype's
+    assert protos[0] % sizes < protos[n] % sizes                 # braking beads are bigger
+    assert not inst.GetScalesAttr().IsAuthored()                            # Isaac did not draw per-frame scales
+    assert beads.sizes[0] <= .3
     z = [p[2] for p in inst.GetPositionsAttr().Get()]
     assert min(z[:2 * n]) > 5. and max(z[2 * n:]) == -500.
     assert beads.draw(cars, [['a', 'b', 1]], now=1.) == 1                 # the link that ended goes under the road
