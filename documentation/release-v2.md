@@ -48,6 +48,7 @@ Share 0 (arm `none`: every car human) is run once per seed and car count and is 
 | `av-reroute` | `av-off` + rerouting only | the second part alone, optional |
 | `av-nav` | `av-off` + every car, humans included, reroutes alone as with a navigation app (`RerouteNavApp`) | control: rerouting with no hivemind |
 | `av-gap` | `av-off` + 0.8 s behind anyone, all the time (`traffic.sumo_queue:ShortGapAlways`) | control: a short gap with no cooperation |
+| `av-gap-nav` | `av-gap` + `av-nav` together | control for `av-hive` as a whole; required next to any combined figure |
 | `av-gap-queue` | `av-off` + 0.8 s behind anyone, only when leaving a queue (`traffic.sumo_queue:QueueAnyLeader`) | second control, optional |
 | `hive-off` | plain human cars, nothing touched | the A/A arm: must drive exactly as share 0 (`check` proves it) |
 

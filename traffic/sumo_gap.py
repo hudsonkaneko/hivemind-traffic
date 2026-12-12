@@ -47,6 +47,11 @@ GAP = dict(
     # than `ease_m_s2`. Without this the helper drops back and the asking car stays level with the wrong end of the
     # hole: 302 of 483 helps timed out in the first smoke run (600 cars, 3 min).
     ease_under_m_s=1.5, ease_m_s2=0.5,
+    # After the help the helper's time gap goes back to what it was. close_step_s None: close following does it at
+    # its own pace (0.05 s per decision: 2.0 -> 0.8 s takes 12 s). A number: this layer does it, that much per
+    # decision (`PlatoonGapFast`: 0.3, about 2 s).
+    close_step_s=None,
+    ease=True,             # the asking car may ease off to line up with the hole
     queue_m_s=5.,          # counters only: a request from a car slower than this counts as "in a queue"
 )
 
@@ -58,6 +63,7 @@ class PlatoonGap(IntentAhead):
     def __init__(self, env, legs, seed, settings=None):
         super().__init__(env, legs, seed, dict(GAP, **(settings or {})))
         self.open = {}         # helper -> dict(tau0, gap0, tau, gap, from)
+        self.closing = {}      # helper -> dict(tau, to)
 
     def _holds(self):
         return self.env.__dict__.setdefault('tau_holds', {})
@@ -103,7 +109,27 @@ class PlatoonGap(IntentAhead):
                 self.v.setTau(helper, r['tau'])        # close following takes it from here (it reads tau_holds)
             except Exception:
                 pass
-            self._holds().pop(helper, None)
+            if self.a['close_step_s'] and r['tau'] > r['tau0']:
+                self.closing[helper] = dict(tau=r['tau'], to=r['tau0'])      # still held: closed by `_close`
+            else:
+                self._holds().pop(helper, None)
+
+    def _close(self):
+        step = self.a['close_step_s']
+        for helper, r in list(self.closing.items()):
+            if helper in self.open:                # helping again already
+                self.closing.pop(helper)
+                continue
+            r['tau'] = max(r['to'], r['tau'] - step)
+            try:
+                self.v.setTau(helper, r['tau'])
+            except Exception:
+                r['tau'] = r['to']
+            self._holds()[helper] = r['tau']
+            self.counts['closing_car_s'] += self.a['decide_s']
+            if r['tau'] <= r['to']:
+                self.closing.pop(helper)
+                self._holds().pop(helper, None)
 
     def tick(self):
         states, a = self.env.states, self.a
@@ -119,6 +145,8 @@ class PlatoonGap(IntentAhead):
         if not decide:
             return
         t = self.env.time
+        if self.closing:
+            self._close()
         for asker, job in list(self.jobs.items()):
             helper = job['rear']
             if asker not in states or helper not in states:
@@ -130,8 +158,11 @@ class PlatoonGap(IntentAhead):
             r = self.open.get(helper)
             try:
                 if r is None:
+                    was = self.closing.pop(helper, None)
                     tau0, gap0 = self.v.getTau(helper), self.v.getMinGap(helper)
-                    r = self.open[helper] = dict(tau0=tau0, gap0=gap0, tau=tau0, gap=gap0)
+                    if was is not None:
+                        tau0 = was['to']
+                    r = self.open[helper] = dict(tau0=tau0, gap0=gap0, tau=self.v.getTau(helper), gap=gap0)
                     self.counts['opened'] += 1
                     job['where'] = 'queue' if states[asker]['speed'] < a['queue_m_s'] else 'moving'
                     self.counts[f"opened_{job['where']}"] += 1
@@ -148,7 +179,7 @@ class PlatoonGap(IntentAhead):
                 short_front, _, _ = self._room(asker, job['delta'], states)
                 v = states[asker]['speed']
                 v0 = job.setdefault('asker_v0', v)
-                if short_front > 0. and v > max(0., v0 - a['ease_under_m_s']):
+                if a['ease'] and short_front > 0. and v > max(0., v0 - a['ease_under_m_s']):
                     send_wish(self.v, asker, max(v0 - a['ease_under_m_s'], v - a['ease_m_s2'] * a['decide_s'], 0.))
                     job['eased'] = True
                     self.counts['asker_eased_car_s'] += a['decide_s']
@@ -194,3 +225,27 @@ class PlatoonGapLate(PlatoonGap):
 
     def __init__(self, env, legs, seed, settings=None):
         super().__init__(env, legs, seed, dict(settings or {}, help_from_s=30., blocked_for_s=3., hold_s=10.))
+
+
+class PlatoonGapFast(PlatoonGap):
+    """The hole is closed again in about 2 s instead of 12 (the suspected flaw of the first version)."""
+    name = 'platoon-gap-v01-fast'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(settings or {}, close_step_s=.3))
+
+
+class PlatoonGapFastNoEase(PlatoonGap):
+    """...and the asking car is never eased off (to see what the easing costs)."""
+    name = 'platoon-gap-v01-fast-noease'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(settings or {}, close_step_s=.3, ease=False))
+
+
+class PlatoonGapFastShort(PlatoonGap):
+    """...and a help lasts at most 8 s instead of 15."""
+    name = 'platoon-gap-v01-fast-short'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(settings or {}, close_step_s=.3, hold_s=8.))

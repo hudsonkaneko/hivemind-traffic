@@ -35,6 +35,7 @@ What a cell is (one SUMO run of the whole LA model, traffic/la_sandbox.py, `ours
                 The hivemind result is av-hive against av-off of the same seed and share (`vsav_` in cells.csv).
     av-gap      av-off + 0.8 s behind anyone, all the time, no hivemind (traffic.sumo_queue:ShortGapAlways): the
                 control that separates "a shorter gap" from "cooperation"
+    av-gap-nav  av-gap + av-nav together: the control for av-hive as a whole
     av-gap-queue  av-off + 0.8 s behind anyone only when leaving a queue (traffic.sumo_queue:QueueAnyLeader)
     The default arms of `run` are av-off, av-hive and av-gap (release v2, documentation/release-v2.md).
   A layer is Class(env, legs, seed) with tick(), as in goal_legs_run.py; here `legs.hive` is the treated cars only
@@ -107,6 +108,8 @@ ARMS = {
     'av-nav': 'traffic.driver_traits:UniformAV+traffic.sumo_reroute:RerouteNavApp',
     # the short-gap controls, no hivemind: 0.8 s behind anyone all the time, and behind anyone when leaving a queue
     'av-gap': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:ShortGapAlways',
+    # both controls together: the comparison for av-hive as a whole (short gap + rerouting, no hivemind)
+    'av-gap-nav': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:ShortGapAlways+traffic.sumo_reroute:RerouteNavApp',
     'av-gap-queue': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:QueueAnyLeader',
     # av-hive as it was before release v2 (the v01 gap-request layer: worse than no layer, kept for old tags only)
     'av-hive-v01': 'traffic.driver_traits:UniformAV+' + HIVE,
