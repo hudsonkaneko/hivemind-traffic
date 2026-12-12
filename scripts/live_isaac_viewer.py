@@ -557,6 +557,113 @@ class Fleet:
         return len(visible)
 
 
+# --- the links between hivemind cars -------------------------------------------------------------------------------
+# A frame's `links` (traffic/hive_links.py): [from, to, kind], data flowing from -> to. Each is drawn as an arc of
+# glowing beads over the two cars that run from the sender to the receiver.
+# (kind, name, colour, bead spacings a second, bead size)
+LINK_KINDS = ((1, 'Follow', (.1, .9, 1.), 1.5, 1.),      # driving the short gap behind a hivemind leader: cyan
+              (2, 'Closing', (.55, .4, 1.), 1., .6),     # allowed the short gap but not that close, or catching up
+                                                         # to join a line: violet, smaller
+              (3, 'Braking', (1., .1, .08), 6., 1.6),    # the leader of a linked pair braking hard: red, fast, big
+              (4, 'Report', (1., .2, .85), 2.5, 1.))     # a slow way reported, and the car that rerouted on it: pink
+LINK_BEADS = 8
+LINK_ROOF_M, LINK_BACK_M = 2.3, 2.3          # the arc's ends: over the middle of the car (a pose is the car's nose)
+LINK_NEAR_M = 150.                           # links of kinds 1-3 longer than this are stale (a car recycled): not drawn
+
+
+def link_beads(cars, links, now, eye=None, beads=LINK_BEADS):
+    """(positions n x beads x 3, radii n x beads, kind index n) for the links whose two cars are in `cars`
+    ({id: (x, y, z, yaw_rad, role)}). Beads sit on a parabola from sender to receiver, as high as 12% of its length,
+    and move along it with time; they grow with the link's length and with the camera's distance (`eye`), so a pair
+    15 m apart reads as a thin line from the roadside and a rerouting report 2 km long as a string of orbs from above."""
+    import numpy as np
+    index = {kind: i for i, (kind, *_rest) in enumerate(LINK_KINDS)}
+    a, b, k = [], [], []
+    for src, dst, kind in links:
+        p, q = cars.get(src), cars.get(dst)
+        if p is None or q is None or kind not in index:
+            continue
+        a.append((p[0] - LINK_BACK_M * math.cos(p[3]), p[1] - LINK_BACK_M * math.sin(p[3]), p[2] + LINK_ROOF_M))
+        b.append((q[0] - LINK_BACK_M * math.cos(q[3]), q[1] - LINK_BACK_M * math.sin(q[3]), q[2] + LINK_ROOF_M))
+        k.append(index[kind])
+    if not a:
+        return np.zeros((0, beads, 3), np.float32), np.zeros((0, beads), np.float32), np.zeros(0, np.int32)
+    a, b, k = np.asarray(a, np.float64), np.asarray(b, np.float64), np.asarray(k, np.int32)
+    length = np.linalg.norm(b - a, axis=1)
+    keep = (length > .5) & ((length < LINK_NEAR_M) | (k == index[4]))
+    a, b, k, length = a[keep], b[keep], k[keep], length[keep]
+    hz = np.array([kind[3] for kind in LINK_KINDS])[k]
+    u = ((np.arange(beads)[None, :] + (now * hz)[:, None] % 1.) / beads)                 # n x beads, in 0..1
+    pos = a[:, None, :] + (b - a)[:, None, :] * u[:, :, None]
+    pos[:, :, 2] += 4. * np.clip(.12 * length, .8, 80.)[:, None] * u * (1. - u)
+    radius = np.clip(length / (beads * 5.), .22, 5.)[:, None] * np.ones((1, beads))
+    if eye is not None:                         # the same size on screen from far away
+        away = np.linalg.norm(pos - np.asarray(eye, np.float64)[None, None, :], axis=2)
+        radius = np.maximum(radius, np.minimum(away / 260., 6.))
+    radius *= np.array([kind[4] for kind in LINK_KINDS])[k][:, None]
+    return pos.astype(np.float32), radius.astype(np.float32), k
+
+
+class LinkBeads:
+    """The links on the stage: one PointInstancer of glowing spheres, a prototype per link kind."""
+
+    def __init__(self, stage, capacity=1500, beads=LINK_BEADS):
+        from pxr import Gf, Sdf, UsdGeom, UsdShade
+        import numpy as np
+        self.capacity, self.beads, self.shown = int(capacity), beads, 0
+        root = '/World/Traffic/Links'
+        if stage.GetPrimAtPath(root):
+            stage.RemovePrim(root)
+        self.instancer = UsdGeom.PointInstancer.Define(stage, root)
+        protos = []
+        for _kind, name, color, _hz, _size in LINK_KINDS:
+            look = UsdShade.Material.Define(stage, f'{root}/Looks/{name}')
+            shader = UsdShade.Shader.Define(stage, f'{root}/Looks/{name}/Shader')
+            shader.CreateIdAttr('UsdPreviewSurface')
+            shader.CreateInput('diffuseColor', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*color))
+            shader.CreateInput('emissiveColor', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*color) * 8.)
+            shader.CreateInput('roughness', Sdf.ValueTypeNames.Float).Set(.5)
+            look.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), 'surface')
+            ball = UsdGeom.Sphere.Define(stage, f'{root}/Prototypes/{name}')
+            ball.CreateRadiusAttr(1.)
+            ball.CreateDisplayColorAttr([Gf.Vec3f(*color)])
+            UsdShade.MaterialBindingAPI.Apply(ball.GetPrim()).Bind(look)
+            protos.append(ball.GetPath())
+        self.instancer.CreatePrototypesRel().SetTargets(protos)
+        n = self.capacity * beads
+        self._pos = np.zeros((n, 3), np.float32)
+        self._pos[:, 2] = -500.
+        self._scale = np.ones((n, 3), np.float32)
+        self._proto = np.zeros(n, np.int32)
+        self._write(protos=True)
+
+    def _write(self, protos=False):
+        from pxr import Vt
+        inst = self.instancer
+        inst.GetPositionsAttr().Set(Vt.Vec3fArray.FromNumpy(self._pos))
+        inst.GetScalesAttr().Set(Vt.Vec3fArray.FromNumpy(self._scale))
+        if protos:
+            inst.GetProtoIndicesAttr().Set(Vt.IntArray.FromNumpy(self._proto))
+
+    def draw(self, cars, links, now, eye=None):
+        """The frame's links over the blended car poses; returns how many are drawn."""
+        import numpy as np
+        if not links and not self.shown:
+            return 0
+        pos, radius, kinds = link_beads(cars, links, now, eye, self.beads)
+        n = min(len(kinds), self.capacity)
+        m = n * self.beads
+        self._pos[:m] = pos[:n].reshape(-1, 3)
+        self._pos[m:self.shown * self.beads, 2] = -500.            # the slots of links that ended: under the road
+        self._scale[:m] = radius[:n].reshape(-1, 1)
+        proto = np.repeat(kinds[:n], self.beads)
+        changed = not np.array_equal(self._proto[:m], proto)
+        self._proto[:m] = proto
+        self._write(protos=changed)
+        self.shown = n
+        return n
+
+
 # --- blending between SUMO frames ---------------------------------------------------------------------------------
 def blend(frames, now, interval, alpha=None):
     """{id: (x, y, z, yaw, ours)} at `now`: the two newest frames blended by wall-clock time (display one frame
@@ -941,6 +1048,8 @@ class Viewer:
         else:
             self.fleet = Fleet(stage, args.fleet_mode, args.capacity, self.vehicles_layer,
                                near_cars=args.full_cars if full else 0)
+        self.links = LinkBeads(stage, args.link_capacity) if self.fleet is not None and args.links == 'on' else None
+        self.links_drawn = 0
         self.detail = 'full' if full else 'proxy'
         self.free = F.FreeCamera(limits=F.limits_from_bounds(self.bounds))
         self._cameras()
@@ -1151,6 +1260,12 @@ class Viewer:
         if coop is not None:
             lines.append(f"Cooperation now: {coop['asking']} asking for a gap (red), {coop['helping']} opening one "
                          f"(green); hivemind cars orange, SUMO grey")
+        counts = frame.get('link_counts')
+        if counts:
+            lines.append(f"Links now: {counts.get('follow', 0)} driving the short gap (cyan), "
+                         f"{counts.get('closing', 0)} allowed it, not that close (violet), {counts.get('braking', 0)} leader braking "
+                         f"(red), {counts.get('report', 0)} rerouted on a report (pink); "
+                         f"{counts.get('linked_cars', 0)} cars linked" + ('' if self.links is not None else ' (hidden)'))
         if isinstance(self.link, BufferedLink):
             b = self.link.status()
             state = f"playing at {b['speed']:.1f}x" if b['playing'] else \
@@ -1194,6 +1309,8 @@ class Viewer:
         cars = blend(frames, now, interval, alpha)
         self.fleet.eye = self._eye()
         drawn = self.fleet.draw(cars)
+        if self.links is not None:
+            self.links_drawn = self.links.draw(cars, frames[-1].get('links') or (), now, self.fleet.eye)
         self._track(cars)
         return frames[-1], drawn
 
@@ -1437,6 +1554,9 @@ def main():
                         help='with the full car: this many cars nearest the camera are drawn as the full car, the rest '
                              'as block cars in the same role colours (0: every car full; points fleet only)')
     parser.add_argument('--vehicle', choices=('full', 'proxy'), default='full')
+    parser.add_argument('--links', choices=('on', 'off'), default='on',
+                        help='la-sumo-hive: draw the links between hivemind cars (arcs of moving beads, coloured by kind)')
+    parser.add_argument('--link-capacity', type=int, default=1500, help='links drawn at once at most')
     parser.add_argument('--launch-server', action='store_true', help='start experiments/live_traffic_server.py')
     parser.add_argument('--test', help='a JSON list of [seconds, action, value] steps, or @file holding one: a scripted test')
     parser.add_argument('--bench', help='comma-separated car counts: time the three fleet modes, then exit')

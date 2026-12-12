@@ -100,6 +100,37 @@ grey and 300 orange, and 100% has 594 orange, 3 red and 3 green. Size grows with
 5-minute run is about 60 MB per share. `tests/test_share_replay.py` covers the variant set, the role switch,
 interpolation, hiding and orientation.
 
+## Links between hivemind cars (December 12)
+
+The live view draws which hivemind cars are linked, as arcs of glowing beads that run from the sender to the
+receiver. On by default in `--scene la-sumo-hive`; `--links off` hides them in the viewer, and the server's
+`--no-links` stops reading them.
+
+| Colour | Kind | Meaning |
+|---|---|---|
+| cyan | follow | the car drives the short time gap behind a hivemind leader (time gap at 0.8 s and real gap within 1.2 s) |
+| violet, smaller | closing | allowed the short gap behind a hivemind leader but not that close, or catching up to join a line (`ChainForm`) |
+| red, fast | braking | the leader of a linked pair brakes harder than 2.5 m/s2, shown for 1 s |
+| pink | report | a car changed route on the shared road speeds; the arc comes from the slowest hivemind car on the way it left, shown for 6 s |
+
+View only. `traffic/hive_links.py` reads SUMO (`getLeader`, `getAcceleration`), the step's snapshot, the goal legs and
+the state the layers already keep; it sends no command and writes to no layer. `tests/test_hive_links.py` runs the
+same 150-car scene for 60 s with the links read and not read and requires every car's place, heading and speed at
+every step to be equal. `experiments/sumo_sweep.py` imports none of the changed files. Cost at 1,000 cars and 80%:
+0.5 ms a step next to SUMO's 60 ms (cloud), and 18 KB more in a 78 KB frame.
+
+What a link is. The layers hold no messages: close following asks SUMO who the leader is and shortens the gap if it
+is a hivemind car. A link here is that relation, drawn in the direction data would flow on a real link. The red kind
+marks the moment a shared-braking link would carry; the loop sim has no shared-braking mechanism. The pink kind names
+a plausible reporter; the shared speed of a way is a mean over every hivemind car on it. Do not present the picture
+as logged messages.
+
+Counts (1,000 cars, 80%, seed 1, first 4 minutes): 110 to 210 cyan, 430 to 520 violet, braking 0 to 1 at a time.
+Report links need a rerouting layer (`traffic.sumo_reroute`, on `sumo-base-hivemind`, not on main yet), and
+`--behaviour` now takes a stack: `traffic.sumo_follow:CloseFollow+traffic.sumo_reroute:RerouteSolo`.
+
+Not yet seen in Isaac Sim: the beads are tested on an OpenUSD stage (positions, prototypes, hiding), not rendered.
+
 ## Run it (Hudson's PC)
 
 Live, 600 cars at 50%:

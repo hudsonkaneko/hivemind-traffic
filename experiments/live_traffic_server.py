@@ -112,7 +112,7 @@ class Server:
             from traffic.live_sumo_hive import LiveSumoHive
             self.loop = LiveSumoHive(self.out, total=args.total, ours=args.ours, seed=args.seed, share=args.share,
                                      behaviour=args.behaviour, drivers=args.drivers,
-                                     uniform_av=not args.human_hive)
+                                     uniform_av=not args.human_hive, links=not args.no_links)
         elif args.scene == 'la-sumo':
             from traffic.la_live import LaLoop
             self.loop = LaLoop(self.out, total=args.total, ours=args.ours, seed=args.seed)
@@ -322,6 +322,8 @@ def main(argv=None):
                         help="la-sumo-hive: trait set of SUMO's drivers (traffic/driver_traits.py; default baseline-v3)")
     parser.add_argument('--human-hive', action='store_true',
                         help='la-sumo-hive: hivemind cars keep their human traits (default: the uniform AV type)')
+    parser.add_argument('--no-links', action='store_true',
+                        help='la-sumo-hive: do not read the links between hivemind cars for the view (traffic/hive_links.py)')
     parser.add_argument('--behaviour', default='traffic.sumo_follow:CloseFollow',
                         help="la-sumo-hive: the layer on the hivemind cars, module:Class built as Class(env, legs, "
                              "seed) as experiments/goal_legs_run.py's, or none")
