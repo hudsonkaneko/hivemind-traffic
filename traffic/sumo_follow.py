@@ -31,6 +31,10 @@ SETTINGS = dict(
     # of `link_block_s`, and in each block a car's link to the car ahead is down with probability `link_down`. With
     # the link down the car falls back to its own time gap, as behind a regular car.
     link_down=0., link_block_s=10.,
+    # Closing the gap again can be quicker than opening it (None: the same `step_s`). Opening stays gentle because it
+    # asks the car to drop back; closing only lets it catch up. `CloseFollowLink10Fast` / `30Fast` use 0.2 per
+    # decision (0.4 s of gap per second: 1.5 -> 0.8 s in under 2 s instead of 7).
+    close_step_s=None,
 )
 
 
@@ -71,7 +75,7 @@ class CloseFollow:
             now = self.now[car]
             if abs(goal - now) < 1e-6:
                 continue
-            new = min(goal, now + s['step_s']) if goal > now else max(goal, now - s['step_s'])
+            new = min(goal, now + s['step_s']) if goal > now else max(goal, now - (s['close_step_s'] or s['step_s']))
             try:
                 self.v.setTau(car, new)
             except Exception:
@@ -120,3 +124,27 @@ class CloseFollowLink30(CloseFollow):
 
     def __init__(self, env, legs, seed, settings=None):
         super().__init__(env, legs, seed, dict(settings or {}, link_down=.3))
+
+
+class CloseFollowLink10Fast(CloseFollow):
+    """Link down 10% of the time, the gap closed again four times quicker once the link is back."""
+    name = 'sumo-follow-v01-link10-fast'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(settings or {}, link_down=.1, close_step_s=.2))
+
+
+class CloseFollowLink30Fast(CloseFollow):
+    """...down 30% of the time."""
+    name = 'sumo-follow-v01-link30-fast'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(settings or {}, link_down=.3, close_step_s=.2))
+
+
+class CloseFollowFast(CloseFollow):
+    """Link always up, the quicker closing alone (the reference for the two above)."""
+    name = 'sumo-follow-v01-fast'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(settings or {}, close_step_s=.2))
