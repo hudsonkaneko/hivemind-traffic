@@ -503,10 +503,16 @@ class EarlyChange(IntentAheadSilent):
 
 
 class EarlyChangeNoPin(EarlyChange):
-    """The early change with no pin: SUMO's speed-gain and keep-right changes are never switched off."""
+    """The early change with no pin: SUMO's speed-gain and keep-right changes are never switched off.
+    `from_s`: the early change starts only with this much slack or less (None: as soon as the need is seen).
+    Changing as early as possible puts cars in the exit lane kilometres ahead, behind slower traffic."""
     name = 'early-change-no-pin'
+    from_s = None
 
     def _early(self, car, w, states):
+        if self.from_s is not None and w['slack'] > self.from_s:
+            self.counts['early_too_soon'] += 1
+            return
         try:
             self.v.changeLaneRelative(car, w['delta'], self.a['decide_s'] + DT)
         except Exception:
@@ -566,3 +572,13 @@ class EarlyChangeGated60(EarlyChangeGated):
 class EarlyChangeGated90(EarlyChangeGated):
     name = 'early-change-gated-0.9'
     free = .9
+
+
+class EarlyChangeFrom60(EarlyChangeNoPin):
+    name = 'early-change-no-pin-from-60s'
+    from_s = 60.
+
+
+class EarlyChangeFrom30(EarlyChangeNoPin):
+    name = 'early-change-no-pin-from-30s'
+    from_s = 30.
