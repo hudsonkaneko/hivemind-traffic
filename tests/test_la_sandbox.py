@@ -876,3 +876,24 @@ def test_the_server_and_the_viewer_name_the_same_sandbox_level():
     lines = [line.strip() for line in viewer.splitlines()]
     at = lines.index("if args.scene == 'la-sandbox':")
     assert lines[at + 1] == 'total, ours = SANDBOX_LEVEL'
+
+
+def test_no_car_may_change_lane_inside_a_junction_where_one_lane_leads_onto_two_ways():
+    """Two paths out of one lane start at the same point and overlap; SUMO's lane change checks only the lane changed
+    into (the collisions at n104 and n128). Every junction of that shape with a branch of two lanes or more is closed
+    to lane changes, and there is no other."""
+    import xml.etree.ElementTree as ET
+    from collections import defaultdict
+    from traffic import la_sandbox as S
+    root = ET.parse(ROOT / S.sandbox_network(ROOT) / 'network.net.xml').getroot()
+    ways, lanes, open_to_change = defaultdict(set), defaultdict(lambda: defaultdict(int)), defaultdict(bool)
+    for c in root.iter('connection'):
+        if c.get('from', '').startswith(':') or not c.get('via'):
+            continue
+        ways[c.get('from'), c.get('fromLane')].add(c.get('to'))
+        lanes[c.get('from')][c.get('to')] += 1
+        if c.get('changeLeft') != S.NO_CHANGE_CLASS or c.get('changeRight') != S.NO_CHANGE_CLASS:
+            open_to_change[c.get('from')] = True
+    shaped = {way for (way, _), out in ways.items() if len(out) > 1 and max(lanes[way].values()) > 1}
+    assert shaped == set(S.NO_CHANGE_FROM)
+    assert not any(open_to_change[way] for way in shaped)

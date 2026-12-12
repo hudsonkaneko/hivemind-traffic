@@ -97,8 +97,9 @@ from traffic.live_loop import CONTROL, LA_ROW, LIVE_MERGE_PROFILES, LiveLoop, Li
     _OpenLedger, cache_lane_graph, forget, vehicle_types
 
 SCHEMA = 'la_sandbox_v01'
-SANDBOX_DIR = 'outputs/live-loop/la-sandbox-net-02'      # the live network with the funnel's paths uncrossed and
-#                                                          no lane changes inside junction n104 (net-01: before that)
+SANDBOX_DIR = 'outputs/live-loop/la-sandbox-net-03'      # the live network with the funnel's paths uncrossed and
+#                                                          no lane changes inside the junctions of NO_CHANGE_FROM
+#                                                          (net-02: junction n104 only; net-01: none)
 # The lead road onto the south-west loop funnels two 4-lane roads into one of 5 lanes over 62 m (node n129): way
 # 9000000013 comes in on the right, 9000000014 on the left. The model's lane links send 13's lanes to lanes 0-3 and
 # 14's to lanes 1-4, so 14's right lanes cross 13's left lanes. In SUMO that junction locked up: with 600 cars a
@@ -117,7 +118,18 @@ FUNNEL_INTO = 'w9000000012'
 # shares its start. Here no car may change lane inside this junction (it is 27 m; cars change before or after it).
 # Measured, same seed, 30 minutes: 18 collisions before, 0 after; goals completed 3,349 and 3,380. Also tried and
 # not kept: the right lane as an exit-only lane (0 collisions too, but it takes a through lane away).
-NO_CHANGE_FROM = ('w25448113',)
+# December 12: the same at junction n128 (the loop's split, way 9000000007 onto 9000000010 / 9000000011): 4 side
+# collisions in three 40-minute runs of 2,000 cars at 80% share, all in arms with rerouting (they load this split),
+# none at 1,400 cars. Each time a car nearly standing on :n128_0_1 made a speed-gain change inside the junction onto
+# :n128_0_2, which starts at the same point as :n128_3_0 where a car of the other branch was. So the rule now holds at
+# every junction of this shape: one lane of the way in leads onto two ways out and a branch has more than one lane
+# (ten junctions; tests/test_la_sandbox.py checks the built network has no other). The junctions are 20 to 35 m long.
+NO_CHANGE_FROM = ('w25448113',      # n104
+                  'w9000000007',    # n128
+                  'w9000000001',    # n121, the other loop's split, same layout as n128
+                  'w1119801766', 'w27767428', 'w969805084',                    # n59, n94, n92
+                  'w1343737681', 'w519326495', 'w866658576', 'w970050655')     # n63, n14, n50, n102
+NO_CHANGE_CONNECTIONS = 45
 NO_CHANGE_CLASS = 'authority'      # SUMO's "who may change lane here" is a list of vehicle classes; no car is this
 # SUMO's drivers, one by one (`sumo_driver`). Each of SUMO's cars keeps its driver type and gets its own values:
 #   speed       the car's desired speed, as a share of its type's: normal, mean 1, deviation 0.10, drawn again outside
@@ -226,8 +238,8 @@ def sandbox_network(root):
             c.set('changeLeft', NO_CHANGE_CLASS)
             c.set('changeRight', NO_CHANGE_CLASS)
             pinned += 1
-    if pinned != 4 * len(NO_CHANGE_FROM):
-        raise ValueError(f'{pinned} connections from {NO_CHANGE_FROM} in {source}, not {4 * len(NO_CHANGE_FROM)}')
+    if pinned != NO_CHANGE_CONNECTIONS:
+        raise ValueError(f'{pinned} connections from {NO_CHANGE_FROM} in {source}, not {NO_CHANGE_CONNECTIONS}')
     connections.write(target / 'connections.con.xml', encoding='utf-8', xml_declaration=True)
     _netconvert(target)
     manifest = json.loads((source / 'manifest.json').read_text(encoding='utf-8'))
@@ -236,7 +248,7 @@ def sandbox_network(root):
                     no_change_from=list(NO_CHANGE_FROM),
                     network_sha256=_digest(target / 'network.net.xml'),
                     note='the live network with the funnel into way 9000000012 connected in lane order and no lane '
-                         'changes inside junction n104')
+                         'changes inside the junctions where one lane leads onto two ways (NO_CHANGE_FROM)')
     made.write_text(json.dumps(manifest, indent=1) + '\n', encoding='utf-8')
     return target
 
