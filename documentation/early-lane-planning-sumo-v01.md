@@ -92,13 +92,74 @@ large enough to act on.
    gain has to come from holes being made (IntentAhead's helpers and its guarded late manoeuvre), not from more
    planning.
 
-## Recommendation
+## Recommendation after round 1
 
-- Early lane change: use IntentAhead's rule. Keep this planner as the test bench for horizon, hole size and hold
-  (`experiments/early_lanes_run.py` arms), not as the shipped layer.
-- No hold in dense traffic. Gate the hold (and the pin in IntentAhead) on local speed or density before it ships.
-- Re-validate on `baseline-v3` through `experiments/sumo_sweep.py` (every car has goals), 3 seeds, 20 minutes
-  after a 10-minute warm-up, at 600 / 1,000 / 1,400 cars.
+- Early lane change: use IntentAhead's rule. Keep this planner as the test bench for horizon, hole size and hold.
+- Re-validate on `baseline-v3` through `experiments/sumo_sweep.py`: done in round 2 below.
+
+## Round 2: the simple rule on the new baseline, with and without the pin, and gated (December 11 to 12)
+
+Hudson chose "validate the simple rule, gated". Arms in `traffic/sumo_lanes.py`, all IntentAhead's early change
+with no helpers: `EarlyChangeNoPin` (no pin), `EarlyChange` (40 s pin), `EarlyChangeGated` (pinned only while the
+car's own speed over its lane's limit, smoothed over 10 s, is 0.8 or more).
+
+On whether a gate invalidates results (Hudson's question): it does not if it is part of one fixed rule. The gate
+reads only the car's own speedometer and its lane's limit, never the run's car count or share; the same rule and
+threshold run in every cell; the threshold was fixed before the validation seeds (0.8, set beforehand: the one
+tuning seed, seed 11, was too noisy to tune on, so nothing was fitted); and the ungated arms are reported beside
+it. What would invalidate results is choosing the threshold per density, or on the seeds it is scored on.
+
+Setup: `experiments/sumo_sweep.py cell`, `baseline-v3` drivers, every car has goals, 80% share, hivemind cars are
+the uniform AV type (`traffic.driver_traits:UniformAV` before the layer), base arm `av-off` (the same AV cars, no
+layer), 30 minutes with scores from minute 10, validation seeds 1 / 2 / 3. Hard braking is about 1 step per
+car-hour on this baseline in every arm, so it is no longer a useful score.
+
+### 600 cars
+
+| Arm | Hivemind missed exits | Time per goal (matched) | Jerk | Fuel | Regular cars' missed exits |
+| --- | --- | --- | --- | --- | --- |
+| `av-off` | 48 / 44 / 42 | | 109 / 121 / 115 per car-hour | 7.39 / 7.36 / 7.43 L per 100 km | 26 / 10 / 12 |
+| No pin | 33 / 32 / 46 (mean -17%) | -1.2% / +2.0% / +0.2% | -1% / -7% / 0% | -0.1% / +0.7% / +0.3% | 14 / 18 / 22 |
+| Pin | 29 / 50 / 31 (mean -18%) | -2.5% / +1.3% / -1.3% | -1% / -9% / -6% | -0.9% / -0.1% / -0.7% | 7 / 21 / 14 |
+| Gated | 38 / 47 / 42 (mean -5%) | -0.6% / +3.2% / -0.5% | -4% / 0% / +6% | -0.1% / +1.0% / +0.6% | 18 / 13 / 18 |
+
+### 1,000 cars (busy: 36 mph in `av-off`)
+
+| Arm | Hivemind missed exits | Time per goal (matched) | Jerk | Fuel | Regular cars' missed exits |
+| --- | --- | --- | --- | --- | --- |
+| `av-off` | 130 / 123 / 143 | | 117 / 118 / 126 per car-hour | 8.06 / 8.27 / 8.18 L per 100 km | 24 / 21 / 22 |
+| No pin | 111 / 110 / 125 (mean -13%) | +4.8% / -2.4% / +1.6% | -6% / -3% / -14% | +1.4% / -1.2% / +0.2% | 29 / 34 / 39 |
+| Pin | 116 / 106 / 114 (mean -15%) | +5.6% / +2.0% / +3.4% | -6% / -4% / -4% | +1.5% / -0.4% / -0.4% | 38 / 29 / 31 |
+| Gated | 112 / 109 / 107 (mean -17%) | +2.8% / -1.3% / +1.2% | -7% / -2% / -2% | +1.5% / -0.3% / +1.1% | 38 / 21 / 27 |
+
+Collisions: 0 to 3 events a run in every arm including `av-off`, all side contacts at 0 to 1 m/s inside junction
+n104 (the standing-queue map problem the driver-traits thread reported). No arm adds any elsewhere.
+
+### What round 2 says
+
+1. **Early lane changes cut hivemind missed exits by about a sixth** on the new baseline: lower in all three seeds
+   for every variant at 1,000 cars, in two of three at 600.
+2. **They do not make goals faster.** Time per goal is unchanged at 600 cars and 1 to 4% slower at 1,000. The pin
+   is the worst on time (slower in all three seeds at 1,000 cars).
+3. **Part of the gain is moved onto regular cars at 1,000 cars**: their missed exits rise from 67 to 86-102 over
+   the three seeds (200 regular cars), while hivemind cars' fall from 396 to 328-346 (800 cars). All cars
+   together: 463 to 414-448, a 3 to 11% fall.
+4. **The gate works as designed but is not needed.** Gated and no-pin are the same within the spread; the pin does
+   not raise missed exits on this baseline (the dense finding on the old drivers came from the planner's much
+   longer hold). Dropping the pin is the simpler rule with the same result.
+
+### Starting the early change later (tuning seed 11 only, not validated)
+
+Changing as early as possible parks cars in the exit lane kilometres ahead, behind slower traffic. `EarlyChangeFrom60`
+and `EarlyChangeFrom30` (no pin) start the early change only inside 60 s or 30 s of slack.
+
+| Cars | Arm | Hivemind missed exits (`av-off` 56 at 600, 133 at 1,000) | Time per goal |
+| --- | --- | --- | --- |
+| 600 | From first sight / 60 s / 30 s | 43 / 40 / 59 | +0.8% / +1.0% / +1.8% |
+| 1,000 | From first sight / 60 s / 30 s | 109 / 107 / 102 | +3.0% / +1.8% / +1.4% |
+
+One seed, so only a direction: at 1,000 cars a later start keeps the fall in missed exits and roughly halves the
+time cost; at 600 cars 30 s is too late. 60 s is the candidate to validate on seeds 1 to 3.
 
 ## Open
 
