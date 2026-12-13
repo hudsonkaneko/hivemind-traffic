@@ -4,6 +4,20 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-12 - Chain forming on the SUMO base: hivemind cars catch up and stay in trains
+
+- **Asked:** "i think they should be actively trying to form the chain for hivemind".
+- **Found:** SUMO's IDM never closes on a car doing the same speed (the free-road term), so close following's 0.8 s
+  gap was only ever reached in queues.
+- **Built:** `traffic/sumo_chain.py` (`ChainForm`: wished speed 1.08 x the limit while catching up, raised further
+  once near so the car can stay; no speed commands), controls `ChainFormHold` and `FasterAlways`, variant
+  `ChainFormEase`, `ChainMeter`; `experiments/chain_clip.py`, `experiments/chain_report.py`; 5 tests.
+- **Measured (three seeds, 1,000 cars, 80%):** open-road hivemind time in a chain 8% to 54%, 0 collisions, hard braking
+  unchanged; but goals +37.6% against +46.5% for the current hivemind arm, trip time -8.3% against -12.2%, fuel per km
+  +2.8% against -3.9%. Chains form and do not help. Not in any release arm.
+- **Pitfall:** the runner's `counted` goals depend on a car's wished speed; see the note.
+  [Details](sumo-chain-forming-v01.md).
+
 ## 2026-12-11 - Release v2: the hivemind sim on SUMO's own driver
 
 - **Asked:** "also start building this new version into v2 of the release".
