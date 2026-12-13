@@ -9,10 +9,11 @@ authority for historical measurements and failures.
 - **Asked:** "ok make this v3"; "then the build where the cars follow closer can be v4 and so on".
 - **Built:** the SUMO build at its frozen commit b7f56df (network `la-sandbox-net-04`: lane-change bans inside the
   n104/n128 family of junctions, posted speed limits; `av-hive` = close following + rerouting; controls `av-app`,
-  `av-gap-app`), the sweep launcher (`tools/sweep_launcher/`), and the live viewer's human car models and paints
-  (code only; the models are local files, never in the repository).
+  `av-gap-app`), the sweep launcher (`tools/sweep_launcher/`), and the live view: the same hivemind arm as the sweep by
+  default, links between hivemind cars as glowing lines, human car models and paints (code only; the models are
+  local files, never in the repository).
 - **Written:** `documentation/release-v3.md` (how to run, launcher, arms, output files, known limits).
-- **Not in it:** link-based tight following and chains (release v4), the hivemind link lines in the live view.
+- **Not in it:** link-based tight following and chains (release v4).
 
 ## 2026-12-11 - Release v2: the hivemind sim on SUMO's own driver
 

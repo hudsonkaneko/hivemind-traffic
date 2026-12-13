@@ -10,7 +10,8 @@ What this release is: release v2 (the LA sandbox with every car one of SUMO's ow
 - **The hivemind arm is close following + rerouting** on the road speeds hivemind cars share (`av-hive`), with
   its no-link controls kept in the runner.
 - **A desktop launcher** for sweeps (`tools/sweep_launcher/`), so a sweep can be started without the command line.
-- **Varied car models and paints** for human cars in the live Isaac view (code only; the models are local files).
+- **The live Isaac view** runs the same hivemind arm as the sweep, draws the links between hivemind cars as
+  glowing lines, and can draw human cars with varied models and paints (code only; the models are local files).
 
 Not in it: link-based tight following (gaps under 0.8 s, chains, opening a gap for a merging car). That is
 release v4, built separately, and nothing here depends on it.
@@ -18,8 +19,8 @@ release v4, built separately, and nothing here depends on it.
 **The sweep to report has not been run for this release.** The numbers under "What is known so far" are
 three-seed runs made while building; they tell the analysis what to expect and are not results.
 
-Built from `sumo-base-hivemind` at b7f56df (the frozen commit of the final-v1 runs), plus the launcher and the
-viewer's car models.
+Built from `sumo-base-hivemind` at b7f56df (the frozen commit of the final-v1 runs; the driving code is unchanged),
+plus the launcher and the viewer's link lines and car models.
 
 ## The simulation, end to end
 
@@ -153,24 +154,34 @@ the single features.
 - The all-human run (share 0) is always added.
 - The launcher offers human, `av-off` and `av-hive` (and its parts). The no-link control `av-gap-app` is **not**
   in it: add it from the command line under the same `--tag`, and `collect` again.
-- The time estimate before the first run finishes is rough (scaled from a December 11 benchmark).
+- The time estimate comes from the PC's finished 40-minute sweeps (68 / 121 / 186 ms per step at 1,000 / 1,400 /
+  2,000 cars on the 16-core PC); once runs finish, the time left follows that sweep's own pace. The "Atlas pilot"
+  preset is about 25 hours at 14 jobs.
+- It only knows about sweeps started from the launcher in the same folder: it will not notice a command-line sweep
+  already using the cores.
+- Needs Microsoft Edge or Chrome for the window; Python standard library only. The log is
+  `outputs/sumo-sweep/<name>/launcher-sweep.log`.
 - `python tools/sweep_launcher/selftest.py` runs a tiny real sweep through the launcher (about 5 minutes) and
-  prints PASS or FAIL.
+  prints PASS or FAIL: run it once on a new machine.
 
-Status on Windows: see the pull request (the launcher was built and tested on Linux; the Windows check is
-recorded there).
+Checked on Windows 11 (Python 3.11.9 in `.venv-traffic`, Edge): the launcher tests, the self-test (start, a second
+sweep refused, stop with nothing left running, resume, `cells.csv` written) and the window all passed.
 
 ### Live view in Isaac Sim
 
     C:\isaacsim\python.bat scripts/live_isaac_viewer.py --scene la-sumo-hive --launch-server --view free --vehicle proxy --out outputs/live-loop/sumo-hive
 
-The same drivers as the sweep (baseline-v4, uniform automated cars), with the share changeable in the running
-scene. `--total 1000` for 1,000 cars; `--behaviour module:Class` for another layer. Details and the share-replay
-mode: `documentation/live-sumo-hive-v01.md`. The live view is for looking, not for data: it has no ledger.
+The same drivers and the same hivemind arm as the sweep's `av-hive` (baseline-v4, uniform automated cars, close
+following + rerouting), with the share changeable in the running scene. `--total 1000` for 1,000 cars;
+`--behaviour module:Class[+module:Class]` for another layer or stack. Details and the share-replay mode:
+`documentation/live-sumo-hive-v01.md`. The live view is for looking, not for data: it has no ledger.
 
-Two things differ from the sweep. The live scene's default layer is close following **without** rerouting, so it
-is not the full `av-hive` arm. And the pictures are not the measurement: hivemind cars look far apart on open road
-(see the limits).
+**Links between hivemind cars** are drawn as glowing lines (`--links on|tight|off`, `--link-style lines|beads`,
+`--light day|dusk`; dusk shows them best). Cyan: a pair holding the short gap. Violet: allowed the short gap, not
+that close yet. Red: the leader of a tight pair is braking. Pink: a car changed route on shared road speeds (rare:
+a few at a time). The lines show the relation the layer acts on; they are not logged messages, and they change
+nothing in the driving (`tests/test_hive_links.py`). Links within 7 m of the camera are not drawn, so a chased
+car's own links vanish.
 
 **Car models.** With `--vehicle full`, human cars are drawn as one of five traffic models in a paint fixed by the
 car's id, and hivemind cars stay the one policy car. The models are local files under
@@ -277,9 +288,7 @@ recheck on this release's map is recorded in the pull request.
 11. **Hivemind cars look far apart in the live view.** The 0.8 s gap only binds in slow or queued traffic; at
     free speed SUMO's car-following keeps a longer gap, so on open road hivemind cars look like any other car.
     The gain is real in the ledger and mostly invisible on screen. Tight following is release v4.
-12. **The live view is not the full hivemind arm.** Its default layer is close following without rerouting.
-13. **Not in this release:** link-based tight following and chains (v4), the hivemind link lines in the live view
-    (separate branch), wave smoothing (parked), the split-reflex variants, every local car asset (never pushed),
+12. **Not in this release:** link-based tight following and chains (v4), wave smoothing (parked), the split-reflex variants, every local car asset (never pushed),
     statistics and figures (the analyst's).
 
 ## Checks for this release

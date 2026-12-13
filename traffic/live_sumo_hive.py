@@ -112,7 +112,7 @@ def layer_for(name, env, legs, seed):
 
 class LiveSumoHive:
     def __init__(self, out, total=600, ours=None, seed=1, share=None, behaviour=DEFAULT_BEHAVIOUR, draw=nested,
-                 drivers=None, uniform_av=True):
+                 drivers=None, uniform_av=True, links=True):
         from traffic import driver_traits
         self.out, self.seed, self.behaviour, self.draw = Path(out), int(seed), behaviour, draw
         # SUMO's drivers: the approved baseline (traffic/driver_traits.DEFAULT, 'baseline-v3': fitted human traits,
@@ -121,9 +121,11 @@ class LiveSumoHive:
         # hivemind cars as the one AV type (driver_traits.AV; Hudson, December 11: "woudln't it make sense for the
         # hivemind cars to be uniform base drivers"); a car let go gets its own human traits back
         self.uniform_av, self.human = bool(uniform_av), {}
+        # the links between hivemind cars for the view to draw (traffic/hive_links.py: reads only)
+        self.show_links, self.linkview = bool(links), None
         self.box = self.legs = self.layer = None
         self.hive, self.assignment, self.pending = frozenset(), 0, set()
-        self.ms = dict(sumo=0., layer=0., legs=0., frame=0.)
+        self.ms = dict(sumo=0., layer=0., legs=0., links=0., frame=0.)
         if share is None:
             share = DEFAULT_SHARE if ours is None else 100. * ours / max(int(total), 1)
         self.start(int(total), float(share))
@@ -161,10 +163,15 @@ class LiveSumoHive:
         self._av(hive, ())
         self.layer = layer_for(self.behaviour, env, self.legs, self.seed)
         self.hive, self.share, self.pending = frozenset(hive), share, set()
+        self._links()
         self.box.health.update(
             ours=len(hive), share=round(share, 1), behaviour=self.behaviour, assignment=self.assignment,
             layer=getattr(self.layer, 'name', None) or self.behaviour,
             stack="SUMO's own driver + goal legs + " + (self.behaviour if self.layer is not None else 'no layer'))
+
+    def _links(self):
+        from traffic.hive_links import LinkView
+        self.linkview = LinkView(self.box.env, self.hive, self.layer, self.legs) if self.show_links else None
 
     _TRAITS = (('tau', 'getTau', 'setTau'), ('accel', 'getAccel', 'setAccel'), ('decel', 'getDecel', 'setDecel'),
                ('minGap', 'getMinGap', 'setMinGap'), ('maxSpeed', 'getMaxSpeed', 'setMaxSpeed'),
@@ -317,6 +324,7 @@ class LiveSumoHive:
         self.assignment += 1
         self.layer = layer_for(self.behaviour, env, legs, self.seed)
         self.hive, self.share = new, share
+        self._links()
         self.box.health.update(ours=len(new), share=round(share, 1), assignment=self.assignment)
         return len(added), len(dropped), round(1000. * (time.perf_counter() - started), 1)
 
@@ -379,7 +387,10 @@ class LiveSumoHive:
         if self.pending:
             self._take_on()
         t3 = clock()
+        if self.linkview is not None:
+            self.linkview.refresh()
         ms = self.ms
+        ms['links'] = 1000. * (clock() - t3)
         ms['sumo'], ms['layer'], ms['legs'] = 1000. * (t1 - t0), 1000. * (t2 - t1), 1000. * (t3 - t2)
         return env.states
 
@@ -396,7 +407,7 @@ class LiveSumoHive:
             cars.append([vid, round(x, 3), round(y, 3), round(z, 3), round(v.getAngle(vid), 2),
                          round(v.getSpeed(vid), 2), roles.get(vid, 0), int(vid in maneuvers)])
         on_model_road(cars)
-        layer = self.layer
+        layer, view = self.layer, self.linkview
         asking = sum(1 for c in cars if c[6] == 2)
         helping = sum(1 for c in cars if c[6] == 3)
         self.ms['frame'] = 1000. * (time.perf_counter() - started)
@@ -406,6 +417,8 @@ class LiveSumoHive:
                     coop=dict(asking=asking, helping=helping,
                               counts={k: int(n) for k, n in (getattr(layer, 'counts', None) or {}).items()
                                       if isinstance(n, (int, float))}),
+                    links=list(view.links) if view is not None else [],
+                    link_counts=dict(view.counts) if view is not None else {},
                     safety=dict(collisions=int(env.stats.get('collisions', 0)),
                                 teleports=int(env.stats.get('teleports', 0))),
                     ms={k: round(n, 2) for k, n in self.ms.items()})
