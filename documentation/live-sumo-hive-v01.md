@@ -149,6 +149,18 @@ scene's first 40 s. Measured on the v4 arm (TightFollow + RerouteSolo + ChainFor
 minutes 1 to 4, cloud): about 370 cyan, 20 to 40 red and 15 to 37 green at a time, 0.05 colour changes per link per
 second, 1.5 ms a step. Green is a yellow-green; the old viewer's green "helping" role is a car colour, not a line.
 
+## Render settings and sharpness (December 13)
+
+What Isaac Sim 6.0.1 reports for the live view (the viewer writes a `render` event to viewer.jsonl at start and once
+while running): RTX real-time path tracing (`RealTimePathTracing`), 64 samples setting, no motion blur, no depth of
+field. Until December 13 it ran at 1280x720 with DLSS in performance mode and the denoiser off, which is why stills
+were soft and moving cars smeared; options set at start were being reset when the stage was made, so they are now
+applied again afterwards. Compared on Hudson's PC at 1920x1080, close to moving cars: DLAA + denoiser on is clean and
+44 to 46 FPS; DLAA + denoiser off is heavy speckle and smear at 38 to 40 FPS. So the defaults are now
+`--antialias dlaa --denoiser on`. For recordings add `--width 1920 --height 1080 --jpeg-quality 95` (25 to 28 FPS
+with the recorder attached, 1,000 cars). `--render-mode` does not take effect on this build, and `--light dusk` does
+not show on the LA model (flat grey sky, midday shadows).
+
 ## Run it (Hudson's PC)
 
 Live, 600 cars at 50%:

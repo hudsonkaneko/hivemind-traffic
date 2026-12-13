@@ -1893,14 +1893,16 @@ def main():
     parser.add_argument('--height', type=int, default=720)
     parser.add_argument('--render-mode', choices=('default', 'RealTimePathTracing', 'RaytracedLighting', 'PathTracing'),
                         default='default',
-                        help="RTX mode. default: Isaac Sim's own (6.0.1: RealTimePathTracing); RaytracedLighting: the "
-                             'older real-time mode; PathTracing: the offline path tracer (slow, for stills)')
-    parser.add_argument('--denoiser', choices=('on', 'off', 'default'), default='off',
-                        help="Isaac Sim's real-time denoiser; on, it leaves a trail of earlier frames behind each "
-                             'moving car (seen December 3, 2026, as in experiments/hivemind_film.py)')
+                        help="RTX mode. default: Isaac Sim's own (6.0.1: RealTimePathTracing). NOT WORKING on Isaac Sim "
+                             '6.0.1: another mode asked for here was still RealTimePathTracing in the log '
+                             "(December 13); SimulationApp's own `renderer` launch option is the next thing to try")
+    parser.add_argument('--denoiser', choices=('on', 'off', 'default'), default='on',
+                        help="Isaac Sim's real-time denoiser. On with DLAA gave clean moving cars on Hudson's PC "
+                             '(December 13: off = heavy speckle and smear in real-time path tracing, and 38 against '
+                             '45 FPS); with DLSS upscaling it had left a trail behind each moving car (December 3)')
     parser.add_argument('--markers', type=float, default=0., metavar='METRES',
                         help='put a pin over every car the policy drives: a ball of this radius on a pole (0: none)')
-    parser.add_argument('--antialias', choices=('default', 'dlaa', 'dlss', 'taa', 'fxaa', 'none'), default='default',
+    parser.add_argument('--antialias', choices=('default', 'dlaa', 'dlss', 'taa', 'fxaa', 'none'), default='dlaa',
                         help="the renderer's anti-aliasing. default: Isaac Sim's own (DLSS: renders below the output "
                              'size and upscales with earlier frames, which is soft and smears moving cars); dlaa: the '
                              'same network at full size, the sharpest with frame history; fxaa and none use no '
