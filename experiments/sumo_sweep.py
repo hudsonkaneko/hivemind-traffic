@@ -121,6 +121,10 @@ ARMS = {
     # takes its leader's acceleration), the same gap setting on SUMO's own model (about 1.0 s real at speed), and
     # the no-link control at that setting.
     'av-link': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+traffic.sumo_link:LinkFollowV2+' + REROUTE,
+    # ... with lines forming: the head of a line eases to 92% until the hivemind car behind has caught up (nobody over
+    # the limit). One seed: median gap of hivemind pairs at speed 0.61 s (0.92 without), same distance driven.
+    'av-link-chain': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+traffic.sumo_link:LinkFollowV2+'
+                      + REROUTE + '+traffic.sumo_chain:ChainFormEase'),
     'av-tight': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE,
     'av-tight-app': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:ShortGapTight+traffic.sumo_reroute:RerouteAppAV',
     # av-hive as it was before release v2 (the v01 gap-request layer: worse than no layer, kept for old tags only)
