@@ -126,6 +126,7 @@ ARMS = {
     'av-link-chain': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+traffic.sumo_link:LinkFollowV2+'
                       + REROUTE + '+traffic.sumo_chain:ChainFormEase'),
     'av-tight': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE,
+    'av-tight-chain': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE + '+traffic.sumo_chain:ChainFormEase',
     'av-tight-app': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:ShortGapTight+traffic.sumo_reroute:RerouteAppAV',
     # av-hive as it was before release v2 (the v01 gap-request layer: worse than no layer, kept for old tags only)
     'av-hive-v01': 'traffic.driver_traits:UniformAV+' + HIVE,

@@ -53,6 +53,11 @@ SETTINGS = dict(
     #                      does not (v01 handed it to SUMO at once: the one collision of the first run was at 4.9
     #                      on 2.5 m/s, just as the leader fell under `min_speed`; not reproduced, so a likely cause)
     keep_brake=1.5,
+    no_changes=False,    # a linked car changes no lane: SUMO checks a lane change against the speed its own model
+    #                      would drive next, and a linked car is not on that model (v4-dense-fix, 2,000 cars: 5 of 6
+    #                      collisions were a linked car, being accelerated, changing to 0.3-2 m behind a slow car).
+    #                      A car whose route needs a lane is handed back first (`yield_changes`) and changes as
+    #                      SUMO's car; a linked car does not overtake.
     floor_keep=False,    # under the floor a linked car that still closes stays linked and brakes for it at up to
     #                      full braking (v4-dense, 2,000 cars, seed 2, 103.3 s: a linked car changed lane to 4 m
     #                      behind a near-standing car, was handed to SUMO at the floor, and SUMO, braking for it
@@ -73,6 +78,7 @@ class LinkFollow:
         self.hive = frozenset(legs.hive)
         self.speed = {}                  # car -> its speed one step ago
         self.held = {}                   # car -> its speed mode before
+        self.lane_mode = {}              # car -> its lane-change mode before (`no_changes`)
         self.car = {}                    # car -> dict(min_gap, accel)
         self.limit = {}                  # car -> (allowed speed, step it was read)
         self.ff = {}                     # car -> the smoothed acceleration of its leader
@@ -91,6 +97,12 @@ class LinkFollow:
             self.v.setSpeedMode(car, mode)
         except Exception:
             pass
+        lanes = self.lane_mode.pop(car, None)
+        if lanes is not None:
+            try:
+                self.v.setLaneChangeMode(car, lanes)
+            except Exception:
+                pass
         self.counts[f'let_go_{why}'] += 1
 
     def _note(self, car, step, what, **more):
@@ -120,6 +132,7 @@ class LinkFollow:
             st = states.get(car)
             if st is None:
                 self.held.pop(car, None)
+                self.lane_mode.pop(car, None)
                 continue
             v = st['speed']
             try:
@@ -135,6 +148,7 @@ class LinkFollow:
                     info = self.car[car] = dict(min_gap=self.v.getMinGap(car), accel=self.v.getAccel(car))
                 tau = self.v.getTau(car)
             except Exception:
+                self._let_go(car, 'error')
                 continue
             other = states[lead[0]]
             gap = lead[1] + info['min_gap']               # bumper to bumper
@@ -166,8 +180,9 @@ class LinkFollow:
                 continue
             if s['yield_changes']:
                 try:
-                    wants = any(self.v.getLaneChangeState(car, side)[0] & (WANTS[side] | STRATEGIC)
-                                == (WANTS[side] | STRATEGIC) for side in (1, -1))
+                    need = STRATEGIC
+                    wants = any(self.v.getLaneChangeState(car, side)[0] & (WANTS[side] | need)
+                                == (WANTS[side] | need) for side in (1, -1))
                 except Exception:
                     wants = False
                 if wants and not hazard:
@@ -202,12 +217,15 @@ class LinkFollow:
                     mode = self.v.getSpeedMode(car)
                     self.held[car] = mode
                     self.v.setSpeedMode(car, mode & ~SAFE_SPEED_BIT & ~MAX_DECEL_BIT)
+                    if s['no_changes']:
+                        self.lane_mode[car] = self.v.getLaneChangeMode(car)
+                        self.v.setLaneChangeMode(car, 0)
                     c['engaged'] += 1
                 self.v.setSpeed(car, target)
                 self._note(car, step, 'link', lead=lead[0], gap=round(gap, 2), v=round(v, 2), v_lead=round(v_lead, 2),
                            a=round(a, 2), target=round(target, 2), lane=st['lane_id'])
             except Exception:
-                self.held.pop(car, None)
+                self._let_go(car, 'error')
 
     def release(self):
         for car in list(self.held):
@@ -225,4 +243,4 @@ class LinkFollowV2(LinkFollow):
     name = 'sumo-link-follow-v02'
 
     def __init__(self, env, legs, seed, settings=None):
-        super().__init__(env, legs, seed, dict(dict(gap_brake=2., yield_changes=True, slow_keep_dv=.5, floor_keep=True), **(settings or {})))
+        super().__init__(env, legs, seed, dict(dict(gap_brake=2., yield_changes=True, slow_keep_dv=.5, floor_keep=True, no_changes=True), **(settings or {})))
