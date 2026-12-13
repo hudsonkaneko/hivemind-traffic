@@ -29,6 +29,8 @@ from collections import defaultdict, deque
 
 DT = .1
 SAFE_SPEED_BIT, MAX_DECEL_BIT = 1, 4
+WANTS = {1: 1 << 1, -1: 1 << 2}          # SUMO lane-change state: wants left, wants right
+STRATEGIC = 1 << 3                       # ... because its route needs the lane
 SETTINGS = dict(
     armed_tau_s=1.0,     # close following has brought the car's time gap under this
     engage_s=1.5,        # the leader is at most this many seconds of gap ahead ...
@@ -45,6 +47,13 @@ SETTINGS = dict(
     stop_m=2.,           # ... and never lets the gap it would need to stop the closing fall under this
     full_brake=9.,
     look_m=60.,
+    gap_brake=9.,        # the gap correction alone brakes no harder than this (v01: unlimited; a car that cut in at
+    #                      5 m made its new follower brake at 7 m/s^2 for the gap with nothing closing)
+    slow_keep_dv=99.,    # under `min_speed` a linked car that still closes faster than this stays linked until it
+    #                      does not (v01 handed it to SUMO at once: the one collision of the first run was at 4.9
+    #                      on 2.5 m/s, just as the leader fell under `min_speed`; not reproduced, so a likely cause)
+    yield_changes=False,  # a car whose route needs another lane is SUMO's until it has changed (a commanded speed
+    #                      keeps SUMO's lane-change model from adjusting the car to a hole)
 )
 
 
@@ -129,7 +138,7 @@ class LinkFollow:
             if not same_road or st['lane_id'].startswith(':'):
                 self._let_go(car, 'junction')
                 continue
-            if min(v, v_lead) < s['min_speed']:
+            if min(v, v_lead) < s['min_speed'] and not (car in self.held and v - v_lead > s['slow_keep_dv']):
                 self._let_go(car, 'slow')
                 continue
             if gap > max(s['engage_s'] * v, 0.) or gap > s['engage_m']:
@@ -143,6 +152,16 @@ class LinkFollow:
                 c['fast_approach_steps'] += 1
                 self._note(car, step, 'sumo:fast_approach', v=round(v, 2), gap=round(gap, 2), v_lead=round(v_lead, 2))
                 continue
+            if s['yield_changes']:
+                try:
+                    wants = any(self.v.getLaneChangeState(car, side)[0] & (WANTS[side] | STRATEGIC)
+                                == (WANTS[side] | STRATEGIC) for side in (1, -1))
+                except Exception:
+                    wants = False
+                if wants:
+                    c['wants_lane_steps'] += 1
+                    self._let_go(car, 'wants_lane')
+                    continue
             c['linked_car_steps'] += 1
             if not self.act:
                 continue
@@ -150,7 +169,8 @@ class LinkFollow:
             if s['ff_s'] > 0.:
                 was = self.ff.get(car, 0.) if car in self.held else 0.
                 a_lead = self.ff[car] = was + min(1., DT / s['ff_s']) * (a_lead - was)
-            a = a_lead + s['k_gap'] * (gap - (info['min_gap'] + tau * v)) + s['k_speed'] * (v_lead - v)
+            a = (a_lead + max(-s['gap_brake'], s['k_gap'] * (gap - (info['min_gap'] + tau * v)))
+                 + s['k_speed'] * (v_lead - v))
             if v > v_lead:                                # the braking that stops the closing `stop_m` short
                 raw = (v_lead - before[lead[0]]) / DT if lead[0] in before else 0.
                 need = min(0., raw) - (v - v_lead) ** 2 / (2. * max(gap - s['stop_m'], .1))
@@ -185,3 +205,12 @@ class LinkFollow:
 class LinkFollowSilent(LinkFollow):
     name = 'sumo-link-follow-v01-silent'
     act = False
+
+
+class LinkFollowV2(LinkFollow):
+    """v02 (December 13): the gap correction brakes at most comfortably, and a car whose route needs another lane
+    is handed back to SUMO until it has changed."""
+    name = 'sumo-link-follow-v02'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(dict(gap_brake=2., yield_changes=True, slow_keep_dv=.5), **(settings or {})))

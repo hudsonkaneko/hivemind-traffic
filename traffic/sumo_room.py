@@ -40,11 +40,16 @@ class MergeRoom:
         self.s = dict(SETTINGS, **(settings or {}))
         self.v = env.conn.vehicle
         self.hive = frozenset(legs.hive)
-        self.regular = sorted(set(getattr(legs, 'all_cars', ())) - self.hive)
+        self.regular = self._askers(legs)
         self.every = max(1, int(round(self.s['decide_s'] / DT)))
         self.steps = 0
         self.open = {}                   # hivemind car -> dict(tau, until)
         self.counts = defaultdict(int)
+
+    need = 0                             # further bits the asking car's lane-change state must have
+
+    def _askers(self, legs):
+        return sorted(set(getattr(legs, 'all_cars', ())) - self.hive)
 
     def _holds(self):
         holds = self.env.__dict__.get('tau_holds')
@@ -60,7 +65,7 @@ class MergeRoom:
             for side in (1, -1):
                 try:
                     wish = self.v.getLaneChangeState(car, side)[0]
-                    if not (wish & WANTS[side] and wish & BLOCKED):
+                    if not (wish & WANTS[side] and wish & BLOCKED and wish & self.need == self.need):
                         continue
                     behind = self.v.getNeighbors(car, 1 if side == 1 else 0)      # followers on that side
                 except Exception:
@@ -105,6 +110,25 @@ class MergeRoom:
         for helper in self.open:
             holds.pop(helper, None)
         self.open.clear()
+
+
+class LineRoom(MergeRoom):
+    """Room for a hivemind car whose route needs a lane that a tight line holds (December 13): the same opening, asked
+    by hivemind cars, and only for a change the route needs (SUMO's `strategic`), not for overtaking. In the link
+    controller's first run in traffic the missed splits went from 71 to 164: a line at 0.5 s has no hole."""
+    name = 'sumo-line-room-v01'
+    need = 1 << 3
+
+    def _askers(self, legs):
+        return sorted(self.hive)
+
+
+class LineRoomAll(LineRoom):
+    """... and for regular cars too."""
+    name = 'sumo-line-room-all-v01'
+
+    def _askers(self, legs):
+        return sorted(getattr(legs, 'all_cars', ()))
 
 
 class MergeRoomSilent(MergeRoom):

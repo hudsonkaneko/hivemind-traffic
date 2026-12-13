@@ -117,6 +117,12 @@ ARMS = {
     # ...and the same with humans on the app too (option)
     'av-gap-nav': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:ShortGapAlways+traffic.sumo_reroute:RerouteNavApp',
     'av-gap-queue': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:QueueAnyLeader',
+    # v4 CANDIDATES (December 13, one seed only, not release arms): tight following on the link (0.4 s, the follower
+    # takes its leader's acceleration), the same gap setting on SUMO's own model (about 1.0 s real at speed), and
+    # the no-link control at that setting.
+    'av-link': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+traffic.sumo_link:LinkFollowV2+' + REROUTE,
+    'av-tight': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE,
+    'av-tight-app': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:ShortGapTight+traffic.sumo_reroute:RerouteAppAV',
     # av-hive as it was before release v2 (the v01 gap-request layer: worse than no layer, kept for old tags only)
     'av-hive-v01': 'traffic.driver_traits:UniformAV+' + HIVE,
 }
