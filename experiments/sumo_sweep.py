@@ -41,6 +41,11 @@ What a cell is (one SUMO run of the whole LA model, traffic/la_sandbox.py, `ours
     av-gap-app  av-gap + av-app together: the control for av-hive as a whole
     av-nav, av-gap-nav  options: the same two with every human on the app as well
     av-gap-queue  av-off + 0.8 s behind anyone only when leaving a queue (traffic.sumo_queue:QueueAnyLeader)
+    av-tight-chain  release v4: av-off + tight following (0.4 s setting behind a hivemind car,
+                traffic.sumo_follow:TightFollow) + rerouting + lines forming (traffic.sumo_chain:ChainFormEase)
+    av-tight    av-tight-chain without lines forming
+    av-tight-app  the no-link control of av-tight-chain: 0.4 s behind anyone + the navigation app
+                (documentation/release-v4.md; none of the three is in the default arms)
     The default arms of `run` are av-off, av-hive, av-follow, av-gap, av-app and av-gap-app (release v3,
     documentation/release-v3.md).
   A layer is Class(env, legs, seed) with tick(), as in goal_legs_run.py; here `legs.hive` is the treated cars only
@@ -120,10 +125,19 @@ ARMS = {
     # ...and the same with humans on the app too (option)
     'av-gap-nav': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:ShortGapAlways+traffic.sumo_reroute:RerouteNavApp',
     'av-gap-queue': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:QueueAnyLeader',
+    # RELEASE v4 (documentation/release-v4.md): tight following. Hivemind cars follow a hivemind car at a 0.4 s
+    # time-gap setting on SUMO's own driver, reroute as in av-hive, and form lines: the head of a line eases to 92%
+    # of its speed until the hivemind car behind has caught up (nobody over the limit). No custom speed control.
+    'av-tight-chain': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE + '+traffic.sumo_chain:ChainFormEase',
+    # ...the same without lines forming (same distance driven, longer gaps at speed, more hard braking)
+    'av-tight': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE,
+    # ...and its no-link control: 0.4 s behind anyone, all the time, plus the navigation app. Command line only.
+    'av-tight-app': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:ShortGapTight+traffic.sumo_reroute:RerouteAppAV',
     # av-hive as it was before release v2 (the v01 gap-request layer: worse than no layer, kept for old tags only)
     'av-hive-v01': 'traffic.driver_traits:UniformAV+' + HIVE,
 }
 RELEASE_ARMS = ('av-off', 'av-hive', 'av-follow', 'av-gap', 'av-app', 'av-gap-app')    # share 0 (arm `none`, every car human) is added to every seed
+TIGHT = 'av-tight-chain'      # release v4's hivemind arm, run beside av-hive (never instead of it by default)
 DRIVERS = 'baseline-v4'      # the trait set of SUMO's drivers (traffic/driver_traits.DEFAULT); 'v2' is the old scene
 BASE = 'none'
 # measured ms per 0.1 s step, one core, 4-core cloud container (documentation/sumo-sweep-v01.md); `plan` scales by it
@@ -478,7 +492,7 @@ def cmd_smoke(a):
     """The release check: one seed, few cars, a short window, every release arm and the A/A arm; then `check
     --strict` (records add up, hive-off drives as share 0, no collisions or teleports) and `collect`."""
     a.seeds, a.totals, a.shares = 1, [a.total], [0, 50, 100]
-    a.arms = ['hive-off', *RELEASE_ARMS, 'av-gap-queue']
+    a.arms = ['hive-off', *RELEASE_ARMS, 'av-gap-queue', TIGHT, 'av-tight-app']
     cmd_run(a)
     cmd_collect(a)
     a.strict = True

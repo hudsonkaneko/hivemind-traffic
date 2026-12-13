@@ -49,6 +49,7 @@ AV = 'traffic.driver_traits:UniformAV'
 FOLLOW = 'traffic.sumo_follow:CloseFollow'
 REROUTE = 'traffic.sumo_reroute:RerouteSolo'
 CHAIN = 'traffic.sumo_chain:ChainForm'
+TIGHT_ARM = 'av-tight-chain'     # release v4: the runner's own arm (tight following + rerouting + lines forming)
 # Wall minutes per simulated minute of one run on the 16-core PC, from the ms per 0.1 s step of finished 40-minute
 # sweeps there, run about 12 at a time (run.json `ms_per_step`, December 12, 2026): 1,000 cars 68 ms (reroute-ctrl,
 # v4-80), 1,400 cars 121 ms and 2,000 cars 186 ms (scale-check). 600 cars is scaled from 1,000 (no long run yet).
@@ -60,7 +61,8 @@ RESERVED = {'con', 'prn', 'aux', 'nul', *(f'com{i}' for i in range(1, 10)), *(f'
 
 
 def chain_available():
-    """Chain forming is experimental (PR 145) and only offered where its layer is in this copy of the code."""
+    """The old chain forming (catching up over the limit: measured worse than without) and release v4's tight
+    following both need traffic/sumo_chain.py; neither is offered where this copy of the code has no such file."""
     return (ROOT / 'traffic' / 'sumo_chain.py').exists()
 
 
@@ -115,11 +117,12 @@ def plan(c):
     on = bool(c.get('hivemind', True))
     follow, reroute = bool(c.get('follow')), bool(c.get('reroute'))
     chain = bool(c.get('chain')) and chain_available()
+    tight = on and bool(c.get('tight')) and chain_available()
     outage = _int(c.get('outage_pct')) if c.get('outage') and follow else None
     outage = outage if outage in OUTAGES else None
     layers = [x for x, ticked in ((FOLLOW, follow), (REROUTE, reroute), (CHAIN, chain)) if ticked]
     words = [w for w, ticked in (('close following', follow), ('rerouting', reroute), ('chains', chain)) if ticked]
-    if on and not layers:
+    if on and not layers and not tight:
         E['feat'] = 'Tick at least one of the features, or switch the comparison off.'
 
     arms, specs = ['av-off'], []            # specs: NAME=module:Class+... for arms the runner has no name for
@@ -136,19 +139,22 @@ def plan(c):
                     arms.append(arm)
                     if layer == CHAIN:
                         specs.append('av-chain=' + '+'.join([AV, CHAIN]))
+    if tight:                               # v4 runs beside v3's av-hive on identical traffic, never instead of it
+        arms.append(TIGHT_ARM)
 
     human = len(cars) * (seeds or 0)
     av = len(cars) * len(shares) * len(arms) * (seeds or 0)
     out = dict(errors=E, ok=not E, name=name, arms=['human', *arms], runs=dict(human=human, av=av, total=human + av),
                chain_available=chain_available(), outage_possible=follow)
     out['more'] = 'Now: ' + ', '.join(
-        ([' + '.join(words) or 'no feature'] if on else ['hivemind off'])
+        ([' + '.join(words) or 'no feature'] if on else ['hivemind off']) + (['tight following (v4)'] if tight else [])
         + ([f'outages {outage}%'] if on and outage else []) + (['each feature alone'] if on and c.get('alone') else [])
         + [drivers] + ([f'{minutes:g} min'] if minutes else []) + ([f'{jobs} jobs'] if jobs else [])) + '.'
     out['summary'] = '\n'.join([
         'arms: ' + ', '.join(out['arms']),
         'hivemind features: ' + ((' + '.join(words + ([f'outages {outage}%'] if outage else [])) or 'none') if on
                                  else 'none (comparison off)'),
+        *(['tight following (v4): arm av-tight-chain, 0.4 s setting + rerouting + lines forming'] if tight else []),
         f"cars: {', '.join(f'{x:,}' for x in cars) or '-'}   AV share: {', '.join(f'{x}%' for x in shares) or '-'}"
         f'   drivers: {drivers}',
         f"-> outputs/sumo-sweep/{name or '?'}/cells.csv"])

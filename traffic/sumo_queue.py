@@ -163,3 +163,13 @@ class ShortGapAlways:
             except Exception:
                 pass
         self.own.clear()
+
+
+class ShortGapTight(ShortGapAlways):
+    """Control for traffic.sumo_follow:TightFollow: 0.4 s behind anyone, all the time, no link. In SUMO this is as
+    safe as the linked version because SUMO's cars sense without lag; on real sensors it is not (the braking model),
+    so this arm only says how much of the gain is the gap, never that a lone car could drive it."""
+    name = 'sumo-short-gap-tight-04'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(dict(tau_s=.4), **(settings or {})))
