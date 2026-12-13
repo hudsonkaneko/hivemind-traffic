@@ -244,3 +244,100 @@ class LinkFollowV2(LinkFollow):
 
     def __init__(self, env, legs, seed, settings=None):
         super().__init__(env, legs, seed, dict(dict(gap_brake=2., yield_changes=True, slow_keep_dv=.5, floor_keep=True, no_changes=True), **(settings or {})))
+
+
+class LinkBrake:
+    """The layer between the link and SUMO's driver (December 13, 2026). The user: "is it possible to maybe have like
+    another layer thats kinda inbetween the link handoff and the base sumo driver? that has like medium braking range
+    and reactions?"
+
+    Every collision of `LinkFollow` came where the controller had SUMO's safe-speed check off and the pairing broke
+    (a lane change, a hand-over, a cut-in). Here the check is never off and nothing is handed over: the car drives on
+    SUMO's own model (close following's short time gap), and the link can only make it brake EARLIER. Each step, for
+    a hivemind car behind a hivemind car on the same road within `engage_s` / `engage_m`:
+        need = min(0, a_leader) - (v - v_leader)^2 / (2 (gap - stop_m))      (the second term only while closing)
+    with a_leader what the leader did in the last step (the link's message). If `need` is under `-act_brake` the car
+    is sent the speed v + need * dt for this step, limited to `full_brake`; SUMO still takes the lower of that and
+    its own safe speed. Otherwise the car is SUMO's alone. The link never speeds a car up, so SUMO's lane-change and
+    following checks hold as for any car.
+
+    Stack after close following: UniformAV+traffic.sumo_follow:TightFollow+...+traffic.sumo_link:LinkBrake.
+    `LinkBrakeSilent` counts and commands nothing."""
+    name = 'sumo-link-brake-v01'
+    act = True
+    # stop_m is beyond the car's minimum gap (2.5 m). Under min_speed the car is SUMO's alone: in a crawling queue the
+    # gaps are a metre or two and the closing term asked for 5 m/s^2 at 1 m/s of closing (first smoke test: hard
+    # braking up by half).
+    SETTINGS = dict(engage_s=1.5, engage_m=45., look_m=60., stop_m=0., least_m=1.5, act_brake=0.8, full_brake=9.,
+                    min_speed=5.)
+
+    def __init__(self, env, legs, seed, settings=None):
+        self.env, self.legs, self.seed = env, legs, seed
+        self.s = dict(self.SETTINGS, **(settings or {}))
+        self.v = env.conn.vehicle
+        self.hive = frozenset(legs.hive)
+        self.speed = {}
+        self.held = {}                   # car -> its speed mode before
+        self.counts = defaultdict(int)
+
+    def _free(self, car):
+        mode = self.held.pop(car, None)
+        if mode is None:
+            return
+        try:
+            self.v.setSpeed(car, -1)
+            self.v.setSpeedMode(car, mode)
+        except Exception:
+            pass
+
+    def tick(self):
+        s, c, states = self.s, self.counts, self.env.states
+        before, now = self.speed, {car: st['speed'] for car, st in states.items()}
+        self.speed = now
+        for car in self.hive:
+            st = states.get(car)
+            if st is None:
+                self.held.pop(car, None)
+                continue
+            v = st['speed']
+            need = 0.
+            try:
+                lead = self.v.getLeader(car, s['look_m']) if v > s['min_speed'] else None
+            except Exception:
+                lead = None
+            if lead and lead[0] in self.hive and lead[0] in states and lead[0] in before:
+                other = states[lead[0]]
+                same_road = st['lane_id'].rpartition('_')[0] == other['lane_id'].rpartition('_')[0]
+                gap = max(lead[1], 0.)                       # beyond the car's minimum gap
+                if same_road and gap <= min(s['engage_m'], s['engage_s'] * v):
+                    c['linked_car_steps'] += 1
+                    v_lead = other['speed']
+                    need = min(0., (v_lead - before[lead[0]]) / DT)
+                    if v > v_lead:
+                        need -= (v - v_lead) ** 2 / (2. * max(gap - s['stop_m'], s['least_m']))
+            if need >= -s['act_brake']:
+                self._free(car)
+                continue
+            c['brake_steps'] += 1
+            if need < -3.:
+                c['brake_steps_over_3'] += 1
+            if not self.act:
+                continue
+            try:
+                if car not in self.held:
+                    mode = self.v.getSpeedMode(car)
+                    self.held[car] = mode
+                    self.v.setSpeedMode(car, mode & ~MAX_DECEL_BIT)      # the safe-speed check stays on
+                    c['engaged'] += 1
+                self.v.setSpeed(car, max(0., v + max(need, -s['full_brake']) * DT))
+            except Exception:
+                self._free(car)
+
+    def release(self):
+        for car in list(self.held):
+            self._free(car)
+
+
+class LinkBrakeSilent(LinkBrake):
+    name = 'sumo-link-brake-v01-silent'
+    act = False
