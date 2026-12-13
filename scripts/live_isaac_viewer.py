@@ -663,6 +663,8 @@ class Fleet:
 # A frame's `links` (traffic/hive_links.py): [from, to, kind], data flowing from -> to. Each is drawn as an arc of
 # glowing beads over the two cars that run from the sender to the receiver.
 # (kind, name, colour, bead spacings a second, bead size)
+JPEG_QUALITY = 85       # of the frames sent to the desktop window and the recorder (--jpeg-quality)
+
 LINK_KINDS = ((1, 'Follow', (.0, .85, 1.), 1.5, 1.),      # driving the short gap behind a hivemind leader: cyan
               (2, 'Closing', (.3, .1, 1.), 1., .6),       # allowed the short gap but not that close, or catching up
                                                           # to join a line: violet, smaller
@@ -925,6 +927,26 @@ def blend(frames, now, interval, alpha=None):
     return out
 
 
+def render_settings(args):
+    """What the renderer is set to, as Isaac Sim reports it (for viewer.jsonl): the answer to "why is it blurry"."""
+    out = dict(width=args.width, height=args.height, jpeg_quality=JPEG_QUALITY)
+    try:
+        import carb.settings
+        get = carb.settings.get_settings().get
+        for name, key in (('render_mode', '/rtx/rendermode'), ('renderer', '/renderer/active'),
+                          ('aa_op', '/rtx/post/aa/op'), ('dlss_mode', '/rtx/post/dlss/execMode'),
+                          ('denoiser', '/rtx-transient/dldenoiser/enabled'),
+                          ('resolution_scale', '/rtx/post/resample/fractionalResolution'),
+                          ('motion_blur', '/rtx/post/motionblur/enabled'), ('dof', '/rtx/post/dof/enabled'),
+                          ('pathtracing_spp', '/rtx/pathtracing/spp'),
+                          ('viewport_w', '/app/renderer/resolution/width'),
+                          ('viewport_h', '/app/renderer/resolution/height')):
+            out[name] = get(key)
+    except Exception as error:
+        out['error'] = repr(error)
+    return out
+
+
 # --- the window ----------------------------------------------------------------------------------------------------
 class Panel:
     def __init__(self, viewer):
@@ -1131,7 +1153,7 @@ class FrameOut:
             except IndexError:
                 continue
             data, t0 = io.BytesIO(), time.perf_counter()
-            Image.fromarray(pixels).save(data, format='JPEG', quality=85)
+            Image.fromarray(pixels).save(data, format='JPEG', quality=JPEG_QUALITY)
             head, jpeg = json.dumps(header).encode(), data.getvalue()
             t1 = time.perf_counter()
             with self.lock:
@@ -1311,6 +1333,7 @@ class Viewer:
         self.fps = collections.deque(maxlen=120)
         self.last_stats = 0.
         self.started = time.perf_counter()
+        self.log('render', **render_settings(args))
         self.log('start', fleet_mode=args.fleet_mode, capacity=args.capacity, full_car=full,
                  human_models=[f"{h['model']} {h['paint']}" for h in self.humans],
                  layers=str(self.out / 'layers'))
@@ -1848,8 +1871,15 @@ def main():
                              'moving car (seen December 3, 2026, as in experiments/hivemind_film.py)')
     parser.add_argument('--markers', type=float, default=0., metavar='METRES',
                         help='put a pin over every car the policy drives: a ball of this radius on a pole (0: none)')
-    parser.add_argument('--antialias', choices=('default', 'fxaa', 'none'), default='default',
-                        help="the renderer's anti-aliasing; the default one blends earlier frames, fxaa and none do not")
+    parser.add_argument('--antialias', choices=('default', 'dlaa', 'dlss', 'taa', 'fxaa', 'none'), default='default',
+                        help="the renderer's anti-aliasing. default: Isaac Sim's own (DLSS: renders below the output "
+                             'size and upscales with earlier frames, which is soft and smears moving cars); dlaa: the '
+                             'same network at full size, the sharpest with frame history; fxaa and none use no '
+                             'earlier frames')
+    parser.add_argument('--dlss-mode', choices=('performance', 'balanced', 'quality'),
+                        help='with DLSS: how far below the output size it renders (quality: the least)')
+    parser.add_argument('--jpeg-quality', type=int, default=85,
+                        help='of the frames sent to the desktop window and to scripts/record_live_frames.py')
     args = parser.parse_args()
     if args.replay:
         # the replay is of the LA model; the window's slider is a share of all cars; no server to start
@@ -1889,8 +1919,13 @@ def main():
     import carb.settings
     if args.denoiser == 'off':
         carb.settings.get_settings().set('/rtx-transient/dldenoiser/enabled', False)
-    if args.antialias != 'default':                 # RTX post anti-aliasing: 0 none, 2 FXAA (no frame history)
-        carb.settings.get_settings().set('/rtx/post/aa/op', dict(none=0, fxaa=2)[args.antialias])
+    if args.antialias != 'default':                 # RTX post anti-aliasing: 0 none, 1 TAA, 2 FXAA, 3 DLSS, 4 DLAA
+        carb.settings.get_settings().set('/rtx/post/aa/op', dict(none=0, taa=1, fxaa=2, dlss=3, dlaa=4)[args.antialias])
+    if args.dlss_mode:                              # 0 performance, 1 balanced, 2 quality
+        carb.settings.get_settings().set('/rtx/post/dlss/execMode',
+                                         dict(performance=0, balanced=1, quality=2)[args.dlss_mode])
+    global JPEG_QUALITY
+    JPEG_QUALITY = max(1, min(int(args.jpeg_quality), 100))
     server = window = None
     try:
         if args.launch_server and not args.bench:
