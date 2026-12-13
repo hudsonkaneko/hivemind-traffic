@@ -381,3 +381,32 @@ def test_the_viewer_finds_the_traffic_python_of_the_checkout_it_runs_in(tmp_path
     car.write_text('', encoding='utf-8')
     assert V.simready_vehicle(tmp_path, away) == car
 
+
+
+def test_human_cars_take_a_model_and_paint_by_their_id(tmp_path):
+    """SUMO (human) cars are drawn with the local traffic models when they are prepared, and as the one Sumo
+    prototype when they are not (a clean clone has none: they are never in the repository)."""
+    from scripts import live_isaac_viewer as V
+    away = tmp_path / 'maintainer'
+    assert V.traffic_models(tmp_path, away) == []                   # no files: the viewer draws as before
+    pack = away / 'vehicles/sim_ready/traffic-pack/v01'
+    pack.mkdir(parents=True)
+    models = [dict(name='Sedan', file='Sedan.usdc', length_m=4.7, width_m=1.9, height_m=1.4, weight=3,
+                   paints=dict(white=[.85, .85, .83], blue=[.02, .08, .4])),
+              dict(name='Van', file='Van.usdc', length_m=4.5, width_m=2.2, height_m=2.2, weight=1,
+                   paints=dict(white=[.85, .85, .83])),
+              dict(name='Gone', file='Gone.usdc', length_m=4., width_m=2., height_m=1.5, paints=dict(black=[0, 0, 0]))]
+    (pack / 'manifest.json').write_text(json.dumps(dict(models=models)), encoding='utf-8')
+    for name in ('Sedan.usdc', 'Van.usdc'):                         # Gone's file is missing: it is left out
+        (pack / name).write_text('', encoding='utf-8')
+    humans = V.traffic_models(tmp_path, away)
+    assert [(h['name'], h['model'], h['paint']) for h in humans] == [
+        ('Human_00', 'Sedan', 'white'), ('Human_01', 'Sedan', 'blue'), ('Human_02', 'Van', 'white')]
+    assert [h['weight'] for h in humans] == [1.5, 1.5, 1.]          # a model's share is split over its paints
+    cumulative = V.human_cumulative(humans)
+    assert cumulative == [1.5, 3., 4.]
+    picks = [V.human_pick(f'sumo_{i}', cumulative) for i in range(4000)]
+    assert picks == [V.human_pick(f'sumo_{i}', cumulative) for i in range(4000)]      # fixed by the id
+    assert set(picks) == {0, 1, 2}
+    share = [picks.count(k) / len(picks) for k in range(3)]
+    assert all(abs(a - b) < .04 for a, b in zip(share, (.375, .375, .25)))

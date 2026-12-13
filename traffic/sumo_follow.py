@@ -27,6 +27,14 @@ SETTINGS = dict(
     look_m=80.,      # a leader further than this is no leader
     tau_s=0.8,       # the time gap behind a hivemind leader
     step_s=0.05,     # the time gap moves this much per decision at most (0.1 s of gap per second)
+    # The link can fail (for the fallback's cost, `CloseFollowLink10` / `CloseFollowLink30`): time is cut into blocks
+    # of `link_block_s`, and in each block a car's link to the car ahead is down with probability `link_down`. With
+    # the link down the car falls back to its own time gap, as behind a regular car.
+    link_down=0., link_block_s=10.,
+    # Closing the gap again can be quicker than opening it (None: the same `step_s`). Opening stays gentle because it
+    # asks the car to drop back; closing only lets it catch up. `CloseFollowLink10Fast` / `30Fast` use 0.2 per
+    # decision (0.4 s of gap per second: 1.5 -> 0.8 s in under 2 s instead of 7).
+    close_step_s=None,
 )
 
 
@@ -56,7 +64,15 @@ class CloseFollow:
             except Exception:
                 continue
             own = self.own[car]
+            held = (self.env.__dict__.get('tau_holds') or {}).get(car)
+            if held is not None:          # another layer holds this car's time gap for now (traffic/sumo_gap.py):
+                self.now[car] = held      # leave it, and go on from that value once it lets go
+                c['held_car_s'] += s['decide_s']
+                continue
             behind_hive = bool(lead and lead[0] in self.hive)
+            if behind_hive and s['link_down'] > 0. and self._down(car):
+                behind_hive = False
+                c['link_down_car_s'] += s['decide_s']
             c['behind_hive_car_s' if behind_hive else 'behind_other_car_s'] += s['decide_s']
             if not self.comm or own <= s['tau_s']:
                 continue
@@ -64,7 +80,7 @@ class CloseFollow:
             now = self.now[car]
             if abs(goal - now) < 1e-6:
                 continue
-            new = min(goal, now + s['step_s']) if goal > now else max(goal, now - s['step_s'])
+            new = min(goal, now + s['step_s']) if goal > now else max(goal, now - (s['close_step_s'] or s['step_s']))
             try:
                 self.v.setTau(car, new)
             except Exception:
@@ -72,6 +88,11 @@ class CloseFollow:
             self.now[car] = new
             if new == s['tau_s']:
                 c['short_gap_reached'] += 1
+
+    def _down(self, car):
+        import random
+        block = int(self.env.time // self.s['link_block_s'])
+        return random.Random(f'{self.seed}:{car}:{block}').random() < self.s['link_down']
 
     def tick(self):
         if self.steps % self.every == 0:
@@ -92,3 +113,43 @@ class CloseFollowSilent(CloseFollow):
     """Changes nothing; counts the time behind hivemind and other leaders."""
     name = 'sumo-follow-v01-silent'
     comm = False
+
+
+class CloseFollowLink10(CloseFollow):
+    """Close following with each car's link down 10% of the time (10 s blocks): the fallback's cost."""
+    name = 'sumo-follow-v01-link10'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(settings or {}, link_down=.1))
+
+
+class CloseFollowLink30(CloseFollow):
+    """...down 30% of the time."""
+    name = 'sumo-follow-v01-link30'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(settings or {}, link_down=.3))
+
+
+class CloseFollowLink10Fast(CloseFollow):
+    """Link down 10% of the time, the gap closed again four times quicker once the link is back."""
+    name = 'sumo-follow-v01-link10-fast'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(settings or {}, link_down=.1, close_step_s=.2))
+
+
+class CloseFollowLink30Fast(CloseFollow):
+    """...down 30% of the time."""
+    name = 'sumo-follow-v01-link30-fast'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(settings or {}, link_down=.3, close_step_s=.2))
+
+
+class CloseFollowFast(CloseFollow):
+    """Link always up, the quicker closing alone (the reference for the two above)."""
+    name = 'sumo-follow-v01-fast'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(settings or {}, close_step_s=.2))

@@ -1,0 +1,102 @@
+"""The sweep launcher's plan (tools/sweep_launcher/launcher.py): choices -> arms, run count, the runner's arguments."""
+import importlib.util
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location('sweep_launcher', ROOT / 'tools' / 'sweep_launcher' / 'launcher.py')
+L = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(L)
+
+REC = dict(name='pilot-80pct', cars=[1000], shares=[80], seeds=3, minutes=40, warmup=1200, jobs=14,
+           drivers='baseline-v4', hivemind=True, follow=True, reroute=True, chain=False, outage=False,
+           outage_pct=10, alone=False)
+
+
+def plan(**change):
+    return L.plan(dict(REC, **change))
+
+
+def test_recommended_test_is_human_off_and_hive():
+    p = plan()
+    assert p['ok'] and p['arms'] == ['human', 'av-off', 'av-hive']
+    assert p['runs'] == dict(human=3, av=6, total=9)
+    assert p['args'] == ['--tag', 'pilot-80pct', '--totals', '1000', '--shares', '0', '80', '--seeds', '3',
+                         '--arms', 'av-off', 'av-hive', '--minutes', '40', '--measure-from', '1200', '--jobs', '14',
+                         '--drivers', 'baseline-v4']
+    assert len(p['cells']) == 9 and p['cells'][0] == (1000, 1, 0, 'none')
+
+
+def test_atlas_pilot_is_one_launch_of_660_runs():
+    p = plan(name='atlas-pilot', cars=[600, 1000, 1400], shares=[10, 25, 50, 75, 100], seeds=20)
+    assert p['runs'] == dict(human=60, av=600, total=660)
+    assert p['args'][p['args'].index('--shares') + 1:p['args'].index('--seeds')] == ['0', '10', '25', '50', '75', '100']
+    assert len(set(p['cells'])) == 660
+
+
+def test_estimate_grows_with_car_count_and_never_beats_one_run():
+    assert plan(cars=[600])['hours'] < plan(cars=[1000])['hours'] < plan(cars=[1400])['hours']
+    assert plan(seeds=1, jobs=64)['hours'] >= (40 * L.WALL[1000] + L.SETUP_MIN) / 60.
+
+
+def test_one_feature_alone_becomes_its_own_hive_arm():
+    p = plan(reroute=False)
+    assert p['arms'] == ['human', 'av-off', 'av-hive']
+    assert p['args'][-2:] == ['--arm-spec', f'av-hive={L.AV}+{L.FOLLOW}']
+    p = plan(follow=False)
+    assert p['args'][-2:] == ['--arm-spec', f'av-hive={L.AV}+{L.REROUTE}']
+
+
+def test_link_outage_adds_a_run_beside_the_clean_one_and_needs_close_following():
+    p = plan(outage=True, outage_pct=30)
+    assert p['arms'] == ['human', 'av-off', 'av-hive', 'av-hive-out30']
+    assert f'av-hive-out30={L.AV}+traffic.sumo_follow:CloseFollowLink30+{L.REROUTE}' in p['args']
+    assert plan(outage=True, follow=False)['arms'] == ['human', 'av-off', 'av-hive']
+
+
+def test_each_feature_alone_only_when_there_are_two():
+    assert plan(alone=True)['arms'] == ['human', 'av-off', 'av-hive', 'av-follow', 'av-reroute']
+    assert plan(alone=True, reroute=False)['arms'] == ['human', 'av-off', 'av-hive']
+
+
+def test_comparison_off_runs_humans_and_plain_avs():
+    p = plan(hivemind=False, follow=False, reroute=False)
+    assert p['ok'] and p['arms'] == ['human', 'av-off']
+
+
+def test_chain_forming_only_where_its_layer_exists(monkeypatch):
+    monkeypatch.setattr(L, 'chain_available', lambda: False)
+    assert plan(chain=True)['arms'] == ['human', 'av-off', 'av-hive'] and '--arm-spec' not in plan(chain=True)['args']
+    monkeypatch.setattr(L, 'chain_available', lambda: True)
+    p = plan(chain=True, alone=True)
+    assert p['arms'] == ['human', 'av-off', 'av-hive', 'av-follow', 'av-reroute', 'av-chain']
+    assert f'av-hive={L.AV}+{L.FOLLOW}+{L.REROUTE}+{L.CHAIN}' in p['args'] and f'av-chain={L.AV}+{L.CHAIN}' in p['args']
+
+
+@pytest.mark.parametrize('change, field', [
+    (dict(name=''), 'nm'), (dict(name='my run: 80%'), 'nm'), (dict(name='con'), 'nm'), (dict(name='../x'), 'nm'),
+    (dict(cars=[]), 'cars'), (dict(cars=[123]), 'cars'), (dict(shares=[]), 'sh'),
+    (dict(seeds=0), 'sd'), (dict(seeds=2.5), 'sd'), (dict(seeds=''), 'sd'), (dict(seeds=-3), 'sd'),
+    (dict(minutes=1), 'mn'), (dict(minutes=10, warmup=1200), 'wu'), (dict(warmup=-1), 'wu'),
+    (dict(jobs=0), 'jb'), (dict(jobs='x'), 'jb'), (dict(follow=False, reroute=False), 'feat'),
+])
+def test_bad_choices_are_refused(change, field):
+    p = plan(**change)
+    assert not p['ok'] and field in p['errors'] and 'args' not in p
+
+
+def test_arms_and_layers_are_the_runners():
+    pytest.importorskip('traci')
+    sys.path.insert(0, str(ROOT))
+    from experiments import sumo_sweep as S
+    assert (L.FOLLOW, L.REROUTE, L.BASE_ARM) == (S.FOLLOW, S.REROUTE, S.BASE)
+    assert S.ARMS['av-off'] == L.AV and S.ARMS['av-hive'] == f'{L.AV}+{L.FOLLOW}+{L.REROUTE}'
+    assert S.ARMS['av-follow'] == f'{L.AV}+{L.FOLLOW}' and S.ARMS['av-reroute'] == f'{L.AV}+{L.REROUTE}'
+    from traffic import sumo_follow, driver_traits
+    assert all(hasattr(sumo_follow, f'CloseFollowLink{k}') for k in L.OUTAGES)
+    assert set(L.DRIVERS) <= set(driver_traits.sets() if hasattr(driver_traits, 'sets') else L.DRIVERS)
+    assert L.cell_dir('t', 1000, 2, 80, 'av-off') == S.cell_dir('t', 1000, 2, 80, 'av-off')
+    assert tuple(S.cells([600], range(1, 3), [0, 80], ['av-off', 'av-hive'])) == tuple(
+        plan(cars=[600], seeds=2)['cells'])

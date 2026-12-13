@@ -31,12 +31,18 @@ What a cell is (one SUMO run of the whole LA model, traffic/la_sandbox.py, `ours
     null-nudge  traffic.intent_coop:NullNudge: one car, 0.3 m/s slower for one step. Not hivemind: the noise floor
                 a difference between two arms has to exceed.
     av-off      treated cars are the one uniform automated type (traffic.driver_traits:UniformAV), no cooperation
-    av-hive     av-off + close following: 0.8 s only behind a hivemind car (traffic.sumo_follow:CloseFollow).
-                The hivemind result is av-hive against av-off of the same seed and share (`vsav_` in cells.csv).
+    av-hive     av-off + close following (0.8 s only behind a hivemind car, traffic.sumo_follow:CloseFollow) +
+                rerouting on the road speeds hivemind cars share (traffic.sumo_reroute:RerouteSolo). The hivemind
+                result is av-hive against av-off of the same seed and share (`vsav_` in cells.csv).
+    av-follow, av-reroute  the two parts of av-hive alone
     av-gap      av-off + 0.8 s behind anyone, all the time, no hivemind (traffic.sumo_queue:ShortGapAlways): the
                 control that separates "a shorter gap" from "cooperation"
+    av-app      av-off + the automated cars reroute alone with a navigation app; humans keep their routes
+    av-gap-app  av-gap + av-app together: the control for av-hive as a whole
+    av-nav, av-gap-nav  options: the same two with every human on the app as well
     av-gap-queue  av-off + 0.8 s behind anyone only when leaving a queue (traffic.sumo_queue:QueueAnyLeader)
-    The default arms of `run` are av-off, av-hive and av-gap (release v2, documentation/release-v2.md).
+    The default arms of `run` are av-off, av-hive, av-follow, av-gap, av-app and av-gap-app (release v3,
+    documentation/release-v3.md).
   A layer is Class(env, legs, seed) with tick(), as in goal_legs_run.py; here `legs.hive` is the treated cars only
   (every car has goals; `legs.all_cars` is everyone) and several layers joined with + are ticked in order: that is
   how one layer at a time, or any stack, becomes an arm. Whatever a layer changes on a car is treatment and belongs
@@ -87,6 +93,7 @@ GOAL_KM = (2., 8.)           # a goal is this far by its route from where the ca
 GOAL_NOTICE_M = (1000., 500.)   # road before the first split of the route: base, plus this for each lane to cross
 HIVE = 'traffic.sumo_hive:SumoHive'
 FOLLOW = 'traffic.sumo_follow:CloseFollow'
+REROUTE = 'traffic.sumo_reroute:RerouteSolo'
 ARMS = {
     'hive-off': None,
     'hive': HIVE,
@@ -94,15 +101,29 @@ ARMS = {
     'null-nudge': 'traffic.intent_coop:NullNudge',
     # hivemind cars as one uniform AV type (traffic/driver_traits.py): alone, and in front of the hivemind stack
     'av-off': 'traffic.driver_traits:UniformAV',
-    # release v2 (documentation/release-v2.md): the hivemind arm is close following, 0.8 s only behind a hivemind car
-    'av-hive': 'traffic.driver_traits:UniformAV+' + FOLLOW,
+    # The hivemind arm (the user, December 12, 2026: rerouting "should still be under the hivemind toggle ... the
+    # hivemind cars communicate which ways are busier and then tells others to reroute"): close following, 0.8 s only
+    # behind a hivemind car, plus each hivemind car routing on the travel times the hivemind cars share.
+    'av-hive': 'traffic.driver_traits:UniformAV+' + FOLLOW + '+' + REROUTE,
+    # its two parts alone (av-follow is what av-hive was in release v2)
+    'av-follow': 'traffic.driver_traits:UniformAV+' + FOLLOW,
+    'av-reroute': 'traffic.driver_traits:UniformAV+' + REROUTE,
+    # The rerouting control, no hivemind: the automated cars reroute alone with a navigation app (travel times from
+    # every car, slower data). Humans keep their routes (the user, December 12, 2026): that is the default world.
+    'av-app': 'traffic.driver_traits:UniformAV+traffic.sumo_reroute:RerouteAppAV',
+    # OPTION: every car, humans included, uses the app. It did as well as hivemind rerouting (3 seeds, 50% and 80%).
+    'av-nav': 'traffic.driver_traits:UniformAV+traffic.sumo_reroute:RerouteNavApp',
     # the short-gap controls, no hivemind: 0.8 s behind anyone all the time, and behind anyone when leaving a queue
     'av-gap': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:ShortGapAlways',
+    # both controls together: the comparison for av-hive as a whole (short gap + rerouting, no hivemind)
+    'av-gap-app': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:ShortGapAlways+traffic.sumo_reroute:RerouteAppAV',
+    # ...and the same with humans on the app too (option)
+    'av-gap-nav': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:ShortGapAlways+traffic.sumo_reroute:RerouteNavApp',
     'av-gap-queue': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:QueueAnyLeader',
     # av-hive as it was before release v2 (the v01 gap-request layer: worse than no layer, kept for old tags only)
     'av-hive-v01': 'traffic.driver_traits:UniformAV+' + HIVE,
 }
-RELEASE_ARMS = ('av-off', 'av-hive', 'av-gap')    # share 0 (arm `none`, every car human) is added to every seed
+RELEASE_ARMS = ('av-off', 'av-hive', 'av-follow', 'av-gap', 'av-app', 'av-gap-app')    # share 0 (arm `none`, every car human) is added to every seed
 DRIVERS = 'baseline-v4'      # the trait set of SUMO's drivers (traffic/driver_traits.DEFAULT); 'v2' is the old scene
 BASE = 'none'
 # measured ms per 0.1 s step, one core, 4-core cloud container (documentation/sumo-sweep-v01.md); `plan` scales by it
@@ -682,7 +703,15 @@ def _fleet_cols(prefix, f):
     keys = ('cars', 'car_steps', 'km', 'mean_speed_m_s', 'l_per_100km', 'accel_work_per_km', 'hard_brakes_3_per_1k',
             'hard_brakes_4_5_per_1k', 'jerk_over_10_per_1k', 'peak_decel_m_s2', 'standing_share', 'trips_done',
             'trip_s_mean', 'trip_l_per_100km')
-    return {f'{prefix}_{k}': f.get(k) for k in keys}
+    out = {f'{prefix}_{k}': f.get(k) for k in keys}
+    # Whole-fleet measures that count every car, finished trip or not (goal-leg times only count legs that end, and
+    # in standing queues those are a biased sample): vehicle-km an hour of the measured window, and the car-hours
+    # spent in it. The window is every car's steps from --measure-from on (0.1 s each).
+    hours = (f.get('car_steps') or 0) * .1 / 3600.
+    cars = f.get('cars') or 0
+    out[f'{prefix}_car_hours'] = round(hours, 2) if hours else None
+    out[f'{prefix}_vkm_per_h'] = round(f['km'] / (hours / cars), 1) if hours and cars and f.get('km') is not None else None
+    return out
 
 
 def _leg_cols(prefix, f):

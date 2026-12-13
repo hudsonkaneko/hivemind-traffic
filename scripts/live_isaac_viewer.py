@@ -18,6 +18,12 @@ The stage is composed with OpenUSD's own tools:
   arrays on one prim (positions, orientations, and which prototype), and `invisibleIds` hides the unused slots.
   `--fleet-mode instanceable` makes one prim per car slot with an instanceable reference (scene-graph instancing)
   and `--fleet-mode plain` the same without instancing, for comparison; `--bench` times all three.
+- **human cars**: with the full car and the local traffic models prepared (scripts/prepare_traffic_models.py; like
+  the Americano they are local files, never in the repository), each SUMO (human) car is drawn as one of those
+  models in one of its paints, fixed by the car's id; the policy's cars stay the Americano with their role marks.
+  Each model-and-paint is one more prototype of the same PointInstancer (and a block of its size and paint for
+  cars far from the camera). SUMO simulates every car 4.8 m long whatever is drawn. `--human-models single`, or
+  no prepared models, draws every SUMO car as the one Sumo prototype.
 
 Windows. Isaac Sim's own window crashes on this workstation (December 3, 2026: an access violation in NVIDIA's shader
 compiler about ten seconds after it opens, with an empty stage and with the stock isaac-sim.bat as well; driver
@@ -39,6 +45,7 @@ wall-clock time since the frame before. A scripted test (`--test`) flies it with
 from __future__ import annotations
 
 import argparse
+import bisect
 import collections
 import json
 import math
@@ -49,6 +56,7 @@ import subprocess
 import sys
 import threading
 import time
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -96,6 +104,47 @@ def simready_vehicle(root=ROOT, maintainer=MAINTAINER):
     return root / relative if (root / relative).is_file() else maintainer / relative
 
 
+HUMAN = 'Human_'        # name prefix of the human-driven (SUMO) car prototypes, one per model and paint
+
+
+def traffic_models(root=ROOT, maintainer=MAINTAINER):
+    """The models human-driven (SUMO) cars are drawn with, one entry per model and paint: local assets that
+    scripts/prepare_traffic_models.py writes from the vehicle pack (not in the repository), the checkout's, else
+    the maintainer's. [] without them: every SUMO car is then the one Sumo prototype, as before."""
+    relative = 'vehicles/sim_ready/traffic-pack/v01/manifest.json'
+    path = root / relative if (root / relative).is_file() else maintainer / relative
+    try:
+        models = json.loads(path.read_text(encoding='utf-8'))['models']
+    except (OSError, ValueError, KeyError):
+        return []
+    out = []
+    for model in models:
+        file = path.parent / model['file']
+        if not file.is_file() or not model.get('paints'):
+            continue
+        for paint, color in model['paints'].items():
+            out.append(dict(name=f'{HUMAN}{len(out):02d}', model=model['name'], paint=paint, file=file,
+                            color=tuple(color), size=(model['length_m'], model['width_m'], model['height_m']),
+                            weight=float(model.get('weight', 1.)) / len(model['paints'])))
+    return out
+
+
+def human_cumulative(humans):
+    """Running totals of the entries' weights, for human_pick."""
+    total, out = 0., []
+    for human in humans:
+        total += human['weight']
+        out.append(total)
+    return out
+
+
+def human_pick(vid, cumulative):
+    """Which model-and-paint a human car wears: fixed by the car's id (the same car keeps its look for a whole
+    run and across runs), spread over the entries by their weights."""
+    u = zlib.crc32(str(vid).encode()) / 2. ** 32 * cumulative[-1]
+    return min(bisect.bisect_right(cumulative, u), len(cumulative) - 1)
+
+
 def ensure_network(network, python=None, run=None):
     """The LA lanes this viewer reads (outputs/ is not in the repository): where the file is missing, as in a fresh
     clone, traffic/la_loop_network.py builds it from the tracked road model with the traffic environment's Python
@@ -114,6 +163,7 @@ def ensure_network(network, python=None, run=None):
 
 TRAFFIC_PYTHON = traffic_python()
 SIMREADY = simready_vehicle()
+HUMAN_MODELS = traffic_models()
 PORT = 47110
 SUMO_COLOR, POLICY_COLOR = (.55, .6, .66), (1., .42, .05)
 # --scene la-integrated (experiments/share_sweep.Cell) sends each car's role in the cooperation layer: a hivemind car
@@ -282,7 +332,7 @@ class BufferedLink(Link):
 
 
 # --- static layers, written once ---------------------------------------------------------------------------------
-def write_layers(out, network, vehicle='full', road_layer=True, marker=0.):
+def write_layers(out, network, vehicle='full', road_layer=True, marker=0., humans=()):
     """road.usda (the payload of /World/Road) and vehicles.usda (the prototypes, with the `detail` variant set)."""
     from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade
     sys.path.insert(0, str(ROOT))
@@ -321,7 +371,7 @@ def write_layers(out, network, vehicle='full', road_layer=True, marker=0.):
     if road_layer:
         _road_meshes(road, lanes, bounds, mesh, cube, R)
 
-    return _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker)
+    return _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker, humans)
 
 
 def _road_meshes(road, lanes, bounds, mesh, cube, R):
@@ -338,7 +388,7 @@ def _road_meshes(road, lanes, bounds, mesh, cube, R):
     road.GetRootLayer().Save()
 
 
-def _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker=0.):
+def _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker=0., humans=()):
     from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade
     prepared = None
     if vehicle == 'full' and SIMREADY.is_file():
@@ -402,6 +452,33 @@ def _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker=0.):
                     item.CreateDisplayColorAttr([Gf.Vec3f(*color)])
                     UsdShade.MaterialBindingAPI.Apply(item.GetPrim()).Bind(glow)
                 marker = marker_was
+    # human-driven cars: one prototype per model and paint (traffic_models). `full` is the model (a payload) with
+    # its one paint overridden to this entry's colour; `proxy` a block of the model's size in the same colour
+    for human in humans if vehicle == 'full' else ():
+        path = f"/Vehicles/{human['name']}"
+        root = UsdGeom.Xform.Define(cars, path).GetPrim()
+        Usd.ModelAPI(root).SetKind('component')
+        root.SetCustomDataByKey('traffic_model', f"{human['model']} {human['paint']}")
+        length, width, height = human['size']
+        variants = root.GetVariantSets().AddVariantSet('detail')
+        for option in ('proxy', 'full'):
+            variants.AddVariant(option)
+            variants.SetVariantSelection(option)
+            with variants.GetVariantEditContext():
+                if option == 'proxy':
+                    cube(cars, f'{path}/Body', (-length / 2., 0., .17 + .25 * height),
+                         (length, .82 * width, .5 * height), human['color'])
+                    cube(cars, f'{path}/Cabin', (-.52 * length, 0., .17 + .68 * height),
+                         (.55 * length, .7 * width, .36 * height), (.12, .15, .18))
+                else:
+                    model = UsdGeom.Xform.Define(cars, f'{path}/Model').GetPrim()
+                    model.GetPayloads().AddPayload(Path(os.path.relpath(human['file'], out)).as_posix()
+                                                   if Path(human['file']).drive == Path(out).resolve().drive
+                                                   else Path(human['file']).as_posix())
+                    paint = cars.OverridePrim(f'{path}/Model/Looks/Paint/Shader')
+                    paint.CreateAttribute('inputs:diffuseColor', Sdf.ValueTypeNames.Color3f).Set(
+                        Gf.Vec3f(*human['color']))
+        variants.SetVariantSelection('full')
     cars.GetRootLayer().Save()
     return lanes, bounds, prepared is not None
 
@@ -416,9 +493,13 @@ def role_index(ours):
 class Fleet:
     """Car slots on the stage. `points`: one PointInstancer; `instanceable`/`plain`: one prim per slot."""
 
-    def __init__(self, stage, mode, capacity, vehicles_layer, near_cars=0):
+    def __init__(self, stage, mode, capacity, vehicles_layer, near_cars=0, humans=()):
         from pxr import Sdf, UsdGeom
         self.stage, self.mode, self.capacity = stage, mode, capacity
+        # human-driven (role 0) cars drawn with the traffic models (`points` only): prototypes after the role ones
+        self.humans = list(humans) if mode == 'points' else []
+        self.human_cum, self.human_of = human_cumulative(self.humans), {}
+        self.human_base = self.human_far = 0
         # level of detail by distance (`points` only): the `near_cars` cars nearest the camera use the prototypes as
         # they are (the full car when detail is full); every other car uses a copy of its role's prototype held at
         # the `proxy` detail. 0: every car as the prototypes are. Hudson, December 11: 17 FPS with the full car at
@@ -446,6 +527,20 @@ class Fleet:
                     detail = prim.GetVariantSets().GetVariantSet('detail')
                     if detail:
                         detail.SetVariantSelection('proxy')
+                    protos.append(path)
+            self.human_base = self.human_far = len(protos)
+            for human in self.humans:
+                path = f"{self.root}/Prototypes/{human['name']}"
+                stage.DefinePrim(path, 'Xform').GetReferences().AddReference(vehicles_layer,
+                                                                           f"/Vehicles/{human['name']}")
+                protos.append(path)
+            if self.near_cars > 0 and self.humans:   # their far copies: blocks of each model's size and paint
+                self.human_far = len(protos)
+                for human in self.humans:
+                    path = f"{self.root}/Prototypes/{human['name']}{FAR}"
+                    prim = stage.DefinePrim(path, 'Xform')
+                    prim.GetReferences().AddReference(vehicles_layer, f"/Vehicles/{human['name']}")
+                    prim.GetVariantSets().GetVariantSet('detail').SetVariantSelection('proxy')
                     protos.append(path)
             instancer.CreatePrototypesRel().SetTargets([Sdf.Path(p) for p in protos])
             self.instancer = instancer
@@ -522,7 +617,14 @@ class Fleet:
                 positions[slot] = (x, y, z)
                 yaws[slot] = yaw
                 visible.add(slot)
-                role = role_index(ours) + (len(KINDS) if vid in far else 0)
+                role = role_index(ours)
+                if role == 0 and self.humans:        # a human car: its own model and paint, by its id
+                    look = self.human_of.get(vid)
+                    if look is None:
+                        look = self.human_of[vid] = human_pick(vid, self.human_cum)
+                    role = (self.human_far if vid in far else self.human_base) + look
+                elif vid in far:
+                    role += len(KINDS)
                 if protos[slot] != role:
                     protos[slot], changed = role, True
             self._write_arrays(positions, yaws, protos if changed else None)
@@ -555,6 +657,241 @@ class Fleet:
                 layer.GetAttributeAtPath(f'{self.ops[slot]}.visibility').default = 'invisible'
         self.hidden = set(range(self.capacity)) - visible
         return len(visible)
+
+
+# --- the links between hivemind cars -------------------------------------------------------------------------------
+# A frame's `links` (traffic/hive_links.py): [from, to, kind], data flowing from -> to. Each is drawn as an arc of
+# glowing beads over the two cars that run from the sender to the receiver.
+# (kind, name, colour, bead spacings a second, bead size)
+LINK_KINDS = ((1, 'Follow', (.0, .85, 1.), 1.5, 1.),      # driving the short gap behind a hivemind leader: cyan
+              (2, 'Closing', (.3, .1, 1.), 1., .6),       # allowed the short gap but not that close, or catching up
+                                                          # to join a line: violet, smaller
+              (3, 'Braking', (1., .05, .03), 6., 1.6),    # the leader of a linked pair braking hard: red, fast, big
+              (4, 'Report', (1., .1, .7), 2.5, 1.))       # a slow way reported, and the car that rerouted on it: pink
+# Seen in Isaac Sim on December 12: an emissive colour x 8 rendered violet as white, and per-instance `scales` written
+# every frame were not drawn (every bead stayed the prototype's 1 m). So the glow is the colour x LINK_GLOW (violet
+# less), and a bead's size is its prototype: one sphere per kind and per radius in LINK_RADII, chosen by index.
+LINK_GLOW = {'Follow': 2.5, 'Closing': 1.2, 'Braking': 3., 'Report': 2.5}
+LINK_RADII = (.1, .16, .3, .6, 1.2, 2.4, 4.5)
+LINK_PAIR_M = .16        # bead radius of a link between two cars near the camera (x the kind's size)
+LINK_BEADS = 8
+LINK_ROOF_M, LINK_BACK_M = 2.3, 2.3          # the arc's ends: over the middle of the car (a pose is the car's nose)
+LINK_EYE_M = 7.                              # a link with a point nearer the camera than this is not drawn
+LINK_NEAR_M = 150.                           # links of kinds 1-3 longer than this are stale (a car recycled): not drawn
+
+
+def link_rise(length, report):
+    """How high a link's arc stands over its ends: a low bow between two cars (80 m links stood several car heights
+    tall in Isaac Sim), 12% of its length for a report across the map."""
+    import numpy as np
+    return np.where(report, np.clip(.12 * length, .8, 80.), np.clip(.06 * length, .4, 1.6))
+
+
+def links_clear_of(pos, eye, near=LINK_EYE_M):
+    """Which links (rows of n x points x 3) have no point within `near` metres of the camera: one passing beside the
+    camera filled a quarter of the picture."""
+    import numpy as np
+    if eye is None or not len(pos):
+        return np.ones(len(pos), bool)
+    return np.linalg.norm(pos - np.asarray(eye, np.float64)[None, None, :], axis=2).min(axis=1) > near
+
+
+def link_beads(cars, links, now, eye=None, beads=LINK_BEADS):
+    """(positions n x beads x 3, radii n x beads, kind index n) for the links whose two cars are in `cars`
+    ({id: (x, y, z, yaw_rad, role)}). Beads sit on a parabola from sender to receiver, as high as 12% of its length,
+    and move along it with time; they grow with the link's length and with the camera's distance (`eye`), so a pair
+    15 m apart reads as a thin line from the roadside and a rerouting report 2 km long as a string of orbs from above."""
+    import numpy as np
+    index = {kind: i for i, (kind, *_rest) in enumerate(LINK_KINDS)}
+    a, b, k = [], [], []
+    for src, dst, kind in links:
+        p, q = cars.get(src), cars.get(dst)
+        if p is None or q is None or kind not in index:
+            continue
+        a.append((p[0] - LINK_BACK_M * math.cos(p[3]), p[1] - LINK_BACK_M * math.sin(p[3]), p[2] + LINK_ROOF_M))
+        b.append((q[0] - LINK_BACK_M * math.cos(q[3]), q[1] - LINK_BACK_M * math.sin(q[3]), q[2] + LINK_ROOF_M))
+        k.append(index[kind])
+    if not a:
+        return np.zeros((0, beads, 3), np.float32), np.zeros((0, beads), np.float32), np.zeros(0, np.int32)
+    a, b, k = np.asarray(a, np.float64), np.asarray(b, np.float64), np.asarray(k, np.int32)
+    length = np.linalg.norm(b - a, axis=1)
+    keep = (length > .5) & ((length < LINK_NEAR_M) | (k == index[4]))
+    a, b, k, length = a[keep], b[keep], k[keep], length[keep]
+    hz = np.array([kind[3] for kind in LINK_KINDS])[k]
+    u = ((np.arange(beads)[None, :] + (now * hz)[:, None] % 1.) / beads)                 # n x beads, in 0..1
+    pos = a[:, None, :] + (b - a)[:, None, :] * u[:, :, None]
+    pos[:, :, 2] += 4. * link_rise(length, k == index[4])[:, None] * u * (1. - u)
+    # a pair's beads are thin whatever its length (an 80 m link drew 1 m balls beside the camera); only a report,
+    # hundreds of metres long and looked at from above, grows with its length
+    radius = np.where(k == index[4], np.clip(length / (beads * 10.), LINK_PAIR_M, LINK_RADII[-1]), LINK_PAIR_M)
+    radius = radius[:, None] * np.ones((1, beads))
+    if eye is not None:                         # about the same size on screen from far away
+        away = np.linalg.norm(pos - np.asarray(eye, np.float64)[None, None, :], axis=2)
+        radius = np.maximum(radius, np.minimum(away / 400., LINK_RADII[-1]))
+    radius *= np.array([kind[4] for kind in LINK_KINDS])[k][:, None]
+    clear = links_clear_of(pos, eye)
+    return pos[clear].astype(np.float32), radius[clear].astype(np.float32), k[clear]
+
+
+LINK_LINE_POINTS = 9
+# (width m, most at once) of each kind's line, in LINK_KINDS' order. Beads on a link up to 80 m long were loose dots in
+# Isaac Sim (December 12), so every link is also a thin glowing line along the same arc; the violet kind is a line only.
+LINK_LINES = ((.22, 700), (.1, 1500), (.4, 300), (1.2, 100))
+
+
+def link_lines(cars, links, points=LINK_LINE_POINTS, eye=None):
+    """(positions n x points x 3, kind index n): each link's arc as a polyline from sender to receiver, the same arc
+    `link_beads` moves its beads along."""
+    import numpy as np
+    index = {kind: i for i, (kind, *_rest) in enumerate(LINK_KINDS)}
+    a, b, k = [], [], []
+    for src, dst, kind in links:
+        p, q = cars.get(src), cars.get(dst)
+        if p is None or q is None or kind not in index:
+            continue
+        a.append((p[0] - LINK_BACK_M * math.cos(p[3]), p[1] - LINK_BACK_M * math.sin(p[3]), p[2] + LINK_ROOF_M))
+        b.append((q[0] - LINK_BACK_M * math.cos(q[3]), q[1] - LINK_BACK_M * math.sin(q[3]), q[2] + LINK_ROOF_M))
+        k.append(index[kind])
+    if not a:
+        return np.zeros((0, points, 3), np.float32), np.zeros(0, np.int32)
+    a, b, k = np.asarray(a, np.float64), np.asarray(b, np.float64), np.asarray(k, np.int32)
+    length = np.linalg.norm(b - a, axis=1)
+    keep = (length > .5) & ((length < LINK_NEAR_M) | (k == index[4]))
+    a, b, k, length = a[keep], b[keep], k[keep], length[keep]
+    u = np.linspace(0., 1., points)[None, :]
+    pos = a[:, None, :] + (b - a)[:, None, :] * u[:, :, None]
+    pos[:, :, 2] += 4. * link_rise(length, k == index[4])[:, None] * u * (1. - u)
+    clear = links_clear_of(pos, eye)
+    return pos[clear].astype(np.float32), k[clear]
+
+
+class LinkLines:
+    """The links as glowing lines: one BasisCurves prim per kind (its own emissive look and width), a fixed number of
+    polylines each, so only the points are written per frame; a line not in use lies under the road."""
+
+    def __init__(self, stage, points=LINK_LINE_POINTS):
+        from pxr import Gf, Sdf, UsdGeom, UsdShade, Vt
+        import numpy as np
+        self.points, self.curves, self.buffers, self.shown = points, [], [], [0] * len(LINK_KINDS)
+        self.wide = 1.
+        root = '/World/Traffic/LinkLines'
+        if stage.GetPrimAtPath(root):
+            stage.RemovePrim(root)
+        UsdGeom.Xform.Define(stage, root)
+        for (_kind, name, color, _hz, _size), (width, most) in zip(LINK_KINDS, LINK_LINES):
+            look = UsdShade.Material.Define(stage, f'{root}/Looks/{name}')
+            shader = UsdShade.Shader.Define(stage, f'{root}/Looks/{name}/Shader')
+            shader.CreateIdAttr('UsdPreviewSurface')
+            shader.CreateInput('diffuseColor', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*color))
+            shader.CreateInput('emissiveColor', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*color) * LINK_GLOW[name])
+            shader.CreateInput('roughness', Sdf.ValueTypeNames.Float).Set(.5)
+            look.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), 'surface')
+            curves = UsdGeom.BasisCurves.Define(stage, f'{root}/{name}')
+            curves.CreateTypeAttr('linear')
+            curves.CreateWrapAttr('nonperiodic')
+            curves.CreateCurveVertexCountsAttr(Vt.IntArray([points] * most))
+            curves.CreateWidthsAttr(Vt.FloatArray([width]))
+            curves.SetWidthsInterpolation('constant')
+            curves.CreateDisplayColorAttr([Gf.Vec3f(*color)])
+            UsdShade.MaterialBindingAPI.Apply(curves.GetPrim()).Bind(look)
+            buffer = np.zeros((most, points, 3), np.float32)
+            buffer[:, :, 0] = np.linspace(0., 1., points)[None, :]      # never zero length, under the road
+            buffer[:, :, 2] = -500.
+            curves.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(buffer.reshape(-1, 3)))
+            self.curves.append(curves)
+            self.buffers.append(buffer)
+
+    def draw(self, cars, links, eye=None):
+        """The frame's links over the blended car poses; returns how many lines are drawn. The lines widen with the
+        camera's distance to the nearest link, in steps, so they survive a view from far above."""
+        from pxr import Vt
+        import numpy as np
+        if not links and not any(self.shown):
+            return 0
+        pos, kinds = link_lines(cars, links, self.points, eye)
+        if eye is not None and len(pos):
+            away = float(np.linalg.norm(pos[:, self.points // 2, :] - np.asarray(eye, np.float32), axis=1).min())
+            wide = float(2 ** round(math.log2(min(max(away / 60., 1.), 16.))))
+            if wide != self.wide:
+                self.wide = wide
+                for curves, (width, _most) in zip(self.curves, LINK_LINES):
+                    curves.GetWidthsAttr().Set(Vt.FloatArray([width * wide]))
+        drawn = 0
+        for i, (curves, buffer) in enumerate(zip(self.curves, self.buffers)):
+            mine = pos[kinds == i][:len(buffer)]
+            n = len(mine)
+            if not n and not self.shown[i]:
+                continue
+            buffer[:n] = mine
+            buffer[n:self.shown[i], :, 2] = -500.
+            curves.GetPointsAttr().Set(Vt.Vec3fArray.FromNumpy(buffer.reshape(-1, 3)))
+            self.shown[i] = n
+            drawn += n
+        return drawn
+
+
+class LinkBeads:
+    """The links on the stage: one PointInstancer of glowing spheres, a prototype per link kind and bead radius."""
+
+    def __init__(self, stage, capacity=1500, beads=LINK_BEADS):
+        from pxr import Gf, Sdf, UsdGeom, UsdShade
+        import numpy as np
+        self.capacity, self.beads, self.shown = int(capacity), beads, 0
+        root = '/World/Traffic/Links'
+        if stage.GetPrimAtPath(root):
+            stage.RemovePrim(root)
+        self.instancer = UsdGeom.PointInstancer.Define(stage, root)
+        protos = []
+        for _kind, name, color, _hz, _size in LINK_KINDS:
+            look = UsdShade.Material.Define(stage, f'{root}/Looks/{name}')
+            shader = UsdShade.Shader.Define(stage, f'{root}/Looks/{name}/Shader')
+            shader.CreateIdAttr('UsdPreviewSurface')
+            shader.CreateInput('diffuseColor', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*color))
+            shader.CreateInput('emissiveColor', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*color) * LINK_GLOW[name])
+            shader.CreateInput('roughness', Sdf.ValueTypeNames.Float).Set(.5)
+            look.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), 'surface')
+            for i, radius in enumerate(LINK_RADII):
+                ball = UsdGeom.Sphere.Define(stage, f'{root}/Prototypes/{name}_{i}')
+                ball.CreateRadiusAttr(radius)
+                ball.CreateDisplayColorAttr([Gf.Vec3f(*color)])
+                UsdShade.MaterialBindingAPI.Apply(ball.GetPrim()).Bind(look)
+                protos.append(ball.GetPath())
+        self.instancer.CreatePrototypesRel().SetTargets(protos)
+        n = self.capacity * beads
+        self._pos = np.zeros((n, 3), np.float32)
+        self._pos[:, 2] = -500.
+        self._proto = np.zeros(n, np.int32)
+        self.sizes = (0., 0.)                   # smallest and largest bead radius drawn last, for the log
+        self._write(protos=True)
+
+    def _write(self, protos=False):
+        from pxr import Vt
+        inst = self.instancer
+        inst.GetPositionsAttr().Set(Vt.Vec3fArray.FromNumpy(self._pos))
+        if protos:
+            inst.GetProtoIndicesAttr().Set(Vt.IntArray.FromNumpy(self._proto))
+
+    def draw(self, cars, links, now, eye=None):
+        """The frame's links over the blended car poses; returns how many are drawn."""
+        import numpy as np
+        if not links and not self.shown:
+            return 0
+        pos, radius, kinds = link_beads(cars, links, now, eye, self.beads)
+        n = min(len(kinds), self.capacity)
+        m = n * self.beads
+        self._pos[:m] = pos[:n].reshape(-1, 3)
+        self._pos[m:self.shown * self.beads, 2] = -500.            # the slots of links that ended: under the road
+        # the prototype with the nearest radius, in the bead's kind
+        edges = np.sqrt(np.asarray(LINK_RADII[:-1]) * np.asarray(LINK_RADII[1:]))
+        size = np.searchsorted(edges, radius[:n].reshape(-1))
+        proto = (np.repeat(kinds[:n], self.beads) * len(LINK_RADII) + size).astype(np.int32)
+        changed = not np.array_equal(self._proto[:m], proto)
+        self._proto[:m] = proto
+        self._write(protos=changed)
+        self.shown = n
+        if n:
+            self.sizes = (LINK_RADII[int(size.min())], LINK_RADII[int(size.max())])
+        return n
 
 
 # --- blending between SUMO frames ---------------------------------------------------------------------------------
@@ -913,9 +1250,11 @@ class Viewer:
         self.la = args.scene.startswith('la')
         # the model's own cameras; with the policy on the Adams corridor (--scene la) Merge looks at that on-ramp
         self.la_views = {k: v for k, v in LA_VIEWS.items() if not (args.scene == 'la' and k == 'merge')}
+        humans = HUMAN_MODELS if getattr(args, 'human_models', 'pack') == 'pack' else []
         lanes, self.bounds, full = write_layers(self.out / 'layers', NETWORK, args.vehicle, road_layer=not self.la,
-                                                 marker=args.markers)
+                                                 marker=args.markers, humans=humans)
         self.full_car = full
+        self.humans = humans if full else []
         context = omni.usd.get_context()
         context.new_stage()
         for _ in range(3):
@@ -929,9 +1268,10 @@ class Viewer:
         # the road: the LA model itself (its own layers, unchanged) or the corridor built from the SUMO lanes
         road.GetPayloads().AddPayload(str(LA_MODEL) if self.la else str(self.out / 'layers/road.usda'))
         stage.DefinePrim('/World/Traffic', 'Xform')
-        UsdLux.DomeLight.Define(stage, '/World/Lights/Sky').CreateIntensityAttr(900.)
+        dusk = getattr(args, 'light', 'day') == 'dusk'
+        UsdLux.DomeLight.Define(stage, '/World/Lights/Sky').CreateIntensityAttr(110. if dusk else 900.)
         sun = UsdLux.DistantLight.Define(stage, '/World/Lights/Sun')
-        sun.CreateIntensityAttr(2500.)
+        sun.CreateIntensityAttr(250. if dusk else 2500.)
         sun.AddRotateXYZOp().Set(Gf.Vec3f(-40., -15., 30.))
         self.vehicles_layer = str(self.out / 'layers/vehicles.usda')
         self.replay = None
@@ -940,7 +1280,15 @@ class Viewer:
             self.link = self.replay = ReplayLink(stage, args.replay, args.play_speed)
         else:
             self.fleet = Fleet(stage, args.fleet_mode, args.capacity, self.vehicles_layer,
-                               near_cars=args.full_cars if full else 0)
+                               near_cars=args.full_cars if full else 0, humans=self.humans)
+        self.links = LinkBeads(stage, args.link_capacity) if self.fleet is not None and args.links != 'off' else None
+        self.link_lines = None
+        if self.links is not None and args.link_style == 'lines':
+            try:
+                self.link_lines = LinkLines(stage)
+            except Exception as error:
+                print('link lines unavailable, beads only:', repr(error), flush=True)
+        self.links_drawn, self.links_logged = 0, 0.
         self.detail = 'full' if full else 'proxy'
         self.free = F.FreeCamera(limits=F.limits_from_bounds(self.bounds))
         self._cameras()
@@ -961,6 +1309,7 @@ class Viewer:
         self.last_stats = 0.
         self.started = time.perf_counter()
         self.log('start', fleet_mode=args.fleet_mode, capacity=args.capacity, full_car=full,
+                 human_models=[f"{h['model']} {h['paint']}" for h in self.humans],
                  layers=str(self.out / 'layers'))
 
     def log(self, event, **data):
@@ -1079,6 +1428,7 @@ class Viewer:
         if self.detail == 'full' and not self.full_car:
             self.detail = 'proxy'
         kinds = {kind for kind, _ in KINDS}             # all four role prototypes, not only Sumo and Policy
+        kinds |= {human['name'] for human in self.humans}       # and the human cars' (their far copies stay blocks)
         for root in [p for p in self.stage.Traverse() if p.GetName() in kinds and p.HasVariantSets()]:
             vs = root.GetVariantSets().GetVariantSet('detail')
             if vs:
@@ -1151,6 +1501,12 @@ class Viewer:
         if coop is not None:
             lines.append(f"Cooperation now: {coop['asking']} asking for a gap (red), {coop['helping']} opening one "
                          f"(green); hivemind cars orange, SUMO grey")
+        counts = frame.get('link_counts')
+        if counts:
+            lines.append(f"Links now: {counts.get('follow', 0)} driving the short gap (cyan), "
+                         f"{counts.get('closing', 0)} allowed it, not that close (violet), {counts.get('braking', 0)} leader braking "
+                         f"(red), {counts.get('report', 0)} rerouted on a report (pink); "
+                         f"{counts.get('linked_cars', 0)} cars linked" + ('' if self.links is not None else ' (hidden)'))
         if isinstance(self.link, BufferedLink):
             b = self.link.status()
             state = f"playing at {b['speed']:.1f}x" if b['playing'] else \
@@ -1194,6 +1550,26 @@ class Viewer:
         cars = blend(frames, now, interval, alpha)
         self.fleet.eye = self._eye()
         drawn = self.fleet.draw(cars)
+        if self.links is not None:
+            links = frames[-1].get('links') or ()
+            if self.args.links == 'tight':                       # the pairs driving the short gap, and braking
+                links = [x for x in links if x[2] != 2]
+            if self.link_lines is not None:
+                try:
+                    self.link_lines.draw(cars, links, self.fleet.eye)
+                except Exception as error:                       # the beads still show the links
+                    self.log('link lines failed', error=repr(error))
+                    self.link_lines = None
+                links_beads = [x for x in links if x[2] != 2]    # the violet kind is a line only
+            else:
+                links_beads = links
+            self.links_drawn = self.links.draw(cars, links_beads, now, self.fleet.eye)
+            if links and now - self.links_logged > 10.:
+                self.links_logged = now
+                self.log('links', counts=frames[-1].get('link_counts'), drawn=self.links_drawn,
+                         bead_radius_m=self.links.sizes, eye=self.fleet.eye,
+                         lines=self.link_lines.shown if self.link_lines is not None else None,
+                         line_wide=self.link_lines.wide if self.link_lines is not None else None)
         self._track(cars)
         return frames[-1], drawn
 
@@ -1425,7 +1801,7 @@ def main():
                              "SUMO's own driver (traffic/live_sumo_hive.py), the share slider changes the share in "
                              'the running scene; la-sumo: the whole model with SUMO driving every car; i110: the '
                              'older MLK corridor')
-    parser.add_argument('--behaviour', default='traffic.sumo_follow:CloseFollow',
+    parser.add_argument('--behaviour', default='traffic.sumo_follow:CloseFollow+traffic.sumo_reroute:RerouteSolo',
                         help='la-sumo-hive: the layer on the hivemind cars (module:Class, or none)')
     parser.add_argument('--total', type=int, help='cars in the scene (default: 1500 on the LA model, 80 on i110)')
     parser.add_argument('--ours', type=int, help='cars the policy drives (default: 24 on the LA model, 8 on i110)')
@@ -1437,6 +1813,19 @@ def main():
                         help='with the full car: this many cars nearest the camera are drawn as the full car, the rest '
                              'as block cars in the same role colours (0: every car full; points fleet only)')
     parser.add_argument('--vehicle', choices=('full', 'proxy'), default='full')
+    parser.add_argument('--human-models', choices=('pack', 'single'), default='pack',
+                        help='pack: with the full car, SUMO (human) cars are drawn with the local traffic models, a '
+                             'model and paint fixed by each car id (scripts/prepare_traffic_models.py; without '
+                             'those files, as single); single: every SUMO car is the one Sumo prototype')
+    parser.add_argument('--links', choices=('on', 'tight', 'off'), default='on',
+                        help='la-sumo-hive: draw the links between hivemind cars (arcs of moving beads, coloured by '
+                             'kind); tight: without the violet ones (allowed the short gap, not that close)')
+    parser.add_argument('--link-style', choices=('lines', 'beads'), default='lines',
+                        help='lines: every link a thin glowing line, with moving beads on all but the violet kind; '
+                             'beads: moving beads only')
+    parser.add_argument('--light', choices=('day', 'dusk'), default='day',
+                        help='dusk: a dim sky and sun, so the glowing links and the hivemind marks stand out')
+    parser.add_argument('--link-capacity', type=int, default=1500, help='links drawn at once at most')
     parser.add_argument('--launch-server', action='store_true', help='start experiments/live_traffic_server.py')
     parser.add_argument('--test', help='a JSON list of [seconds, action, value] steps, or @file holding one: a scripted test')
     parser.add_argument('--bench', help='comma-separated car counts: time the three fleet modes, then exit')

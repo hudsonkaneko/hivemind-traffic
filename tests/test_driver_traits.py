@@ -56,7 +56,8 @@ def test_av_arms_and_layer():
     assert arms['av-off'] == 'traffic.driver_traits:UniformAV' and arms['av-hive'].endswith('+x:Y')
     assert arms['hive-off'] is None
     arms = W.arm_table()                               # release v2: the hivemind arm is close following
-    assert arms['av-hive'] == 'traffic.driver_traits:UniformAV+traffic.sumo_follow:CloseFollow'
+    assert arms['av-follow'] == 'traffic.driver_traits:UniformAV+traffic.sumo_follow:CloseFollow'
+    assert arms['av-hive'] == arms['av-follow'] + '+traffic.sumo_reroute:RerouteSolo'
     assert arms['av-gap'].endswith('sumo_queue:ShortGapAlways') and arms['av-gap-queue'].endswith(':QueueAnyLeader')
     assert arms['av-hive-v01'].endswith('sumo_hive:SumoHive') and set(W.RELEASE_ARMS) <= set(arms)
 
