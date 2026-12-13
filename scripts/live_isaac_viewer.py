@@ -927,6 +927,25 @@ def blend(frames, now, interval, alpha=None):
     return out
 
 
+def apply_render_settings(args):
+    """The renderer's settings from the options. Called when the app starts AND after the stage is made: on Hudson's
+    PC (December 13) values set only at start were back at Isaac Sim's own by the time the stage was up (DLSS in
+    performance mode although DLAA was asked for)."""
+    import carb.settings
+    put = carb.settings.get_settings().set
+    mode = getattr(args, 'render_mode', 'default')
+    if mode != 'default':                           # RealTimePathTracing (Isaac Sim 6's own), RaytracedLighting, PathTracing
+        put('/rtx/rendermode', mode)
+    if args.denoiser == 'off':
+        put('/rtx-transient/dldenoiser/enabled', False)
+    elif args.denoiser == 'on':
+        put('/rtx-transient/dldenoiser/enabled', True)
+    if args.antialias != 'default':                 # RTX post anti-aliasing: 0 none, 1 TAA, 2 FXAA, 3 DLSS, 4 DLAA
+        put('/rtx/post/aa/op', dict(none=0, taa=1, fxaa=2, dlss=3, dlaa=4)[args.antialias])
+    if getattr(args, 'dlss_mode', None):            # 0 performance, 1 balanced, 2 quality
+        put('/rtx/post/dlss/execMode', dict(performance=0, balanced=1, quality=2)[args.dlss_mode])
+
+
 def render_settings(args):
     """What the renderer is set to, as Isaac Sim reports it (for viewer.jsonl): the answer to "why is it blurry"."""
     out = dict(width=args.width, height=args.height, jpeg_quality=JPEG_QUALITY)
@@ -1313,7 +1332,7 @@ class Viewer:
                 self.link_lines = LinkLines(stage)
             except Exception as error:
                 print('link lines unavailable, beads only:', repr(error), flush=True)
-        self.links_drawn, self.links_logged = 0, 0.
+        self.links_drawn, self.links_logged, self.render_logged = 0, 0., False
         self.detail = 'full' if full else 'proxy'
         self.free = F.FreeCamera(limits=F.limits_from_bounds(self.bounds))
         self._cameras()
@@ -1333,6 +1352,9 @@ class Viewer:
         self.fps = collections.deque(maxlen=120)
         self.last_stats = 0.
         self.started = time.perf_counter()
+        apply_render_settings(args)
+        for _ in range(3):
+            app.update()
         self.log('render', **render_settings(args))
         self.log('start', fleet_mode=args.fleet_mode, capacity=args.capacity, full_car=full,
                  human_models=[f"{h['model']} {h['paint']}" for h in self.humans],
@@ -1593,6 +1615,9 @@ class Viewer:
             self.links_drawn = self.links.draw(cars, links_beads, now, self.fleet.eye)
             if links and now - self.links_logged > 10.:
                 self.links_logged = now
+                if not self.render_logged:                       # once more with traffic on screen: did they hold?
+                    self.render_logged = True
+                    self.log('render', when='running', **render_settings(self.args))
                 self.log('links', counts=frames[-1].get('link_counts'), drawn=self.links_drawn,
                          bead_radius_m=self.links.sizes, eye=self.fleet.eye,
                          lines=self.link_lines.shown if self.link_lines is not None else None,
@@ -1866,7 +1891,11 @@ def main():
     parser.add_argument('--no-window-process', action='store_true', help='do not start scripts/live_window.py')
     parser.add_argument('--width', type=int, default=1280)
     parser.add_argument('--height', type=int, default=720)
-    parser.add_argument('--denoiser', choices=('on', 'off'), default='off',
+    parser.add_argument('--render-mode', choices=('default', 'RealTimePathTracing', 'RaytracedLighting', 'PathTracing'),
+                        default='default',
+                        help="RTX mode. default: Isaac Sim's own (6.0.1: RealTimePathTracing); RaytracedLighting: the "
+                             'older real-time mode; PathTracing: the offline path tracer (slow, for stills)')
+    parser.add_argument('--denoiser', choices=('on', 'off', 'default'), default='off',
                         help="Isaac Sim's real-time denoiser; on, it leaves a trail of earlier frames behind each "
                              'moving car (seen December 3, 2026, as in experiments/hivemind_film.py)')
     parser.add_argument('--markers', type=float, default=0., metavar='METRES',
@@ -1916,14 +1945,7 @@ def main():
     headless = args.window == 'desktop' or bool(args.bench)
     app = SimulationApp({'headless': headless, 'width': args.width, 'height': args.height,
                          'window_width': args.width + 40, 'window_height': args.height + 80})
-    import carb.settings
-    if args.denoiser == 'off':
-        carb.settings.get_settings().set('/rtx-transient/dldenoiser/enabled', False)
-    if args.antialias != 'default':                 # RTX post anti-aliasing: 0 none, 1 TAA, 2 FXAA, 3 DLSS, 4 DLAA
-        carb.settings.get_settings().set('/rtx/post/aa/op', dict(none=0, taa=1, fxaa=2, dlss=3, dlaa=4)[args.antialias])
-    if args.dlss_mode:                              # 0 performance, 1 balanced, 2 quality
-        carb.settings.get_settings().set('/rtx/post/dlss/execMode',
-                                         dict(performance=0, balanced=1, quality=2)[args.dlss_mode])
+    apply_render_settings(args)
     global JPEG_QUALITY
     JPEG_QUALITY = max(1, min(int(args.jpeg_quality), 100))
     server = window = None
