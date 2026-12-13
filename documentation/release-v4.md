@@ -61,7 +61,10 @@ recorded runs and are kept outside the repository.
 
 ## What is known so far (not results)
 
-**One condition only: 2,000 cars, 80% share, 3 seeds**, frozen map `la-sandbox-net-04`, baseline-v4 drivers, 40
+Two sets of runs: the head-to-head with v3 at 2,000 cars and 80% share, and a share and density check against
+`av-off` only.
+
+**Head-to-head: 2,000 cars, 80% share, 3 seeds**, frozen map `la-sandbox-net-04`, baseline-v4 drivers, 40
 minutes measured after a 20-minute warm-up, on the PC (tags `v4-dense`, `v4-dense-fix2`; `av-off`, `av-hive` and
 `av-gap-app` from `dense-v1`, and `av-off` re-run identical). Whole fleet, means of 3 seeds:
 
@@ -85,17 +88,39 @@ Reading:
   network is set at the junctions, not by the gap on open road. Do not write that platooning raised throughput.
 - As in v3, most of the gain needs no link: the control reaches +36.7% of the +47.0%.
 
+**Share and density check** (PC, tag `v4-shares`, this release's commit 7e810b0, December 13): 1,000 and 1,400
+cars, shares 25 / 50 / 100%, 3 seeds, `av-off` and `av-tight-chain` only, 40 minutes with the first 20 left out.
+36 cells, **0 collisions, 0 teleports**. Whole fleet, means of 3 seeds, `av-off` then `av-tight-chain`:
+
+| Cars / share | Vehicle-km per hour | Change (per seed) | L/100 km | Hard brakes over 3 m/s² per 1,000 car-steps | Share of time standing |
+| --- | --- | --- | --- | --- | --- |
+| 1,000 / 25% | 51,955, 58,744 | +13.1% (+7.3, +17.2, +14.8) | 8.53, 8.14 | 0.26, 0.22 | 15.8%, 12.3% |
+| 1,000 / 50% | 52,322, 66,309 | +26.7% (+25.3, +27.0, +27.8) | 8.46, 7.78 | 0.15, 0.23 | 12.7%, 8.0% |
+| 1,000 / 100% | 53,215, 80,093 | +50.5% (+45.0, +57.5, +49.4) | 8.42, 7.79 | 0.05, 1.51 | 11.1%, 6.0% |
+| 1,400 / 25% | 54,703, 60,305 | +10.2% (+11.4, +15.2, +4.4) | 9.69, 9.28 | 0.31, 0.34 | 19.0%, 18.9% |
+| 1,400 / 50% | 52,962, 70,125 | +32.4% (+34.3, +29.7, +33.2) | 9.81, 8.71 | 0.16, 0.36 | 17.7%, 15.2% |
+| 1,400 / 100% | 55,339, 101,760 | +83.9% (+86.5, +80.9, +84.4) | 9.57, 8.15 | 0.04, 2.74 | 11.5%, 12.5% |
+
+Reading: more distance than `av-off` in all 18 seed pairs, and the gain grows with the share. Hard braking is level
+with `av-off` at 25%, about double at 50%, and 30 to 70 times `av-off`'s at 100% (where `av-off` hardly brakes at
+all). Missed splits are lower in 17 of the 18 pairs. `check --strict` reported 0 problems and 32 flags, all "goal
+given with too little notice before a split", in both arms. **v3's `av-hive` was not in this check**, so it says
+nothing about v4 against v3 at these shares and car counts.
+
 ## Known limits (read before writing a claim)
 
 Every limit in the v3 guide still applies. New or sharper in v4:
 
-1. **Hard braking is 6 times v3's** (1.81 against 0.29 per 1,000 car-steps; 36 times `av-off`'s 0.05). This is the
+1. **Hard braking is 6 times v3's** (1.81 against 0.29 per 1,000 car-steps; 36 times `av-off`'s 0.05), and it
+   grows with the share: level with `av-off` at 25%, 30 to 70 times at 100%. This is the
    price of the arm, and it conflicts with the project's own bar of minimal hard braking. Report it beside every v4
    gain. The no-link control is worse still (5.05), which is the one place the link-shaped rule (short gap only
    behind a hivemind car) clearly helps.
-2. **Measured at one condition.** 2,000 cars, 80% share, 3 seeds. `av-tight-chain` has no multi-seed run at 1,000 or
-   1,400 cars or at any other share. Zero collisions is shown for that condition only; run `check --strict` on
-   every sweep and treat a collision at another share or density as a finding, not a fluke.
+2. **v4 against v3 is measured at one condition.** 2,000 cars, 80% share, 3 seeds. At other shares and car counts
+   v4 has only been run against `av-off` (the share and density check above). Zero collisions is shown at 1,000
+   and 1,400 cars for shares 25 / 50 / 100% and at 2,000 cars for 80%, 3 seeds each, and nowhere else (not 600
+   cars, not shares of 10 or 75%, not 2,000 cars at other shares). Run `check --strict` on every sweep and treat a
+   collision as a finding, not a fluke.
 3. **More time standing.** The fleet stands 27% of the time with v4, 26% with v3 and 16% with `av-off`:
    stop-and-go instead of slow rolling.
 4. **Queues move.** v4 clears some roads and slows others (one I-10 approach ran at 10 mph with v4 against 16 mph
