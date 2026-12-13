@@ -41,3 +41,27 @@ catching up by driving 8% over the limit (`ChainForm`), both worse than not doin
 
 PC outputs: `highwaysim-worktrees\tight-link-v4\outputs\sumo-sweep\{v4-dense, v4-dense-fix, v4-dense-fix-1400,
 v4-dense-fix2}`; references in `sumo-base-final\outputs\sumo-sweep\dense-v1`.
+
+## v5 candidate (December 13): the link as earlier braking only, and room for human mergers
+
+`traffic/sumo_link.py:LinkBrake` is the layer between the link and SUMO's driver: SUMO's model and all its checks
+stay in charge of every car; the link can only send a car a lower speed, the step its hivemind leader brakes (plus a
+closing term), above 5 m/s and within 1.5 s of gap. There is no hand-over. `traffic/sumo_room.py:MergeRoom` opens a
+hivemind follower's gap for a blocked human car beside it. Arms `av-tight-brake`, `av-tight-room`,
+`av-tight-brake-room` (all = av-tight-chain + the layer).
+
+PC, 2,000 cars, 80%, 3 seeds, commit ca141e6, folder `v4-brake`: **0 collisions, 0 teleports in 9 cells.**
+Against av-tight-chain (v4), per-seed in brackets:
+
+| Arm | Vehicle-km | Hard brakes >3 m/s² per 1k | >4.5 m/s² per 1k | Human cars' km | Missed splits (all legs) |
+|---|---|---|---|---|---|
+| av-tight-chain (v4) | 27,520 | 1.81 | 0.040 | 5,221 | 477 |
+| av-tight-brake | +3.8% (+0.3, +8.0, +3.4) | 0.78, -57% (-55, -56, -60) | 0.052 | +2.7% | 477 |
+| av-tight-room | -0.3% (-8.3, +6.6, +1.3) | 1.89, +4% | 0.050 | +0.3% | 471 |
+| av-tight-brake-room | +3.6% (-1.0, +6.3, +5.7) | 0.69, -62% (-60, -67, -59) | 0.050 | +4.4% (+2.5, +5.1, +5.7) | 429, -10% |
+
+Following gaps are unchanged (median 0.57 s at speed), so the braking gain is not from following further back.
+Against the no-link control at the tight gap (av-tight-app): distance +11%, hard brakes -86%. Against v3 (av-hive):
+distance +16%, fuel -4.5%, hard brakes still 2.4 times v3's; human cars brake hard 17% less often than under v3.
+Not improved: the rare hardest brakes (>4.5 m/s²); human cars' missed splits (156 against about 117 under v3: tight
+lines are harder to merge into, and merge room alone does not fix it: 64% of asks have no hivemind car behind).
