@@ -86,7 +86,10 @@ model, which is a modelling choice (see the limits).
 `av-hive` has meant three things. Before release v2 it was the v01 gap-request layer (now `av-hive-v01`, worse
 than no layer). In release v2 it was close following alone (now `av-follow`). From this release it is close
 following + rerouting. Do not mix cells from older tags with new ones under the name `av-hive`; `run.json` records
-the layer stack (`layers`) and the network (`network_sha`) for every cell.
+the layer stack (`layers`) and the code commit for every cell. `network_sha` in `run.json` is **not** a map
+identity across machines: the network is built on each machine and its header carries the build time, so the hash
+differs per build even when the roads are the same. Compare maps by the network folder name (`la-sandbox-net-04`)
+and the code commit, and only pair cells built on the same machine.
 
 Optional arms, not part of the default set, added with `--arm-spec NAME=module:Class[+module:Class]`:
 
