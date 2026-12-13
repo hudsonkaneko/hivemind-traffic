@@ -1,0 +1,187 @@
+"""Following on the link: a hivemind car behind a hivemind car takes its leader's acceleration and corrects the gap
+(December 12, 2026).
+
+The user: "why is hard breaking increase when it should all just be based off the lead driver?" With the short time
+gap alone (traffic/sumo_follow.py) the car still drives on SUMO's IDM, which reacts to the gap and the speed
+difference and knows nothing of what the leader is doing. At 0.4 s it brakes harder than its leader did and the line
+passes that back: 92% of the hard-braking steps of the tight arm (traffic/sumo_brake_probe.py).
+
+Here the follower's acceleration each step is
+    a = a_leader + k_gap * (gap - (min_gap + tau * v)) + k_speed * (v_leader - v)
+with a_leader what the leader did in the last step (the link's message, 0.1 s old), limited to the car's own
+acceleration and to full braking, and its speed to the lane's limit for this car. It is sent as a speed for one step.
+
+When it applies: the car's time gap has been brought to the short gap by close following (its tau is under
+`armed_tau_s`), its leader is a hivemind car on the same road, within `engage_s` seconds of gap, and both move.
+While it applies, SUMO's own leader-following check is off for the car (otherwise the IDM overrides every command
+that brakes less than it would) and its braking is not held to the comfortable value. Everything else stays on.
+The car is handed back to SUMO the step any of this stops holding, and at once when the gap falls under
+`floor_s` seconds or `floor_m` metres: SUMO then brakes for the gap by itself.
+
+Stack after close following: UniformAV+traffic.sumo_follow:TightFollow+traffic.sumo_link:LinkFollow+...
+`LinkFollowSilent` counts and commands nothing. Layer interface: Class(env, legs, seed), tick(), counts, release().
+"""
+from __future__ import annotations
+
+import json
+import os
+from collections import defaultdict, deque
+
+DT = .1
+SAFE_SPEED_BIT, MAX_DECEL_BIT = 1, 4
+SETTINGS = dict(
+    armed_tau_s=1.0,     # close following has brought the car's time gap under this
+    engage_s=1.5,        # the leader is at most this many seconds of gap ahead ...
+    engage_m=45.,        # ... and this many metres
+    k_gap=1.0,           # 1/s^2 per metre of gap error
+    k_speed=0.3,         # 1/s per m/s of speed difference
+    ff_s=0.4,            # the leader's acceleration is smoothed over this many seconds (the time gap: with it a
+    #                      line of 8 passes a 6 m/s^2 stop back as 6.1 ... 5.6; without, as 6.2 ... 7.9)
+    floor_s=0.15, floor_m=1.5,   # under this gap the car is SUMO's again
+    min_speed=2.,        # both cars at least this fast (queues are SUMO's)
+    join_dv=3.,          # the car takes the link only while it closes on its leader slower than this (m/s): a
+    #                      fast approach is SUMO's to brake for (the first version took over at 14 m/s of closing
+    #                      speed and 43 m, sped up for the gap, and hit the leader: 60 collisions in 13 minutes)
+    stop_m=2.,           # ... and never lets the gap it would need to stop the closing fall under this
+    full_brake=9.,
+    look_m=60.,
+)
+
+
+class LinkFollow:
+    name = 'sumo-link-follow-v01'
+    act = True
+
+    def __init__(self, env, legs, seed, settings=None):
+        self.env, self.legs, self.seed = env, legs, seed
+        self.s = dict(SETTINGS, **(settings or {}))
+        self.v = env.conn.vehicle
+        self.hive = frozenset(legs.hive)
+        self.speed = {}                  # car -> its speed one step ago
+        self.held = {}                   # car -> its speed mode before
+        self.car = {}                    # car -> dict(min_gap, accel)
+        self.limit = {}                  # car -> (allowed speed, step it was read)
+        self.ff = {}                     # car -> the smoothed acceleration of its leader
+        self.trace_to = os.environ.get('LINK_TRACE')      # a file: the last 4 s of every hivemind car in a collision
+        self.trace = defaultdict(lambda: deque(maxlen=40))
+        self.counts = defaultdict(int)
+        self.steps = 0
+
+    def _let_go(self, car, why):
+        self._note(car, self.steps, 'sumo:' + why, v=round(self.speed.get(car, -1.), 2), was_held=car in self.held)
+        mode = self.held.pop(car, None)
+        if mode is None:
+            return
+        try:
+            self.v.setSpeed(car, -1)
+            self.v.setSpeedMode(car, mode)
+        except Exception:
+            pass
+        self.counts[f'let_go_{why}'] += 1
+
+    def _note(self, car, step, what, **more):
+        if self.trace_to:
+            self.trace[car].append(dict(t=round(step * DT, 1), what=what, **more))
+
+    def _dump(self, step):
+        try:
+            hits = self.env.conn.simulation.getCollisions()
+        except Exception:
+            return
+        for hit in hits:
+            with open(self.trace_to, 'a', encoding='utf-8') as f:
+                f.write(json.dumps(dict(t=round(step * DT, 1), collider=hit.collider, victim=hit.victim, lane=hit.lane,
+                                        type=hit.type, collider_trace=list(self.trace.get(hit.collider, ())),
+                                        victim_trace=list(self.trace.get(hit.victim, ())))) + '\n')
+
+    def tick(self):
+        s, c, states = self.s, self.counts, self.env.states
+        if self.trace_to:
+            self._dump(self.steps)
+        step = self.steps
+        self.steps += 1
+        before, now = self.speed, {car: st['speed'] for car, st in states.items()}
+        self.speed = now
+        for car in self.hive:
+            st = states.get(car)
+            if st is None:
+                self.held.pop(car, None)
+                continue
+            v = st['speed']
+            try:
+                lead = self.v.getLeader(car, s['look_m'])
+                if not lead or lead[0] not in self.hive or lead[0] not in states:
+                    self._let_go(car, 'leader')
+                    continue
+                if self.v.getTau(car) > s['armed_tau_s']:
+                    self._let_go(car, 'gap_not_short')
+                    continue
+                info = self.car.get(car)
+                if info is None:
+                    info = self.car[car] = dict(min_gap=self.v.getMinGap(car), accel=self.v.getAccel(car))
+                tau = self.v.getTau(car)
+            except Exception:
+                continue
+            other = states[lead[0]]
+            gap = lead[1] + info['min_gap']               # bumper to bumper
+            v_lead = other['speed']
+            same_road = st['lane_id'].rpartition('_')[0] == other['lane_id'].rpartition('_')[0]
+            if not same_road or st['lane_id'].startswith(':'):
+                self._let_go(car, 'junction')
+                continue
+            if min(v, v_lead) < s['min_speed']:
+                self._let_go(car, 'slow')
+                continue
+            if gap > max(s['engage_s'] * v, 0.) or gap > s['engage_m']:
+                self._let_go(car, 'far')
+                continue
+            if gap < s['floor_m'] or gap < s['floor_s'] * v:
+                self._let_go(car, 'floor')
+                c['floor_steps'] += 1
+                continue
+            if car not in self.held and v - v_lead > s['join_dv']:
+                c['fast_approach_steps'] += 1
+                self._note(car, step, 'sumo:fast_approach', v=round(v, 2), gap=round(gap, 2), v_lead=round(v_lead, 2))
+                continue
+            c['linked_car_steps'] += 1
+            if not self.act:
+                continue
+            a_lead = (v_lead - before[lead[0]]) / DT if lead[0] in before else 0.
+            if s['ff_s'] > 0.:
+                was = self.ff.get(car, 0.) if car in self.held else 0.
+                a_lead = self.ff[car] = was + min(1., DT / s['ff_s']) * (a_lead - was)
+            a = a_lead + s['k_gap'] * (gap - (info['min_gap'] + tau * v)) + s['k_speed'] * (v_lead - v)
+            if v > v_lead:                                # the braking that stops the closing `stop_m` short
+                raw = (v_lead - before[lead[0]]) / DT if lead[0] in before else 0.
+                need = min(0., raw) - (v - v_lead) ** 2 / (2. * max(gap - s['stop_m'], .1))
+                if need < a:
+                    a = need
+                    c['closing_brake_steps'] += 1
+            a = max(-s['full_brake'], min(info['accel'], a))
+            limit = self.limit.get(car)
+            if limit is None or step - limit[1] >= 10:
+                try:
+                    limit = self.limit[car] = (self.v.getAllowedSpeed(car), step)
+                except Exception:
+                    limit = (v, step)
+            target = max(0., min(limit[0], v + a * DT))
+            try:
+                if car not in self.held:
+                    mode = self.v.getSpeedMode(car)
+                    self.held[car] = mode
+                    self.v.setSpeedMode(car, mode & ~SAFE_SPEED_BIT & ~MAX_DECEL_BIT)
+                    c['engaged'] += 1
+                self.v.setSpeed(car, target)
+                self._note(car, step, 'link', lead=lead[0], gap=round(gap, 2), v=round(v, 2), v_lead=round(v_lead, 2),
+                           a=round(a, 2), target=round(target, 2), lane=st['lane_id'])
+            except Exception:
+                self.held.pop(car, None)
+
+    def release(self):
+        for car in list(self.held):
+            self._let_go(car, 'release')
+
+
+class LinkFollowSilent(LinkFollow):
+    name = 'sumo-link-follow-v01-silent'
+    act = False
