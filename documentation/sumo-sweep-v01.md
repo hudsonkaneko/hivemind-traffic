@@ -130,6 +130,11 @@ type, lane, position, speeds) and three fleets, `hivemind`, `regular`, `all`, ea
 `hard_brakes_4_5_per_1k`, `jerk_over_10_per_1k` (per 1,000 car-steps), `peak_decel_m_s2`, `standing_share`,
 `trips_done`, `trip_s_mean`, `trip_l_per_100km`.
 
+`cells.csv` adds two derived whole-fleet columns per fleet (`all_`, `hm_`, `reg_`): `car_hours` (car-steps in the
+measured window, in hours) and `vkm_per_h` (vehicle-km per hour of the window). They count every car, finished
+trip or not. Prefer them, with `mean_speed_m_s`, `l_per_100km` and `standing_share`, over goal-leg times when queues
+stand: completed legs are then a biased sample (at 2,000 cars only about 30% of legs match across arms).
+
 Per tag: `checks.csv` (one row per cell: records add up, collisions, teleports, `same_as_share_0`, code version),
 `cells.csv` (below), `window.json`.
 

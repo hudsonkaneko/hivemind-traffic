@@ -703,7 +703,15 @@ def _fleet_cols(prefix, f):
     keys = ('cars', 'car_steps', 'km', 'mean_speed_m_s', 'l_per_100km', 'accel_work_per_km', 'hard_brakes_3_per_1k',
             'hard_brakes_4_5_per_1k', 'jerk_over_10_per_1k', 'peak_decel_m_s2', 'standing_share', 'trips_done',
             'trip_s_mean', 'trip_l_per_100km')
-    return {f'{prefix}_{k}': f.get(k) for k in keys}
+    out = {f'{prefix}_{k}': f.get(k) for k in keys}
+    # Whole-fleet measures that count every car, finished trip or not (goal-leg times only count legs that end, and
+    # in standing queues those are a biased sample): vehicle-km an hour of the measured window, and the car-hours
+    # spent in it. The window is every car's steps from --measure-from on (0.1 s each).
+    hours = (f.get('car_steps') or 0) * .1 / 3600.
+    cars = f.get('cars') or 0
+    out[f'{prefix}_car_hours'] = round(hours, 2) if hours else None
+    out[f'{prefix}_vkm_per_h'] = round(f['km'] / (hours / cars), 1) if hours and cars and f.get('km') is not None else None
+    return out
 
 
 def _leg_cols(prefix, f):
