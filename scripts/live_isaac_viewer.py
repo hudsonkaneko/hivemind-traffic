@@ -666,12 +666,15 @@ class Fleet:
 LINK_KINDS = ((1, 'Follow', (.0, .85, 1.), 1.5, 1.),      # driving the short gap behind a hivemind leader: cyan
               (2, 'Closing', (.3, .1, 1.), 1., .6),       # allowed the short gap but not that close, or catching up
                                                           # to join a line: violet, smaller
-              (3, 'Braking', (1., .05, .03), 6., 1.6),    # the leader of a linked pair braking hard: red, fast, big
-              (4, 'Report', (1., .1, .7), 2.5, 1.))       # a slow way reported, and the car that rerouted on it: pink
+              (3, 'Braking', (1., .05, .03), 6., 1.6),    # the leader of a linked pair braking: red, fast, big
+              (4, 'Report', (1., .1, .7), 2.5, 1.),       # a slow way reported, and the car that rerouted on it: pink
+              # the leader of a tight pair accelerating: green (a yellower green than the old viewer's green
+              # 'helping' cars, and those are car colours, not lines)
+              (5, 'Accelerating', (.3, 1., .05), 4., 1.3))
 # Seen in Isaac Sim on December 12: an emissive colour x 8 rendered violet as white, and per-instance `scales` written
 # every frame were not drawn (every bead stayed the prototype's 1 m). So the glow is the colour x LINK_GLOW (violet
 # less), and a bead's size is its prototype: one sphere per kind and per radius in LINK_RADII, chosen by index.
-LINK_GLOW = {'Follow': 2.5, 'Closing': 1.2, 'Braking': 3., 'Report': 2.5}
+LINK_GLOW = {'Follow': 2.5, 'Closing': 1.2, 'Braking': 3., 'Report': 2.5, 'Accelerating': 2.5}
 LINK_RADII = (.1, .16, .3, .6, 1.2, 2.4, 4.5)
 LINK_PAIR_M = .16        # bead radius of a link between two cars near the camera (x the kind's size)
 LINK_BEADS = 8
@@ -736,7 +739,7 @@ def link_beads(cars, links, now, eye=None, beads=LINK_BEADS):
 LINK_LINE_POINTS = 9
 # (width m, most at once) of each kind's line, in LINK_KINDS' order. Beads on a link up to 80 m long were loose dots in
 # Isaac Sim (December 12), so every link is also a thin glowing line along the same arc; the violet kind is a line only.
-LINK_LINES = ((.22, 700), (.1, 1500), (.4, 300), (1.2, 100))
+LINK_LINES = ((.22, 700), (.1, 1500), (.34, 700), (1.2, 100), (.3, 700))
 
 
 def link_lines(cars, links, points=LINK_LINE_POINTS, eye=None):
@@ -1503,9 +1506,10 @@ class Viewer:
                          f"(green); hivemind cars orange, SUMO grey")
         counts = frame.get('link_counts')
         if counts:
-            lines.append(f"Links now: {counts.get('follow', 0)} driving the short gap (cyan), "
-                         f"{counts.get('closing', 0)} allowed it, not that close (violet), {counts.get('braking', 0)} leader braking "
-                         f"(red), {counts.get('report', 0)} rerouted on a report (pink); "
+            lines.append(f"Links now: {counts.get('follow', 0)} driving the short gap (cyan), of them leader braking "
+                         f"{counts.get('braking', 0)} (red), accelerating {counts.get('accelerating', 0)} (green); "
+                         f"{counts.get('closing', 0)} allowed it, not that close (violet); "
+                         f"{counts.get('report', 0)} rerouted on a report (pink); "
                          f"{counts.get('linked_cars', 0)} cars linked" + ('' if self.links is not None else ' (hidden)'))
         if isinstance(self.link, BufferedLink):
             b = self.link.status()

@@ -16,19 +16,16 @@ LANEGRAPH = ROOT / 'highway_usd/la_10_110/lanegraph.json'
 class Vehicle:
     """SUMO's vehicle calls the link view reads; any other call (a command) fails the test."""
 
-    def __init__(self, leaders, accel=None):
-        self.leaders, self.accel = leaders, accel or {}
+    def __init__(self, leaders):
+        self.leaders = leaders
 
     def getLeader(self, car, look):
         return self.leaders.get(car)
 
-    def getAcceleration(self, car):
-        return self.accel.get(car, 0.)
 
-
-def scene(leaders, accel=None, cars='abcdef', t=0.):
+def scene(leaders, cars='abcdef', t=0.):
     states = {c: dict(lane_id=f'w{1 + (c > "c")}_0', lane_position=10. * i, speed=20. - i) for i, c in enumerate(cars)}
-    return SimpleNamespace(conn=SimpleNamespace(vehicle=Vehicle(leaders, accel)), states=states, time=t)
+    return SimpleNamespace(conn=SimpleNamespace(vehicle=Vehicle(leaders)), states=states, time=t)
 
 
 def follow_layer(now, own=1.5):
@@ -41,20 +38,64 @@ def test_short_gap_pairs_are_links_from_leader_to_follower():
     # f has the short time gap but drives 4 s behind e: allowed, not tight
     view = H.LinkView(env, 'abcdef', follow_layer({'b': .8, 'c': 1.2, 'd': .9, 'e': 1.5, 'f': .8}))
     assert view.refresh() == [['a', 'b', H.FOLLOW], ['b', 'c', H.CLOSING], ['e', 'f', H.CLOSING]]
-    assert view.counts == dict(follow=1, closing=2, braking=0, report=0, linked_cars=5)
+    assert view.counts == dict(follow=1, closing=2, braking=0, report=0, accelerating=0, linked_cars=5)
 
 
-def test_links_are_read_every_half_second_and_a_braking_leader_lights_its_link():
-    env = scene({'b': ('a', 12.)}, accel={'a': -4.})
-    view = H.LinkView(env, 'ab', follow_layer({'b': .8}), settings=dict(settle_s=0.))
-    assert view.refresh() == [['a', 'b', H.BRAKING]]
-    env.conn.vehicle.accel['a'] = 0.
-    env.time = .3
-    assert view.refresh() == [['a', 'b', H.BRAKING]]                    # not read again yet
-    env.time = .5
-    assert view.refresh() == [['a', 'b', H.BRAKING]]                    # held for a second
-    env.time = 1.5
-    assert view.refresh() == [['a', 'b', H.FOLLOW]]
+def _drive(env, view, speeds, until, dt=.1):
+    """Step the fake scene to `until`: speeds(car, t) -> m/s. Returns [(t, {(from, to): kind})] per step."""
+    seen = []
+    while env.time < until - 1e-9:
+        env.time = round(env.time + dt, 3)
+        for car, st in env.states.items():
+            st['speed'] = speeds(car, env.time)
+        seen.append((env.time, {(a, b): k for a, b, k in view.refresh()}))
+    return seen
+
+
+def test_braking_and_accelerating_move_down_a_line_at_the_cars_own_timing():
+    # a line a <- b <- c <- d, all tight. a brakes at 3 m/s2 from 2.0 s for 2 s; each car behind starts 0.7 s after
+    # the one ahead (what its own driver does); all pull away at 2 m/s2 from 6.0 s, again 0.7 s apart.
+    order = 'abcd'
+    env = scene({'b': ('a', 10.), 'c': ('b', 10.), 'd': ('c', 10.)}, cars=order)
+
+    def speeds(car, t):
+        lag = .7 * order.index(car)
+        braked = 3. * min(max(t - 2. - lag, 0.), 2.)
+        return 25. - braked + 2. * min(max(t - 6. - lag, 0.), 2.)
+
+    view = H.LinkView(env, order, follow_layer({'b': .8, 'c': .8, 'd': .8}), settings=dict(settle_s=0.))
+    seen = _drive(env, view, speeds, 10.)
+    links = [('a', 'b'), ('b', 'c'), ('c', 'd')]
+
+    def first(link, kind):
+        return next(t for t, kinds in seen if kinds.get(link) == kind)
+
+    red = [first(link, H.BRAKING) for link in links]
+    green = [first(link, H.SPEEDING_UP) for link in links]
+    # each link turns with ITS leader, 0.7 s after the link ahead, a few tenths after that car's speed began to change
+    assert red[1] - red[0] == pytest.approx(.7, abs=.11) and red[2] - red[1] == pytest.approx(.7, abs=.11)
+    assert 2. < red[0] <= 2.5 and 6. < green[0] <= 6.6
+    assert green[1] - green[0] == pytest.approx(.7, abs=.11) and green[2] - green[1] == pytest.approx(.7, abs=.11)
+    assert all(set(kinds.values()) == {H.FOLLOW} for t, kinds in seen if t < 2.)           # steady: cyan
+    assert set(seen[-1][1].values()) == {H.FOLLOW}                                         # and cyan again after
+
+
+def test_small_speed_changes_do_not_flicker_and_loose_pairs_need_hard_braking():
+    import math
+    env = scene({'b': ('a', 10.), 'c': ('b', 70.)}, cars='abc')
+    view = H.LinkView(env, 'abc', follow_layer({'b': .8, 'c': .8}), settings=dict(settle_s=0.))
+    # a wanders by +-0.5 m/s2; b (leader of the loose pair b <- c) brakes at 2 m/s2: under the 2.5 for a loose pair
+    seen = _drive(env, view, lambda car, t: 25. + (.5 / 2.) * math.sin(2. * t) if car == 'a' else 25. - 2. * t
+                  if car == 'b' else 20., 5.)
+    assert all(kinds == {('a', 'b'): H.FOLLOW, ('b', 'c'): H.CLOSING} for _, kinds in seen)
+    # one short dip: the state lasts its hold, it does not blink for a single step
+    env2 = scene({'b': ('a', 10.)}, cars='ab')
+    view2 = H.LinkView(env2, 'ab', follow_layer({'b': .8}), settings=dict(settle_s=0.))
+    seen = _drive(env2, view2, lambda car, t: 25. - 4. * min(max(t - 1., 0.), .3), 4.)
+    red = [t for t, kinds in seen if kinds[('a', 'b')] == H.BRAKING]
+    assert red and red[-1] - red[0] >= .5 and len(red) == round((red[-1] - red[0]) / .1) + 1      # one unbroken spell
+    view3 = H.LinkView(scene({'b': ('a', 10.)}, cars='ab'), 'ab', follow_layer({'b': .8}))     # scene start: quiet
+    assert all(k == {('a', 'b'): H.FOLLOW} for _, k in _drive(view3.env, view3, lambda c, t: 25. - 3. * t, 3.))
 
 
 def test_a_car_catching_up_with_a_line_is_a_closing_link_and_stacks_are_read_through():

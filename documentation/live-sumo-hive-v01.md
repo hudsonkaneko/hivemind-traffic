@@ -135,6 +135,20 @@ out to white (emissive x 8), and the violet kind buried the cars. Since then: a 
 (`LINK_RADII`), the glow is lower, violet shows every other bead, and the viewer logs `links` (counts, bead radii,
 camera) to viewer.jsonl every 10 s. That version is not yet seen in Isaac Sim.
 
+### Braking and accelerating down a line (December 13)
+
+A tight (cyan) link turns red while its own leader is braking and green while it is accelerating; a link that is not
+tight turns red only for braking harder than 2.5 m/s2. Each link shows its OWN leader, read every step (0.1 s), so
+along a line of cars the colour moves from the head to the tail as each car in turn reacts. That is the sim's timing:
+nothing is animated ahead of the cars. With a layer that makes followers brake earlier on the link, the red will be
+seen to run down the line faster; in release v4 (no link controller) it runs at the pace of each driver's own sensing.
+
+Against flicker: a car's acceleration is its speed change per step smoothed over 0.4 s; braking starts at 1.5 and
+ends at 0.7 m/s2, accelerating starts at 1.0 and ends at 0.4, a state lasts at least 0.6 s, and nothing is shown in a
+scene's first 40 s. Measured on the v4 arm (TightFollow + RerouteSolo + ChainFormEase, 1,000 cars, 80%, seed 1,
+minutes 1 to 4, cloud): about 370 cyan, 20 to 40 red and 15 to 37 green at a time, 0.05 colour changes per link per
+second, 1.5 ms a step. Green is a yellow-green; the old viewer's green "helping" role is a car colour, not a line.
+
 ## Run it (Hudson's PC)
 
 Live, 600 cars at 50%:

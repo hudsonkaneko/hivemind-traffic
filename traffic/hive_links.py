@@ -1,6 +1,6 @@
 """Which hivemind cars are linked right now, for the live view to draw (December 12, 2026). View only.
 
-Nothing here sends a SUMO command or writes to a layer: it reads SUMO (`getLeader`, `getAcceleration`), the step's
+Nothing here sends a SUMO command or writes to a layer: it reads SUMO (`getLeader`), the step's
 snapshot (`env.states`), the goal legs, and the state the layers already keep. A scene with this on and a scene with
 it off move every car the same (tests/test_hive_links.py runs both and compares). The sweep (experiments/sumo_sweep.py)
 never imports it.
@@ -8,16 +8,20 @@ never imports it.
 What a link is, honestly. The layers on SUMO's driver hold no messages: `CloseFollow` asks SUMO who the leader is and
 shortens the time gap if that leader is a hivemind car. So a link drawn here is the relation the layer acts on ("this
 car holds the short gap behind that one because that one is a hivemind car"), with the direction the data would flow
-on a real link (leader -> follower), not a logged message. The braking kind is the same pair while the leader brakes
-harder than `brake_mps2`: the moment a shared-braking link would carry; the loop sim itself has no shared-braking
-mechanism (experiments/shared_brake_test.py models it apart).
+on a real link (leader -> follower), not a logged message. The braking and accelerating kinds are the same pair
+coloured by what its leader's speed is doing: what a shared-braking link would carry. Whether a follower reacts to
+it earlier than its own sensing would is the layer's business (none in release v4; a link controller is planned).
 
 A link is [from, to, kind]: car ids, data flowing from -> to. Kinds:
     1 follow    `to` drives the short time gap behind hivemind car `from`: its time gap is at the short value and its
                 real gap is within `tight_x` of it (a layer with `own`/`now` time gaps: traffic.sumo_follow.CloseFollow)
     2 closing   `to` is allowed the short gap behind `from` but is not that close (yet), or is catching up with
                 `from` to join its line (a layer with `catch`: traffic.sumo_chain.ChainForm, on its own branch)
-    3 braking   a follow or closing link whose leader brakes harder than `brake_mps2`, held `brake_hold_s`
+    3 braking   a follow link whose leader is braking (smoothed, from `brake_on`), or a closing link whose leader
+                brakes harder than `brake_mps2`
+    5 accelerating  a follow link whose leader is accelerating (from `accel_on`)
+                Kinds 3 and 5 are read every step and each link shows its own leader, so along a line of cars the
+                colour moves from the head to the tail as each car in turn reacts: the sim's timing, not an animation.
     4 report    `to` changed its route on the shared road speeds (a layer with `live` speeds per way:
                 traffic.sumo_reroute, on the build branch); `from` is the slowest hivemind car on the way of the old
                 route that the shared speeds showed slowest. Held `report_hold_s`.
@@ -25,16 +29,23 @@ Layers are found by what they hold (duck typing), so a layer that is not on this
 """
 from __future__ import annotations
 
-FOLLOW, CLOSING, BRAKING, REPORT = 1, 2, 3, 4
-KIND_NAMES = {FOLLOW: 'follow', CLOSING: 'closing', BRAKING: 'braking', REPORT: 'report'}
+FOLLOW, CLOSING, BRAKING, REPORT, SPEEDING_UP = 1, 2, 3, 4, 5
+KIND_NAMES = {FOLLOW: 'follow', CLOSING: 'closing', BRAKING: 'braking', REPORT: 'report',
+              SPEEDING_UP: 'accelerating'}
 SETTINGS = dict(
     every_s=0.5,          # links are read this often (the layers decide this often); frames between repeat them
     look_m=80.,           # a leader further than this is no leader, when the layer does not say
     tight_x=1.5,          # a pair is tight when its real gap is within this x the short time gap (1.2 s at 0.8)
-    brake_mps2=2.5,       # a leader braking harder than this lights its link (the uniform AV's comfortable is 2.0)
-    brake_hold_s=1.0,
-    settle_s=40.,         # no braking links this long after a scene starts (cars settling from their start places:
-                          # 147 at once were read at 37 s on Hudson's PC)
+    tight_min_s=1.2,      # ...and at least this (tight following at 0.4 s: a line at 0.9 s is still a line)
+    # What the leader of a pair is doing colours the link (Hudson, December 13: "green for accelerating, and red for
+    # braking and it goes down the chain"). A car's acceleration is its speed change per step, smoothed over
+    # `smooth_s`; it is braking from `brake_on` and until `brake_off`, accelerating from `accel_on` until `accel_off`,
+    # and a state lasts `state_hold_s` at least, so ordinary small speed changes do not flicker. Each link shows its
+    # OWN leader, read every step, so a wave moves down a line at the pace the cars really react, never faster.
+    smooth_s=0.4, brake_on=1.5, brake_off=0.7, accel_on=1.0, accel_off=0.4, state_hold_s=0.6,
+    brake_mps2=2.5,       # a link that is not tight shows red only for braking this hard
+    settle_s=40.,         # no braking or accelerating links this long after a scene starts (cars settling from their
+                          # start places: 147 braking at once were read at 37 s on Hudson's PC)
     report_hold_s=6.0,
     most=4000,            # links in a frame at most
 )
@@ -57,7 +68,8 @@ class LinkView:
         self.v = env.conn.vehicle
         self.links, self.counts = [], {}
         self._next = None
-        self._braking = {}          # (from, to) -> shown as braking until
+        self._pairs_now = []
+        self._seen, self._speed, self._accel, self._state = None, {}, {}, {}    # per car: see `_doing`
         self._reports = {}          # to -> (from, until)
         self._routes = {}           # car -> (leg, route, route changes) as last seen
 
@@ -86,7 +98,8 @@ class LinkView:
                     # tight: the time gap is at the short value AND the car is that close (SUMO's driver drifts
                     # apart at speed whatever the time gap, so most cars allowed the short gap are not using it)
                     gap_s = lead[1] / max(states[car]['speed'], 1.)
-                    tight = (short is None or tau <= short + 1e-6) and gap_s <= self.s['tight_x'] * (short or 1.)
+                    tight = (short is None or tau <= short + 1e-6) and \
+                        gap_s <= max(self.s['tight_x'] * (short or 1.), self.s['tight_min_s'])
                     out[car] = (lead[0], FOLLOW if tight else CLOSING)
         for layer in self.layers:
             catch = getattr(layer, 'catch', None)
@@ -97,19 +110,42 @@ class LinkView:
                         out[car] = (lead, CLOSING)
         return out
 
-    def _brakes(self, pairs, t):
-        if t - float(getattr(self.env, 'start_time', 0.) or 0.) < self.s['settle_s']:
+    def _doing(self, states, t):
+        """Every step: each hivemind car's smoothed acceleration and what it is doing (-1 braking, 1 accelerating)."""
+        s = self.s
+        dt = t - self._seen if self._seen is not None else 0.
+        self._seen = t
+        if dt <= 0. or dt > 1.:                  # the first step, or a new scene
+            self._speed = {car: states[car]['speed'] for car in self.hive if car in states}
+            self._accel, self._state = {}, {}
             return
-        hard = {}
-        for lead in {lead for lead, _ in pairs.values()}:
-            try:
-                hard[lead] = self.v.getAcceleration(lead) <= -self.s['brake_mps2']
-            except Exception:
-                hard[lead] = False
-        for car, (lead, _) in pairs.items():
-            if hard[lead]:
-                self._braking[(lead, car)] = t + self.s['brake_hold_s']
-        self._braking = {k: until for k, until in self._braking.items() if until > t}
+        k = min(1., dt / s['smooth_s'])
+        settled = t - float(getattr(self.env, 'start_time', 0.) or 0.) >= s['settle_s']
+        speed, accel, state = {}, {}, {}
+        for car in self.hive:
+            st = states.get(car)
+            if st is None:
+                continue
+            v = speed[car] = st['speed']
+            was = self._speed.get(car)
+            if was is None or not settled:
+                continue
+            a = accel[car] = self._accel.get(car, 0.) + k * ((v - was) / dt - self._accel.get(car, 0.))
+            now, since = self._state.get(car, (0, -1e9))
+            want = now
+            if now == 0 or t - since >= s['state_hold_s']:
+                want = -1 if a <= -s['brake_on'] else 1 if a >= s['accel_on'] else \
+                    now if (now == -1 and a <= -s['brake_off']) or (now == 1 and a >= s['accel_off']) else 0
+            if want or now:
+                state[car] = (want, since if want == now else t)
+        self._speed, self._accel, self._state = speed, accel, {c: x for c, x in state.items() if x[0]}
+
+    def _kind(self, lead, kind):
+        """A pair's kind with what its leader is doing: a tight pair red or green, any other red for hard braking."""
+        doing = self._state.get(lead, (0, 0.))[0]
+        if kind == FOLLOW:
+            return BRAKING if doing < 0 else SPEEDING_UP if doing > 0 else FOLLOW
+        return BRAKING if doing < 0 and self._accel.get(lead, 0.) <= -self.s['brake_mps2'] else kind
 
     def _reroutes(self, states, t):
         """A route changed inside a leg, with a layer that shares road speeds: who reported the slow way."""
@@ -152,17 +188,16 @@ class LinkView:
 
     # -- every step --------------------------------------------------------------------------------------------
     def refresh(self):
-        """Read the links if `every_s` has passed; returns the list a frame carries."""
+        """Every step. The pairs are read when `every_s` has passed; what each leader is doing is read every step, so
+        a frame's links carry the colour of this step. Returns the list a frame carries."""
         t = float(self.env.time)
-        if self._next is not None and t < self._next - 1e-9:
-            return self.links
-        self._next = t + self.s['every_s']
         states = self.env.states
-        pairs = self._pairs(states)
-        self._brakes(pairs, t)
-        self._reroutes(states, t)
-        links = [[lead, car, BRAKING if (lead, car) in self._braking else kind]
-                 for car, (lead, kind) in sorted(pairs.items())]
+        self._doing(states, t)
+        if self._next is None or t >= self._next - 1e-9:
+            self._next = t + self.s['every_s']
+            self._pairs_now = sorted(self._pairs(states).items())
+            self._reroutes(states, t)
+        links = [[lead, car, self._kind(lead, kind)] for car, (lead, kind) in self._pairs_now]
         links += [[src, car, REPORT] for car, (src, _) in sorted(self._reports.items())]
         del links[self.s['most']:]
         self.links = links
