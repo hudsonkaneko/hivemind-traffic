@@ -46,11 +46,17 @@ details[open] summary { margin-bottom: 10px; }
 .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--page); border-top: 1px solid var(--border);
   padding: 10px 16px; }
 .bar > div { max-width: 680px; display: flex; gap: 14px; align-items: center; font: 14px system-ui; color: var(--text-primary); }
-.bar .grow { flex: 1; }
+.bar .grow { flex: 1; min-width: 0; }
+.bar .btn { white-space: nowrap; }
+.btn.stop { color: var(--text-error); }
+.prog { display: flex; height: 8px; border-radius: 4px; background: var(--surface-1); border: 1px solid var(--border); overflow: hidden; margin: 5px 0 3px; }
+#prog-done { background: var(--text-success); width: 0; transition: width .4s; }
+#prog-fail { background: var(--text-error); width: 0; }
+[hidden] { display: none !important; }
 </style>
 </head>
 <body>
-<div class="l">
+<div class="l" id="form">
   <h3>Hivemind sweep launcher</h3>
 
   <div class="s"><b>Run name</b>
@@ -91,10 +97,10 @@ details[open] summary { margin-bottom: 10px; }
       <span class="d">Hivemind cars drive 0.8 s behind another hivemind car (humans keep normal gaps).</span>
       <label><input type="checkbox" id="f2" checked> <span class="rec">Rerouting</span></label>
       <span class="d">Hivemind cars share road speeds and route around jams.</span>
-      <label><input type="checkbox" id="f3"> Chain forming</label>
-      <span class="d">Hivemind cars catch up to form trains on open road. Experimental (PR 145).</span>
-      <label><input type="checkbox" id="f4"> Link outages</label>
-      <span class="d">Adds one more run of the hivemind cars with the link down part of the time. For robustness tests.
+      <label id="f3-l"><input type="checkbox" id="f3"> Chain forming</label>
+      <span class="d" id="f3-d">Hivemind cars catch up to form trains on open road. Experimental (PR 145).</span>
+      <label id="f4-l"><input type="checkbox" id="f4"> Link outages</label>
+      <span class="d" id="f4-d">Adds one more run of the hivemind cars with the close-following link down part of the time. For robustness tests.
         <select id="lo" style="width:70px"><option>10%</option><option>30%</option></select></span>
     </div>
     <span class="err" id="e-feat"></span>
@@ -104,8 +110,6 @@ details[open] summary { margin-bottom: 10px; }
     <div class="ar" id="ctl">
       <label><input type="checkbox" id="c2"> Each feature alone</label>
       <span class="d">One extra run per checked feature, to see what each adds.</span>
-      <label><input type="checkbox" id="c3"> Humans use nav app too</label>
-      <span class="d">Sensitivity: human drivers also reroute.</span>
     </div>
   </div>
 
@@ -128,16 +132,23 @@ details[open] summary { margin-bottom: 10px; }
 </div>
 
 <div class="bar"><div>
-  <div class="grow"><b>Estimate</b> <span id="est"></span><div class="d" id="est2"></div></div>
+  <div class="grow" id="bar-plan"><b>Estimate</b> <span id="est"></span><div class="d" id="est2"></div></div>
+  <div class="grow" id="bar-run" hidden>
+    <b id="run-title"></b> <span id="run-count"></span>
+    <div class="prog"><div id="prog-done"></div><div id="prog-fail"></div></div>
+    <div class="d" id="run-note"></div>
+  </div>
+  <button class="btn" id="open" type="button" hidden>Open results folder</button>
+  <button class="btn" id="again" type="button" hidden>New sweep</button>
+  <button class="btn stop" id="stop" type="button" hidden>Stop</button>
   <button class="btn" id="go" type="button">Start sweep</button>
 </div></div>
 
 <script>
+// The page is only a view: every change goes to the launcher (/api/plan), which checks it and says what would run.
 const $ = id => document.getElementById(id);
 const CARS = [600, 1000, 1400, 2000], SHARES = [10, 25, 50, 75, 80, 100];
-// Wall minutes per simulated minute of one run: step time on the 16-core PC (December 11 benchmark: 16 / 33 / 48 ms
-// at 600 / 1,000 / 1,400 cars; 2,000 extrapolated) times 1.45 for long runs. Rough until timed on a real sweep.
-const WALL = {600: .23, 1000: .48, 1400: .69, 2000: 1.1}, SETUP_MIN = 1;
+let busy = false, shown = null, lastPlan = null;
 
 function chips(id, values, on, rec) {
   for (const v of values) {
@@ -153,80 +164,110 @@ const picked = id => [...$(id).children].filter(b => b.getAttribute('aria-presse
 const pick = (id, vs) => [...$(id).children].forEach(b => b.setAttribute('aria-pressed', vs.includes(+b.dataset.v)));
 chips('cars', CARS, [1000], 1000); chips('sh', SHARES, [80], 80);
 
-function preset(o, note) {
-  $('nm').value = o.name; pick('cars', o.cars); pick('sh', o.shares); $('sd').value = o.seeds;
-  $('hv').checked = true; $('f1').checked = $('f2').checked = true; $('f3').checked = $('f4').checked = false;
-  $('c2').checked = $('c3').checked = false;
-  $('mn').value = 40; $('wu').value = 1200; $('jb').value = 14; $('dr').value = 'baseline-v4';
-  up(); $('p-note').textContent = note;
+const choices = () => ({
+  name: $('nm').value, cars: picked('cars'), shares: picked('sh'), seeds: $('sd').value, minutes: $('mn').value,
+  warmup: $('wu').value, jobs: $('jb').value, drivers: $('dr').value, hivemind: $('hv').checked,
+  follow: $('f1').checked, reroute: $('f2').checked, chain: $('f3').checked, outage: $('f4').checked,
+  outage_pct: parseInt($('lo').value), alone: $('c2').checked,
+});
+function fill(c) {
+  $('nm').value = c.name; pick('cars', c.cars.map(Number)); pick('sh', c.shares.map(Number)); $('sd').value = c.seeds;
+  $('mn').value = c.minutes; $('wu').value = c.warmup; $('jb').value = c.jobs; $('dr').value = c.drivers;
+  $('hv').checked = c.hivemind; $('f1').checked = c.follow; $('f2').checked = c.reroute; $('f3').checked = c.chain;
+  $('f4').checked = c.outage; $('lo').value = c.outage_pct + '%'; $('c2').checked = c.alone;
 }
+const BASE = {minutes: 40, warmup: 1200, jobs: 14, drivers: 'baseline-v4', hivemind: true, follow: true, reroute: true,
+              chain: false, outage: false, outage_pct: 10, alone: false};
+function preset(o, note) { fill({...BASE, ...o}); up(); $('p-note').textContent = note; }
 $('p-rec').onclick = () => preset({name: 'pilot-80pct', cars: [1000], shares: [80], seeds: 3},
   '1,000 cars, 80% AVs, 3 seeds, hivemind on vs off.');
 $('p-atlas').onclick = () => preset({name: 'atlas-pilot', cars: [600, 1000, 1400], shares: [10, 25, 50, 75, 100], seeds: 20},
   '3 densities x shares 10/25/50/75/100 (0 = the all-human run) x 20 seeds, hivemind on vs off.');
 
-const hrs = h => h < 1 ? `${Math.round(h * 60 / 5) * 5} min` : h < 10 ? `${h.toFixed(1)} h` : `${Math.round(h)} h`;
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  return r.json();
+}
 
-function up() {
+let seq = 0;
+async function up() {
   const on = $('hv').checked;
   $('feat').classList.toggle('off', !on); $('ctl').classList.toggle('off', !on);
-  const f = ['f1', 'f2', 'f3', 'f4'].filter(x => $(x).checked), core = f.filter(x => x !== 'f4');
-  const out = 'av-hive-out' + parseInt($('lo').value);
-  let arms = ['av-off'];
-  if (on) {
-    arms.push('av-hive');
-    if ($('f4').checked) arms.push(out);
-    if ($('c2').checked && core.length > 1) arms.push(...core.map(x => ({f1: 'av-follow', f2: 'av-reroute', f3: 'av-chain'})[x]));
-    if ($('c3').checked) arms.push('av-gap-nav');
-  }
-  const cars = picked('cars'), shares = picked('sh');
-  const num = id => $(id).value.trim() === '' ? NaN : +$(id).value;
-  const sd = num('sd'), mn = num('mn'), wu = num('wu'), jb = num('jb'), nm = $('nm').value.trim();
-
-  // checks: a red line beside the field, and Start stays off until all are clear
-  const E = {};
-  if (!nm) E.nm = 'Give the run a name.';
-  else if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(nm)) E.nm = 'Use letters, digits, dot, dash and underscore only (no spaces).';
-  if (on && !core.length) E.feat = 'Tick at least one of close following, rerouting or chain forming, or switch the comparison off.';
-  if (!cars.length) E.cars = 'Pick at least one car count.';
-  if (!shares.length) E.sh = 'Pick at least one AV share.';
-  if (!Number.isInteger(sd) || sd < 1 || sd > 200) E.sd = 'Whole number from 1 to 200.';
-  if (!(mn >= 5 && mn <= 240)) E.mn = 'From 5 to 240 minutes.';
-  if (!(wu >= 0)) E.wu = 'Zero or more seconds.';
-  else if (mn > 0 && wu >= mn * 60 * .75) E.wu = `Too long for a ${mn} minute run: at most ${Math.floor(mn * 60 * .75 / 60) * 60} s, so something is left to measure.`;
-  if (!Number.isInteger(jb) || jb < 1 || jb > 32) E.jb = 'Whole number from 1 to 32.';
+  const mine = ++seq;
+  let p;
+  try { p = await api('/api/plan', choices()); } catch (e) { return lost(); }
+  if (mine !== seq) return;               // a newer change is already on its way
+  lastPlan = p;
+  const E = p.errors;
   for (const k of ['nm', 'feat', 'cars', 'sh', 'sd', 'mn', 'wu', 'jb']) {
     $('e-' + k).textContent = E[k] || '';
     if ($(k) && $(k).tagName === 'INPUT') $(k).classList.toggle('bad', !!E[k]);
   }
-  const bad = Object.keys(E).length;
   if (E.feat || E.mn || E.wu || E.jb) $('more').open = true;
-  $('more-sum').textContent = 'Now: ' + [on ? core.map(x => ({f1: 'close following', f2: 'rerouting', f3: 'chains'})[x]).join(' + ') || 'no feature' : 'hivemind off',
-    ...(on && $('f4').checked ? ['outages ' + $('lo').value] : []),
-    ...(on && $('c2').checked ? ['each feature alone'] : []), ...(on && $('c3').checked ? ['humans on nav app'] : []),
-    $('dr').value, mn + ' min', jb + ' jobs'].join(', ') + '.';
-
-  const human = cars.length * sd, av = cars.length * shares.length * arms.length * sd, n = human + av;
-  if (bad) { $('est').textContent = ''; $('est2').textContent = bad === 1 ? Object.values(E)[0] : `${bad} fields need fixing (marked in red).`; $('est2').className = 'err'; }
-  else {
-    const wall = cars.reduce((t, c) => t + (1 + shares.length * arms.length) * sd * (mn * WALL[c] + SETUP_MIN), 0) / jb / 60;
-    const one = (mn * WALL[Math.max(...cars)] + SETUP_MIN) / 60;      // never shorter than its longest single run
-    $('est').textContent = `${n.toLocaleString('en-US')} runs, about ${hrs(Math.max(wall, one))}`;
-    $('est2').className = 'd';
-    $('est2').textContent = `${human} all-human + ${av.toLocaleString('en-US')} AV (${cars.length} car count${cars.length > 1 ? 's' : ''} x ${shares.length} share${shares.length > 1 ? 's' : ''} x ${arms.length} arm${arms.length > 1 ? 's' : ''} x ${sd} seeds). Rough: scales with car count.`;
-  }
-  if ($('go').dataset.clicked) { $('go').textContent = 'Start sweep'; delete $('go').dataset.clicked; }
-  $('go').disabled = !!bad;
-  const words = {f1: 'close following', f2: 'rerouting', f3: 'chains', f4: 'outages ' + $('lo').value};
-  $('cmd').textContent = `arms: human, ${arms.join(', ')}\n` +
-    `hivemind features: ${on ? f.map(x => words[x]).join(' + ') || 'none' : 'none (comparison off)'}\n` +
-    `cars: ${cars.map(c => c.toLocaleString('en-US')).join(', ') || '-'}   AV share: ${shares.map(s => s + '%').join(', ') || '-'}   drivers: ${$('dr').value}\n` +
-    `-> outputs/sumo-sweep/${nm || '?'}/cells.csv`;
+  // chain forming only where its code is installed; link outages only with close following
+  for (const x of ['f3-l', 'f3-d']) $(x).classList.toggle('off', !p.chain_available);
+  if (!p.chain_available) { $('f3').checked = false; $('f3-d').textContent = 'Not in this version of the code (experimental, PR 145).'; }
+  for (const x of ['f4-l', 'f4-d']) $(x).classList.toggle('off', !p.outage_possible);
+  $('more-sum').textContent = p.more; $('cmd').textContent = p.summary;
+  const bad = Object.keys(E).length;
+  if (bad) { $('est').textContent = ''; $('est2').className = 'err'; $('est2').textContent = bad === 1 ? Object.values(E)[0] : `${bad} fields need fixing (marked in red).`; }
+  else { $('est').textContent = p.estimate; $('est2').className = 'd'; $('est2').textContent = p.detail; }
+  $('go').disabled = !!bad || busy;
 }
+function lost() {
+  $('est').textContent = ''; $('est2').className = 'err'; $('go').disabled = true;
+  $('est2').textContent = 'The launcher has stopped. Close this window and open Sweep Launcher again.';
+}
+
+// ---- a running or finished sweep
+const span = s => s < 90 ? 'under 2 min' : s < 5400 ? `${Math.round(s / 60)} min` : `${(s / 3600).toFixed(1)} h`;
+function show(st) {
+  const live = st.state === 'running' || st.state === 'collecting';
+  const view = st.state !== 'idle' && (live || shown === st.name);
+  busy = live;
+  $('bar-plan').hidden = view; $('bar-run').hidden = !view; $('go').hidden = view;
+  $('stop').hidden = !live; $('open').hidden = !view; $('again').hidden = !view || live;
+  $('form').classList.toggle('off', view);
+  if (!view) return;
+  shown = st.name;
+  const title = {running: 'Running', collecting: 'Writing cells.csv', done: 'Finished', stopped: 'Stopped', problems: 'Finished with problems'}[st.state];
+  $('run-title').textContent = `${title}: ${st.name}`;
+  $('run-count').textContent = `${st.done.toLocaleString('en-US')} of ${st.total.toLocaleString('en-US')} runs done` + (st.failed ? `, ${st.failed} failed` : '');
+  $('prog-done').style.width = 100 * st.done / st.total + '%'; $('prog-fail').style.width = 100 * st.failed / st.total + '%';
+  $('run-note').className = st.state === 'problems' ? 'err' : 'd';
+  $('run-note').textContent =
+    st.state === 'running' ? `${st.running} running now, ${span(st.elapsed_s)} so far` + (st.left_s != null ? `, about ${span(st.left_s)} left.` : '.') + ' You can close this window; the sweep keeps going.'
+    : st.state === 'collecting' ? 'All runs are in. Collecting the results into cells.csv.'
+    : st.state === 'done' ? `Took ${span(st.elapsed_s)}. Results: outputs/sumo-sweep/${st.name}/cells.csv`
+    : st.state === 'stopped' ? 'Finished runs are kept. Start again with the same name to run only what is missing.'
+    : st.problem;
+}
+async function poll() {
+  try { show(await api('/api/status' + (shown ? '?name=' + encodeURIComponent(shown) : ''))); } catch (e) { lost(); }
+}
+$('go').onclick = async () => {
+  $('go').disabled = true;
+  const r = await api('/api/start', choices());
+  if (!r.ok) { $('est2').className = 'err'; $('est2').textContent = r.message; $('est').textContent = ''; $('go').disabled = false; return; }
+  shown = $('nm').value.trim(); await poll();
+};
+$('stop').onclick = async () => {
+  if ($('stop').dataset.sure !== '1') { $('stop').dataset.sure = '1'; $('stop').textContent = 'Really stop?'; setTimeout(() => { $('stop').dataset.sure = ''; $('stop').textContent = 'Stop'; }, 4000); return; }
+  $('stop').dataset.sure = ''; $('stop').textContent = 'Stop';
+  await api('/api/stop', {}); await poll();
+};
+$('open').onclick = async () => { const r = await api('/api/open', {name: shown}); if (!r.ok) $('run-note').textContent = r.message; };
+$('again').onclick = () => { shown = null; show({state: 'idle'}); up(); };
+
 document.querySelector('.l').addEventListener('input', () => { $('p-note').textContent = ''; up(); });
 document.querySelector('.l').addEventListener('change', up);
-$('go').onclick = () => { $('go').textContent = 'Preview only'; $('go').dataset.clicked = 1; };
-up();
+(async () => {
+  let st = {state: 'idle'};
+  try { st = await api('/api/status'); } catch (e) {}
+  if (st.state !== 'idle' && st.choices) { fill(st.choices); shown = st.name; }   // a sweep is running: show it
+  await up(); show(st);
+  setInterval(poll, 2000);
+})();
 </script>
 </body>
 </html>
