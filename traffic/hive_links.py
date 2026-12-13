@@ -42,7 +42,7 @@ SETTINGS = dict(
     # `smooth_s`; it is braking from `brake_on` and until `brake_off`, accelerating from `accel_on` until `accel_off`,
     # and a state lasts `state_hold_s` at least, so ordinary small speed changes do not flicker. Each link shows its
     # OWN leader, read every step, so a wave moves down a line at the pace the cars really react, never faster.
-    smooth_s=0.4, brake_on=1.5, brake_off=0.7, accel_on=1.0, accel_off=0.4, state_hold_s=0.6,
+    smooth_s=0.4, brake_on=1.5, brake_off=0.7, accel_on=1.0, accel_off=0.4, state_hold_s=1.0,
     brake_mps2=2.5,       # a link that is not tight shows red only for braking this hard
     settle_s=40.,         # no braking or accelerating links this long after a scene starts (cars settling from their
                           # start places: 147 braking at once were read at 37 s on Hudson's PC)
