@@ -153,3 +153,37 @@ class CloseFollowFast(CloseFollow):
 
     def __init__(self, env, legs, seed, settings=None):
         super().__init__(env, legs, seed, dict(settings or {}, close_step_s=.2))
+
+
+# Much closer following over the link (the user, December 12, 2026: "THEY CAN LITERALLY KNOW WHEN ANYONE IN THE LINK IS
+# GOING TO BRAKE OR ACCELERATE THEY SHOUL DBE ABLE TO RIGHT UP ON EACH OHTER"). The same rule as `CloseFollow` with a
+# time gap of 0.3 to 0.5 s behind a hivemind leader. SUMO's cars already react to their leader within one 0.1 s step
+# with exact knowledge, which is what a car on the link has and a car on its own sensors has not: in the braking
+# model (experiments/shared_brake_test.py, 29 m/s, equal brakes) a 0.3 to 0.5 s gap is safe with the link at every
+# lag tried and crashes on sensors alone from a 0.5 s lag on; with a follower that brakes weaker than its leader it
+# crashes even with the link. The gap opens twice as fast as `CloseFollow`'s when the leader stops being a hivemind
+# car or the link is down (0.2 s of gap per second), and closes at 0.4 s per second.
+class TightFollow(CloseFollow):
+    name = 'sumo-follow-tight-04'
+    tight_s = .4
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(dict(tau_s=self.tight_s, step_s=.1, close_step_s=.2), **(settings or {})))
+
+
+class TightFollow03(TightFollow):
+    name = 'sumo-follow-tight-03'
+    tight_s = .3
+
+
+class TightFollow05(TightFollow):
+    name = 'sumo-follow-tight-05'
+    tight_s = .5
+
+
+class TightFollowLink10(TightFollow):
+    """...with the link down 10% of the time (10 s blocks): the car opens to its own gap and closes again."""
+    name = 'sumo-follow-tight-04-link10'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(settings or {}, link_down=.1))
