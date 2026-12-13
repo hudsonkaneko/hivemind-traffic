@@ -18,6 +18,12 @@ The stage is composed with OpenUSD's own tools:
   arrays on one prim (positions, orientations, and which prototype), and `invisibleIds` hides the unused slots.
   `--fleet-mode instanceable` makes one prim per car slot with an instanceable reference (scene-graph instancing)
   and `--fleet-mode plain` the same without instancing, for comparison; `--bench` times all three.
+- **human cars**: with the full car and the local traffic models prepared (scripts/prepare_traffic_models.py; like
+  the Americano they are local files, never in the repository), each SUMO (human) car is drawn as one of those
+  models in one of its paints, fixed by the car's id; the policy's cars stay the Americano with their role marks.
+  Each model-and-paint is one more prototype of the same PointInstancer (and a block of its size and paint for
+  cars far from the camera). SUMO simulates every car 4.8 m long whatever is drawn. `--human-models single`, or
+  no prepared models, draws every SUMO car as the one Sumo prototype.
 
 Windows. Isaac Sim's own window crashes on this workstation (December 3, 2026: an access violation in NVIDIA's shader
 compiler about ten seconds after it opens, with an empty stage and with the stock isaac-sim.bat as well; driver
@@ -39,6 +45,7 @@ wall-clock time since the frame before. A scripted test (`--test`) flies it with
 from __future__ import annotations
 
 import argparse
+import bisect
 import collections
 import json
 import math
@@ -49,6 +56,7 @@ import subprocess
 import sys
 import threading
 import time
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -96,6 +104,47 @@ def simready_vehicle(root=ROOT, maintainer=MAINTAINER):
     return root / relative if (root / relative).is_file() else maintainer / relative
 
 
+HUMAN = 'Human_'        # name prefix of the human-driven (SUMO) car prototypes, one per model and paint
+
+
+def traffic_models(root=ROOT, maintainer=MAINTAINER):
+    """The models human-driven (SUMO) cars are drawn with, one entry per model and paint: local assets that
+    scripts/prepare_traffic_models.py writes from the vehicle pack (not in the repository), the checkout's, else
+    the maintainer's. [] without them: every SUMO car is then the one Sumo prototype, as before."""
+    relative = 'vehicles/sim_ready/traffic-pack/v01/manifest.json'
+    path = root / relative if (root / relative).is_file() else maintainer / relative
+    try:
+        models = json.loads(path.read_text(encoding='utf-8'))['models']
+    except (OSError, ValueError, KeyError):
+        return []
+    out = []
+    for model in models:
+        file = path.parent / model['file']
+        if not file.is_file() or not model.get('paints'):
+            continue
+        for paint, color in model['paints'].items():
+            out.append(dict(name=f'{HUMAN}{len(out):02d}', model=model['name'], paint=paint, file=file,
+                            color=tuple(color), size=(model['length_m'], model['width_m'], model['height_m']),
+                            weight=float(model.get('weight', 1.)) / len(model['paints'])))
+    return out
+
+
+def human_cumulative(humans):
+    """Running totals of the entries' weights, for human_pick."""
+    total, out = 0., []
+    for human in humans:
+        total += human['weight']
+        out.append(total)
+    return out
+
+
+def human_pick(vid, cumulative):
+    """Which model-and-paint a human car wears: fixed by the car's id (the same car keeps its look for a whole
+    run and across runs), spread over the entries by their weights."""
+    u = zlib.crc32(str(vid).encode()) / 2. ** 32 * cumulative[-1]
+    return min(bisect.bisect_right(cumulative, u), len(cumulative) - 1)
+
+
 def ensure_network(network, python=None, run=None):
     """The LA lanes this viewer reads (outputs/ is not in the repository): where the file is missing, as in a fresh
     clone, traffic/la_loop_network.py builds it from the tracked road model with the traffic environment's Python
@@ -114,6 +163,7 @@ def ensure_network(network, python=None, run=None):
 
 TRAFFIC_PYTHON = traffic_python()
 SIMREADY = simready_vehicle()
+HUMAN_MODELS = traffic_models()
 PORT = 47110
 SUMO_COLOR, POLICY_COLOR = (.55, .6, .66), (1., .42, .05)
 # --scene la-integrated (experiments/share_sweep.Cell) sends each car's role in the cooperation layer: a hivemind car
@@ -282,7 +332,7 @@ class BufferedLink(Link):
 
 
 # --- static layers, written once ---------------------------------------------------------------------------------
-def write_layers(out, network, vehicle='full', road_layer=True, marker=0.):
+def write_layers(out, network, vehicle='full', road_layer=True, marker=0., humans=()):
     """road.usda (the payload of /World/Road) and vehicles.usda (the prototypes, with the `detail` variant set)."""
     from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade
     sys.path.insert(0, str(ROOT))
@@ -321,7 +371,7 @@ def write_layers(out, network, vehicle='full', road_layer=True, marker=0.):
     if road_layer:
         _road_meshes(road, lanes, bounds, mesh, cube, R)
 
-    return _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker)
+    return _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker, humans)
 
 
 def _road_meshes(road, lanes, bounds, mesh, cube, R):
@@ -338,7 +388,7 @@ def _road_meshes(road, lanes, bounds, mesh, cube, R):
     road.GetRootLayer().Save()
 
 
-def _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker=0.):
+def _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker=0., humans=()):
     from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade
     prepared = None
     if vehicle == 'full' and SIMREADY.is_file():
@@ -402,6 +452,33 @@ def _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker=0.):
                     item.CreateDisplayColorAttr([Gf.Vec3f(*color)])
                     UsdShade.MaterialBindingAPI.Apply(item.GetPrim()).Bind(glow)
                 marker = marker_was
+    # human-driven cars: one prototype per model and paint (traffic_models). `full` is the model (a payload) with
+    # its one paint overridden to this entry's colour; `proxy` a block of the model's size in the same colour
+    for human in humans if vehicle == 'full' else ():
+        path = f"/Vehicles/{human['name']}"
+        root = UsdGeom.Xform.Define(cars, path).GetPrim()
+        Usd.ModelAPI(root).SetKind('component')
+        root.SetCustomDataByKey('traffic_model', f"{human['model']} {human['paint']}")
+        length, width, height = human['size']
+        variants = root.GetVariantSets().AddVariantSet('detail')
+        for option in ('proxy', 'full'):
+            variants.AddVariant(option)
+            variants.SetVariantSelection(option)
+            with variants.GetVariantEditContext():
+                if option == 'proxy':
+                    cube(cars, f'{path}/Body', (-length / 2., 0., .17 + .25 * height),
+                         (length, .82 * width, .5 * height), human['color'])
+                    cube(cars, f'{path}/Cabin', (-.52 * length, 0., .17 + .68 * height),
+                         (.55 * length, .7 * width, .36 * height), (.12, .15, .18))
+                else:
+                    model = UsdGeom.Xform.Define(cars, f'{path}/Model').GetPrim()
+                    model.GetPayloads().AddPayload(Path(os.path.relpath(human['file'], out)).as_posix()
+                                                   if Path(human['file']).drive == Path(out).resolve().drive
+                                                   else Path(human['file']).as_posix())
+                    paint = cars.OverridePrim(f'{path}/Model/Looks/Paint/Shader')
+                    paint.CreateAttribute('inputs:diffuseColor', Sdf.ValueTypeNames.Color3f).Set(
+                        Gf.Vec3f(*human['color']))
+        variants.SetVariantSelection('full')
     cars.GetRootLayer().Save()
     return lanes, bounds, prepared is not None
 
@@ -416,9 +493,13 @@ def role_index(ours):
 class Fleet:
     """Car slots on the stage. `points`: one PointInstancer; `instanceable`/`plain`: one prim per slot."""
 
-    def __init__(self, stage, mode, capacity, vehicles_layer, near_cars=0):
+    def __init__(self, stage, mode, capacity, vehicles_layer, near_cars=0, humans=()):
         from pxr import Sdf, UsdGeom
         self.stage, self.mode, self.capacity = stage, mode, capacity
+        # human-driven (role 0) cars drawn with the traffic models (`points` only): prototypes after the role ones
+        self.humans = list(humans) if mode == 'points' else []
+        self.human_cum, self.human_of = human_cumulative(self.humans), {}
+        self.human_base = self.human_far = 0
         # level of detail by distance (`points` only): the `near_cars` cars nearest the camera use the prototypes as
         # they are (the full car when detail is full); every other car uses a copy of its role's prototype held at
         # the `proxy` detail. 0: every car as the prototypes are. Hudson, December 11: 17 FPS with the full car at
@@ -446,6 +527,20 @@ class Fleet:
                     detail = prim.GetVariantSets().GetVariantSet('detail')
                     if detail:
                         detail.SetVariantSelection('proxy')
+                    protos.append(path)
+            self.human_base = self.human_far = len(protos)
+            for human in self.humans:
+                path = f"{self.root}/Prototypes/{human['name']}"
+                stage.DefinePrim(path, 'Xform').GetReferences().AddReference(vehicles_layer,
+                                                                           f"/Vehicles/{human['name']}")
+                protos.append(path)
+            if self.near_cars > 0 and self.humans:   # their far copies: blocks of each model's size and paint
+                self.human_far = len(protos)
+                for human in self.humans:
+                    path = f"{self.root}/Prototypes/{human['name']}{FAR}"
+                    prim = stage.DefinePrim(path, 'Xform')
+                    prim.GetReferences().AddReference(vehicles_layer, f"/Vehicles/{human['name']}")
+                    prim.GetVariantSets().GetVariantSet('detail').SetVariantSelection('proxy')
                     protos.append(path)
             instancer.CreatePrototypesRel().SetTargets([Sdf.Path(p) for p in protos])
             self.instancer = instancer
@@ -522,7 +617,14 @@ class Fleet:
                 positions[slot] = (x, y, z)
                 yaws[slot] = yaw
                 visible.add(slot)
-                role = role_index(ours) + (len(KINDS) if vid in far else 0)
+                role = role_index(ours)
+                if role == 0 and self.humans:        # a human car: its own model and paint, by its id
+                    look = self.human_of.get(vid)
+                    if look is None:
+                        look = self.human_of[vid] = human_pick(vid, self.human_cum)
+                    role = (self.human_far if vid in far else self.human_base) + look
+                elif vid in far:
+                    role += len(KINDS)
                 if protos[slot] != role:
                     protos[slot], changed = role, True
             self._write_arrays(positions, yaws, protos if changed else None)
@@ -913,9 +1015,11 @@ class Viewer:
         self.la = args.scene.startswith('la')
         # the model's own cameras; with the policy on the Adams corridor (--scene la) Merge looks at that on-ramp
         self.la_views = {k: v for k, v in LA_VIEWS.items() if not (args.scene == 'la' and k == 'merge')}
+        humans = HUMAN_MODELS if getattr(args, 'human_models', 'pack') == 'pack' else []
         lanes, self.bounds, full = write_layers(self.out / 'layers', NETWORK, args.vehicle, road_layer=not self.la,
-                                                 marker=args.markers)
+                                                 marker=args.markers, humans=humans)
         self.full_car = full
+        self.humans = humans if full else []
         context = omni.usd.get_context()
         context.new_stage()
         for _ in range(3):
@@ -940,7 +1044,7 @@ class Viewer:
             self.link = self.replay = ReplayLink(stage, args.replay, args.play_speed)
         else:
             self.fleet = Fleet(stage, args.fleet_mode, args.capacity, self.vehicles_layer,
-                               near_cars=args.full_cars if full else 0)
+                               near_cars=args.full_cars if full else 0, humans=self.humans)
         self.detail = 'full' if full else 'proxy'
         self.free = F.FreeCamera(limits=F.limits_from_bounds(self.bounds))
         self._cameras()
@@ -961,6 +1065,7 @@ class Viewer:
         self.last_stats = 0.
         self.started = time.perf_counter()
         self.log('start', fleet_mode=args.fleet_mode, capacity=args.capacity, full_car=full,
+                 human_models=[f"{h['model']} {h['paint']}" for h in self.humans],
                  layers=str(self.out / 'layers'))
 
     def log(self, event, **data):
@@ -1079,6 +1184,7 @@ class Viewer:
         if self.detail == 'full' and not self.full_car:
             self.detail = 'proxy'
         kinds = {kind for kind, _ in KINDS}             # all four role prototypes, not only Sumo and Policy
+        kinds |= {human['name'] for human in self.humans}       # and the human cars' (their far copies stay blocks)
         for root in [p for p in self.stage.Traverse() if p.GetName() in kinds and p.HasVariantSets()]:
             vs = root.GetVariantSets().GetVariantSet('detail')
             if vs:
@@ -1437,6 +1543,10 @@ def main():
                         help='with the full car: this many cars nearest the camera are drawn as the full car, the rest '
                              'as block cars in the same role colours (0: every car full; points fleet only)')
     parser.add_argument('--vehicle', choices=('full', 'proxy'), default='full')
+    parser.add_argument('--human-models', choices=('pack', 'single'), default='pack',
+                        help='pack: with the full car, SUMO (human) cars are drawn with the local traffic models, a '
+                             'model and paint fixed by each car id (scripts/prepare_traffic_models.py; without '
+                             'those files, as single); single: every SUMO car is the one Sumo prototype')
     parser.add_argument('--launch-server', action='store_true', help='start experiments/live_traffic_server.py')
     parser.add_argument('--test', help='a JSON list of [seconds, action, value] steps, or @file holding one: a scripted test')
     parser.add_argument('--bench', help='comma-separated car counts: time the three fleet modes, then exit')
