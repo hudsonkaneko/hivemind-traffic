@@ -177,7 +177,8 @@ def test_cells_on_the_la_model_pair_and_hive_off_drives_as_share_zero(monkeypatc
     with open(dirs['hive-off'] / 'leg_ledger.csv', encoding='utf-8') as f:
         leg_rows = list(csv.DictReader(f))
     assert len({r['slot'] for r in leg_rows}) == 120 and off['legs_driven'] == len(leg_rows) >= 120
-    assert all(2000. <= float(r['route_m']) <= 8000. for r in leg_rows if int(r['leg']) >= 1)
+    # the ledger's metres can fall under a metre short of the draw's (1,999.6 m seen on net-03 and net-04)
+    assert all(1999. <= float(r['route_m']) <= 8001. for r in leg_rows if int(r['leg']) >= 1)
     assert all(r['fuel_mg'] != '' for r in leg_rows)
     assert off['driver_settings_changed'] == dict(hivemind=0, regular=0, settings={}) and off['layers'] == []
     hive = json.loads((dirs['hive'] / 'run.json').read_text())

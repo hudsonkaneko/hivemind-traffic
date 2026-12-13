@@ -14,7 +14,7 @@ Built from `sumo-base-hivemind` at fe623a0 (formerly `claude/project-thread-wubp
 ## The simulation, end to end
 
 One cell is one SUMO run of the whole LA I-10/I-110 model (`traffic/la_sandbox.py`, network folder
-`la-sandbox-net-02`), stepped at 0.1 s.
+`la-sandbox-net-04`, with posted speed limits: `documentation/posted-limits-v01.md`), stepped at 0.1 s.
 
 1. **Cohort.** `--total` cars are placed from the seed at random places kept clear of lane ends. Places, start
    speeds and goals depend on the seed and the car count only, never on the share or the arm.
