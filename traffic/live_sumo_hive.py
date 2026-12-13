@@ -40,7 +40,8 @@ import time
 from pathlib import Path
 
 DEFAULT_SHARE = 50.
-DEFAULT_BEHAVIOUR = 'traffic.sumo_follow:CloseFollow'   # release v2's hivemind arm (IntentAhead before it)
+# release v3's hivemind arm, as experiments/sumo_sweep.py's av-hive: close following + rerouting on shared road speeds
+DEFAULT_BEHAVIOUR = 'traffic.sumo_follow:CloseFollow+traffic.sumo_reroute:RerouteSolo'
 NO_SAMPLES_S = 1e12            # GoalLegs writes a position sample of every car this often: never, in a live scene
 
 
@@ -70,12 +71,43 @@ def roles_of(hive, layer):
     return out
 
 
+class Stack:
+    """Several layers as one, ticked in the order given (experiments/sumo_sweep.py's `A+B` arm specs, live)."""
+
+    def __init__(self, layers):
+        self.layers = list(layers)
+        self.name = '+'.join(str(getattr(x, 'name', type(x).__name__)) for x in self.layers)
+
+    def tick(self):
+        for layer in self.layers:
+            layer.tick()
+
+    def release(self):
+        for layer in self.layers:
+            if hasattr(layer, 'release'):
+                layer.release()
+
+    def _merged(self, key):
+        out = {}
+        for layer in self.layers:
+            out.update(getattr(layer, key, None) or {})
+        return out
+
+    jobs = property(lambda self: self._merged('jobs'))
+    helping = property(lambda self: self._merged('helping'))
+    counts = property(lambda self: self._merged('counts'))
+
+
 def layer_for(name, env, legs, seed):
-    """`name` as experiments/goal_legs_run.py's --behaviour: 'none', or module:Class built as Class(env, legs, seed)."""
+    """`name` as experiments/goal_legs_run.py's --behaviour: 'none', or module:Class built as Class(env, legs, seed);
+    `A+B` builds both, ticked in that order (one name builds that layer itself, as before)."""
     if not name or name == 'none':
         return None
-    module, _, cls = name.partition(':')
-    return getattr(importlib.import_module(module), cls)(env, legs, seed)
+    built = []
+    for one in name.split('+'):
+        module, _, cls = one.strip().partition(':')
+        built.append(getattr(importlib.import_module(module), cls)(env, legs, seed))
+    return built[0] if len(built) == 1 else Stack(built)
 
 
 class LiveSumoHive:
