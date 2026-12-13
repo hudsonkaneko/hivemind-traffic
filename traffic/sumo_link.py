@@ -52,6 +52,11 @@ SETTINGS = dict(
     slow_keep_dv=99.,    # under `min_speed` a linked car that still closes faster than this stays linked until it
     #                      does not (v01 handed it to SUMO at once: the one collision of the first run was at 4.9
     #                      on 2.5 m/s, just as the leader fell under `min_speed`; not reproduced, so a likely cause)
+    keep_brake=1.5,
+    floor_keep=False,    # under the floor a linked car that still closes stays linked and brakes for it at up to
+    #                      full braking (v4-dense, 2,000 cars, seed 2, 103.3 s: a linked car changed lane to 4 m
+    #                      behind a near-standing car, was handed to SUMO at the floor, and SUMO, braking for it
+    #                      from 3.8 m/s, ran into it: the one collision of 9 cells)
     yield_changes=False,  # a car whose route needs another lane is SUMO's until it has changed (a commanded speed
     #                      keeps SUMO's lane-change model from adjusting the car to a hole)
 )
@@ -138,13 +143,20 @@ class LinkFollow:
             if not same_road or st['lane_id'].startswith(':'):
                 self._let_go(car, 'junction')
                 continue
-            if min(v, v_lead) < s['min_speed'] and not (car in self.held and v - v_lead > s['slow_keep_dv']):
+            # a linked car that must brake for its leader now (more than `keep_brake`) is not handed over mid-braking
+            hazard = (s['floor_keep'] and car in self.held and v > v_lead
+                      and (v - v_lead) ** 2 / (2. * max(gap - s['stop_m'], .1)) > s['keep_brake'])
+            if hazard:
+                c['kept_while_braking_steps'] += 1
+            if min(v, v_lead) < s['min_speed'] and not hazard and not (car in self.held
+                                                                        and v - v_lead > s['slow_keep_dv']):
                 self._let_go(car, 'slow')
                 continue
             if gap > max(s['engage_s'] * v, 0.) or gap > s['engage_m']:
                 self._let_go(car, 'far')
                 continue
-            if gap < s['floor_m'] or gap < s['floor_s'] * v:
+            if (gap < s['floor_m'] or gap < s['floor_s'] * v) and not (s['floor_keep'] and car in self.held
+                                                                        and v > v_lead) and not hazard:
                 self._let_go(car, 'floor')
                 c['floor_steps'] += 1
                 continue
@@ -158,7 +170,7 @@ class LinkFollow:
                                 == (WANTS[side] | STRATEGIC) for side in (1, -1))
                 except Exception:
                     wants = False
-                if wants:
+                if wants and not hazard:
                     c['wants_lane_steps'] += 1
                     self._let_go(car, 'wants_lane')
                     continue
@@ -213,4 +225,4 @@ class LinkFollowV2(LinkFollow):
     name = 'sumo-link-follow-v02'
 
     def __init__(self, env, legs, seed, settings=None):
-        super().__init__(env, legs, seed, dict(dict(gap_brake=2., yield_changes=True, slow_keep_dv=.5), **(settings or {})))
+        super().__init__(env, legs, seed, dict(dict(gap_brake=2., yield_changes=True, slow_keep_dv=.5, floor_keep=True), **(settings or {})))
