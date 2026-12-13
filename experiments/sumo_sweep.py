@@ -31,15 +31,18 @@ What a cell is (one SUMO run of the whole LA model, traffic/la_sandbox.py, `ours
     null-nudge  traffic.intent_coop:NullNudge: one car, 0.3 m/s slower for one step. Not hivemind: the noise floor
                 a difference between two arms has to exceed.
     av-off      treated cars are the one uniform automated type (traffic.driver_traits:UniformAV), no cooperation
-    av-hive     av-off + close following: 0.8 s only behind a hivemind car (traffic.sumo_follow:CloseFollow).
-                The hivemind result is av-hive against av-off of the same seed and share (`vsav_` in cells.csv).
+    av-hive     av-off + close following (0.8 s only behind a hivemind car, traffic.sumo_follow:CloseFollow) +
+                rerouting on the road speeds hivemind cars share (traffic.sumo_reroute:RerouteSolo). The hivemind
+                result is av-hive against av-off of the same seed and share (`vsav_` in cells.csv).
+    av-follow, av-reroute  the two parts of av-hive alone
     av-gap      av-off + 0.8 s behind anyone, all the time, no hivemind (traffic.sumo_queue:ShortGapAlways): the
                 control that separates "a shorter gap" from "cooperation"
     av-app      av-off + the automated cars reroute alone with a navigation app; humans keep their routes
     av-gap-app  av-gap + av-app together: the control for av-hive as a whole
     av-nav, av-gap-nav  options: the same two with every human on the app as well
     av-gap-queue  av-off + 0.8 s behind anyone only when leaving a queue (traffic.sumo_queue:QueueAnyLeader)
-    The default arms of `run` are av-off, av-hive and av-gap (release v2, documentation/release-v2.md).
+    The default arms of `run` are av-off, av-hive, av-follow, av-gap, av-app and av-gap-app (release v3,
+    documentation/release-v3.md).
   A layer is Class(env, legs, seed) with tick(), as in goal_legs_run.py; here `legs.hive` is the treated cars only
   (every car has goals; `legs.all_cars` is everyone) and several layers joined with + are ticked in order: that is
   how one layer at a time, or any stack, becomes an arm. Whatever a layer changes on a car is treatment and belongs
