@@ -49,10 +49,11 @@ AV = 'traffic.driver_traits:UniformAV'
 FOLLOW = 'traffic.sumo_follow:CloseFollow'
 REROUTE = 'traffic.sumo_reroute:RerouteSolo'
 CHAIN = 'traffic.sumo_chain:ChainForm'
-# Wall minutes per simulated minute of one run on the 16-core PC: the step time of the December 11 benchmark
-# (16 / 33 / 48 ms per 0.1 s step at 600 / 1,000 / 1,400 cars; 2,000 extrapolated) times 1.45 for long runs.
-# Rough. While a sweep runs, the time left comes from that sweep's own finished runs instead.
-WALL = {600: .23, 1000: .48, 1400: .69, 2000: 1.1}
+# Wall minutes per simulated minute of one run on the 16-core PC, from the ms per 0.1 s step of finished 40-minute
+# sweeps there, run about 12 at a time (run.json `ms_per_step`, December 12, 2026): 1,000 cars 68 ms (reroute-ctrl,
+# v4-80), 1,400 cars 121 ms and 2,000 cars 186 ms (scale-check). 600 cars is scaled from 1,000 (no long run yet).
+# 600 steps a simulated minute. While a sweep runs, the time left comes from that sweep's own finished runs instead.
+WALL = {600: .38, 1000: .68, 1400: 1.21, 2000: 1.86}
 SETUP_MIN = 1.
 NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,59}$')
 RESERVED = {'con', 'prn', 'aux', 'nul', *(f'com{i}' for i in range(1, 10)), *(f'lpt{i}' for i in range(1, 10))}
@@ -158,7 +159,7 @@ def plan(c):
     out['hours'] = hours
     out['estimate'] = f"{human + av:,} runs, about {_hours(hours)}"
     out['detail'] = (f"{human} all-human + {av:,} AV ({_n(len(cars), 'car count')} x {_n(len(shares), 'share')} x "
-                     f"{_n(len(arms), 'arm')} x {_n(seeds, 'seed')}). Rough: scales with car count.")
+                     f"{_n(len(arms), 'arm')} x {_n(seeds, 'seed')}). Estimate from earlier sweeps on the 16-core PC; slower on a smaller machine.")
     args = ['--tag', name, '--totals', *map(str, cars), '--shares', '0', *map(str, shares), '--seeds', str(seeds),
             '--arms', *arms, '--minutes', f'{minutes:g}', '--measure-from', f'{warm:g}', '--jobs', str(jobs),
             '--drivers', drivers]
