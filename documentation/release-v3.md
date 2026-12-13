@@ -134,9 +134,8 @@ Things to know when choosing:
   `--measure-from 1200` and 60 minutes; the runs under "What is known so far" measured 40 minutes after a
   20-minute warm-up.
 - **Density.** 600 cars is light and shows little. 1,000 cars is busy (standing queues at the I-10 eastbound lane
-  drop). The loop congests at about 1,400 cars, and 2,000 is heavily queued. The gain in goals completed and fleet
-  fuel held up to 2,000 cars in a 3-seed check on the earlier map; the gain in matched trip time did not (see the
-  limits).
+  drop). The loop congests at about 1,400 cars, and 2,000 is heavily queued. The gain in goals completed holds up
+  to 2,000 cars; the gains in trip time and fuel do not (see "What is known so far").
 - **Cost.** Measured on the 16-core PC with baseline-v4, per step: about 115 to 125 ms at 1,400 cars and 180 to
   200 ms at 2,000 (with another sweep sharing the machine). A 60-minute cell is 36,000 steps, so roughly 1.2 h at
   1,400 cars and 2 h at 2,000 per cell, 14 cells at a time. Run `bench` and `plan` before pricing a sweep.
@@ -246,11 +245,24 @@ Reading: about four fifths of the gain needs no link. The hivemind arm's own edg
 more goals (3 of 3 seeds), level trip time, and half the hard braking. Three seeds give a direction, not an
 interval.
 
-**Higher car counts** (PC, 3 seeds, earlier commit 4956307 on the **older map**, so not comparable cell for cell):
-`av-hive` against `av-off` gave goals +40% at 1,400 cars and +34% at 2,000, fleet fuel about -9% at both, but
-matched trip time -1.5% at 1,400 and +5.4% at 2,000. That run had 4 side collisions at 2,000 cars, all at junction
-n128 and only in rerouting arms; the lane-change ban in this release's map is the fix. The 1,400 and 2,000-car
-recheck on this release's map is recorded in the pull request.
+**Dense traffic** (PC, tag dense-v1, this release's frozen commit b7f56df and map): 1,400 and 2,000 cars, 80%
+share plus share 0, 3 seeds, 40 minutes measured after a 20-minute warm-up. 24 cells, **0 collisions, 0
+teleports**, none at n128 or the other junctions closed to lane changes. Against `av-off`:
+
+| | 1,400 cars: `av-hive` | 1,400: `av-gap-app` | 2,000 cars: `av-hive` | 2,000: `av-gap-app` |
+| --- | --- | --- | --- | --- |
+| Goals completed (legs started after the warm-up and arrived) | +45% | +28% | +39% | +23% |
+| Trip time per goal, matched legs (s, arm minus `av-off`) | +2.8 | -3.7 | +29.9 | +12.5 |
+| Missed exits per seed (50 / 48 with `av-off`) | 26 | 21 | 57 | 42 |
+| Fuel, L/100 km (7.96 / 8.16 with `av-off`) | 8.17 | 8.40 | 8.64 | 8.64 |
+| I-10 eastbound lane drop, cars per hour (1,502 / 1,516 with `av-off`) | 1,700 | 1,443 | 1,679 | 1,464 |
+| Hard braking per 1,000 car-steps (about 0.08 with `av-off`) | 0.27 to 0.30 | 0.4 to 0.6 | 0.27 to 0.30 | 0.4 to 0.6 |
+
+Reading: at 1,400 to 2,000 cars the hivemind arm completes about 40% more trips with no collisions and passes the
+most cars through the lane drop in every seed, but individual trips are **not** faster and fuel per km is 3 to 6%
+**worse**. Do not print a trip-time gain at these densities: only 37 to 40% of `av-off`'s counted legs have a match
+at 1,400 cars and 28 to 34% at 2,000 (55 to 61% at 1,000), and with standing queues the completed legs are a biased
+sample.
 
 ## Known limits (read before writing a claim)
 
@@ -279,12 +291,13 @@ recheck on this release's map is recorded in the pull request.
 8. **The network limits flow, not the lanes.** The I-10 eastbound lane drop passes about 720 cars per lane per
    hour, well under a real freeway lane's capacity. That is how SUMO merges at this junction chain, not a property
    of the road, so bottleneck gains are gains through this junction chain and absolute flows are not realistic.
-9. **Collisions are flags, not failures, in `check`** unless `--strict` is given. None were seen in the final-v1 runs at
-   1,000 cars; compare any that appear against `av-off` of the same seed.
-10. **The trip-time gain shrinks above about 1,000 cars.** At 1,400 and 2,000 cars goals completed and fleet fuel
-    still improve, but matched trip time does not (see above). Part of that is the measure: matched legs were only
-    about a third to a half of the arrived legs in those cells, so it is selection-prone when goal counts differ
-    a lot. Report goals and matched trip time together.
+9. **Collisions are flags, not failures, in `check`** unless `--strict` is given. None were seen in the final-v1 and
+   dense-v1 runs (1,000, 1,400 and 2,000 cars); compare any that appear against `av-off` of the same seed.
+10. **Above about 1,000 cars the gain is trips completed, not trip time or fuel.** At 1,400 and 2,000 cars the
+    hivemind arm completes about 40% more trips, but matched trip time is level to worse, fuel per km is 3 to 6%
+    worse and hard braking is three to four times `av-off`'s (still low). The matched-leg measure is also
+    selection-prone there (see "Dense traffic" above). Report goals and matched trip time together, and state the
+    car count with every claim.
 11. **Hivemind cars look far apart in the live view.** The 0.8 s gap only binds in slow or queued traffic; at
     free speed SUMO's car-following keeps a longer gap, so on open road hivemind cars look like any other car.
     The gain is real in the ledger and mostly invisible on screen. Tight following is release v4.
