@@ -100,6 +100,11 @@ def test_beads_run_from_sender_to_receiver_on_an_arc():
     far_pair = {'a': (100., 0., 5., 0., 1), 'b': (30., 0., 5., 0., 1)}
     assert V.link_beads(far_pair, [['a', 'b', 1]], now=0.)[1][0, 0] == pytest.approx(V.LINK_PAIR_M)     # thin at 70 m too
     assert V.link_beads(cars, [], 0.)[0].shape == (0, V.LINK_BEADS, 3)
+    beside = (90., 3., 8.)                                   # a camera 3 m beside the a-b link: that link is left out
+    assert list(V.link_beads(cars, links, 0., eye=beside)[2]) == [3]
+    assert len(V.link_lines(cars, links, eye=beside)[0]) == 1 and len(V.link_lines(cars, links)[0]) == 2
+    long_pair = {'a': (100., 0., 5., 0., 1), 'b': (30., 0., 5., 0., 1)}
+    assert V.link_lines(long_pair, [['a', 'b', 2]])[0][0, :, 2].max() < 5. + V.LINK_ROOF_M + 1.7        # a low bow
 
 
 def test_beads_on_a_stage():
@@ -144,6 +149,8 @@ def test_lines_on_a_stage():
     z = [p[2] for p in closing.GetPointsAttr().Get()]
     assert min(z[:2 * n]) > 5. and max(z[2 * n:]) == -500.
     assert lines.draw(cars, [['a', 'b', 1]]) == 1                                  # the violet lines go under the road
+    lines.draw(cars, [['a', 'b', 1]], eye=(90., 0., 500.))                         # from far above: wider lines
+    assert lines.wide == 8. and follow.GetWidthsAttr().Get()[0] == pytest.approx(8 * V.LINK_LINES[0][0])
     assert max(p[2] for p in closing.GetPointsAttr().Get()) == -500.
 
 

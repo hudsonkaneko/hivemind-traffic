@@ -574,7 +574,24 @@ LINK_RADII = (.1, .16, .3, .6, 1.2, 2.4, 4.5)
 LINK_PAIR_M = .16        # bead radius of a link between two cars near the camera (x the kind's size)
 LINK_BEADS = 8
 LINK_ROOF_M, LINK_BACK_M = 2.3, 2.3          # the arc's ends: over the middle of the car (a pose is the car's nose)
+LINK_EYE_M = 7.                              # a link with a point nearer the camera than this is not drawn
 LINK_NEAR_M = 150.                           # links of kinds 1-3 longer than this are stale (a car recycled): not drawn
+
+
+def link_rise(length, report):
+    """How high a link's arc stands over its ends: a low bow between two cars (80 m links stood several car heights
+    tall in Isaac Sim), 12% of its length for a report across the map."""
+    import numpy as np
+    return np.where(report, np.clip(.12 * length, .8, 80.), np.clip(.06 * length, .4, 1.6))
+
+
+def links_clear_of(pos, eye, near=LINK_EYE_M):
+    """Which links (rows of n x points x 3) have no point within `near` metres of the camera: one passing beside the
+    camera filled a quarter of the picture."""
+    import numpy as np
+    if eye is None or not len(pos):
+        return np.ones(len(pos), bool)
+    return np.linalg.norm(pos - np.asarray(eye, np.float64)[None, None, :], axis=2).min(axis=1) > near
 
 
 def link_beads(cars, links, now, eye=None, beads=LINK_BEADS):
@@ -601,7 +618,7 @@ def link_beads(cars, links, now, eye=None, beads=LINK_BEADS):
     hz = np.array([kind[3] for kind in LINK_KINDS])[k]
     u = ((np.arange(beads)[None, :] + (now * hz)[:, None] % 1.) / beads)                 # n x beads, in 0..1
     pos = a[:, None, :] + (b - a)[:, None, :] * u[:, :, None]
-    pos[:, :, 2] += 4. * np.clip(.12 * length, .8, 80.)[:, None] * u * (1. - u)
+    pos[:, :, 2] += 4. * link_rise(length, k == index[4])[:, None] * u * (1. - u)
     # a pair's beads are thin whatever its length (an 80 m link drew 1 m balls beside the camera); only a report,
     # hundreds of metres long and looked at from above, grows with its length
     radius = np.where(k == index[4], np.clip(length / (beads * 10.), LINK_PAIR_M, LINK_RADII[-1]), LINK_PAIR_M)
@@ -610,7 +627,8 @@ def link_beads(cars, links, now, eye=None, beads=LINK_BEADS):
         away = np.linalg.norm(pos - np.asarray(eye, np.float64)[None, None, :], axis=2)
         radius = np.maximum(radius, np.minimum(away / 400., LINK_RADII[-1]))
     radius *= np.array([kind[4] for kind in LINK_KINDS])[k][:, None]
-    return pos.astype(np.float32), radius.astype(np.float32), k
+    clear = links_clear_of(pos, eye)
+    return pos[clear].astype(np.float32), radius[clear].astype(np.float32), k[clear]
 
 
 LINK_LINE_POINTS = 9
@@ -619,7 +637,7 @@ LINK_LINE_POINTS = 9
 LINK_LINES = ((.22, 700), (.1, 1500), (.4, 300), (1.2, 100))
 
 
-def link_lines(cars, links, points=LINK_LINE_POINTS):
+def link_lines(cars, links, points=LINK_LINE_POINTS, eye=None):
     """(positions n x points x 3, kind index n): each link's arc as a polyline from sender to receiver, the same arc
     `link_beads` moves its beads along."""
     import numpy as np
@@ -640,8 +658,9 @@ def link_lines(cars, links, points=LINK_LINE_POINTS):
     a, b, k, length = a[keep], b[keep], k[keep], length[keep]
     u = np.linspace(0., 1., points)[None, :]
     pos = a[:, None, :] + (b - a)[:, None, :] * u[:, :, None]
-    pos[:, :, 2] += 4. * np.clip(.12 * length, .8, 80.)[:, None] * u * (1. - u)
-    return pos.astype(np.float32), k
+    pos[:, :, 2] += 4. * link_rise(length, k == index[4])[:, None] * u * (1. - u)
+    clear = links_clear_of(pos, eye)
+    return pos[clear].astype(np.float32), k[clear]
 
 
 class LinkLines:
@@ -652,6 +671,7 @@ class LinkLines:
         from pxr import Gf, Sdf, UsdGeom, UsdShade, Vt
         import numpy as np
         self.points, self.curves, self.buffers, self.shown = points, [], [], [0] * len(LINK_KINDS)
+        self.wide = 1.
         root = '/World/Traffic/LinkLines'
         if stage.GetPrimAtPath(root):
             stage.RemovePrim(root)
@@ -679,12 +699,21 @@ class LinkLines:
             self.curves.append(curves)
             self.buffers.append(buffer)
 
-    def draw(self, cars, links):
-        """The frame's links over the blended car poses; returns how many lines are drawn."""
+    def draw(self, cars, links, eye=None):
+        """The frame's links over the blended car poses; returns how many lines are drawn. The lines widen with the
+        camera's distance to the nearest link, in steps, so they survive a view from far above."""
         from pxr import Vt
+        import numpy as np
         if not links and not any(self.shown):
             return 0
-        pos, kinds = link_lines(cars, links, self.points)
+        pos, kinds = link_lines(cars, links, self.points, eye)
+        if eye is not None and len(pos):
+            away = float(np.linalg.norm(pos[:, self.points // 2, :] - np.asarray(eye, np.float32), axis=1).min())
+            wide = float(2 ** round(math.log2(min(max(away / 60., 1.), 16.))))
+            if wide != self.wide:
+                self.wide = wide
+                for curves, (width, _most) in zip(self.curves, LINK_LINES):
+                    curves.GetWidthsAttr().Set(Vt.FloatArray([width * wide]))
         drawn = 0
         for i, (curves, buffer) in enumerate(zip(self.curves, self.buffers)):
             mine = pos[kinds == i][:len(buffer)]
@@ -1421,7 +1450,7 @@ class Viewer:
                 links = [x for x in links if x[2] != 2]
             if self.link_lines is not None:
                 try:
-                    self.link_lines.draw(cars, links)
+                    self.link_lines.draw(cars, links, self.fleet.eye)
                 except Exception as error:                       # the beads still show the links
                     self.log('link lines failed', error=repr(error))
                     self.link_lines = None
@@ -1433,7 +1462,8 @@ class Viewer:
                 self.links_logged = now
                 self.log('links', counts=frames[-1].get('link_counts'), drawn=self.links_drawn,
                          bead_radius_m=self.links.sizes, eye=self.fleet.eye,
-                         lines=self.link_lines.shown if self.link_lines is not None else None)
+                         lines=self.link_lines.shown if self.link_lines is not None else None,
+                         line_wide=self.link_lines.wide if self.link_lines is not None else None)
         self._track(cars)
         return frames[-1], drawn
 
