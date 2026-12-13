@@ -102,8 +102,6 @@ details[open] summary { margin-bottom: 10px; }
 
   <div class="s"><b>Controls (optional)</b>
     <div class="ar" id="ctl">
-      <label><input type="checkbox" id="c1" checked> <span class="rec">Same features, no link</span></label>
-      <span class="d">AVs get the short gap behind anyone and an ordinary nav app. Shows how much of the gain needs the hivemind. Recommended at least once.</span>
       <label><input type="checkbox" id="c2"> Each feature alone</label>
       <span class="d">One extra run per checked feature, to see what each adds.</span>
       <label><input type="checkbox" id="c3"> Humans use nav app too</label>
@@ -158,13 +156,13 @@ chips('cars', CARS, [1000], 1000); chips('sh', SHARES, [80], 80);
 function preset(o, note) {
   $('nm').value = o.name; pick('cars', o.cars); pick('sh', o.shares); $('sd').value = o.seeds;
   $('hv').checked = true; $('f1').checked = $('f2').checked = true; $('f3').checked = $('f4').checked = false;
-  $('c1').checked = o.control; $('c2').checked = $('c3').checked = false;
+  $('c2').checked = $('c3').checked = false;
   $('mn').value = 40; $('wu').value = 1200; $('jb').value = 14; $('dr').value = 'baseline-v4';
   up(); $('p-note').textContent = note;
 }
-$('p-rec').onclick = () => preset({name: 'pilot-80pct', cars: [1000], shares: [80], seeds: 3, control: true},
-  '1,000 cars, 80% AVs, 3 seeds, with the no-link control.');
-$('p-atlas').onclick = () => preset({name: 'atlas-pilot', cars: [600, 1000, 1400], shares: [10, 25, 50, 75, 100], seeds: 20, control: false},
+$('p-rec').onclick = () => preset({name: 'pilot-80pct', cars: [1000], shares: [80], seeds: 3},
+  '1,000 cars, 80% AVs, 3 seeds, hivemind on vs off.');
+$('p-atlas').onclick = () => preset({name: 'atlas-pilot', cars: [600, 1000, 1400], shares: [10, 25, 50, 75, 100], seeds: 20},
   '3 densities x shares 10/25/50/75/100 (0 = the all-human run) x 20 seeds, hivemind on vs off.');
 
 const hrs = h => h < 1 ? `${Math.round(h * 60 / 5) * 5} min` : h < 10 ? `${h.toFixed(1)} h` : `${Math.round(h)} h`;
@@ -178,9 +176,6 @@ function up() {
   if (on) {
     arms.push('av-hive');
     if ($('f4').checked) arms.push(out);
-    // the no-link control mirrors the ticked features: short gap for close following, nav app for rerouting
-    const ctl = ['av-gap', 'av-app'].filter((_, i) => $(['f1', 'f2'][i]).checked);
-    if ($('c1').checked && ctl.length) arms.push(ctl.length === 2 ? 'av-gap-app' : ctl[0]);
     if ($('c2').checked && core.length > 1) arms.push(...core.map(x => ({f1: 'av-follow', f2: 'av-reroute', f3: 'av-chain'})[x]));
     if ($('c3').checked) arms.push('av-gap-nav');
   }
@@ -207,7 +202,7 @@ function up() {
   const bad = Object.keys(E).length;
   if (E.feat || E.mn || E.wu || E.jb) $('more').open = true;
   $('more-sum').textContent = 'Now: ' + [on ? core.map(x => ({f1: 'close following', f2: 'rerouting', f3: 'chains'})[x]).join(' + ') || 'no feature' : 'hivemind off',
-    ...(on && $('f4').checked ? ['outages ' + $('lo').value] : []), ...(on && $('c1').checked ? ['no-link control'] : []),
+    ...(on && $('f4').checked ? ['outages ' + $('lo').value] : []),
     ...(on && $('c2').checked ? ['each feature alone'] : []), ...(on && $('c3').checked ? ['humans on nav app'] : []),
     $('dr').value, mn + ' min', jb + ' jobs'].join(', ') + '.';
 
