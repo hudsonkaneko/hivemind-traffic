@@ -65,3 +65,29 @@ Against the no-link control at the tight gap (av-tight-app): distance +11%, hard
 distance +16%, fuel -4.5%, hard brakes still 2.4 times v3's; human cars brake hard 17% less often than under v3.
 Not improved: the rare hardest brakes (>4.5 m/s²); human cars' missed splits (156 against about 117 under v3: tight
 lines are harder to merge into, and merge room alone does not fix it: 64% of asks have no hivemind car behind).
+
+## Tested on top of v5 and left out (December 13, PC, 2,000 cars, 3 seeds each; 0 teleports everywhere)
+
+Human cars miss 5.5 splits per 100 legs under v3 (5.4 with no hivemind), 7.2 under v4 and 6.7 under v5. 92 of the 93
+extra missed legs (v5 against v3) are at two short edges with a standing queue: the end of w969805084 (junction n92,
+131 m; toward w27767429 the miss rate goes from 7% to 15%) and the end of w519326495. Elsewhere the rates are flat or
+lower than with no hivemind. A miss is a car standing at the end of a lane that does not lead to its route.
+
+| Layer (arm) | Human misses per 100 legs | Vehicle-km vs v5 | Hard brakes vs v5 | Collisions |
+|---|---|---|---|---|
+| v5 (`av-tight-brake-room`) | 6.73 | | | 0 in 9 cells |
+| Line cap 4 / 6 / 8 (`av-v5-cap*`, `sumo_room:LineCap*`) | 7.39 / 7.48 / 6.94 | -7.3% / -2.9% / -1.9% | -13% / -3% / -3% | 0 in 9 |
+| Whole-line brake broadcast (`av-v5-cast`, `sumo_link:LinkBroadcast`) | 7.52 | -3.4% | +3% | 0 in 3 |
+| Broadcast + cap 6 (`av-v5-cast-cap6`) | 6.97 | -1.2% | -10% | 1 side collision inside junction n92 |
+| Room in standing queues, human askers (`av-v5-queue`) | 7.28 | -2.2% | +49% | 0 in 3 |
+| Room in standing queues, every asker (`av-v5-queue-all`) | 6.52 | -4.4% | +138% | 0 in 3 |
+
+None is better than v5 on human misses beyond the seed-to-seed spread, and each costs distance or braking. Lines
+longer than 6 are rare (5 of 153 lines at one sampled moment), which is why the cap does nothing.
+
+**Known simulator property.** The sweeps run with `--lanechange.duration 3.0`: a lane change takes effect about
+1.4 s after it starts and is not checked again. So a change begun just before a junction completes inside it
+although the junction's connections forbid changes (about 500 of 38,000 changes per dense cell), and one side
+collision of that kind occurred in about 75 dense cells (none in the v3 or v4 gate runs). It is also what broke the
+link controller. A fix (no lane-change starts on the last 40 m before the 10 junctions, or instant lane changes)
+changes the driving of every arm and needs the release gates re-run.
