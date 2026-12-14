@@ -438,6 +438,7 @@ def run_cell(seed, share, arm, out, total=600, minutes=MINUTES, legs_per_trip=LE
         ms_per_step=round(1000. * run_s / max(steps, 1), 1), quiet=quiet,
         sumo_collisions_total=int(env.stats.get('collisions', 0)), sumo_teleports=int(env.stats.get('teleports', 0)),
         safety=safety, burden=score, bottlenecks=flow.write(out), code=code_version(),
+        junction_hold=dict(on=bool(importlib.import_module('traffic.la_sandbox').JUNCTION_HOLD), **(env.__dict__.get('junction_hold_counts') or {})),
         sumo_version=_sumo_version(env.conn))
     closing.append(True)
     summary = legs.close(t_end=H, extra=extra)

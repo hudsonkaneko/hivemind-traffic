@@ -131,6 +131,16 @@ NO_CHANGE_FROM = ('w25448113',      # n104
                   'w1119801766', 'w27767428', 'w969805084',                    # n59, n94, n92
                   'w1343737681', 'w519326495', 'w866658576', 'w970050655')     # n63, n14, n50, n102
 NO_CHANGE_CONNECTIONS = 45
+# December 13: that rule stops a change that STARTS inside the junction. SUMO runs here with
+# --lanechange.duration 3.0: a car crosses the lane line about 1.4 s after its change starts and nothing checks it
+# again, so a change begun on the last metres of the way in still ends inside the junction (about 500 of 38,000
+# changes in a 40-minute run of 2,000 cars; one side collision of that kind inside n92 in about 75 dense runs, in
+# v5-cap-cast). The user: "id rather try to fix tn". So a car on one of these ways is held in its lane once it is
+# within JUNCTION_HOLD_S seconds (at its speed) plus JUNCTION_HOLD_M of the way's end: a lane-keeping request to
+# SUMO for the next steps, which SUMO's own lane-change model yields to. The network file is unchanged (the map
+# stays net-04). HIVEMIND_JUNCTION_HOLD=0 in the environment turns it off, to reproduce runs from before.
+JUNCTION_HOLD = os.environ.get('HIVEMIND_JUNCTION_HOLD', '1') != '0'
+JUNCTION_HOLD_S, JUNCTION_HOLD_M, JUNCTION_HOLD_KEEP_S = 1.7, 5., .3
 # Posted speed limits (the user, December 12, 2026, after the road audit, project file
 # i10-lane-drop/road-layout-audit-v01.md: "sure, just make sure it doesn't add like crazy traffic buildup").
 # Until net-04 every mainline way was 65 mph and every ramp and connector 45 mph.
@@ -1819,7 +1829,41 @@ class SandboxEnv(LiveLoopEnv):
                              self.time - self.start_time, self.horizon * .1, self._context_memo)
         if getattr(self, '_guarded', None) is not None:
             self._guard()
+        if JUNCTION_HOLD:
+            self._junction_hold()
         return result
+
+    def _junction_hold(self):
+        """No lane change starts so late before a junction of NO_CHANGE_FROM that it would end inside it (see
+        JUNCTION_HOLD)."""
+        v, edge = self.conn.vehicle, self.conn.edge
+        lengths = self.__dict__.setdefault('_hold_lengths', {})
+        counts = self.__dict__.setdefault('junction_hold_counts', {'held_car_steps': 0, 'cars': 0})
+        seen = self.__dict__.setdefault('_hold_seen', set())
+        for way in NO_CHANGE_FROM:
+            try:
+                cars = edge.getLastStepVehicleIDs(way)
+            except Exception:
+                continue
+            for car in cars:
+                try:
+                    lane = v.getLaneID(car)
+                    length = lengths.get(lane)
+                    if length is None:
+                        length = lengths[lane] = self.conn.lane.getLength(lane)
+                    left = length - v.getLanePosition(car)
+                    if left > JUNCTION_HOLD_M + JUNCTION_HOLD_S * v.getSpeed(car):
+                        continue
+                    if abs(v.getLateralLanePosition(car)) > .15:
+                        counts['mid_change_car_steps'] = counts.get('mid_change_car_steps', 0) + 1
+                        continue                  # a change begun before the hold: it ends before the junction
+                    v.changeLane(car, v.getLaneIndex(car), JUNCTION_HOLD_KEEP_S)
+                except Exception:
+                    continue
+                counts['held_car_steps'] += 1
+                if car not in seen:
+                    seen.add(car)
+                    counts['cars'] += 1
 
     def step(self, actions):
         """The environment's step. It ends every car's episode when any two cars of the scene touch; here the scene
