@@ -80,11 +80,25 @@ from the command line under the same name, then `collect` again (below).
 
 ### Recommended density (a recommendation: the matrix is your call)
 
-- **1,400 cars as the main density, with the full seed count.** Congestion starts there on this map, it is cheaper
-  to run than 2,000, and the hivemind gain is about the same at both counts (v5 about +6% over v3 at 1,400 and at
-  2,000).
-- **2,000 cars as a stress row, with fewer seeds.** It is where the costs show: the human missed-exit gap appears
-  only there, and hard braking is worst there. Human missed exits per 100 human trips in the measured window:
+Suggested levels for the atlas, from light to heavy:
+
+| Level | Cars | What the traffic is like | Seeds |
+| --- | --- | --- | --- |
+| Light | 250 | free flow (250 to 400 cars): plain AVs average 53 to 55 mph, the open freeway about 61 mph | full |
+| Onset | 500 | where queues start to form | full |
+| Congested | 1,400 | standing queues; the main setting for hivemind claims | full |
+| Stress | 2,000 | heavy queues; where the costs show | fewer |
+
+What to expect at each level:
+
+- **Light (250 to 400 cars; one seed, junction-fix build, 80% share, 0 collisions in 16 runs).** Hivemind neither
+  helps nor hurts distance (+1 to 3%), and humans miss fewer exits. Its costs there: hard braking 2 to 3 times
+  plain AVs' (small in absolute terms) and about +2% fuel for v5. Below 1,400 cars v5 is within about 1% of v3.
+  This is the row that shows hivemind does no harm when there is nothing to fix. One seed only so far.
+- **Congested (1,400 cars), with the full seed count.** Cheaper to run than 2,000, and the hivemind gain is about
+  the same at both counts (v5 about +6% over v3 at 1,400 and at 2,000).
+- **Stress (2,000 cars), with fewer seeds.** The human missed-exit gap appears only here, and hard braking is worst
+  here. Human missed exits per 100 human trips in the measured window:
 
   | Cars | `av-off` | v3 `av-hive` | v5 `av-tight-brake-room` |
   | --- | --- | --- | --- |
@@ -92,8 +106,7 @@ from the command line under the same name, then `collect` again (below).
   | 2,000 | 5.0 | 8.0 | 10.9 |
 
 - Why keep 2,000: dropping it would hide the weakest spot, and "what about heavier traffic?" is an obvious reviewer
-  question. Two densities also show how the gain changes with traffic, which is a stronger claim than one. 1,000
-  cars alone was judged too light to show anything.
+  question. Several densities show how the gain changes with traffic, a stronger claim than any one count.
 
 ## 4. Which arm is which
 
