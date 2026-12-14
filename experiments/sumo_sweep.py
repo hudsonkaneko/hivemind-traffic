@@ -131,6 +131,13 @@ ARMS = {
     'av-tight-brake': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrake',
     'av-tight-room': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_room:MergeRoom',
     'av-tight-brake-room': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrake+traffic.sumo_room:MergeRoom',
+    # ... and lines of at most 4, 6 or 8 cars with the normal gap between them (so that human cars get through)
+    'av-v5-cap4': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrake+traffic.sumo_room:MergeRoom+traffic.sumo_room:LineCap4',
+    'av-v5-cap6': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrake+traffic.sumo_room:MergeRoom+traffic.sumo_room:LineCap6',
+    'av-v5-cap8': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrake+traffic.sumo_room:MergeRoom+traffic.sumo_room:LineCap8',
+    # ... with braking broadcast to the whole line (up to 8 cars ahead), alone and with lines of at most 6
+    'av-v5-cast': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBroadcast+traffic.sumo_room:MergeRoom',
+    'av-v5-cast-cap6': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBroadcast+traffic.sumo_room:MergeRoom+traffic.sumo_room:LineCap6',
     'av-tight-app': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:ShortGapTight+traffic.sumo_reroute:RerouteAppAV',
     # av-hive as it was before release v2 (the v01 gap-request layer: worse than no layer, kept for old tags only)
     'av-hive-v01': 'traffic.driver_traits:UniformAV+' + HIVE,

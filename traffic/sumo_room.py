@@ -134,3 +134,119 @@ class LineRoomAll(LineRoom):
 class MergeRoomSilent(MergeRoom):
     name = 'sumo-merge-room-v01-silent'
     act = False
+
+
+class LineCap:
+    """A line of hivemind cars is at most `cap` cars long, with the normal gap before the next line (December 13,
+    2026). The user: "wouldn't it kinda be bad if like a reviewer looks at it and is like 'how are regular cars
+    gonna get through'" and "i like the line length cap". With tight following alone a lane of hivemind cars is one
+    unbroken line at 0.5 s, and human cars missed about 156 splits against 117 under the 0.8 s arm.
+
+    Every `decide_s`: each hivemind car's place in its line is its hivemind leader's place plus one, where the leader
+    counts if it is within `member_s` seconds or `member_m` metres of gap (wider than the normal gap, so a car that
+    has opened still counts as behind its leader and the cars behind it count from it). The car that would be
+    number `cap` starts a new line: its time gap is opened to `open_tau_s` (the automated car's own 1.5 s) by
+    `step_s` per decision and held there (`env.tau_holds`, which close following honours) for as long as that
+    holds. Only the time gap is changed, never a speed command.
+
+    Stack after close following: ...+traffic.sumo_follow:TightFollow+...+traffic.sumo_room:LineCap6."""
+    name = 'sumo-line-cap-v01'
+    act = True
+    SETTINGS = dict(cap=6, decide_s=0.5, open_tau_s=1.5, step_s=0.2, member_s=1.9, member_m=12., look_m=70.)
+
+    def __init__(self, env, legs, seed, settings=None):
+        self.env, self.legs, self.seed = env, legs, seed
+        self.s = dict(self.SETTINGS, **(settings or {}))
+        self.v = env.conn.vehicle
+        self.hive = frozenset(legs.hive)
+        self.every = max(1, int(round(self.s['decide_s'] / DT)))
+        self.steps = 0
+        self.open = {}                   # head of a new line -> the time gap it has been opened to
+        self.counts = defaultdict(int)
+
+    def _holds(self):
+        return self.env.__dict__.setdefault('tau_holds', {})
+
+    def _decide(self, states):
+        s, c = self.s, self.counts
+        lead = {}
+        for car in self.hive:
+            st = states.get(car)
+            if st is None:
+                continue
+            try:
+                ahead = self.v.getLeader(car, s['look_m'])
+            except Exception:
+                continue
+            if ahead and ahead[0] in self.hive and ahead[0] in states:
+                if ahead[1] <= max(s['member_m'], s['member_s'] * st['speed']):
+                    lead[car] = ahead[0]
+        place, heads = {}, set()
+        for car in lead:
+            chain, at = [], car
+            while at in lead and at not in place and len(chain) < 400:
+                chain.append(at)
+                at = lead[at]
+            n = place.get(at, 0)
+            for member in reversed(chain):
+                n += 1
+                if n >= s['cap']:
+                    n = 0
+                    heads.add(member)
+                place[member] = n
+        c['line_member_car_s'] += len(lead) * s['decide_s']
+        c['line_break_car_s'] += len(heads) * s['decide_s']
+        if not self.act:
+            return
+        holds = self._holds()
+        for car in list(self.open):
+            if car not in heads:
+                self.open.pop(car)
+                holds.pop(car, None)               # close following closes the gap again from here
+        for car in heads:
+            tau = self.open.get(car)
+            if tau is None:
+                try:
+                    tau = self.v.getTau(car)
+                except Exception:
+                    continue
+                c['breaks_opened'] += 1
+            if tau < s['open_tau_s']:
+                tau = min(s['open_tau_s'], tau + s['step_s'])
+                try:
+                    self.v.setTau(car, tau)
+                except Exception:
+                    continue
+            self.open[car] = tau
+            if holds.get(car, 0.) < tau:          # another layer (merge room) may hold the same car open already
+                holds[car] = tau
+
+    def tick(self):
+        if self.steps % self.every == 0:
+            self._decide(self.env.states)
+        self.steps += 1
+
+    def release(self):
+        holds = self._holds()
+        for car in self.open:
+            holds.pop(car, None)
+        self.open.clear()
+
+
+class LineCap4(LineCap):
+    name = 'sumo-line-cap-4-v01'
+    SETTINGS = dict(LineCap.SETTINGS, cap=4)
+
+
+class LineCap6(LineCap):
+    name = 'sumo-line-cap-6-v01'
+
+
+class LineCap8(LineCap):
+    name = 'sumo-line-cap-8-v01'
+    SETTINGS = dict(LineCap.SETTINGS, cap=8)
+
+
+class LineCapSilent(LineCap):
+    name = 'sumo-line-cap-v01-silent'
+    act = False

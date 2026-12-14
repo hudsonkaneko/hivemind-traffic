@@ -290,17 +290,19 @@ class LinkBrake:
         except Exception:
             pass
 
+    depth = 1                            # how many cars ahead in its line a car hears (1: its leader only)
+
     def tick(self):
         s, c, states = self.s, self.counts, self.env.states
         before, now = self.speed, {car: st['speed'] for car, st in states.items()}
         self.speed = now
+        link = {}                        # car -> (its hivemind leader in range, gap, the leader's speed)
         for car in self.hive:
             st = states.get(car)
             if st is None:
                 self.held.pop(car, None)
                 continue
             v = st['speed']
-            need = 0.
             try:
                 lead = self.v.getLeader(car, s['look_m']) if v > s['min_speed'] else None
             except Exception:
@@ -310,11 +312,26 @@ class LinkBrake:
                 same_road = st['lane_id'].rpartition('_')[0] == other['lane_id'].rpartition('_')[0]
                 gap = max(lead[1], 0.)                       # beyond the car's minimum gap
                 if same_road and gap <= min(s['engage_m'], s['engage_s'] * v):
-                    c['linked_car_steps'] += 1
-                    v_lead = other['speed']
-                    need = min(0., (v_lead - before[lead[0]]) / DT)
-                    if v > v_lead:
-                        need -= (v - v_lead) ** 2 / (2. * max(gap - s['stop_m'], s['least_m']))
+                    link[car] = (lead[0], gap, other['speed'])
+        for car in self.hive:
+            st = states.get(car)
+            if st is None:
+                continue
+            v = st['speed']
+            need = 0.
+            if car in link:
+                c['linked_car_steps'] += 1
+                lead, gap, v_lead = link[car]
+                need = min(0., (v_lead - before[lead]) / DT)
+                at, n = lead, 1
+                while n < self.depth and at in link:         # the cars further ahead in the line: the strongest
+                    at, n = link[at][0], n + 1               # braking any of them did in the last step
+                    heard = (now[at] - before[at]) / DT if at in before and at in now else 0.
+                    if heard < need:
+                        need = heard
+                        c['heard_from_further_ahead_steps'] += 1
+                if v > v_lead:
+                    need -= (v - v_lead) ** 2 / (2. * max(gap - s['stop_m'], s['least_m']))
             if need >= -s['act_brake']:
                 self._free(car)
                 continue
@@ -341,3 +358,16 @@ class LinkBrake:
 class LinkBrakeSilent(LinkBrake):
     name = 'sumo-link-brake-v01-silent'
     act = False
+
+
+class LinkBroadcast(LinkBrake):
+    """The whole line hears braking at once (December 13, 2026). The user: "i feel like the link should tell all
+    vehicles when someone is accelerating or braking. thats the whole point of hivemind". As `LinkBrake`, but a car
+    takes the strongest braking that any of the `depth` hivemind cars ahead of it in its line did in the last step,
+    not only its own leader's. SUMO's checks stay on; the link still only brakes earlier.
+
+    Acceleration is not shared here: with SUMO's safe-speed check on, a commanded speed above what SUMO's model
+    would drive is cut back to the model's, so sharing acceleration cannot make a car pull away sooner (and the
+    launch-matching test of December 12 found no gain from it: 1,670 against 1,750 goals)."""
+    name = 'sumo-link-broadcast-v01'
+    depth = 8
