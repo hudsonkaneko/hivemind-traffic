@@ -76,7 +76,7 @@ class CloseFollow:
             c['behind_hive_car_s' if behind_hive else 'behind_other_car_s'] += s['decide_s']
             if not self.comm or own <= s['tau_s']:
                 continue
-            goal = s['tau_s'] if behind_hive else own
+            goal = self._tight(states[car]['speed']) if behind_hive else own
             now = self.now[car]
             if abs(goal - now) < 1e-6:
                 continue
@@ -88,6 +88,9 @@ class CloseFollow:
             self.now[car] = new
             if new == s['tau_s']:
                 c['short_gap_reached'] += 1
+
+    def _tight(self, v):
+        return self.s['tau_s']
 
     def _down(self, car):
         import random
@@ -187,3 +190,15 @@ class TightFollowLink10(TightFollow):
 
     def __init__(self, env, legs, seed, settings=None):
         super().__init__(env, legs, seed, dict(settings or {}, link_down=.1))
+
+
+class TightFollowSpeed(TightFollow):
+    """Tight gap only at speed (December 14, 2026; hard-brake trace: 70% of v5's hard brakes are at 11-34 mph inside
+    queues, where a 0.4 s gap leaves no room to match a braking leader gently). Time gap 0.4 s at or above 35 mph,
+    0.8 s (close following, v3) at or under 20 mph, straight line between."""
+    name = 'sumo-follow-tight-04-speed'
+    slow_ms, fast_ms, slow_tau = 8.94, 15.65, .8
+
+    def _tight(self, v):
+        f = min(1., max(0., (v - self.slow_ms) / (self.fast_ms - self.slow_ms)))
+        return round(self.slow_tau + f * (self.s['tau_s'] - self.slow_tau), 2)

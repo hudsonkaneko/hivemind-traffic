@@ -141,6 +141,11 @@ ARMS = {
     # ... with room made in standing queues too (where human cars miss their splits), for humans and for every car
     'av-v5-queue': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrake+traffic.sumo_room:MergeRoomQueue',
     'av-v5-queue-all': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrake+traffic.sumo_room:MergeRoomQueueAll',
+    # December 14 tests (hard-brake trace): v5 with a slow close-up on the hivemind leader; the tight gap only at speed
+    # (0.8 s at or under 20 mph, 0.4 s at or over 35 mph); both. Not release arms.
+    'av-v5-smooth': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrakeSmooth+traffic.sumo_room:MergeRoom',
+    'av-v5-speed': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollowSpeed+' + REROUTE + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrake+traffic.sumo_room:MergeRoom',
+    'av-v5-smooth-speed': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollowSpeed+' + REROUTE + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrakeSmooth+traffic.sumo_room:MergeRoom',
     'av-tight-app': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:ShortGapTight+traffic.sumo_reroute:RerouteAppAV',
     # av-hive as it was before release v2 (the v01 gap-request layer: worse than no layer, kept for old tags only)
     'av-hive-v01': 'traffic.driver_traits:UniformAV+' + HIVE,
