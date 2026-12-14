@@ -689,7 +689,7 @@ LINK_PAIR_M = .16        # bead radius of a link between two cars near the camer
 LINK_BEADS = 8
 LINK_ROOF_M, LINK_BACK_M = 2.3, 2.3          # the arc's ends: over the middle of the car (a pose is the car's nose)
 LINK_EYE_M = 7.                              # a link with a point nearer the camera than this is not drawn
-LINK_PAIR_FAR_M = .6                         # a pair's beads grow with distance up to this radius (fidelity check 12-14: 1.8 m
+LINK_PAIR_FAR_M = .35                        # a pair's beads grow with distance up to this radius (fidelity check 12-14: 1.8 m
                                             # beads 700 m away read as cyan clouds hiding the cars)
 LINK_NEAR_M = 150.                           # links of kinds 1-3 longer than this are stale (a car recycled): not drawn
 
@@ -744,6 +744,7 @@ def link_beads(cars, links, now, eye=None, beads=LINK_BEADS):
         grow = np.where(k == index[4], LINK_RADII[-1], LINK_PAIR_FAR_M)[:, None]
         radius = np.maximum(radius, np.minimum(away / 400., grow))
     radius *= np.array([kind[4] for kind in LINK_KINDS])[k][:, None]
+    radius = np.where((k == index[4])[:, None], radius, np.minimum(radius, LINK_PAIR_FAR_M))   # after the kind's size
     clear = links_clear_of(pos, eye)
     return pos[clear].astype(np.float32), radius[clear].astype(np.float32), k[clear]
 
@@ -751,7 +752,7 @@ def link_beads(cars, links, now, eye=None, beads=LINK_BEADS):
 LINK_LINE_POINTS = 9
 # (width m, most at once) of each kind's line, in LINK_KINDS' order. Beads on a link up to 80 m long were loose dots in
 # Isaac Sim (December 12), so every link is also a thin glowing line along the same arc; the violet kind is a line only.
-LINK_LINES = ((.22, 700), (.1, 1500), (.34, 700), (1.2, 100), (.34, 700))
+LINK_LINES = ((.2, 700), (.1, 1500), (.26, 700), (1.2, 100), (.26, 700))
 
 
 def link_lines(cars, links, points=LINK_LINE_POINTS, eye=None):
@@ -780,7 +781,13 @@ def link_lines(cars, links, points=LINK_LINE_POINTS, eye=None):
     return pos[clear].astype(np.float32), k[clear]
 
 
-LINK_WIDE_MAX = 4.
+LINK_WIDE_MAX = 2.5
+
+
+def no_shadow(prim):
+    """The RTX renderer's primvar: the prim casts no shadow (the links are light, not objects on the road)."""
+    from pxr import Sdf, UsdGeom
+    UsdGeom.PrimvarsAPI(prim).CreatePrimvar('doNotCastShadows', Sdf.ValueTypeNames.Bool).Set(True)
 
 
 def line_widening(pos, eye, points=LINK_LINE_POINTS, most=LINK_WIDE_MAX):
@@ -822,6 +829,7 @@ class LinkLines:
             curves.SetWidthsInterpolation('uniform')
             curves.CreateDisplayColorAttr([Gf.Vec3f(*color)])
             UsdShade.MaterialBindingAPI.Apply(curves.GetPrim()).Bind(look)
+            no_shadow(curves.GetPrim())
             buffer = np.zeros((most, points, 3), np.float32)
             buffer[:, :, 0] = np.linspace(0., 1., points)[None, :]      # never zero length, under the road
             buffer[:, :, 2] = -500.
@@ -881,6 +889,7 @@ class LinkBeads:
                 ball.CreateRadiusAttr(radius)
                 ball.CreateDisplayColorAttr([Gf.Vec3f(*color)])
                 UsdShade.MaterialBindingAPI.Apply(ball.GetPrim()).Bind(look)
+                no_shadow(ball.GetPrim())
                 protos.append(ball.GetPath())
         self.instancer.CreatePrototypesRel().SetTargets(protos)
         n = self.capacity * beads
