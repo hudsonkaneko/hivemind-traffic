@@ -4,6 +4,19 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-13 - Handoff guide and clean-install fixes
+
+- **Asked:** a clean-install test of release v5 and one start page for the person who runs the sweeps from
+  December 14.
+- **Found:** on a fresh clone of tag `v5`, the documented install (`pip install -r requirements-ci.txt`) did not
+  install `libsumo`, so every cell failed at once; the guides did not say that PyTorch is required (the sweep imports
+  it) or how to install on Linux; the README did not point to the release guides. With those fixed, `smoke` (23
+  cells), a small sweep of the v3 to v5 arms with `collect` and `check --strict`, and the launcher self-test passed.
+- **Changed:** `requirements-ci.txt` adds `libsumo==1.27.1`. New `documentation/handoff.md`: install, machine check,
+  launcher and command line, which arm is which, which `cells.csv` columns to trust (whole fleet over matched legs
+  at density), known issues. Install notes in `release-v3.md`; the v5 guide's missed-exit cause corrected (two queued
+  exit roads, traced after v5 was built); a pointer at the top of the README. No driving code changed.
+
 ## 2026-12-13 - Release v5: the link brakes early, and lines make room
 
 - **Asked:** "how does the braking actually work"; "i feel like the link should tell all vehicles when someone is
