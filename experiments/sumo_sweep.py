@@ -598,7 +598,8 @@ def cmd_run(a):
             cmd += ['--arm-spec', spec]
         cmd += ['--verbose'] if a.verbose else []
         running.append(subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=ROOT,
-                                        env=dict(os.environ, OMP_NUM_THREADS='1')))
+                                        env=dict(os.environ, OMP_NUM_THREADS='1',
+                                                 PYTHONHASHSEED=os.environ.get('PYTHONHASHSEED', '0'))))
     for p in running:
         p.wait()
     cmd_check(a, fail=False)
