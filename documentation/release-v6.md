@@ -120,6 +120,9 @@ Every limit in the v3, v4 and v5 guides still applies. New or sharper in v6:
 5. **Seed 2 at 2,000 cars places 1,999 cars** in every arm (a placement limit). Comparisons are fair; totals for that
    seed are 0.05% short.
 6. **Three seeds give a direction, not an interval.** Plan for 10 or more.
+7. **In a fresh copy of the code, run one cell (or `smoke`) before a parallel sweep.** The first cells build the map;
+   several starting at once can race on its `manifest.json` and one may fail (seen once on the PC; older releases
+   have the same behaviour). Once built, parallel cells are fine.
 
 ## Checks for this release
 
