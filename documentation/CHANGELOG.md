@@ -4,6 +4,22 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-14 - Release v6: no lane changes inside junctions, and lines close up slowly
+
+- **Asked:** "id rather try to fix tn" (the side collision inside a junction); "why arent they able to just be very
+  close and mimick the braking pressure and magnitude of the leader?"; then "Junction fix + slow close-up" for v6.
+- **Built:** a junction lane hold in `traffic/la_sandbox.py` for every arm (cars keep their lane for the last 1.7 s +
+  5 m before the ten junctions with lane-change bans; map unchanged; `HIVEMIND_JUNCTION_HOLD=0` switches it off);
+  arm `av-v6` = v5 with `traffic.sumo_link:LinkBrakeSmooth` (a linked car closes on its hivemind leader only as fast
+  as it could stop closing at 1 m/s²); repeatable runs (`sumo_sweep.py` starts cells with `PYTHONHASHSEED=0`).
+  Launcher box "Slow close-up (v6)" and a "Dense v6 test" preset; `smoke` runs the new arm.
+- **Measured (3 seeds on the PC, 0 collisions in 51 runs; 16 cloud runs at 250 to 800 cars also clean):** 0 lane changes inside the ten junctions (about 160 to 210 per
+  2,000-car run before). v6 against v5 at 2,000 cars: hard braking -16% in every seed, same distance and gap. With
+  the hold, v5 against v3: +6.0% distance at 2,000 cars, +6.2% at 1,400.
+- **Cost:** the hold takes 4.3% distance from v5 at 2,000 cars (two of three seeds) and adds 17% hard braking; it
+  changes every arm, so earlier cells are not comparable. Hard braking is still more than twice v3's; human cars miss
+  more exits at 2,000 cars. v6 against the no-link control is not measured yet. [How-to](release-v6.md).
+
 ## 2026-12-13 - Release v5: the link brakes early, and lines make room
 
 - **Asked:** "how does the braking actually work"; "i feel like the link should tell all vehicles when someone is
