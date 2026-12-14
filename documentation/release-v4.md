@@ -28,7 +28,7 @@ How it drives:
 - **Rerouting** is v3's, unchanged.
 
 **The link controller is not in this release.** A follower that takes its leader's acceleration over the link
-(`traffic/sumo_link.py` on branch `tight-link-following-v4`) halved the hard braking of the tight setting, but had
+(`LinkFollowV2`, on branch `tight-link-following-v4`) halved the hard braking of the tight setting, but had
 low-speed rear-end collisions in three versions. Its code and arms (`av-link`, `av-link-chain`) are not in this
 tree. Record: `documentation/tight-following-v4.md`.
 

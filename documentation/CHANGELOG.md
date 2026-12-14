@@ -4,6 +4,24 @@ This is a curated guide to meaningful changes, not a replacement for Git history
 Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures.
 
+## 2026-12-13 - Release v5: the link brakes early, and lines make room
+
+- **Asked:** "how does the braking actually work"; "i feel like the link should tell all vehicles when someone is
+  accelerating or braking"; "is it possible to maybe have like another layer thats kinda inbetween the link handoff
+  and the base sumo driver"; then "ok merge v5".
+- **Built:** arm `av-tight-brake-room` = v4 (`av-tight-chain`) + `traffic.sumo_link:LinkBrake` (the step a hivemind
+  leader brakes, its hivemind follower may be sent a lower speed; SUMO's checks stay on and nothing is handed over,
+  so the link can only slow a car) + `traffic.sumo_room:MergeRoom` (a hivemind follower opens its time gap for a
+  blocked human car beside it). Halves `av-tight-brake`, `av-tight-room`. Launcher box "Link braking (v5)" and a
+  "Dense v5 test" preset; `smoke` runs the new arm. `traffic/sumo_link.py` holds `LinkBrake` only: the full link
+  controller stays on branch `tight-link-following-v4`.
+- **Measured (2,000 cars, 80%, 3 seeds, 0 collisions):** against v4, hard braking -62% in every seed (0.69 against
+  1.81 per 1,000 car-steps), distance +3.6% (inside the seed spread), human cars' distance +4.4%, missed splits
+  -10%; against the no-link control at the tight gap, hard braking -86%.
+- **Not improved:** hard braking is still 2.4 times v3's; the hardest brakes (over 4.5 m/s²); human cars' missed
+  exits (above v3). Measured at that one condition only. [How-to](release-v5.md),
+  [decision record](tight-following-v4.md).
+
 ## 2026-12-13 - Release v4: tight following in lines
 
 - **Asked:** "THEY CAN LITERALLY KNOW WHEN ANYONE IN THE LINK IS GOING TO BRAKE OR ACCELERATE"; then a go on packaging
