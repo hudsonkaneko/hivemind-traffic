@@ -87,6 +87,17 @@ def test_tight_following_v4_runs_beside_v3_and_only_with_its_layer(monkeypatch):
     assert plan(tight=True)['arms'] == ['human', 'av-off', 'av-hive']
 
 
+def test_link_braking_v5_runs_beside_v3_and_v4(monkeypatch):
+    monkeypatch.setattr(L, 'v5_available', lambda: True)
+    monkeypatch.setattr(L, 'chain_available', lambda: True)
+    p = plan(tight=True, v5=True)
+    assert p['ok'] and p['arms'] == ['human', 'av-off', 'av-hive', 'av-tight-chain', 'av-tight-brake-room']
+    assert '--arm-spec' not in p['args'] and p['runs'] == dict(human=3, av=12, total=15)
+    assert plan(v5=True, follow=False, reroute=False)['arms'] == ['human', 'av-off', 'av-tight-brake-room']
+    monkeypatch.setattr(L, 'v5_available', lambda: False)
+    assert plan(v5=True)['arms'] == ['human', 'av-off', 'av-hive']
+
+
 @pytest.mark.parametrize('change, field', [
     (dict(name=''), 'nm'), (dict(name='my run: 80%'), 'nm'), (dict(name='con'), 'nm'), (dict(name='../x'), 'nm'),
     (dict(cars=[]), 'cars'), (dict(cars=[123]), 'cars'), (dict(shares=[]), 'sh'),
@@ -108,7 +119,10 @@ def test_arms_and_layers_are_the_runners():
     assert S.ARMS['av-follow'] == f'{L.AV}+{L.FOLLOW}' and S.ARMS['av-reroute'] == f'{L.AV}+{L.REROUTE}'
     assert L.TIGHT_ARM == S.TIGHT and S.ARMS[S.TIGHT] == (
         f'{L.AV}+traffic.sumo_follow:TightFollow+{L.REROUTE}+traffic.sumo_chain:ChainFormEase')
-    assert not any('sumo_link' in (v or '') for v in S.ARMS.values())        # the link controller is not in this release
+    assert L.V5_ARM == S.V5 and S.ARMS[S.V5] == S.ARMS[S.TIGHT] + '+traffic.sumo_link:LinkBrake+traffic.sumo_room:MergeRoom'
+    from traffic import sumo_link
+    assert not hasattr(sumo_link, 'LinkFollow') and not hasattr(sumo_link, 'LinkFollowV2')   # the controller is not shipped
+    assert all('LinkFollow' not in (v or '') for v in S.ARMS.values())
     from traffic import sumo_follow, driver_traits
     assert all(hasattr(sumo_follow, f'CloseFollowLink{k}') for k in L.OUTAGES)
     assert set(L.DRIVERS) <= set(driver_traits.sets() if hasattr(driver_traits, 'sets') else L.DRIVERS)

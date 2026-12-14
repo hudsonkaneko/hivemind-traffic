@@ -70,6 +70,7 @@ details[open] summary { margin-bottom: 10px; }
       <button class="btn small" id="p-rec" type="button">Recommended test</button>
       <button class="btn small" id="p-atlas" type="button">Atlas pilot</button>
       <button class="btn small" id="p-v4" type="button">Dense v4 test</button>
+      <button class="btn small" id="p-v5" type="button">Dense v5 test</button>
       <span class="d" id="p-note"></span>
     </div>
   </div>
@@ -100,6 +101,8 @@ details[open] summary { margin-bottom: 10px; }
       <span class="d">Hivemind cars share road speeds and route around jams.</span>
       <label id="f5-l"><input type="checkbox" id="f5"> Tight following (v4)</label>
       <span class="d" id="f5-d">Adds one more run: hivemind cars about 0.6 s apart at speed, in lines, plus rerouting. More distance than close following, about 6 times its hard braking. See release-v4.md.</span>
+      <label id="f6-l"><input type="checkbox" id="f6"> <span class="rec">Link braking (v5)</span></label>
+      <span class="d" id="f6-d">Adds one more run: v4, plus a hivemind car brakes the moment the hivemind car ahead brakes, and opens a gap for a human car that wants in. About 60% less hard braking than v4. See release-v5.md.</span>
       <label id="f3-l"><input type="checkbox" id="f3"> Chain forming (old)</label>
       <span class="d" id="f3-d">The first chain experiment: cars catch up by driving over the limit. Measured worse than without it. Not v4.</span>
       <label id="f4-l"><input type="checkbox" id="f4"> Link outages</label>
@@ -171,7 +174,7 @@ const choices = () => ({
   name: $('nm').value, cars: picked('cars'), shares: picked('sh'), seeds: $('sd').value, minutes: $('mn').value,
   warmup: $('wu').value, jobs: $('jb').value, drivers: $('dr').value, hivemind: $('hv').checked,
   follow: $('f1').checked, reroute: $('f2').checked, chain: $('f3').checked, outage: $('f4').checked,
-  tight: $('f5').checked,
+  tight: $('f5').checked, v5: $('f6').checked,
   outage_pct: parseInt($('lo').value), alone: $('c2').checked,
 });
 function fill(c) {
@@ -179,10 +182,10 @@ function fill(c) {
   $('mn').value = c.minutes; $('wu').value = c.warmup; $('jb').value = c.jobs; $('dr').value = c.drivers;
   $('hv').checked = c.hivemind; $('f1').checked = c.follow; $('f2').checked = c.reroute; $('f3').checked = c.chain;
   $('f4').checked = c.outage; $('lo').value = c.outage_pct + '%'; $('c2').checked = c.alone;
-  $('f5').checked = !!c.tight;
+  $('f5').checked = !!c.tight; $('f6').checked = !!c.v5;
 }
 const BASE = {minutes: 40, warmup: 1200, jobs: 14, drivers: 'baseline-v4', hivemind: true, follow: true, reroute: true,
-              chain: false, outage: false, outage_pct: 10, alone: false, tight: false};
+              chain: false, outage: false, outage_pct: 10, alone: false, tight: false, v5: false};
 function preset(o, note) { fill({...BASE, ...o}); up(); $('p-note').textContent = note; }
 $('p-rec').onclick = () => preset({name: 'pilot-80pct', cars: [1000], shares: [80], seeds: 3},
   '1,000 cars, 80% AVs, 3 seeds, hivemind on vs off.');
@@ -191,6 +194,9 @@ $('p-atlas').onclick = () => preset({name: 'atlas-pilot', cars: [600, 1000, 1400
 
 $('p-v4').onclick = () => preset({name: 'dense-v4', cars: [2000], shares: [80], seeds: 3, tight: true},
   '2,000 cars, 80% AVs, 3 seeds: plain AVs, close following (v3) and tight following (v4).');
+
+$('p-v5').onclick = () => preset({name: 'dense-v5', cars: [2000], shares: [80], seeds: 3, tight: true, v5: true},
+  '2,000 cars, 80% AVs, 3 seeds: plain AVs, v3, v4 and v5 on the same traffic.');
 
 async function api(path, body) {
   const r = await fetch(path, body === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
@@ -218,6 +224,9 @@ async function up() {
   for (const x of ['f5-l', 'f5-d']) $(x).classList.toggle('off', !p.chain_available);
   if (!p.chain_available) $('f5').checked = false;
   $('p-v4').hidden = !p.chain_available;
+  for (const x of ['f6-l', 'f6-d']) $(x).classList.toggle('off', !p.v5_available);
+  if (!p.v5_available) $('f6').checked = false;
+  $('p-v5').hidden = !p.v5_available;
   for (const x of ['f4-l', 'f4-d']) $(x).classList.toggle('off', !p.outage_possible);
   $('more-sum').textContent = p.more; $('cmd').textContent = p.summary;
   const bad = Object.keys(E).length;
