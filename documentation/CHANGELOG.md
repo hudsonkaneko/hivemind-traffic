@@ -6,36 +6,38 @@ authority for historical measurements and failures.
 
 ## 2026-12-13 - Release v5: the link brakes early, and lines make room
 
-- **Asked:** "how does the braking actually work"; "i feel like the link should tell all vehicles when someone is
-  accelerating or braking"; "is it possible to maybe have like another layer thats kinda inbetween the link handoff
-  and the base sumo driver"; then "ok merge v5".
-- **Built:** arm `av-tight-brake-room` = v4 (`av-tight-chain`) + `traffic.sumo_link:LinkBrake` (the step a hivemind
-  leader brakes, its hivemind follower may be sent a lower speed; SUMO's checks stay on and nothing is handed over,
-  so the link can only slow a car) + `traffic.sumo_room:MergeRoom` (a hivemind follower opens its time gap for a
-  blocked human car beside it). Halves `av-tight-brake`, `av-tight-room`. Launcher box "Link braking (v5)" and a
-  "Dense v5 test" preset; `smoke` runs the new arm. `traffic/sumo_link.py` holds `LinkBrake` only: the full link
-  controller stays on branch `tight-link-following-v4`.
-- **Measured (2,000 cars, 80%, 3 seeds, 0 collisions):** against v4, hard braking -62% in every seed (0.69 against
-  1.81 per 1,000 car-steps), distance +3.6% (inside the seed spread), human cars' distance +4.4%, missed splits
-  -10%; against the no-link control at the tight gap, hard braking -86%.
-- **Not improved:** hard braking is still 2.4 times v3's; the hardest brakes (over 4.5 m/s²); human cars' missed
-  exits (above v3). Measured at that one condition only. [How-to](release-v5.md),
-  [decision record](tight-following-v4.md).
+- **Changed:** new hivemind arm `av-tight-brake-room` = v4 (`av-tight-chain`) + `traffic.sumo_link:LinkBrake` (the
+  step a hivemind leader brakes, its hivemind follower may be sent a lower speed; SUMO's checks stay on and nothing is
+  handed over, so the link can only slow a car) + `traffic.sumo_room:MergeRoom` (a hivemind follower opens its time
+  gap for a blocked human car beside it). Its halves `av-tight-brake` and `av-tight-room`. Launcher box "Link braking
+  (v5)" and a "Dense v5 test" preset. `traffic/sumo_link.py` holds `LinkBrake` only.
+- **Effect on tests:** v3 and v4 arms and the default arms of `run` are unchanged, so earlier cells stay comparable.
+  `smoke` also runs `av-tight-brake-room`. Compare v5 with v4 and v3 within a seed (the "Dense v5 test" preset runs
+  all of them on the same traffic).
+- **Tested:** 2,000 cars, 80% share, 3 seeds: 0 collisions, 0 teleports. Against v4: hard braking -62% in every seed
+  (0.69 against 1.81 per 1,000 car-steps), distance +3.6% (inside the seed spread), human cars' distance +4.4%,
+  missed splits -10%. Against the no-link control at the same gap: hard braking -86%. Smoke check (23 cells): 0
+  collisions.
+- **Limits:** measured at that one condition only; hard braking still 2.4 times v3's; the hardest brakes (over
+  4.5 m/s²) and human cars' missed exits not improved. Not included: the full link controller, whole-line brake
+  broadcast, line length caps. [How-to](release-v5.md), [decision record](tight-following-v4.md).
 
 ## 2026-12-13 - Release v4: tight following in lines
 
-- **Asked:** "THEY CAN LITERALLY KNOW WHEN ANYONE IN THE LINK IS GOING TO BRAKE OR ACCELERATE"; then a go on packaging
-  v4 as a release beside v3.
-- **Built:** arm `av-tight-chain` (`traffic.sumo_follow:TightFollow`, a 0.4 s setting behind a hivemind car, on
-  SUMO's own driver, + v3's rerouting + `traffic.sumo_chain:ChainFormEase`, lines forming with nobody over the
-  limit), `av-tight` (no lines) and the no-link control `av-tight-app` (`traffic.sumo_queue:ShortGapTight`, command
-  line only). The launcher has a "Tight following (v4)" box that adds the arm beside `av-hive`, and a "Dense v4 test"
-  preset. `smoke` runs the new arm and its control. v3's arms and defaults are unchanged.
-- **Measured (2,000 cars, 80%, 3 seeds, 0 collisions):** vehicle-km +47.0% against `av-off`, +11.9% against v3 in
-  every seed, median gap at speed 0.56 s (1.44 s in v3); no-link control +36.7%.
-- **Cost:** hard braking 6 times v3's (1.81 against 0.29 per 1,000 car-steps). Measured at that one condition only.
-- **Not in it:** the link controller (rear-end collisions in three versions) and making room for a merging car
-  (worse than not doing it). [How-to](release-v4.md), [decision record](tight-following-v4.md).
+- **Changed:** new hivemind arm `av-tight-chain`: a 0.4 s time-gap setting behind a hivemind car on SUMO's own driver
+  (`traffic.sumo_follow:TightFollow`), v3's rerouting, and lines forming with nobody over the limit
+  (`traffic.sumo_chain:ChainFormEase`). Also `av-tight` (no lines) and the no-link control `av-tight-app`
+  (`traffic.sumo_queue:ShortGapTight`, command line only). Launcher box "Tight following (v4)" and a "Dense v4 test"
+  preset.
+- **Effect on tests:** v3's arms and the default arms of `run` are unchanged, so earlier cells stay comparable. `smoke`
+  also runs `av-tight-chain` and `av-tight-app`. The launcher runs v4 beside v3 on the same traffic.
+- **Tested:** 2,000 cars, 80% share, 3 seeds: 0 collisions; vehicle-km +47.0% against `av-off` and +11.9% against v3 in
+  every seed; median gap at speed 0.56 s (1.44 s in v3); no-link control +36.7%. 1,000 and 1,400 cars at 25, 50 and
+  100% share, 3 seeds (36 cells): 0 collisions, more distance than `av-off` in all 18 seed pairs (+10% to +84%).
+  Smoke check (21 cells): 0 collisions.
+- **Limits:** hard braking 6 times v3's at 2,000 cars (1.81 against 0.29 per 1,000 car-steps), and up to 30 to 70
+  times `av-off`'s at 100% share. Not included: the link controller (rear-end collisions in three versions) and making
+  room for a merging car. [How-to](release-v4.md), [decision record](tight-following-v4.md).
 
 ## 2026-12-12 - Chain forming on the SUMO base: hivemind cars catch up and stay in trains
 
@@ -53,24 +55,31 @@ authority for historical measurements and failures.
 
 ## 2026-12-12 - Release v3: frozen map, rerouting in the hivemind arm, launcher, car models
 
-- **Asked:** "ok make this v3"; "then the build where the cars follow closer can be v4 and so on".
-- **Built:** the SUMO build at its frozen commit b7f56df (network `la-sandbox-net-04`: lane-change bans inside the
-  n104/n128 family of junctions, posted speed limits; `av-hive` = close following + rerouting; controls `av-app`,
-  `av-gap-app`), the sweep launcher (`tools/sweep_launcher/`), and the live view: the same hivemind arm as the sweep by
-  default, links between hivemind cars as glowing lines, human car models and paints (code only; the models are
-  local files, never in the repository).
-- **Written:** `documentation/release-v3.md` (how to run, launcher, arms, output files, known limits).
-- **Not in it:** link-based tight following and chains (release v4).
+- **Changed:** frozen map `la-sandbox-net-04` (no lane changes inside the n104/n128 family of junctions, posted speed
+  limits); `av-hive` is now close following + rerouting on the road speeds hivemind cars share; no-link controls
+  `av-app` and `av-gap-app`; the sweep launcher (`tools/sweep_launcher/`); whole-fleet columns in cells.csv; the live
+  view runs the same hivemind arm, draws the links between hivemind cars, and can draw human cars with varied models
+  (code only; the models are local files, never in the repository).
+- **Effect on tests:** cells run on an older map are not comparable with cells on `la-sandbox-net-04`. `av-hive` means
+  something different from release v2 (close following alone is now `av-follow`). The default arms of `run` are
+  `av-off av-hive av-follow av-gap av-app av-gap-app`. Dense cells should be read with the whole-fleet columns.
+- **Tested:** 1,000, 1,400 and 2,000 cars, 80% share, 3 seeds (36 cells): 0 collisions, 0 teleports. Vehicle-km per
+  hour against `av-off`: `av-hive` +36.6% / +34.6% / +31.4%, no-link control +30.5% / +21.3% / +22.8%; fleet fuel per
+  km -10 to -11% for `av-hive`. Launcher checked on Windows; smoke check clean.
+- **Limits:** hard braking about 3 times `av-off`'s, and more time standing at 1,400 and 2,000 cars.
+  [How-to](release-v3.md).
 
 ## 2026-12-11 - Release v2: the hivemind sim on SUMO's own driver
 
-- **Asked:** "also start building this new version into v2 of the release".
-- **Built:** the SUMO-base build with the live Isaac view and early lane planning merged in;
-  `experiments/sumo_sweep.py`: `av-hive` is now close following (`traffic.sumo_follow:CloseFollow`), new control arms
-  `av-gap` and `av-gap-queue`, the old stack kept as `av-hive-v01`, default arms `av-off av-hive av-gap`, `vsav_`
-  pairing against `av-off` in cells.csv, and a `smoke` command; the live scene's default layer is close following.
-- **Written:** `documentation/release-v2.md` (how to run, arms, output files, known limits).
-- **Not in it:** wave smoothing, the split-reflex variants, the shared-braking safety test (still being built).
+- **Changed:** every car is driven by SUMO's own driver; `av-hive` is close following (0.8 s behind a hivemind car,
+  `traffic.sumo_follow:CloseFollow`); control arms `av-gap` and `av-gap-queue`; the old stack kept as `av-hive-v01`;
+  `vsav_` pairing against `av-off` in cells.csv; a `smoke` command; the live Isaac view and early lane planning.
+- **Effect on tests:** results from the Python rule driver are not comparable with this build. The default arms of
+  `run` are `av-off av-hive av-gap`; the headline comparison is `av-hive` against `av-off` at the same seed and share.
+- **Tested:** 1,000 cars, 3 seeds, 0 collisions in every cell. Time per goal on matched legs against all-human at 80%
+  share: `av-off` -2.6%, `av-hive` -10.2%, `av-gap` -12.0%; goals completed +21% (`av-hive`).
+- **Limits:** the safety of the 0.8 s gap is not tested in the loop. Not included: wave smoothing, the split-reflex
+  variants, the shared-braking safety test. [How-to](release-v2.md).
 
 ## 2026-12-11 - Baseline v4: human-like perception and start places clear of lane ends (default)
 
