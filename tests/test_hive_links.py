@@ -209,7 +209,7 @@ def test_lines_on_a_stage():
     assert follow.GetWidthsAttr().Get()[1] == pytest.approx(V.LINK_LINES[0][0])            # an unused line: base width
     assert follow.GetPrim().GetAttribute('primvars:doNotCastShadows').Get() is True     # light casts no shadow
     near = V.line_widening(V.link_lines(cars, [['a', 'b', 1]])[0], eye=(90., 30., 10.))
-    assert near[0] == pytest.approx(1.)                                                     # each line its own width
+    assert near[0] < 1.                                                                     # each line its own width; thin up close
     assert max(p[2] for p in closing.GetPointsAttr().Get()) == -500.
 
 

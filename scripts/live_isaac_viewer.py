@@ -782,6 +782,7 @@ def link_lines(cars, links, points=LINK_LINE_POINTS, eye=None):
 
 
 LINK_WIDE_MAX = 2.5
+LINK_WIDE_MIN = .35                       # close up a 0.2 m line drew as a ~1 m tube (fidelity check 3)
 
 
 def no_shadow(prim):
@@ -797,7 +798,7 @@ def line_widening(pos, eye, points=LINK_LINE_POINTS, most=LINK_WIDE_MAX):
     if eye is None or not len(pos):
         return np.ones(len(pos), np.float32)
     away = np.linalg.norm(pos[:, points // 2, :] - np.asarray(eye, np.float32), axis=1)
-    return np.clip(away / 60., 1., most).astype(np.float32)
+    return np.clip(away / 60., LINK_WIDE_MIN, most).astype(np.float32)
 
 
 class LinkLines:
