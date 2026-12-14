@@ -75,6 +75,18 @@ def test_chain_forming_only_where_its_layer_exists(monkeypatch):
     assert f'av-hive={L.AV}+{L.FOLLOW}+{L.REROUTE}+{L.CHAIN}' in p['args'] and f'av-chain={L.AV}+{L.CHAIN}' in p['args']
 
 
+def test_tight_following_v4_runs_beside_v3_and_only_with_its_layer(monkeypatch):
+    monkeypatch.setattr(L, 'chain_available', lambda: True)
+    p = plan(tight=True)
+    assert p['ok'] and p['arms'] == ['human', 'av-off', 'av-hive', 'av-tight-chain']
+    assert '--arm-spec' not in p['args'] and p['runs'] == dict(human=3, av=9, total=12)
+    assert plan(tight=True, follow=False, reroute=False)['arms'] == ['human', 'av-off', 'av-tight-chain']
+    assert plan(tight=True, hivemind=False)['arms'] == ['human', 'av-off']
+    assert plan()['arms'] == ['human', 'av-off', 'av-hive']          # a saved choice without the key: v3 as before
+    monkeypatch.setattr(L, 'chain_available', lambda: False)
+    assert plan(tight=True)['arms'] == ['human', 'av-off', 'av-hive']
+
+
 @pytest.mark.parametrize('change, field', [
     (dict(name=''), 'nm'), (dict(name='my run: 80%'), 'nm'), (dict(name='con'), 'nm'), (dict(name='../x'), 'nm'),
     (dict(cars=[]), 'cars'), (dict(cars=[123]), 'cars'), (dict(shares=[]), 'sh'),
@@ -94,6 +106,9 @@ def test_arms_and_layers_are_the_runners():
     assert (L.FOLLOW, L.REROUTE, L.BASE_ARM) == (S.FOLLOW, S.REROUTE, S.BASE)
     assert S.ARMS['av-off'] == L.AV and S.ARMS['av-hive'] == f'{L.AV}+{L.FOLLOW}+{L.REROUTE}'
     assert S.ARMS['av-follow'] == f'{L.AV}+{L.FOLLOW}' and S.ARMS['av-reroute'] == f'{L.AV}+{L.REROUTE}'
+    assert L.TIGHT_ARM == S.TIGHT and S.ARMS[S.TIGHT] == (
+        f'{L.AV}+traffic.sumo_follow:TightFollow+{L.REROUTE}+traffic.sumo_chain:ChainFormEase')
+    assert not any('sumo_link' in (v or '') for v in S.ARMS.values())        # the link controller is not in this release
     from traffic import sumo_follow, driver_traits
     assert all(hasattr(sumo_follow, f'CloseFollowLink{k}') for k in L.OUTAGES)
     assert set(L.DRIVERS) <= set(driver_traits.sets() if hasattr(driver_traits, 'sets') else L.DRIVERS)

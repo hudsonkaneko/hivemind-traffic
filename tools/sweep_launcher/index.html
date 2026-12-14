@@ -69,6 +69,7 @@ details[open] summary { margin-bottom: 10px; }
       <span class="d">Fill in for me:</span>
       <button class="btn small" id="p-rec" type="button">Recommended test</button>
       <button class="btn small" id="p-atlas" type="button">Atlas pilot</button>
+      <button class="btn small" id="p-v4" type="button">Dense v4 test</button>
       <span class="d" id="p-note"></span>
     </div>
   </div>
@@ -97,8 +98,10 @@ details[open] summary { margin-bottom: 10px; }
       <span class="d">Hivemind cars drive 0.8 s behind another hivemind car (humans keep normal gaps).</span>
       <label><input type="checkbox" id="f2" checked> <span class="rec">Rerouting</span></label>
       <span class="d">Hivemind cars share road speeds and route around jams.</span>
-      <label id="f3-l"><input type="checkbox" id="f3"> Chain forming</label>
-      <span class="d" id="f3-d">Hivemind cars catch up to form trains on open road. Experimental (PR 145).</span>
+      <label id="f5-l"><input type="checkbox" id="f5"> Tight following (v4)</label>
+      <span class="d" id="f5-d">Adds one more run: hivemind cars about 0.6 s apart at speed, in lines, plus rerouting. More distance than close following, about 6 times its hard braking. See release-v4.md.</span>
+      <label id="f3-l"><input type="checkbox" id="f3"> Chain forming (old)</label>
+      <span class="d" id="f3-d">The first chain experiment: cars catch up by driving over the limit. Measured worse than without it. Not v4.</span>
       <label id="f4-l"><input type="checkbox" id="f4"> Link outages</label>
       <span class="d" id="f4-d">Adds one more run of the hivemind cars with the close-following link down part of the time. For robustness tests.
         <select id="lo" style="width:70px"><option>10%</option><option>30%</option></select></span>
@@ -168,6 +171,7 @@ const choices = () => ({
   name: $('nm').value, cars: picked('cars'), shares: picked('sh'), seeds: $('sd').value, minutes: $('mn').value,
   warmup: $('wu').value, jobs: $('jb').value, drivers: $('dr').value, hivemind: $('hv').checked,
   follow: $('f1').checked, reroute: $('f2').checked, chain: $('f3').checked, outage: $('f4').checked,
+  tight: $('f5').checked,
   outage_pct: parseInt($('lo').value), alone: $('c2').checked,
 });
 function fill(c) {
@@ -175,14 +179,18 @@ function fill(c) {
   $('mn').value = c.minutes; $('wu').value = c.warmup; $('jb').value = c.jobs; $('dr').value = c.drivers;
   $('hv').checked = c.hivemind; $('f1').checked = c.follow; $('f2').checked = c.reroute; $('f3').checked = c.chain;
   $('f4').checked = c.outage; $('lo').value = c.outage_pct + '%'; $('c2').checked = c.alone;
+  $('f5').checked = !!c.tight;
 }
 const BASE = {minutes: 40, warmup: 1200, jobs: 14, drivers: 'baseline-v4', hivemind: true, follow: true, reroute: true,
-              chain: false, outage: false, outage_pct: 10, alone: false};
+              chain: false, outage: false, outage_pct: 10, alone: false, tight: false};
 function preset(o, note) { fill({...BASE, ...o}); up(); $('p-note').textContent = note; }
 $('p-rec').onclick = () => preset({name: 'pilot-80pct', cars: [1000], shares: [80], seeds: 3},
   '1,000 cars, 80% AVs, 3 seeds, hivemind on vs off.');
 $('p-atlas').onclick = () => preset({name: 'atlas-pilot', cars: [600, 1000, 1400], shares: [10, 25, 50, 75, 100], seeds: 20},
   '3 densities x shares 10/25/50/75/100 (0 = the all-human run) x 20 seeds, hivemind on vs off.');
+
+$('p-v4').onclick = () => preset({name: 'dense-v4', cars: [2000], shares: [80], seeds: 3, tight: true},
+  '2,000 cars, 80% AVs, 3 seeds: plain AVs, close following (v3) and tight following (v4).');
 
 async function api(path, body) {
   const r = await fetch(path, body === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
@@ -206,7 +214,10 @@ async function up() {
   if (E.feat || E.mn || E.wu || E.jb) $('more').open = true;
   // chain forming only where its code is installed; link outages only with close following
   for (const x of ['f3-l', 'f3-d']) $(x).classList.toggle('off', !p.chain_available);
-  if (!p.chain_available) { $('f3').checked = false; $('f3-d').textContent = 'Not in this version of the code (experimental, PR 145).'; }
+  if (!p.chain_available) { $('f3').checked = false; $('f3-d').textContent = 'Not in this version of the code.'; }
+  for (const x of ['f5-l', 'f5-d']) $(x).classList.toggle('off', !p.chain_available);
+  if (!p.chain_available) $('f5').checked = false;
+  $('p-v4').hidden = !p.chain_available;
   for (const x of ['f4-l', 'f4-d']) $(x).classList.toggle('off', !p.outage_possible);
   $('more-sum').textContent = p.more; $('cmd').textContent = p.summary;
   const bad = Object.keys(E).length;
