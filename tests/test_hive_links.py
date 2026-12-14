@@ -149,7 +149,7 @@ def test_beads_run_from_sender_to_receiver_on_an_arc():
     assert np.all(later[0, :, 0] < x) and later[0, -1, 0] > 80. - V.LINK_BACK_M            # moved on, not past b
     assert radius[0, 0] <= .25 and radius[1, 0] > 4 * radius[0, 0]         # thin up close; a long report: bigger beads
     _, from_above, _ = V.link_beads(cars, links, now=0., eye=(90., 0., 800.))
-    assert from_above[0, 0] > 4 * radius[0, 0]                                            # still seen from far above
+    assert from_above[0, 0] > 2 * radius[0, 0] and from_above[0, 0] <= V.LINK_PAIR_FAR_M  # seen, never a cloud                                            # still seen from far above
     loose, small, _ = V.link_beads(cars, [['a', 'b', 2]], now=0.)
     assert small[0, 0] < radius[0, 0] and loose[0, :, 2].min() > 5.
     far_pair = {'a': (100., 0., 5., 0., 1), 'b': (30., 0., 5., 0., 1)}
@@ -205,7 +205,10 @@ def test_lines_on_a_stage():
     assert min(z[:2 * n]) > 5. and max(z[2 * n:]) == -500.
     assert lines.draw(cars, [['a', 'b', 1]]) == 1                                  # the violet lines go under the road
     lines.draw(cars, [['a', 'b', 1]], eye=(90., 0., 500.))                         # from far above: wider lines
-    assert lines.wide == 8. and follow.GetWidthsAttr().Get()[0] == pytest.approx(8 * V.LINK_LINES[0][0])
+    assert lines.wide == 4. and follow.GetWidthsAttr().Get()[0] == pytest.approx(4 * V.LINK_LINES[0][0])  # at most 4x
+    assert follow.GetWidthsAttr().Get()[1] == pytest.approx(V.LINK_LINES[0][0])            # an unused line: base width
+    near = V.line_widening(V.link_lines(cars, [['a', 'b', 1]])[0], eye=(90., 30., 10.))
+    assert near[0] == pytest.approx(1.)                                                     # each line its own width
     assert max(p[2] for p in closing.GetPointsAttr().Get()) == -500.
 
 

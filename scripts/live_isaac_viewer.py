@@ -388,6 +388,13 @@ def _road_meshes(road, lanes, bounds, mesh, cube, R):
     road.GetRootLayer().Save()
 
 
+# the hivemind car's marks (fidelity check, December 14: the 1.5 x 1.3 m plate floated 0.4 m over the 1.61 m roof and
+# the 5.4 x 2.4 m underglow stuck out round the 5.0 x 2.2 m car, so it looked like a car on a yellow tray)
+MARK_ROOF_M = 1.68
+MARK_PLATE = (1.1, .9, .08)
+MARK_UNDERGLOW = (4.6, 1.9, .04)
+
+
 def _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker=0., humans=()):
     from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade
     prepared = None
@@ -429,9 +436,9 @@ def _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker=0., humans=()):
         variants.SetVariantSelection('full' if prepared else 'proxy')
         if kind != 'Sumo':                                             # the policy's mark, in both details
             glow = material['Beacon' if kind == 'Policy' else f'Beacon{kind}']
-            beacon = cube(cars, f'/Vehicles/{kind}/Beacon', (-2.4, 0., 2.05), (1.5, 1.3, .16), color)
+            beacon = cube(cars, f'/Vehicles/{kind}/Beacon', (-2.4, 0., MARK_ROOF_M), MARK_PLATE, color)
             UsdShade.MaterialBindingAPI.Apply(beacon.GetPrim()).Bind(glow)
-            ring = cube(cars, f'/Vehicles/{kind}/Underglow', (-2.3, 0., .04), (5.4, 2.4, .04), color)
+            ring = cube(cars, f'/Vehicles/{kind}/Underglow', (-2.4, 0., .04), MARK_UNDERGLOW, color)
             UsdShade.MaterialBindingAPI.Apply(ring.GetPrim()).Bind(glow)
             # a pin over the car, to pick the policy's cars out from far above; asking and helping cars always get
             # one (Hudson, December 11: only yellow and grey could be told apart at 600 cars, with 3 to 6 cars in a
@@ -439,12 +446,12 @@ def _vehicles(out, vehicle, new, cube, R, lanes, bounds, marker=0., humans=()):
             size = marker if kind == 'Policy' else max(marker, COOP_PIN_M)
             if size > 0.:
                 marker_was, marker = marker, size
-                top = 2.2 + 3. * marker
+                top = MARK_ROOF_M + 3. * marker
                 pole = UsdGeom.Cylinder.Define(cars, f'/Vehicles/{kind}/Marker/Pole')
                 pole.CreateAxisAttr('Z')
-                pole.CreateHeightAttr(top - 2.2)
+                pole.CreateHeightAttr(top - MARK_ROOF_M)
                 pole.CreateRadiusAttr(.12 * marker)
-                UsdGeom.XformCommonAPI(pole).SetTranslate(Gf.Vec3d(-2.3, 0., (top + 2.2) / 2.))
+                UsdGeom.XformCommonAPI(pole).SetTranslate(Gf.Vec3d(-2.3, 0., (top + MARK_ROOF_M) / 2.))
                 ball = UsdGeom.Sphere.Define(cars, f'/Vehicles/{kind}/Marker/Ball')
                 ball.CreateRadiusAttr(marker)
                 UsdGeom.XformCommonAPI(ball).SetTranslate(Gf.Vec3d(-2.3, 0., top + marker))
@@ -682,6 +689,8 @@ LINK_PAIR_M = .16        # bead radius of a link between two cars near the camer
 LINK_BEADS = 8
 LINK_ROOF_M, LINK_BACK_M = 2.3, 2.3          # the arc's ends: over the middle of the car (a pose is the car's nose)
 LINK_EYE_M = 7.                              # a link with a point nearer the camera than this is not drawn
+LINK_PAIR_FAR_M = .6                         # a pair's beads grow with distance up to this radius (fidelity check 12-14: 1.8 m
+                                            # beads 700 m away read as cyan clouds hiding the cars)
 LINK_NEAR_M = 150.                           # links of kinds 1-3 longer than this are stale (a car recycled): not drawn
 
 
@@ -732,7 +741,8 @@ def link_beads(cars, links, now, eye=None, beads=LINK_BEADS):
     radius = radius[:, None] * np.ones((1, beads))
     if eye is not None:                         # about the same size on screen from far away
         away = np.linalg.norm(pos - np.asarray(eye, np.float64)[None, None, :], axis=2)
-        radius = np.maximum(radius, np.minimum(away / 400., LINK_RADII[-1]))
+        grow = np.where(k == index[4], LINK_RADII[-1], LINK_PAIR_FAR_M)[:, None]
+        radius = np.maximum(radius, np.minimum(away / 400., grow))
     radius *= np.array([kind[4] for kind in LINK_KINDS])[k][:, None]
     clear = links_clear_of(pos, eye)
     return pos[clear].astype(np.float32), radius[clear].astype(np.float32), k[clear]
@@ -770,6 +780,19 @@ def link_lines(cars, links, points=LINK_LINE_POINTS, eye=None):
     return pos[clear].astype(np.float32), k[clear]
 
 
+LINK_WIDE_MAX = 4.
+
+
+def line_widening(pos, eye, points=LINK_LINE_POINTS, most=LINK_WIDE_MAX):
+    """Each line's width factor: its middle's distance to the camera over 60 m, from 1 to `most`. Until December 14
+    one factor for every line, from the NEAREST line, up to 16: in a wide view every far line became a 3.5 m tube."""
+    import numpy as np
+    if eye is None or not len(pos):
+        return np.ones(len(pos), np.float32)
+    away = np.linalg.norm(pos[:, points // 2, :] - np.asarray(eye, np.float32), axis=1)
+    return np.clip(away / 60., 1., most).astype(np.float32)
+
+
 class LinkLines:
     """The links as glowing lines: one BasisCurves prim per kind (its own emissive look and width), a fixed number of
     polylines each, so only the points are written per frame; a line not in use lies under the road."""
@@ -795,8 +818,8 @@ class LinkLines:
             curves.CreateTypeAttr('linear')
             curves.CreateWrapAttr('nonperiodic')
             curves.CreateCurveVertexCountsAttr(Vt.IntArray([points] * most))
-            curves.CreateWidthsAttr(Vt.FloatArray([width]))
-            curves.SetWidthsInterpolation('constant')
+            curves.CreateWidthsAttr(Vt.FloatArray([width] * most))
+            curves.SetWidthsInterpolation('uniform')
             curves.CreateDisplayColorAttr([Gf.Vec3f(*color)])
             UsdShade.MaterialBindingAPI.Apply(curves.GetPrim()).Bind(look)
             buffer = np.zeros((most, points, 3), np.float32)
@@ -807,20 +830,15 @@ class LinkLines:
             self.buffers.append(buffer)
 
     def draw(self, cars, links, eye=None):
-        """The frame's links over the blended car poses; returns how many lines are drawn. The lines widen with the
-        camera's distance to the nearest link, in steps, so they survive a view from far above."""
+        """The frame's links over the blended car poses; returns how many lines are drawn. Each line widens with its
+        own distance to the camera (line_widening), so far lines stay visible without hiding the cars."""
         from pxr import Vt
         import numpy as np
         if not links and not any(self.shown):
             return 0
         pos, kinds = link_lines(cars, links, self.points, eye)
-        if eye is not None and len(pos):
-            away = float(np.linalg.norm(pos[:, self.points // 2, :] - np.asarray(eye, np.float32), axis=1).min())
-            wide = float(2 ** round(math.log2(min(max(away / 60., 1.), 16.))))
-            if wide != self.wide:
-                self.wide = wide
-                for curves, (width, _most) in zip(self.curves, LINK_LINES):
-                    curves.GetWidthsAttr().Set(Vt.FloatArray([width * wide]))
+        wide = line_widening(pos, eye, self.points)
+        self.wide = float(wide.max()) if len(wide) else 1.
         drawn = 0
         for i, (curves, buffer) in enumerate(zip(self.curves, self.buffers)):
             mine = pos[kinds == i][:len(buffer)]
@@ -830,6 +848,9 @@ class LinkLines:
             buffer[:n] = mine
             buffer[n:self.shown[i], :, 2] = -500.
             curves.GetPointsAttr().Set(Vt.Vec3fArray.FromNumpy(buffer.reshape(-1, 3)))
+            widths = np.full(len(buffer), LINK_LINES[i][0], np.float32)
+            widths[:n] *= wide[kinds == i][:len(buffer)]
+            curves.GetWidthsAttr().Set(Vt.FloatArray.FromNumpy(widths))
             self.shown[i] = n
             drawn += n
         return drawn
