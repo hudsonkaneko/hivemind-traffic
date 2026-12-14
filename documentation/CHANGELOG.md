@@ -14,7 +14,7 @@ authority for historical measurements and failures.
   cells), a small sweep of the v3 to v5 arms with `collect` and `check --strict`, and the launcher self-test passed.
 - **Changed:** `requirements-ci.txt` adds `libsumo==1.27.1` and pins `sumo-data==1.27.1` (it otherwise resolved to 1.29.0). On Windows, `import libsumo` then failed with "DLL load failed" (libsumo looks for its DLLs under sumo-data, which has none), so `traffic/__init__.py` adds the eclipse-sumo wheel's `bin` folder to the DLL search path; the Windows CI job now runs the ~30 libsumo tests it used to skip. New `documentation/handoff.md`: install, machine check,
   launcher and command line, which arm is which, which `cells.csv` columns to trust (whole fleet over matched legs
-  at density), known issues. Install notes in `release-v3.md`; the v5 guide's missed-exit cause corrected (two queued
+  at density), known issues, and a recommended density (1,400 cars main, 2,000 cars as a stress row; the matrix stays the teammate's call). Install notes in `release-v3.md`; the v5 guide's missed-exit cause corrected (two queued
   exit roads, traced after v5 was built); a pointer at the top of the README. No driving code changed.
 
 ## 2026-12-13 - Release v5: the link brakes early, and lines make room

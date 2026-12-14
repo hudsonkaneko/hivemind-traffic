@@ -78,6 +78,23 @@ from the command line under the same name, then `collect` again (below).
   14 at a time.
 - Results land in `outputs/sumo-sweep/<tag>/`. That folder is not in Git: back it up yourself.
 
+### Recommended density (a recommendation: the matrix is your call)
+
+- **1,400 cars as the main density, with the full seed count.** Congestion starts there on this map, it is cheaper
+  to run than 2,000, and the hivemind gain is about the same at both counts (v5 about +6% over v3 at 1,400 and at
+  2,000).
+- **2,000 cars as a stress row, with fewer seeds.** It is where the costs show: the human missed-exit gap appears
+  only there, and hard braking is worst there. Human missed exits per 100 human trips in the measured window:
+
+  | Cars | `av-off` | v3 `av-hive` | v5 `av-tight-brake-room` |
+  | --- | --- | --- | --- |
+  | 1,400 | 4.8 | 3.1 | 3.4 |
+  | 2,000 | 5.0 | 8.0 | 10.9 |
+
+- Why keep 2,000: dropping it would hide the weakest spot, and "what about heavier traffic?" is an obvious reviewer
+  question. Two densities also show how the gain changes with traffic, which is a stronger claim than one. 1,000
+  cars alone was judged too light to show anything.
+
 ## 4. Which arm is which
 
 All arms share one cohort per seed and car count (same places, goals and treated cars), so compare arms **within
@@ -141,8 +158,11 @@ column only between arms of one sweep, and for humans use a rate: `reg_leg_misse
 
 ## 6. Known issues (state these with any result)
 
-1. **Humans miss more exits under v4 and v5.** At 2,000 cars and 80% share, per 100 human goal legs: 5.4 with
-   `av-off`, 5.5 with v3, 7.2 with v4, 6.7 with v5. Nearly all of the extra misses (92 of 93, v5 against v3) are at
+1. **Humans miss more exits under v4 and v5, at 2,000 cars only.** At 2,000 cars and 80% share, per 100 human goal
+   legs (all legs of the run): 5.4 with `av-off`, 5.5 with v3, 7.2 with v4, 6.7 with v5. Counted per 100 human trips
+   in the measured window only, the same comparison reads 5.0 / 8.0 / 10.9 for `av-off` / v3 / v5, and at 1,400
+   cars there is no gap (4.8 / 3.1 / 3.4). The two countings give different numbers, so **always state which
+   counting a missed-exit figure uses, next to the number.** Nearly all of the extra misses (92 of 93, v5 against v3) are at
    two short exit roads with a standing queue, which gets longer because more traffic arrives. Elsewhere human miss
    rates are flat or lower, and humans still drive more distance under v5 than under v3. This replaces the line in
    the v5 guide that blamed tight lines being hard to merge into. Report it openly, broken down by exit.
@@ -153,14 +173,19 @@ column only between arms of one sweep, and for humans use a rate: `reg_leg_misse
    Seen once in about 75 dense runs, in an arm that was not released; the cause applies to every arm. Count
    collisions per run (`collisions` in `cells.csv`, ids in `run.json`), always run `check --strict`, and report any
    collision as a finding next to `av-off` of the same seed. The fix is the v6 candidate of section 4.
-4. **v5 is measured at one condition only**: 2,000 cars, 80% share, 3 seeds. v4 against v3 likewise; v4 against
-   `av-off` also at 1,000 and 1,400 cars for shares 25 / 50 / 100. Anything else is new ground.
+4. **Few conditions are measured.** The release guides give v5 at 2,000 cars, 80% share, 3 seeds, and v4 against
+   `av-off` also at 1,000 and 1,400 cars for shares 25 / 50 / 100; the density figures in section 3 add 1,400 cars
+   at 80%. Anything else is new ground.
 5. **v5 is "same distance as v4, much smoother", not faster.** Its +3.6% distance over v4 is inside the seed spread.
-6. **Runs with the v4 and v5 layers are not bit-reproducible.** The same arm and seed can differ slightly between
-   runs. Trust means over seeds, not one cell. Three seeds give a direction; plan for 10 or more.
+6. **Hivemind arms were not bit-repeatable before the v6 fix.** The same arm and seed run twice could differ by up
+   to 2.5% in distance. Until v6, treat differences of a few percent between arms as noise, trust means over seeds,
+   not one cell, and plan for 10 or more seeds (three give a direction).
 7. **Safety of the short gap is not shown by the loop.** SUMO cars are collision-free at these gaps with or
    without the link. The safety claim rests on the separate braking model (`experiments/shared_brake_test.py`).
-8. **Absolute flows are not realistic.** The I-10 eastbound lane drop passes about 720 cars per lane per hour, a
+8. **The v5 against no-link control comparison needs a re-run on v6.** The figures in the v5 guide (`av-tight-app`:
+   v5 +11% distance, -86% hard braking) were run before the junction fix, which changes how every arm drives near
+   ten junctions. Re-run both arms on the same release before quoting that comparison.
+9. **Absolute flows are not realistic.** The I-10 eastbound lane drop passes about 720 cars per lane per hour, a
    property of how SUMO merges there. Quote changes between arms, not absolute capacity.
 
 The full lists are "Known limits" in each release guide.
