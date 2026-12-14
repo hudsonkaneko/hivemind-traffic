@@ -38,7 +38,7 @@ def test_short_gap_pairs_are_links_from_leader_to_follower():
     # f has the short time gap but drives 4 s behind e: allowed, not tight
     view = H.LinkView(env, 'abcdef', follow_layer({'b': .8, 'c': 1.2, 'd': .9, 'e': 1.5, 'f': .8}))
     assert view.refresh() == [['a', 'b', H.FOLLOW], ['b', 'c', H.CLOSING], ['e', 'f', H.CLOSING]]
-    assert view.counts == dict(follow=1, closing=2, braking=0, report=0, accelerating=0, linked_cars=5)
+    assert view.counts == dict(follow=1, closing=2, braking=0, report=0, accelerating=0, linked_cars=5, link_braked=0)
 
 
 def _drive(env, view, speeds, until, dt=.1):
@@ -96,6 +96,20 @@ def test_small_speed_changes_do_not_flicker_and_loose_pairs_need_hard_braking():
     assert red and red[-1] - red[0] >= .5 and len(red) == round((red[-1] - red[0]) / .1) + 1      # one unbroken spell
     view3 = H.LinkView(scene({'b': ('a', 10.)}, cars='ab'), 'ab', follow_layer({'b': .8}))     # scene start: quiet
     assert all(k == {('a', 'b'): H.FOLLOW} for _, k in _drive(view3.env, view3, lambda c, t: 25. - 3. * t, 3.))
+
+
+def test_a_car_the_link_is_braking_turns_its_link_red_in_that_step():
+    env = scene({'b': ('a', 12.), 'c': ('b', 12.)}, cars='abc', t=100.)
+    brake = SimpleNamespace(held={}, s=dict(act_brake=.8), act=True)
+    view = H.LinkView(env, 'abc', SimpleNamespace(layers=[follow_layer({'b': .8, 'c': .8}), brake]))
+    assert [k for _, _, k in view.refresh()] == [H.FOLLOW, H.FOLLOW]
+    brake.held['c'] = 31                                     # between two pair readings: the colour is read every step
+    env.time += .1
+    assert view.refresh() == [['a', 'b', H.FOLLOW], ['b', 'c', H.BRAKING]]
+    assert view.counts['link_braked'] == 1
+    brake.held.clear()
+    env.time += .1
+    assert [k for _, _, k in view.refresh()] == [H.FOLLOW, H.FOLLOW]
 
 
 def test_a_car_catching_up_with_a_line_is_a_closing_link_and_stacks_are_read_through():

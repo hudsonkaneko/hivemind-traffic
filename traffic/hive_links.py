@@ -140,8 +140,21 @@ class LinkView:
                 state[car] = (want, since if want == now else t)
         self._speed, self._accel, self._state = speed, accel, {c: x for c, x in state.items() if x[0]}
 
-    def _kind(self, lead, kind):
-        """A pair's kind with what its leader is doing: a tight pair red or green, any other red for hard braking."""
+    def _link_braked(self):
+        """The cars the link itself is braking this step: a layer with `held` and an `act_brake` setting (traffic.sumo_link.LinkBrake,
+        which commands a car's speed only while its leader's braking, sent over the link, asks for it)."""
+        out = set()
+        for layer in self.layers:
+            held = getattr(layer, 'held', None)
+            if isinstance(held, dict) and 'act_brake' in (getattr(layer, 's', None) or {}) and getattr(layer, 'act', True):
+                out.update(held)
+        return out
+
+    def _kind(self, lead, kind, car=None, braked=()):
+        """A pair's kind with what its leader is doing: a tight pair red or green, any other red for hard braking.
+        A pair whose follower the link is braking this step is red at once (no smoothing: that is the message)."""
+        if car in braked:
+            return BRAKING
         doing = self._state.get(lead, (0, 0.))[0]
         if kind == FOLLOW:
             return BRAKING if doing < 0 else SPEEDING_UP if doing > 0 else FOLLOW
@@ -197,7 +210,8 @@ class LinkView:
             self._next = t + self.s['every_s']
             self._pairs_now = sorted(self._pairs(states).items())
             self._reroutes(states, t)
-        links = [[lead, car, self._kind(lead, kind)] for car, (lead, kind) in self._pairs_now]
+        braked = self._link_braked() if t - float(getattr(self.env, 'start_time', 0.) or 0.) >= self.s['settle_s'] else ()
+        links = [[lead, car, self._kind(lead, kind, car, braked)] for car, (lead, kind) in self._pairs_now]
         links += [[src, car, REPORT] for car, (src, _) in sorted(self._reports.items())]
         del links[self.s['most']:]
         self.links = links
@@ -205,6 +219,6 @@ class LinkView:
         for _, _, kind in links:
             counts[KIND_NAMES[kind]] += 1
         linked = {c for a, b, _ in links for c in (a, b)}
-        self.counts = dict(counts, linked_cars=len(linked),
+        self.counts = dict(counts, linked_cars=len(linked), link_braked=len(braked),
                            **{k: n for k, n in self.counts.items() if k.startswith('reports_without')})
         return links
