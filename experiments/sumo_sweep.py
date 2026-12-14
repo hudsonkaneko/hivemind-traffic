@@ -138,6 +138,9 @@ ARMS = {
     # ... with braking broadcast to the whole line (up to 8 cars ahead), alone and with lines of at most 6
     'av-v5-cast': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBroadcast+traffic.sumo_room:MergeRoom',
     'av-v5-cast-cap6': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBroadcast+traffic.sumo_room:MergeRoom+traffic.sumo_room:LineCap6',
+    # ... with room made in standing queues too (where human cars miss their splits), for humans and for every car
+    'av-v5-queue': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrake+traffic.sumo_room:MergeRoomQueue',
+    'av-v5-queue-all': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrake+traffic.sumo_room:MergeRoomQueueAll',
     'av-tight-app': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:ShortGapTight+traffic.sumo_reroute:RerouteAppAV',
     # av-hive as it was before release v2 (the v01 gap-request layer: worse than no layer, kept for old tags only)
     'av-hive-v01': 'traffic.driver_traits:UniformAV+' + HIVE,

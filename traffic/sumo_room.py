@@ -112,6 +112,57 @@ class MergeRoom:
         self.open.clear()
 
 
+class MergeRoomQueue(MergeRoom):
+    """... and in a queue (December 13, 2026). The extra missed splits of human cars under tight following are at two
+    short edges with a standing queue (the ends of w969805084 and w519326495: 92 of 93 extra missed legs, 3 seeds at
+    2,000 cars): a human car beside the queue cannot get into it. A time gap opens nothing between standing cars,
+    so here a helper under `queue_speed` also takes a standstill gap of `queue_gap_m` for as long as it is open:
+    it lets the queue ahead move off by one car length and the asking car has a hole. SUMO's checks stay on."""
+    name = 'sumo-merge-room-queue-v01'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(dict(queue_speed=5., queue_gap_m=8.), **(settings or {})))
+        self.gap = {}                    # helper -> its own minimum gap
+
+    def _decide(self, states, t):
+        super()._decide(states, t)
+        s, c = self.s, self.counts
+        if not self.act:
+            return
+        for helper in self.open:
+            st = states.get(helper)
+            if st is None or helper in self.gap or st['speed'] > s['queue_speed']:
+                continue
+            try:
+                self.gap[helper] = self.v.getMinGap(helper)
+                self.v.setMinGap(helper, s['queue_gap_m'])
+                c['queue_gaps_opened'] += 1
+            except Exception:
+                self.gap.pop(helper, None)
+        for helper in [h for h in self.gap if h not in self.open]:
+            try:
+                self.v.setMinGap(helper, self.gap.pop(helper))
+            except Exception:
+                pass
+
+    def release(self):
+        super().release()
+        for helper, own in self.gap.items():
+            try:
+                self.v.setMinGap(helper, own)
+            except Exception:
+                pass
+        self.gap.clear()
+
+
+class MergeRoomQueueAll(MergeRoomQueue):
+    """... asked by every car beside the queue, hivemind cars too (they miss splits at the same two places)."""
+    name = 'sumo-merge-room-queue-all-v01'
+
+    def _askers(self, legs):
+        return sorted(getattr(legs, 'all_cars', ()))
+
+
 class LineRoom(MergeRoom):
     """Room for a hivemind car whose route needs a lane that a tight line holds (December 13): the same opening, asked
     by hivemind cars, and only for a change the route needs (SUMO's `strategic`), not for overtaking. In the link
