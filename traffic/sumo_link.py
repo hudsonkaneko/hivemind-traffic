@@ -5,7 +5,7 @@ the link can only send a hivemind car a LOWER speed, the step its hivemind leade
 
 The full link controller that took the leader's acceleration and drove the car itself (`LinkFollow`, `LinkFollowV2`)
 is not in this file: it had low-speed rear-end collisions in three versions because SUMO's safe-speed check had to be
-off for the car it drove. It stays on branch `tight-link-following-v4` (documentation/tight-following-v4.md).
+off for the car it drove. It stays on branch `archive/tight-link-following-v4` (documentation/tight-following-v4.md).
 Layer interface: Class(env, legs, seed), tick(), counts, release().
 """
 from __future__ import annotations

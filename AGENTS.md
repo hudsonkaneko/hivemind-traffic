@@ -60,8 +60,8 @@ or recovery; do not copy it back to `main` without the user's go.
   (`documentation/release-v*.md`) and the CHANGELOG. The earlier overall plan (`documentation/hybrid-roadmap.md`)
   is on `archive/pre-cleanup-main`; preserve experiment evidence rather than rewriting its meaning.
 - Update `documentation/CHANGELOG.md` and the relevant release guide or note for
-  each meaningful milestone. Keep the Google engineering guide aligned when
-  authorized and connected; report sync status honestly.
+  each meaningful milestone. The Google engineering guide's Markdown mirror is off
+  `main` (see "Connected engineering guide" below).
 - The demo is the live Isaac view (`scripts/live_isaac_viewer.py`, see `documentation/release-v3.md`). The older
   SUMO-motion demos and the physical-car foundation (`documentation/physics-vehicle-foundation.md`) are on
   `archive/pre-cleanup-main`.
@@ -81,29 +81,20 @@ alongside the relevant note and CHANGELOG; preserve prior results and acceptance
 work from verified capability.
 
 This is project memory maintained during project work, not a background watcher.
-Keep the engineering guide synchronized using the procedure below. Record pending
-sync honestly if a service is unavailable. A roadmap or proposed budget does not
+For the engineering guide, see "Connected engineering guide" below. A roadmap or proposed budget does not
 authorize training; present the resolved configuration before a new launch.
 
 ## Connected engineering guide
 
 User preference (2026-10-22): the Google engineering guide and its GitHub Markdown
-copy must stay aligned whenever the guide is updated from this project chat.
-The binding is `documentation/engineering-guide.sync.json`; the readable copy is
-`documentation/engineering-guide.md`. Follow the **Chat-managed Markdown mirror**
-procedure in `documentation/learning-guide-sync.md` for each guide update.
-
-- Use the connected Google Drive tools to read the current full document, make
-  revision-guarded scoped edits, and verify the native readback. Preserve all tabs
-  and historical evidence. Refresh the Markdown from that verified full read with
-  `scripts/sync_engineering_guide.py`, then commit/push the mirror and manifest
-  alongside the related documentation change. This standing user authorization
-  covers guide synchronization; it does not authorize new training or messaging.
-- Do not hand-edit the generated mirror or discard divergent Markdown edits.
-  Reconcile differences first. If either service is unavailable, record which
-  copy is pending and report it honestly; do not claim both are synchronized.
-- This is a chat-managed workflow, not an unattended watcher. Direct edits in
-  Google Docs or GitHub outside this workflow require a fresh read/reconciliation.
+copy stay aligned whenever the guide is updated from this project chat. Since
+2026-12-15 the Markdown copy is not on `main`: it describes work that was removed
+from `main`. The last copy (`documentation/engineering-guide.md`), its manifest,
+the sync procedure (`documentation/learning-guide-sync.md`) and
+`scripts/sync_engineering_guide.py` are on branch `archive/pre-cleanup-main`
+(commit 17ea4e4). Before the next guide update, ask the user where the mirror
+should live; `tools/removed-paths.txt` keeps the audit from accepting it on
+`main` again until its lines are deleted on purpose.
 
 ## Required OpenUSD authoring discipline
 

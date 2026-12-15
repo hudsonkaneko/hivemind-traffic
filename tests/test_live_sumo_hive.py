@@ -92,3 +92,15 @@ def test_live_scene_changes_share_in_place():
         assert event['event'] == 'new scene' and scene.scene == 2 and len(scene.hive) == 24
     finally:
         scene.close()
+
+
+def test_live_view_runs_the_latest_release_arm_by_default():
+    """The live scene, its server and the viewer start with av-v7's layers (the sweep's arm without its AV type)."""
+    import re
+    from experiments import sumo_sweep
+    root = Path(__file__).resolve().parents[1]
+    av_type = 'traffic.driver_traits:UniformAV+'
+    assert sumo_sweep.ARMS['av-v7'] == av_type + L.DEFAULT_BEHAVIOUR
+    for script in ('experiments/live_traffic_server.py', 'scripts/live_isaac_viewer.py'):
+        found = re.findall(r"add_argument\('--behaviour', default='([^']*)'", (root / script).read_text(encoding='utf-8'))
+        assert found == [L.DEFAULT_BEHAVIOUR], script

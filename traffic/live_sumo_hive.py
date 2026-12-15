@@ -6,7 +6,7 @@ Isaac Sim viewer (scripts/live_isaac_viewer.py) draws it.
 The scene is what experiments/goal_legs_run.py --driver sumo runs (documentation/sumo-base-plan-v01.md, milestone M6):
 the LA sandbox with every car one of SUMO's own drivers (`ours=0`), a share of them hivemind cars with goal legs
 (traffic/goal_legs.GoalLegs: `setRoute` plus SUMO's own lane changing), and a behaviour layer built as
-Class(env, legs, seed) and ticked after every SUMO step (traffic.sumo_hive.IntentAhead by default). Goal legs go on for
+Class(env, legs, seed) and ticked after every SUMO step (`DEFAULT_BEHAVIOUR`, release v7's layers, by default). Goal legs go on for
 ever.
 
 Which cars are hivemind. One seeded order of the cars (`hive_order`); the hivemind cars at share p are its first
@@ -40,8 +40,11 @@ import time
 from pathlib import Path
 
 DEFAULT_SHARE = 50.
-# release v3's hivemind arm, as experiments/sumo_sweep.py's av-hive: close following + rerouting on shared road speeds
-DEFAULT_BEHAVIOUR = 'traffic.sumo_follow:CloseFollow+traffic.sumo_reroute:RerouteSolo'
+# the latest release's hivemind arm, as experiments/sumo_sweep.py's av-v7 without its AV type (`uniform_av` sets that):
+# tight following, rerouting on shared road speeds, lines forming, the link braking earlier with an eased let-off, and
+# room for a merging human car. v3's arm (av-hive) is 'traffic.sumo_follow:CloseFollow+traffic.sumo_reroute:RerouteSolo'.
+DEFAULT_BEHAVIOUR = ('traffic.sumo_follow:TightFollow+traffic.sumo_reroute:RerouteSolo+traffic.sumo_chain:ChainFormEase'
+                     '+traffic.sumo_link:LinkBrakeEase+traffic.sumo_room:MergeRoom')
 NO_SAMPLES_S = 1e12            # GoalLegs writes a position sample of every car this often: never, in a live scene
 
 
@@ -115,7 +118,7 @@ class LiveSumoHive:
                  drivers=None, uniform_av=True, links=True):
         from traffic import driver_traits
         self.out, self.seed, self.behaviour, self.draw = Path(out), int(seed), behaviour, draw
-        # SUMO's drivers: the approved baseline (traffic/driver_traits.DEFAULT, 'baseline-v3': fitted human traits,
+        # SUMO's drivers: the approved baseline (traffic/driver_traits.DEFAULT, 'baseline-v4': fitted human traits,
         # random start places, 65 mph mainline limits), as experiments/goal_legs_run.py --driver sumo uses
         self.drivers = driver_traits.resolve(drivers or driver_traits.DEFAULT)
         # hivemind cars as the one AV type (driver_traits.AV; Hudson, December 11: "woudln't it make sense for the

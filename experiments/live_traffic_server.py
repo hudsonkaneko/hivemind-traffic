@@ -319,14 +319,15 @@ def main(argv=None):
                              "stack on SUMO's own driver (traffic/live_sumo_hive.py), the share changed in the "
                              'running scene')
     parser.add_argument('--drivers', default=None,
-                        help="la-sumo-hive: trait set of SUMO's drivers (traffic/driver_traits.py; default baseline-v3)")
+                        help="la-sumo-hive: trait set of SUMO's drivers (traffic/driver_traits.py; default baseline-v4)")
     parser.add_argument('--human-hive', action='store_true',
                         help='la-sumo-hive: hivemind cars keep their human traits (default: the uniform AV type)')
     parser.add_argument('--no-links', action='store_true',
                         help='la-sumo-hive: do not read the links between hivemind cars for the view (traffic/hive_links.py)')
-    parser.add_argument('--behaviour', default='traffic.sumo_follow:CloseFollow+traffic.sumo_reroute:RerouteSolo',
-                        help="la-sumo-hive: the layer on the hivemind cars, module:Class built as Class(env, legs, "
-                             "seed) as experiments/goal_legs_run.py's, or none")
+    parser.add_argument('--behaviour', default='traffic.sumo_follow:TightFollow+traffic.sumo_reroute:RerouteSolo+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrakeEase+traffic.sumo_room:MergeRoom',
+                        help="la-sumo-hive: the layers on the hivemind cars, module:Class built as Class(env, legs, "
+                             "seed) as experiments/goal_legs_run.py's, joined by +, or none (default: release v7's, "
+                             "as av-v7 in experiments/sumo_sweep.py)")
     parser.add_argument('--share', type=float, help='la-integrated, la-sumo-hive: hivemind share of all cars, percent (default 50)')
     parser.add_argument('--arm', default='hive', choices=('hive', 'hive-quiet', 'rule'),
                         help='la-integrated: the share-sweep arm')

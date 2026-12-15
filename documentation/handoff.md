@@ -222,8 +222,9 @@ The full lists are "Known limits" in each release guide.
 
 ## 7. Live 3D view
 
-Needs Isaac Sim on a Windows PC with a GPU; the command is in the v3 guide. Without `--behaviour` it runs the v3
-arm. It is for looking only and writes no data. Hard stops at the zipper merge n35 (8 to 9 m/s²) show in every
+Needs Isaac Sim on a Windows PC with a GPU; the command is in the [README](../README.md#quick-commands). Since
+December 15 it runs the v7 layers by default (before that, v3's); to watch another arm, pass `--behaviour` with that
+arm's layers from `ARMS` in `experiments/sumo_sweep.py` (without `traffic.driver_traits:UniformAV+`). It is for looking only and writes no data. Hard stops at the zipper merge n35 (8 to 9 m/s²) show in every
 arm, v3 included; they come from SUMO's own safe-speed check.
 
 ## 8. What was checked on a clean install
