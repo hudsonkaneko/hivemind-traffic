@@ -16,19 +16,16 @@ LANEGRAPH = ROOT / 'highway_usd/la_10_110/lanegraph.json'
 class Vehicle:
     """SUMO's vehicle calls the link view reads; any other call (a command) fails the test."""
 
-    def __init__(self, leaders, accel=None):
-        self.leaders, self.accel = leaders, accel or {}
+    def __init__(self, leaders):
+        self.leaders = leaders
 
     def getLeader(self, car, look):
         return self.leaders.get(car)
 
-    def getAcceleration(self, car):
-        return self.accel.get(car, 0.)
 
-
-def scene(leaders, accel=None, cars='abcdef', t=0.):
+def scene(leaders, cars='abcdef', t=0.):
     states = {c: dict(lane_id=f'w{1 + (c > "c")}_0', lane_position=10. * i, speed=20. - i) for i, c in enumerate(cars)}
-    return SimpleNamespace(conn=SimpleNamespace(vehicle=Vehicle(leaders, accel)), states=states, time=t)
+    return SimpleNamespace(conn=SimpleNamespace(vehicle=Vehicle(leaders)), states=states, time=t)
 
 
 def follow_layer(now, own=1.5):
@@ -41,20 +38,80 @@ def test_short_gap_pairs_are_links_from_leader_to_follower():
     # f has the short time gap but drives 4 s behind e: allowed, not tight
     view = H.LinkView(env, 'abcdef', follow_layer({'b': .8, 'c': 1.2, 'd': .9, 'e': 1.5, 'f': .8}))
     assert view.refresh() == [['a', 'b', H.FOLLOW], ['b', 'c', H.CLOSING], ['e', 'f', H.CLOSING]]
-    assert view.counts == dict(follow=1, closing=2, braking=0, report=0, linked_cars=5)
+    assert view.counts == dict(follow=1, closing=2, braking=0, report=0, accelerating=0, linked_cars=5, link_braked=0)
 
 
-def test_links_are_read_every_half_second_and_a_braking_leader_lights_its_link():
-    env = scene({'b': ('a', 12.)}, accel={'a': -4.})
-    view = H.LinkView(env, 'ab', follow_layer({'b': .8}), settings=dict(settle_s=0.))
-    assert view.refresh() == [['a', 'b', H.BRAKING]]
-    env.conn.vehicle.accel['a'] = 0.
-    env.time = .3
-    assert view.refresh() == [['a', 'b', H.BRAKING]]                    # not read again yet
-    env.time = .5
-    assert view.refresh() == [['a', 'b', H.BRAKING]]                    # held for a second
-    env.time = 1.5
-    assert view.refresh() == [['a', 'b', H.FOLLOW]]
+def _drive(env, view, speeds, until, dt=.1):
+    """Step the fake scene to `until`: speeds(car, t) -> m/s. Returns [(t, {(from, to): kind})] per step."""
+    seen = []
+    while env.time < until - 1e-9:
+        env.time = round(env.time + dt, 3)
+        for car, st in env.states.items():
+            st['speed'] = speeds(car, env.time)
+        seen.append((env.time, {(a, b): k for a, b, k in view.refresh()}))
+    return seen
+
+
+def test_braking_and_accelerating_move_down_a_line_at_the_cars_own_timing():
+    # a line a <- b <- c <- d, all tight. a brakes at 3 m/s2 from 2.0 s for 2 s; each car behind starts 0.7 s after
+    # the one ahead (what its own driver does); all pull away at 2 m/s2 from 6.0 s, again 0.7 s apart.
+    order = 'abcd'
+    env = scene({'b': ('a', 10.), 'c': ('b', 10.), 'd': ('c', 10.)}, cars=order)
+
+    def speeds(car, t):
+        lag = .7 * order.index(car)
+        braked = 3. * min(max(t - 2. - lag, 0.), 2.)
+        return 25. - braked + 2. * min(max(t - 6. - lag, 0.), 2.)
+
+    view = H.LinkView(env, order, follow_layer({'b': .8, 'c': .8, 'd': .8}), settings=dict(settle_s=0.))
+    seen = _drive(env, view, speeds, 10.)
+    links = [('a', 'b'), ('b', 'c'), ('c', 'd')]
+
+    def first(link, kind):
+        return next(t for t, kinds in seen if kinds.get(link) == kind)
+
+    red = [first(link, H.BRAKING) for link in links]
+    green = [first(link, H.SPEEDING_UP) for link in links]
+    # each link turns with ITS leader, 0.7 s after the link ahead, a few tenths after that car's speed began to change
+    assert red[1] - red[0] == pytest.approx(.7, abs=.11) and red[2] - red[1] == pytest.approx(.7, abs=.11)
+    assert 2. < red[0] <= 2.5 and 6. < green[0] <= 6.6
+    assert green[1] - green[0] == pytest.approx(.7, abs=.11) and green[2] - green[1] == pytest.approx(.7, abs=.11)
+    assert all(set(kinds.values()) == {H.FOLLOW} for t, kinds in seen if t < 2.)           # steady: cyan
+    assert set(seen[-1][1].values()) == {H.FOLLOW}                                         # and cyan again after
+
+
+def test_small_speed_changes_do_not_flicker_and_loose_pairs_need_hard_braking():
+    import math
+    env = scene({'b': ('a', 10.), 'c': ('b', 70.)}, cars='abc')
+    view = H.LinkView(env, 'abc', follow_layer({'b': .8, 'c': .8}), settings=dict(settle_s=0.))
+    # a wanders by +-0.5 m/s2; b (leader of the loose pair b <- c) brakes at 2 m/s2: under the 2.5 for a loose pair
+    seen = _drive(env, view, lambda car, t: 25. + (.5 / 2.) * math.sin(2. * t) if car == 'a' else 25. - 2. * t
+                  if car == 'b' else 20., 5.)
+    assert all(kinds == {('a', 'b'): H.FOLLOW, ('b', 'c'): H.CLOSING} for _, kinds in seen)
+    # one short dip: the state lasts its hold, it does not blink for a single step
+    env2 = scene({'b': ('a', 10.)}, cars='ab')
+    view2 = H.LinkView(env2, 'ab', follow_layer({'b': .8}), settings=dict(settle_s=0.))
+    seen = _drive(env2, view2, lambda car, t: 25. - 4. * min(max(t - 1., 0.), .3), 4.)
+    red = [t for t, kinds in seen if kinds[('a', 'b')] == H.BRAKING]
+    assert red and red[-1] - red[0] >= .5 and len(red) == round((red[-1] - red[0]) / .1) + 1      # one unbroken spell
+    view3 = H.LinkView(scene({'b': ('a', 10.)}, cars='ab'), 'ab', follow_layer({'b': .8}))     # scene start: quiet
+    assert all(k == {('a', 'b'): H.FOLLOW} for _, k in _drive(view3.env, view3, lambda c, t: 25. - 3. * t, 3.))
+
+
+def test_a_car_the_link_is_braking_turns_its_link_red_in_that_step():
+    env = scene({'b': ('a', 12.), 'c': ('b', 12.)}, cars='abc', t=100.)
+    brake = SimpleNamespace(held={}, s=dict(act_brake=.8), act=True)
+    view = H.LinkView(env, 'abc', SimpleNamespace(layers=[follow_layer({'b': .8, 'c': .8}), brake]))
+    assert [k for _, _, k in view.refresh()] == [H.FOLLOW, H.FOLLOW]
+    brake.held['c'] = 31                                     # between two pair readings: the colour is read every step
+    env.time += .1
+    assert view.refresh() == [['a', 'b', H.FOLLOW], ['b', 'c', H.BRAKING]]
+    assert view.counts['link_braked'] == 1
+    brake.held.clear()
+    env.time += .1
+    assert view.refresh()[1][2] == H.BRAKING                 # held red: no red/violet flicker on on/off braking
+    env.time += .5
+    assert [k for _, _, k in view.refresh()] == [H.FOLLOW, H.FOLLOW]
 
 
 def test_a_car_catching_up_with_a_line_is_a_closing_link_and_stacks_are_read_through():
@@ -94,7 +151,7 @@ def test_beads_run_from_sender_to_receiver_on_an_arc():
     assert np.all(later[0, :, 0] < x) and later[0, -1, 0] > 80. - V.LINK_BACK_M            # moved on, not past b
     assert radius[0, 0] <= .25 and radius[1, 0] > 4 * radius[0, 0]         # thin up close; a long report: bigger beads
     _, from_above, _ = V.link_beads(cars, links, now=0., eye=(90., 0., 800.))
-    assert from_above[0, 0] > 4 * radius[0, 0]                                            # still seen from far above
+    assert from_above[0, 0] > 1.5 * radius[0, 0] and from_above[0, 0] <= V.LINK_PAIR_FAR_M  # seen, never a cloud                                            # still seen from far above
     loose, small, _ = V.link_beads(cars, [['a', 'b', 2]], now=0.)
     assert small[0, 0] < radius[0, 0] and loose[0, :, 2].min() > 5.
     far_pair = {'a': (100., 0., 5., 0., 1), 'b': (30., 0., 5., 0., 1)}
@@ -150,7 +207,12 @@ def test_lines_on_a_stage():
     assert min(z[:2 * n]) > 5. and max(z[2 * n:]) == -500.
     assert lines.draw(cars, [['a', 'b', 1]]) == 1                                  # the violet lines go under the road
     lines.draw(cars, [['a', 'b', 1]], eye=(90., 0., 500.))                         # from far above: wider lines
-    assert lines.wide == 8. and follow.GetWidthsAttr().Get()[0] == pytest.approx(8 * V.LINK_LINES[0][0])
+    assert lines.wide == V.LINK_WIDE_MAX and follow.GetWidthsAttr().Get()[0] == pytest.approx(V.LINK_WIDE_MAX * V.LINK_LINES[0][0])
+    assert follow.GetWidthsAttr().Get()[n] == pytest.approx(V.LINK_LINES[0][0])            # an unused line: base width
+    assert len(follow.GetWidthsAttr().Get()) == len(pts) and follow.GetWidthsInterpolation() == 'vertex'
+    assert follow.GetPrim().GetAttribute('primvars:doNotCastShadows').Get() is True     # light casts no shadow
+    near = V.line_widening(V.link_lines(cars, [['a', 'b', 1]])[0], eye=(90., 30., 10.))
+    assert near[0] < 1.                                                                     # each line its own width; thin up close
     assert max(p[2] for p in closing.GetPointsAttr().Get()) == -500.
 
 
@@ -181,3 +243,62 @@ def test_reading_the_links_moves_no_car():
     assert seen > 0 and none == 0                    # close-following pairs were found, and drawn only when on
     assert on == off                                 # every car, every step: the same place, heading and speed
     assert taus_on == taus_off
+
+
+def test_ribbon_style_runs_straight_roof_to_roof_so_a_line_joins_up():
+    import numpy as np
+    cars = {'a': (100., 0., 5., 0., 1), 'b': (90., 0., 5., 0., 1), 'c': (80., 0., 5., 0., 1)}
+    pos, kinds = V.link_lines(cars, [['a', 'b', 1], ['b', 'c', 3]], flat=True)
+    assert np.allclose(pos[:, :, 2], 5. + V.LINK_RIBBON_M)                 # no bow: every point at ribbon height
+    assert np.allclose(pos[0, -1], pos[1, 0])                               # a's link ends where b's begins
+    arc, _ = V.link_lines(cars, [['a', 'b', 1]])
+    assert arc[0, V.LINK_LINE_POINTS // 2, 2] > arc[0, 0, 2]                # the default style still bows
+
+
+def test_ribbon_on_a_stage():
+    pytest.importorskip('pxr')
+    from pxr import Usd, UsdGeom
+    stage = Usd.Stage.CreateInMemory()
+    lines = V.LinkLines(stage, flat=True)
+    cars = {'a': (100., 0., 5., 0., 1), 'b': (90., 0., 5., 0., 1)}
+    assert lines.draw(cars, [['a', 'b', 1]], eye=(95., 30., 10.)) == 1
+    follow = UsdGeom.BasisCurves(stage.GetPrimAtPath('/World/Traffic/LinkLines/Follow'))
+    assert follow.GetWidthsAttr().Get()[0] < V.LINK_LINES[0][0]             # thinner than the arcs' lines
+
+
+def test_ribbon_leaves_out_links_across_lanes():
+    cars = {'a': (100., 0., 5., 0., 1), 'b': (90., 0., 5., 0., 1), 'c': (88., 3.6, 5., 0., 1)}
+    pos, kinds = V.link_lines(cars, [['a', 'b', 1], ['a', 'c', 2], ['a', 'c', 4]], flat=True)
+    assert list(kinds) == [0, 3]                                # the side link drops; the report keeps its arc
+    assert len(V.link_lines(cars, [['a', 'c', 2]])[1]) == 1     # the arc style still draws it
+
+
+def test_nodes_style_keeps_cross_lane_links_flat_node_to_node():
+    import numpy as np
+    cars = {'a': (100., 0., 5., 0., 1), 'b': (90., 0., 5., 0., 1), 'c': (88., 3.6, 5., 0., 1)}
+    pos, kinds = V.link_lines(cars, [['a', 'b', 1], ['a', 'c', 2]], flat=True, cross=True)
+    assert list(kinds) == [0, 1] and np.allclose(pos[:, :, 2], 5. + V.LINK_RIBBON_M)
+    nodes = V.node_points(cars)
+    assert np.allclose(pos[1, 0], nodes['a']) and np.allclose(pos[1, -1], nodes['c'])   # segments end on the nodes
+
+
+def test_roof_nodes_on_linked_cars_only():
+    pytest.importorskip('pxr')
+    from pxr import Usd
+    stage = Usd.Stage.CreateInMemory()
+    nodes = V.RoofNodes(stage, capacity=4)
+    cars = {'a': (100., 0., 5., 0., 1), 'b': (90., 0., 5., 0., 1), 'h': (80., 0., 5., 0., 0)}
+    assert nodes.draw(cars, [['a', 'b', 1], ['a', 'h', 4]], slot_of={'a': 0, 'b': 1, 'h': 2}) == 2
+    pos = nodes.instancer.GetPositionsAttr().Get()
+    assert pos[0][2] == pytest.approx(5. + V.LINK_RIBBON_M) and pos[2][2] < 5. + 1.   # a report adds no node
+    assert pos[3][2] == -500.
+
+
+def test_nodes_style_drops_segments_too_long_to_read_and_their_lone_nodes():
+    cars = {'a': (100., 0., 5., 0., 1), 'far': (20., 7., 5., 0., 1)}
+    assert len(V.link_lines(cars, [['a', 'far', 2]], flat=True, cross=True)[1]) == 0
+    pytest.importorskip('pxr')
+    from pxr import Usd
+    stage = Usd.Stage.CreateInMemory()
+    nodes = V.RoofNodes(stage, capacity=2)
+    assert nodes.draw(cars, [['a', 'far', 2]], slot_of={'a': 0, 'far': 1}) == 0
