@@ -9,7 +9,7 @@ scoring runner that measures it. It replaces release v1 (the Python rule driver,
 **No sweep has been run for this release.** The numbers quoted under "What is known so far" are three-seed runs
 made while building; they are there to tell the analysis what to expect, not as results.
 
-Built from `sumo-base-hivemind` at fe623a0 (formerly `claude/project-thread-wubp25`), plus the live Isaac view
+Built from the build branch `sumo-base-hivemind` at fe623a0 (branch since deleted; the commit is in `main`), plus the live Isaac view
 (`sumo-isaac-live-view`, PR 141) and early lane planning (`sumo-early-lane-planning`, PR 139).
 
 ## The simulation, end to end

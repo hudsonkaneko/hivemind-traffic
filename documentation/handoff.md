@@ -1,14 +1,14 @@
-# Handoff guide: running the hivemind sweeps (releases v3, v4, v5)
+# Handoff guide: running the hivemind sweeps (releases v3 to v7)
 
-Written December 13, 2026 for the person who runs the sweeps and writes the analysis. It is the one page to start
-from. The release guides hold the detail and the measured tables: [v3](release-v3.md) (the simulation, every arm,
-every output file), [v4](release-v4.md), [v5](release-v5.md). Where this page and a release guide disagree, this
-page is newer.
+The one page to start from, for the person who runs the sweeps and writes the analysis. Updated December 15, 2026
+for release v7. The release guides hold the detail and the measured tables: [v3](release-v3.md) (the simulation,
+every arm, every output file), [v4](release-v4.md), [v5](release-v5.md), [v6](release-v6.md),
+[v7](release-v7.md). Where this page and a release guide disagree, this page is newer.
 
-The code is `main` (tag `v5`). Nothing here picks the experiment matrix (car counts, shares, seeds, primary
-outcome): that is yours.
+The code is `main` (tag `v7`, the GitHub Release marked Latest). Nothing here picks the experiment matrix (car
+counts, shares, seeds, primary outcome): that is yours.
 
-## 1. Install (checked on a fresh clone of tag v5)
+## 1. Install
 
     git clone https://github.com/hudsonkaneko/hivemind-traffic.git
     cd hivemind-traffic
@@ -20,7 +20,7 @@ requirements-ci.txt`. No `SUMO_HOME` is needed: the pip packages bring SUMO 1.27
 
 - The environment **must be named `.venv-traffic` and sit in the project folder**, or the launcher will not find it.
 - Python 3.11. SUMO must be 1.27.1 for cells to be comparable with ours; `requirements-ci.txt` pins it
-  (`eclipse-sumo`, `libsumo`, `traci`, `sumolib`).
+  (`eclipse-sumo`, `libsumo`, `sumo-data`, `traci`, `sumolib`).
 - The install downloads PyTorch (CPU build, from download.pytorch.org, about 200 MB). The sweep never trains
   anything, but the code imports it, so the sweep does not start without it. If that site is blocked on your
   network, `pip install torch==2.14.0` from PyPI works too (larger download).
@@ -35,9 +35,12 @@ models for it (local files, never pushed).
 
     python experiments/sumo_sweep.py smoke
 
-It runs 23 short cells (300 cars, 6 minutes, shares 0 / 50 / 100, every arm of section 4), two at a time, then
+Run this first in every fresh copy: the first cells build the map, and several parallel cells starting on an
+unbuilt map can race on its `manifest.json` (one may fail). Once built, parallel sweeps are fine.
+
+It runs 27 short cells (300 cars, 6 minutes, shares 0 / 50 / 100, every arm of section 4), two at a time, then
 builds `outputs/sumo-sweep/smoke/cells.csv` and runs the strict check. A good run ends with
-`23 cells, 0 problems, ... flags` and exit code 0. Flags that say "goal given with too little notice" are known and
+`27 cells, 0 problems, ... flags` and exit code 0. Flags that say "goal given with too little notice" are known and
 harmless. A problem, a collision or a teleport is not: stop and report it.
 
 Then, once per machine, the launcher's own test (about 5 minutes, prints PASS or FAIL):
@@ -54,28 +57,35 @@ seeds, press Start. The window shows the exact command it will run. Under "More 
 | Compare hivemind ON vs OFF (ticked) | `av-off` and `av-hive` | v3 |
 | Tight following (v4) | `av-tight-chain` | v4 |
 | Link braking (v5) | `av-tight-brake-room` | v5 |
+| Slow close-up (v6) | `av-v6` | v6 |
+| Eased let-off (v7) | `av-v7` | v7 |
 | Chain forming (old), Link outages, Each feature alone | side experiments | not a release arm |
 
-The all-human run (share 0) is always added. Presets "Dense v4 test" and "Dense v5 test" fill in 2,000 cars, 80%,
-3 seeds. **Set "Parallel jobs" to your core count minus 2** (the default 14 is for a 16-core PC, and the time
-estimate assumes that PC). The launcher needs Edge or Chrome. It does **not** offer the no-link controls: add them
-from the command line under the same name, then `collect` again (below).
+The all-human run (share 0) is always added. The "Dense v7 test" preset fills in 2,000 cars, 80%, 3 seeds with
+v4 to v7 ticked: plain AVs, v3, v4, v5, v6 and v7 on identical traffic (21 runs). **Set "Parallel jobs" to your
+core count minus 2** (the default 14 is for a 16-core PC, and the time estimate assumes that PC). The launcher
+needs Edge or Chrome. It does **not** offer the no-link controls: add them from the command line under the same
+name, then `collect` again (below).
 
 **From the command line** (the same thing, any system; `^` continues a line in cmd, use `\` on Linux):
 
-    python experiments/sumo_sweep.py run --totals 2000 --shares 0 80 --seeds 3 --minutes 60 --measure-from 1200 ^
-        --jobs 14 --arms av-off av-hive av-gap-app av-tight-chain av-tight-brake-room av-tight-app --tag my-sweep
+    python experiments/sumo_sweep.py run --totals 2000 --shares 0 80 --seeds 3 --minutes 40 --measure-from 1200 ^
+        --jobs 14 --arms av-off av-hive av-tight-chain av-tight-brake-room av-v6 av-v7 av-tight-app --tag my-sweep
     python experiments/sumo_sweep.py collect --tag my-sweep
     python experiments/sumo_sweep.py check --tag my-sweep --strict
 
-- `--shares` must include `0` to get the all-human run. `--minutes` counts from the start; `--measure-from`
-  (seconds) is the warm-up left out of every score. Dense cells need 60 minutes with `--measure-from 1200`.
+- `--shares` must include `0` to get the all-human run. `--minutes` counts from the start of the run;
+  `--measure-from` (seconds) is the warm-up left out of every score. Congestion builds for 10 to 20 minutes, so
+  dense cells need `--measure-from 1200`. The release checks used `--minutes 40 --measure-from 1200` (the
+  launcher's default); longer runs give more measured time per cell.
 - A stopped sweep resumes: the same command runs only the missing cells. Reusing a `--tag` adds to it.
 - **Without `--arms`, `run` uses the v3 set only** (`av-off av-hive av-follow av-gap av-app av-gap-app`). The v4
-  and v5 arms must be named.
+  to v7 arms must be named.
+- Repeat runs are identical from v6 on (`run` starts every cell with `PYTHONHASHSEED=0`): re-running a cell gives
+  the same numbers, so more seeds, not repeats, give more information.
 - Price a sweep before starting it: `bench --arm av-hive --tag bench-mine`, then `plan ... --cost-from bench-mine`
-  (table in the v3 guide). On the 16-core PC a 60-minute cell takes about 1.2 h at 1,400 cars and 2 h at 2,000,
-  14 at a time.
+  (table in the v3 guide). On the 16-core PC one simulated minute takes about 1.2 wall minutes at 1,400 cars and
+  1.9 at 2,000, 14 cells at a time.
 - Results land in `outputs/sumo-sweep/<tag>/`. That folder is not in Git: back it up yourself.
 
 ### Recommended density (a recommendation: the matrix is your call)
@@ -85,20 +95,20 @@ Suggested levels for the atlas, from light to heavy:
 | Level | Cars | What the traffic is like | Seeds |
 | --- | --- | --- | --- |
 | Light | 250 | free flow (250 to 400 cars): plain AVs average 53 to 55 mph, the open freeway about 61 mph | full |
-| Onset | 500 | where queues start to form | full |
+| Onset | 500 | queues start to form (congestion sets in between 400 and 600) | full |
 | Congested | 1,400 | standing queues; the main setting for hivemind claims | full |
 | Stress | 2,000 | heavy queues; where the costs show | fewer |
 
 What to expect at each level:
 
-- **Light (250 to 400 cars; one seed, junction-fix build, 80% share, 0 collisions in 16 runs).** Hivemind neither
-  helps nor hurts distance (+1 to 3%), and humans miss fewer exits. Its costs there: hard braking 2 to 3 times
-  plain AVs' (small in absolute terms) and about +2% fuel for v5. Below 1,400 cars v5 is within about 1% of v3.
-  This is the row that shows hivemind does no harm when there is nothing to fix. One seed only so far.
-- **Congested (1,400 cars), with the full seed count.** Cheaper to run than 2,000, and the hivemind gain is about
-  the same at both counts (v5 about +6% over v3 at 1,400 and at 2,000).
+- **Light (250 to 400 cars; one seed, 80% share, with the junction hold, 0 collisions in 16 runs).** Hivemind
+  neither helps nor hurts distance (+1 to 3%), and humans do not miss more exits. Its costs there: hard braking 2
+  to 3 times plain AVs' (small in absolute terms) and about +2% fuel for v5. Below 1,400 cars v5 is within about 1%
+  of v3. This is the row that shows hivemind does no harm when there is nothing to fix. One seed only so far.
+- **Congested (1,400 cars), with the full seed count.** Cheaper to run than 2,000, and the hivemind gain over v3 is
+  about the same at both counts (v5 +6.2% at 1,400, +6.0% at 2,000, with the junction hold).
 - **Stress (2,000 cars), with fewer seeds.** The human missed-exit gap appears only here, and hard braking is worst
-  here. Human missed exits per 100 human trips in the measured window:
+  here. Human missed exits per 100 human legs, counted over the measured window (all legs, arrived or not):
 
   | Cars | `av-off` | v3 `av-hive` | v5 `av-tight-brake-room` |
   | --- | --- | --- | --- |
@@ -111,31 +121,33 @@ What to expect at each level:
 ## 4. Which arm is which
 
 All arms share one cohort per seed and car count (same places, goals and treated cars), so compare arms **within
-a seed**. Share 0 is arm `none`.
+a seed**. Share 0 is arm `none`. Each hivemind arm from v5 on is the one before it plus one layer, so neighbouring
+arms show what each layer adds.
 
 | Arm | What the treated cars do | Role |
 | --- | --- | --- |
 | `none` (share 0) | every car is a human driver | all-human base |
 | `av-off` | uniform automated driver, 1.5 s gap, no cooperation | **the baseline for every hivemind claim** |
-| `av-hive` | `av-off` + 0.8 s gap behind a hivemind car + rerouting on shared road speeds | **v3 hivemind arm** |
+| `av-hive` | `av-off` + 0.8 s gap behind a hivemind car + rerouting on shared road speeds | v3 hivemind arm |
 | `av-gap-app` | `av-off` + 0.8 s behind anyone + a navigation app | no-link control of v3 (command line only) |
-| `av-tight-chain` | `av-off` + 0.4 s setting behind a hivemind car + rerouting + lines forming | **v4 hivemind arm** |
-| `av-tight-brake-room` | v4 + the link brakes a follower early + room for a merging human | **v5 hivemind arm** |
-| `av-tight-app` | `av-off` + 0.4 s behind anyone + a navigation app | no-link control of v4 and v5 (command line only) |
+| `av-tight-chain` | `av-off` + 0.4 s setting behind a hivemind car + rerouting + lines forming | v4 hivemind arm |
+| `av-tight-brake-room` | v4 + the link brakes a follower early + room for a merging human | v5 hivemind arm |
+| `av-v6` | v5 + a linked car closes on its hivemind leader slowly | v6 hivemind arm |
+| `av-v7` | v6 + when the link stops braking a car, the braking is eased off instead of dropped at once | **v7 hivemind arm (latest)** |
+| `av-tight-app` | `av-off` + 0.4 s behind anyone + a navigation app | no-link control of v4 to v7 (command line only) |
 
 Parts and side arms (`av-follow`, `av-reroute`, `av-app`, `av-gap`, `av-tight`, `av-tight-brake`, `av-tight-room`,
-`hive-off`, and more) are listed in the v3, v4 and v5 guides.
+`hive-off`, and more) are listed in the release guides.
 
-Two rules:
+Three rules:
 
 - **Report a no-link control beside every hivemind arm.** Most of the gain needs no communication (short gaps and
   rerouting do it). What the link adds is measured as hivemind arm against its control.
-- **`av-hive` has meant different things in older tags.** Never mix cells from before release v3 with new ones.
-  `run.json` in each cell records the layer stack and the code commit.
-
-A next release (v6) is being tested: it holds cars in their lane for the last stretch before ten junctions, to
-remove the rare junction collision of section 6. If it ships it changes how **every** arm drives near those
-junctions, so cells from v5 and v6 must not be mixed in one comparison.
+- **Do not mix cells from before v6 with cells from v6 on.** v6 added a junction lane hold that changes how every
+  arm drives, plain AVs and all-human traffic included (section 6). v6 and v7 cells of the same arm and seed are
+  comparable.
+- **`av-hive` has meant different things in tags before v3.** `run.json` in each cell records the layer stack, the
+  code commit and the `junction_hold` block, so a cell's build can always be checked.
 
 ## 5. What the output columns mean
 
@@ -165,60 +177,64 @@ way from the whole-fleet measures. Below about 1,000 cars they are usable; state
 with any figure.
 
 **Missed exits:** `all_leg_missed_splits`, `hm_...`, `reg_...`. The release guides quote missed-split numbers
-counted in different ways (all legs, counted legs, humans only), so they do not match each other. Compare this
-column only between arms of one sweep, and for humans use a rate: `reg_leg_missed_splits` per 100
-`reg_legs_counted`.
+counted in different ways (all legs of the run, legs in the measured window, humans only), so they do not match
+each other. Compare this column only between arms of one sweep, and for humans use a rate: `reg_leg_missed_splits`
+per 100 `reg_legs_counted`. Do not count only arrived legs: that reverses the order of the arms, because a leg with
+a miss is less likely to finish inside the window.
+
+**Smoothness:** the sweep's own columns are `jerk_over_10` and the hard-brake counts, for the whole fleet. The
+let-off and sawtooth counts in the v7 guide came from a separate probe used while building and are not columns.
 
 ## 6. Known issues (state these with any result)
 
-1. **Humans miss more exits under v4 and v5, at 2,000 cars only.** At 2,000 cars and 80% share, per 100 human goal
-   legs (all legs of the run): 5.4 with `av-off`, 5.5 with v3, 7.2 with v4, 6.7 with v5. Counted per 100 human trips
-   in the measured window only, the same comparison reads 5.0 / 8.0 / 10.9 for `av-off` / v3 / v5, and at 1,400
-   cars there is no gap (4.8 / 3.1 / 3.4). The two countings give different numbers, so **always state which
-   counting a missed-exit figure uses, next to the number.** Nearly all of the extra misses (92 of 93, v5 against v3) are at
-   two short exit roads with a standing queue, which gets longer because more traffic arrives. Elsewhere human miss
-   rates are flat or lower, and humans still drive more distance under v5 than under v3. This replaces the line in
-   the v5 guide that blamed tight lines being hard to merge into. Report it openly, broken down by exit.
-2. **Hard braking rises with the tighter arms.** Per 1,000 car-steps at 2,000 cars and 80%: `av-off` 0.05, v3
-   0.29, v4 1.81, v5 0.69. So v5 is 2.4 times v3 and v4 is 6 times v3. The no-link controls are worse (0.50 and
-   5.05). It grows with the share.
-3. **A rare side collision inside a junction.** SUMO lane changes take about 3 s and can finish inside a junction.
-   Seen once in about 75 dense runs, in an arm that was not released; the cause applies to every arm. Count
-   collisions per run (`collisions` in `cells.csv`, ids in `run.json`), always run `check --strict`, and report any
-   collision as a finding next to `av-off` of the same seed. The fix is the v6 candidate of section 4.
-4. **Few conditions are measured.** The release guides give v5 at 2,000 cars, 80% share, 3 seeds, and v4 against
-   `av-off` also at 1,000 and 1,400 cars for shares 25 / 50 / 100; the density figures in section 3 add 1,400 cars
-   at 80%. Anything else is new ground.
-5. **v5 is "same distance as v4, much smoother", not faster.** Its +3.6% distance over v4 is inside the seed spread.
-6. **Hivemind arms were not bit-repeatable before the v6 fix.** The same arm and seed run twice could differ by up
-   to 2.5% in distance. Until v6, treat differences of a few percent between arms as noise, trust means over seeds,
-   not one cell, and plan for 10 or more seeds (three give a direction).
+1. **Humans miss more exits at 2,000 cars.** Per 100 human legs over the measured window: `av-off` 5.0, v3 8.0,
+   v5 10.9; at 1,400 cars there is no gap (4.8, 3.1, 3.4). Over all legs of the run at 2,000 cars: v3 6.02, v6
+   7.13, v7 6.40. Almost all of the extra misses are at two short exit roads with a standing queue (the ends of
+   `w969805084` and `w519326495`), which is longer because more traffic arrives; elsewhere human miss rates are flat
+   or lower. **State the counting next to every missed-exit number**, and report the two exits separately.
+2. **Hard braking is about twice v3's.** Over 3 m/s², per 1,000 car-steps, 2,000 cars, 80%, with the junction hold:
+   v3 0.30, v5 0.81, v6 0.71, v7 0.61. The hardest brakes (over 4.5 m/s²) stay about 3.6 times v3's (v7 0.050
+   against 0.014). Hard braking rises steeply with the share (v5 at 1,400 cars, 100%: 1.84 against 0.04 for plain AVs).
+3. **The junction lane hold (v6 on) is a sim fix, not a driving feature.** SUMO lane changes take 3 s and are not
+   re-checked once started, so before v6 a change could finish inside a junction where the map bans it (one side
+   collision in about 75 dense runs). From v6, cars keep their lane for the last 1.7 s + 5 m before those ten
+   junctions: 0 such lane changes and 0 collisions in 51 PC runs. Lane changes still finish inside other junctions,
+   which have no ban. Count collisions per run anyway (`collisions` in `cells.csv`, ids in `run.json`), always run
+   `check --strict`, and report any collision as a finding next to `av-off` of the same seed.
+4. **Runs from v5 and earlier carry noise.** Before v6, two runs of the same hivemind arm and seed differed by up to
+   2.5% in distance. Differences of a few percent between hivemind arms in older runs are not evidence.
+5. **The no-link control does not reach the same gap.** Against `av-tight-app` (2,000 cars, 80%, 3 seeds, with the
+   hold) v6 cuts hard braking 85% in every seed and drives 4.5% further, but the control's median gap at speed is
+   1.11 s against 0.57 s, because lines do not form without the link. It is not a pure "same gap, no link"
+   comparison, and humans miss 12% more exits under v6 than under the control.
+6. **Few conditions are measured.** v6 and v7 at 80% share, 1,400 and 2,000 cars, 3 seeds; v5 also at 1,400 cars for
+   shares 25 / 50 / 80 / 100; light traffic at one seed. Anything else is new ground. Three seeds give a direction,
+   not an interval: plan for 10 or more.
 7. **Safety of the short gap is not shown by the loop.** SUMO cars are collision-free at these gaps with or
-   without the link. The safety claim rests on the separate braking model (`experiments/shared_brake_test.py`).
-8. **The v5 against no-link control comparison needs a re-run on v6.** The figures in the v5 guide (`av-tight-app`:
-   v5 +11% distance, -86% hard braking) were run before the junction fix, which changes how every arm drives near
-   ten junctions. Re-run both arms on the same release before quoting that comparison.
-9. **Absolute flows are not realistic.** The I-10 eastbound lane drop passes about 720 cars per lane per hour, a
+   without the link. The safety claim rests on the separate braking model (`experiments/shared_brake_test.py`,
+   `documentation/shared-brake-test-v01.md`).
+8. **Absolute flows are not realistic.** The I-10 eastbound lane drop passes about 720 cars per lane per hour, a
    property of how SUMO merges there. Quote changes between arms, not absolute capacity.
+9. **Seed 2 at 2,000 cars places 1,999 cars** in every arm (a placement limit). Comparisons are fair; that seed's
+   totals are 0.05% short.
 
 The full lists are "Known limits" in each release guide.
 
 ## 7. Live 3D view
 
-Needs Isaac Sim on a Windows PC with a GPU; the command is in the v3 guide. It shows the v3 arm, is for looking
-only, and writes no data.
+Needs Isaac Sim on a Windows PC with a GPU; the command is in the v3 guide. Without `--behaviour` it runs the v3
+arm. It is for looking only and writes no data. Hard stops at the zipper merge n35 (8 to 9 m/s²) show in every
+arm, v3 included; they come from SUMO's own safe-speed check.
 
-## 8. What the clean-install test covered (December 13, 2026)
+## 8. What was checked on a clean install
 
-A fresh clone of tag `v5` on Linux (Python 3.11, 4 cores), following the release guides only. Two gaps stopped
-every run and are fixed in this guide and in `requirements-ci.txt`: `libsumo` was not installed, and PyTorch was
-not mentioned. After that:
+- **December 13, tag v5** (Linux, Python 3.11, 4 cores), following the release guides only. Two gaps stopped every
+  run and are fixed in `requirements-ci.txt` and this guide: `libsumo` was not installed, and PyTorch was not
+  mentioned. After that: `smoke` 23 cells, 0 problems; a small sweep of the v3 to v5 arms with `collect` and
+  `check --strict`, 12 cells, 0 problems; `tools/sweep_launcher/selftest.py` PASS; every `cells.csv` column named
+  in section 5 exists. On Windows, `libsumo` from pip also failed to load its DLLs; `traffic/__init__.py` now points
+  it at the eclipse-sumo wheel's, and the Windows CI job runs the libsumo tests.
+- **December 15, v7 with this guide** (same machine, fresh clone): `smoke` 27 cells (every arm through `av-v7`), 0 problems, 0 flags, 0 collisions, 20 minutes at 2 jobs.
 
-- `smoke`: 23 cells, 0 problems, 0 collisions, 15 minutes at 2 jobs.
-- A small sweep (300 cars, shares 0 and 80, 2 seeds, 6 minutes, arms `av-off av-hive av-tight-chain
-  av-tight-brake-room av-tight-app`), then `collect` and `check --strict`: 12 cells, 0 problems.
-- `tools/sweep_launcher/selftest.py`: PASS.
-- Every `cells.csv` column named in section 5 exists.
-
-Not covered: Windows itself (the `.cmd` launcher and its window were last checked on the 16-core PC for releases
-v3 to v5), and the Isaac view.
+Not covered here: the launcher window on Windows (last checked on the 16-core PC with each release), and the Isaac
+view.

@@ -24,7 +24,7 @@ What it costs: hard braking is 6 times v3's (1.81 against 0.29 per 1,000 car-ste
 time against 26% (v3) and 16% (av-off). Lines forming add closeness and fewer missed splits, not distance (47.0%
 with and without).
 
-## Not shipped: the link controller (`LinkFollow`, `LinkFollowV2` in `traffic/sumo_link.py` on branch `tight-link-following-v4`; arms `av-link`, `av-link-chain`)
+## Not shipped: the link controller (`LinkFollow`, `LinkFollowV2` in `traffic/sumo_link.py` on branch `archive/tight-link-following-v4`; arms `av-link`, `av-link-chain`)
 
 A follower that takes its leader's acceleration over the link and corrects the gap. On a straight road it holds
 0.49 s with no amplification of braking, and in traffic it halves the hard braking of the tight setting. It is OFF

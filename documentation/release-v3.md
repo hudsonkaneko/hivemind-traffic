@@ -19,7 +19,7 @@ release v4, built separately, and nothing here depends on it.
 **The sweep to report has not been run for this release.** The numbers under "What is known so far" are
 three-seed runs made while building; they tell the analysis what to expect and are not results.
 
-Built from `sumo-base-hivemind` at b7f56df (the frozen commit of the final-v1 runs; the driving code is unchanged),
+Built from the build branch `sumo-base-hivemind` (since deleted; the commit is in `main`) at b7f56df (the frozen commit of the final-v1 runs; the driving code is unchanged),
 plus the launcher and the viewer's link lines and car models.
 
 ## The simulation, end to end
