@@ -968,17 +968,22 @@ BRAKE_SMOOTH_S = .3                     # smoothing time of the deceleration
 BRAKE_HOLD_S, BRAKE_HARD_HOLD_S = .5, 1.
 BRAKE_STOPPED = .3                      # m/s: a car standing (in a queue) keeps its brake lights on
 # (name, lamp size, colour, glow). A glow of 6-18 rendered orange in Isaac (tone mapping), so deep red, less glow.
-BRAKE_LOOKS = (('On', (.05, .28, .12), (.9, 0., 0.), 2.5),
-               ('Hard', (.07, .36, .16), (1., 0., 0.), 7.))
+# Check 2: at 2.5 vs 7 both saturated to the same red, so the normal look is now dim and only the hard one glows.
+BRAKE_LOOKS = (('On', (.05, .24, .11), (.55, 0., 0.), .9),
+               ('Hard', (.07, .3, .15), (1., .02, 0.), 8.))
 # models the lamps sit on (length, width, height) m, nose at x=0: the hivemind car (SimReady, 4.97 m at lamp height,
 # measured 12-14) and the block car of the proxy detail; human models bring their own from the pack's manifest
 BRAKE_POLICY_CAR, BRAKE_BLOCK_CAR = (4.97, 1.95, 1.6), (4.6, 1.8, 1.5)
 
 
-def lamp_place(size):
-    """(x, y, z) of the left lamp's centre on a car of `size` (length, width, height): flush with its tail."""
+BRAKE_HUMAN_INSET_M = .13      # the pack's length_m is the bumper; the tail at lamp height is ~0.07-0.14 m shorter
+
+
+def lamp_place(size, inset=0.):
+    """(x, y, z) of the left lamp's centre on a car of `size` (length, width, height): flush with its tail, inside
+    its rounded corners (0.30 x width; 0.36 hung past the corner from a three-quarter view), at tail-light height."""
     length, width, height = size
-    return -(length + .01), .36 * width, min(max(.55 * height, .75), 1.3)
+    return -(length - inset + .01), .30 * width, min(max(.62 * height, .8), 1.35)
 
 
 def lamp_models(fleet, full):
@@ -1058,7 +1063,7 @@ class BrakeLights:
             look.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), 'surface')
             looks.append((name, size, color, look))
         for m, car in enumerate(sizes):                 # prototype index = model * 2 + look
-            x, y, z = lamp_place(car)
+            x, y, z = lamp_place(car, 0. if m < 2 else BRAKE_HUMAN_INSET_M)     # 0, 1: hivemind car and block car
             for name, size, color, look in looks:
                 proto = UsdGeom.Xform.Define(stage, f'{root}/Prototypes/{name}_{m:02d}')
                 for side, sy in (('L', y), ('R', -y)):
@@ -1076,33 +1081,47 @@ class BrakeLights:
         self._pos[:, 2] = -500.
         self._yaw = np.zeros(self.capacity, np.float32)
         self._proto = np.zeros(self.capacity, np.int32)
-        self._write()
+        self.slot_of, self.free = {}, list(range(self.capacity - 1, -1, -1))
+        self._write(protos=True)
 
-    def _write(self):
+    def _write(self, protos=False):
         from pxr import Gf, Vt
         inst = self.instancer
         inst.GetPositionsAttr().Set(Vt.Vec3fArray.FromNumpy(self._pos))
         inst.GetOrientationsAttr().Set(Vt.QuathArray([Gf.Quath(math.cos(y / 2), 0., 0., math.sin(y / 2))
                                                       for y in self._yaw]))
-        inst.GetProtoIndicesAttr().Set(Vt.IntArray.FromNumpy(self._proto))
+        if protos:
+            inst.GetProtoIndicesAttr().Set(Vt.IntArray.FromNumpy(self._proto))
 
     def draw(self, cars, frame, model_of=None):
         """cars: the blended poses {id: (x, y, z, yaw, ours)}; frame: the newest SUMO frame; model_of(id): the car's
-        lamp model (default 0). Returns lit cars."""
+        lamp model (default 0). Returns lit cars. A lit car keeps its instance slot until its lamps go out, and the
+        prototype indices are written only when one changes: with slots handed round every tick, DLAA and the
+        denoiser dropped a moving car's lamps in about 1 frame in 4 (second Isaac check 12-14)."""
+        import numpy as np
         lit = self.state.update(frame)
-        n = 0
-        for vid, level in lit.items():
-            pose = cars.get(vid)
-            if pose is None or n >= self.capacity:
-                continue
-            self._pos[n] = pose[:3]
-            self._yaw[n] = pose[3]
-            self._proto[n] = 2 * (model_of(vid) if model_of is not None else 0) + level - 1
-            n += 1
+        shown = {v: lv for v, lv in lit.items() if v in cars}
+        for vid in [v for v in self.slot_of if v not in shown]:
+            slot = self.slot_of.pop(vid)
+            self._pos[slot, 2] = -500.
+            self.free.append(slot)
+        protos_changed = False
+        for vid, level in shown.items():
+            slot = self.slot_of.get(vid)
+            if slot is None:
+                if not self.free:
+                    continue
+                slot = self.slot_of[vid] = self.free.pop()
+            pose = cars[vid]
+            self._pos[slot] = pose[:3]
+            self._yaw[slot] = pose[3]
+            proto = 2 * (model_of(vid) if model_of is not None else 0) + level - 1
+            if self._proto[slot] != proto:
+                self._proto[slot], protos_changed = proto, True
+        n = len(self.slot_of)
         if not n and not self.shown:
             return 0
-        self._pos[n:self.shown, 2] = -500.
-        self._write()
+        self._write(protos=protos_changed)
         self.shown = n
         return n
 

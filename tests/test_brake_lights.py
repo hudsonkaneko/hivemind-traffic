@@ -29,8 +29,8 @@ def test_sumo_on_off_braking_every_step_shows_as_one_steady_normal_brake():
 
 
 def test_lamps_sit_flush_with_each_models_tail():
-    x, y, z = V.lamp_place((4.16, 1.7, 1.45))
-    assert x == pytest.approx(-4.17) and 0.5 < y < .7 and .75 <= z <= 1.3
+    x, y, z = V.lamp_place((4.16, 1.7, 1.45), inset=V.BRAKE_HUMAN_INSET_M)
+    assert x == pytest.approx(-4.17 + V.BRAKE_HUMAN_INSET_M) and .45 < y < .55 and .8 <= z <= 1.35
     assert V.lamp_place(V.BRAKE_POLICY_CAR)[0] < -4.95
 
 
@@ -68,3 +68,19 @@ def test_each_fleet_prototype_maps_to_its_cars_size():
     assert [sizes[m] for m in of[2 * k:]] == [h['size'] for h in humans] * 2   # each human model and its far copy
     sizes, of = V.lamp_models(SimpleNamespace(humans=[], human_base=k, human_far=k), full=False)
     assert sizes[of[0]] == V.BRAKE_BLOCK_CAR
+
+
+def test_a_lit_car_keeps_its_lamp_slot_and_slots_free_when_lamps_go_out():
+    pytest.importorskip('pxr')
+    from pxr import Usd
+    stage = Usd.Stage.CreateInMemory()
+    lights = V.BrakeLights(stage, capacity=4)
+    cars = {'a': (0., 0., 0., 0., 1), 'b': (10., 0., 0., 0., 1)}
+    lights.draw(cars, frame(0., a=0., b=0.))                    # both standing: lit
+    slots = dict(lights.slot_of)
+    lights.draw(cars, frame(.1, a=0., b=0.))
+    assert lights.slot_of == slots
+    cars['b'] = (30., 0., 0., 0., 1)
+    for i in range(2, 12):
+        lights.draw(cars, frame(i / 10, a=0., b=20.))           # b drives off: its lamps go out after the hold
+    assert list(lights.slot_of) == ['a'] and lights._pos[slots['b'], 2] == -500.
