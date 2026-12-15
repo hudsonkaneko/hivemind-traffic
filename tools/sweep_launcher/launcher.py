@@ -51,6 +51,8 @@ REROUTE = 'traffic.sumo_reroute:RerouteSolo'
 CHAIN = 'traffic.sumo_chain:ChainForm'
 TIGHT_ARM = 'av-tight-chain'     # release v4: the runner's own arm (tight following + rerouting + lines forming)
 V5_ARM = 'av-tight-brake-room'   # release v5: v4 + the link as earlier braking only + room for human mergers
+V6_ARM = 'av-v6'                 # release v6: v5 + a slow close-up on the hivemind leader
+V7_ARM = 'av-v7'                 # release v7: v6 + the link's braking wound down instead of let off in one step
 # Wall minutes per simulated minute of one run on the 16-core PC, from the ms per 0.1 s step of finished 40-minute
 # sweeps there, run about 12 at a time (run.json `ms_per_step`, December 12, 2026): 1,000 cars 68 ms (reroute-ctrl,
 # v4-80), 1,400 cars 121 ms and 2,000 cars 186 ms (scale-check). 600 cars is scaled from 1,000 (no long run yet).
@@ -70,6 +72,16 @@ def chain_available():
 def v5_available():
     """Release v5 needs the link-braking and merge-room layers in this copy of the code."""
     return chain_available() and all((ROOT / 'traffic' / f).exists() for f in ('sumo_link.py', 'sumo_room.py'))
+
+
+def v6_available():
+    """Release v6 needs v5 plus the slow close-up layer in this copy of the code."""
+    return v5_available() and 'class LinkBrakeSmooth' in (ROOT / 'traffic' / 'sumo_link.py').read_text(encoding='utf-8')
+
+
+def v7_available():
+    """Release v7 needs v6 plus the eased let-off layer in this copy of the code."""
+    return v6_available() and 'class LinkBrakeEase' in (ROOT / 'traffic' / 'sumo_link.py').read_text(encoding='utf-8')
 
 
 # ------------------------------------------------------------------------------------------------ the plan
@@ -125,11 +137,13 @@ def plan(c):
     chain = bool(c.get('chain')) and chain_available()
     tight = on and bool(c.get('tight')) and chain_available()
     v5 = on and bool(c.get('v5')) and v5_available()
+    v6 = on and bool(c.get('v6')) and v6_available()
+    v7 = on and bool(c.get('v7')) and v7_available()
     outage = _int(c.get('outage_pct')) if c.get('outage') and follow else None
     outage = outage if outage in OUTAGES else None
     layers = [x for x, ticked in ((FOLLOW, follow), (REROUTE, reroute), (CHAIN, chain)) if ticked]
     words = [w for w, ticked in (('close following', follow), ('rerouting', reroute), ('chains', chain)) if ticked]
-    if on and not layers and not tight and not v5:
+    if on and not layers and not tight and not v5 and not v6 and not v7:
         E['feat'] = 'Tick at least one of the features, or switch the comparison off.'
 
     arms, specs = ['av-off'], []            # specs: NAME=module:Class+... for arms the runner has no name for
@@ -150,13 +164,17 @@ def plan(c):
         arms.append(TIGHT_ARM)
     if v5:
         arms.append(V5_ARM)
+    if v6:
+        arms.append(V6_ARM)
+    if v7:
+        arms.append(V7_ARM)
 
     human = len(cars) * (seeds or 0)
     av = len(cars) * len(shares) * len(arms) * (seeds or 0)
     out = dict(errors=E, ok=not E, name=name, arms=['human', *arms], runs=dict(human=human, av=av, total=human + av),
-               chain_available=chain_available(), v5_available=v5_available(), outage_possible=follow)
+               chain_available=chain_available(), v5_available=v5_available(), v6_available=v6_available(), v7_available=v7_available(), outage_possible=follow)
     out['more'] = 'Now: ' + ', '.join(
-        ([' + '.join(words) or 'no feature'] if on else ['hivemind off']) + (['tight following (v4)'] if tight else []) + (['link braking (v5)'] if v5 else [])
+        ([' + '.join(words) or 'no feature'] if on else ['hivemind off']) + (['tight following (v4)'] if tight else []) + (['link braking (v5)'] if v5 else []) + (['slow close-up (v6)'] if v6 else []) + (['eased let-off (v7)'] if v7 else [])
         + ([f'outages {outage}%'] if on and outage else []) + (['each feature alone'] if on and c.get('alone') else [])
         + [drivers] + ([f'{minutes:g} min'] if minutes else []) + ([f'{jobs} jobs'] if jobs else [])) + '.'
     out['summary'] = '\n'.join([
@@ -165,6 +183,8 @@ def plan(c):
                                  else 'none (comparison off)'),
         *(['tight following (v4): arm av-tight-chain, 0.4 s setting + rerouting + lines forming'] if tight else []),
         *(['link braking (v5): arm av-tight-brake-room, v4 + earlier braking on the link + room for mergers'] if v5 else []),
+        *(['slow close-up (v6): arm av-v6, v5 + linked cars close in on their leader slowly'] if v6 else []),
+        *(['eased let-off (v7): arm av-v7, v6 + the link lets go of its braking gradually'] if v7 else []),
         f"cars: {', '.join(f'{x:,}' for x in cars) or '-'}   AV share: {', '.join(f'{x}%' for x in shares) or '-'}"
         f'   drivers: {drivers}',
         f"-> outputs/sumo-sweep/{name or '?'}/cells.csv"])
