@@ -5,6 +5,28 @@ Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures. Release entries state what changed, how it affects tests
 and results, what was tested, and the limits.
 
+## 2026-12-15 - The repository keeps only what the releases use
+
+- **Changed:** main keeps what release v7 runs or documents: the sweep and every arm from v2 to v7 with the no-link
+  controls, the launcher, the live 3D view and its traffic server, the LA road model, their tests, the release
+  guides, the handoff guide and the notes they cite. 2,054 files of earlier work were removed (reinforcement
+  learning, the Python rule driver and its benchmarks, Isaac Lab and physics cars, lidar and cameras, showcases,
+  older road models, frozen evidence); `tools/removed-paths.txt` lists them. Links from kept notes to removed files
+  now point at the same file in commit 17ea4e4. New `tools/repo_audit.py`, run by CI and by
+  `tests/test_repo_audit.py`, fails when a tracked file is unreferenced, an import, arm string, path or link
+  dangles, or a removed path comes back.
+- **Effect on tests and results:** no simulation code changed. Runs on a fresh clone give the same cells.csv as
+  main before the cleanup in every result column (337 of 340; the other three are the step time, the commit and an
+  input hash that includes netconvert's time stamp), so v7 cells stay comparable. The test suite keeps every test of
+  kept code: 200 tests on Windows CI (5,888 before).
+- **Tested:** Windows CI: audit clean, 200 passed, 9 skipped. Fresh clone on Linux, each compared with the same run
+  on main: smoke (27 runs, every release arm) and the 10 other built-in arms plus the lane-planning and zipper
+  layers (300 cars, 2 minutes) identical, 0 collisions, strict check clean; shared-brake test output identical;
+  launcher self-test passes; live traffic server runs (300 cars, 0 collisions); every module imports.
+- **Limits:** about 130 modules of earlier work stay because the LA sandbox still imports them (its network, demand
+  and stepping come from the rule-driver environment), so the sweep still needs torch. Removing them needs a change
+  to the sandbox.
+
 ## 2026-12-15 - Release v7: the link lets go of its braking gradually
 
 - **Changed:** new arm `av-v7` = v6 with `traffic.sumo_link:LinkBrakeEase`: when the link stops braking a linked car,
