@@ -16,8 +16,10 @@ and results, what was tested, and the limits.
 - **Tested (PC, 1,400 cars, 80%, 3 seeds, 0 collisions in 9 runs), against v6:** one-step let-offs -89%, sawtooth
   braking (brake, ease, brake again within 1 s) -74% and jerk over 10 m/s³ -38%, all in every seed; hard brakes over
   3 m/s² -6% and over 4.5 m/s² +8% (neither in every seed); distance +1.4%, fuel and standing time within 1.5%.
-- **Limits:** it smooths how braking ends but does not reduce how often cars brake hard (still more than twice
-  v3's). Smoothness counts come from a scratch probe, not the sweep's columns. [How-to](release-v7.md).
+  At 2,000 cars (12 runs, 0 collisions, release commit): let-offs -93%, sawtooth -82%, whole-fleet jerk -33% and hard
+  brakes over 3 m/s² -14%, all in every seed; distance -1.4% (inside the seed spread), gap unchanged. Release smoke
+  check: 27 runs, 0 collisions, strict check clean.
+- **Limits:** hard braking is still about twice v3's and the hardest brakes (over 4.5 m/s²) did not change. Smoothness counts come from a scratch probe, not the sweep's columns. [How-to](release-v7.md).
 
 ## 2026-12-14 - Release v6: no lane changes inside junctions, and lines close up slowly
 

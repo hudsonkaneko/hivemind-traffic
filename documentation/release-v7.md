@@ -41,8 +41,24 @@ hivemind car-steps.
 | Hard brakes over 4.5 m/s² | | | | +8% (not every seed) |
 | Distance | 24,650 km | +4.1% over v3 | +5.6% over v3 | +1.4% (inside the seed spread) |
 
-Fuel per km and time standing changed by 1.5% or less. Report v7 against v6 as "smoother braking (less jerk, no
-sawtooth), same hard-braking count and distance".
+Fuel per km and time standing changed by 1.5% or less.
+
+PC, 2,000 cars, 80% share, 3 seeds, same settings, on the release commit (c2868d8). 0 collisions and 0 teleports in
+12 runs, strict check clean. v3 and v6 reproduced the v6 release batch to the last digit in every seed.
+
+| | v3 | v6 | v7 | v7 against v6 |
+| --- | --- | --- | --- | --- |
+| One-step let-offs per 1,000 hivemind car-steps | 0.075 | 1.41 | 0.096 | **-93%, every seed** |
+| Sawtooth per 1,000 hivemind car-steps | 0.044 | 0.61 | 0.11 | **-82%, every seed** |
+| Jerk over 10 m/s³, whole fleet, per 1,000 car-steps | 3.18 | 11.30 | 7.59 | **-33%, every seed** |
+| Hard brakes over 3 m/s² per 1,000 car-steps | 0.301 | 0.706 | 0.610 | **-14%, every seed** |
+| Hard brakes over 4.5 m/s² | 0.014 | 0.051 | 0.050 | -2% (no change) |
+| Distance | 25,740 km | 27,170 km | 26,790 km | -1.4% (one seed lower, two higher) |
+| Median gap between hivemind cars at speed | 1.34 s | 0.57 s | 0.58 s | unchanged |
+| Human missed splits per 100 legs (all legs) | 6.02 | 7.13 | 6.40 | -10% (every seed) |
+
+Fuel per km +0.4% and standing time +1.5% against v6 (neither in every seed). Report v7 against v6 as "smoother
+braking (less jerk, no sawtooth), same distance and gap", with fewer hard brakes at 2,000 cars.
 
 ## How to run it
 
@@ -63,11 +79,12 @@ The no-link control at the tight gap is still `av-tight-app` (command line only)
 
 Every limit in the v3 to v6 guides still applies. New in v7:
 
-1. **It does not reduce how often cars brake hard.** The hard-braking count is within noise of v6's, so hard braking
-   is still more than twice v3's. What it changes is how braking ends: fewer abrupt let-offs and sawtooth cycles.
+1. **Hard braking is still about twice v3's.** v7 cuts it 14% against v6 at 2,000 cars (every seed) but not at
+   1,400, and the hardest brakes (over 4.5 m/s²) are unchanged at 3.6 times v3's. What it mainly changes is how
+   braking ends: fewer abrupt let-offs and sawtooth cycles.
 2. **The smoothness counts (let-offs, sawtooth, jerk) come from a scratch probe** used while building, not from
    `sumo_sweep.py`'s columns. The sweep's own `jerk_over_10` and hard-brake columns cover the whole fleet.
-3. **Measured at 1,400 cars only** (3 seeds). The 2,000-car check is in the pull request.
+3. **Measured at 80% share only**, at 1,400 and 2,000 cars, 3 seeds each.
 4. **In the 3D view, hard stops at the zipper merge n35 (8 to 9 m/s²) remain**; they are seen in every arm, v3
    included, and come from SUMO's own safe-speed check.
 
