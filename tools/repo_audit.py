@@ -53,9 +53,7 @@ ENTRY = [
     'README.md', 'documentation/CHANGELOG.md', 'documentation/release-v*.md', 'documentation/handoff.md',
     # standing project files (agent rules and what they name, install, Git settings, local config template)
     'AGENTS.md', 'CLAUDE.md', 'TRAINING_COORDINATION.md', 'documentation/workflow.md',
-    'documentation/engineering-guide.md',
-    'documentation/engineering-guide.sync.json', 'documentation/learning-guide-sync.md',
-    'documentation/shared-training-plan.md', 'scripts/sync_engineering_guide.py', 'usd/SCENE_STRUCTURE.md',
+    'documentation/shared-training-plan.md', 'usd/SCENE_STRUCTURE.md',
     'requirements*.txt', '.gitignore', '.gitattributes', 'hivemind.example.json',
     # the LA road model is one package (geometry, lane graph, textures, licence and provenance)
     'highway_usd/la_10_110/*',
@@ -73,7 +71,7 @@ RELEASE_CODE = [
     'traffic/live_sumo_hive.py', 'traffic/fast_crossing.py', 'traffic/sweep_safety.py', 'traffic/quiet_mode.py',
     'traffic/intent_coop.py',
     'scripts/live_isaac_viewer.py', 'scripts/live_window.py', 'scripts/free_camera.py',
-    'scripts/prepare_traffic_models.py', 'scripts/record_live_frames.py', 'scripts/sync_engineering_guide.py',
+    'scripts/prepare_traffic_models.py', 'scripts/record_live_frames.py',
     'scripts/build_share_replay.py', 'experiments/record_share_runs.py', 'experiments/view_fidelity_probe.py',
     'experiments/view_fidelity_lanes.py',
     'tools/*', 'tests/*',
@@ -84,10 +82,9 @@ HOWTO_DOCS = ['README.md', 'documentation/handoff.md', 'documentation/release-v*
               'documentation/live-sumo-hive-v01.md', 'documentation/sumo-sweep-v01.md',
               'documentation/shared-brake-test-v01.md', 'documentation/tight-following-v4.md',
               'documentation/early-lane-planning-sumo-v01.md', 'documentation/posted-limits-v01.md']
-# Copies written from another source, never edited by hand: their links are not checked. The engineering guide is
-# mirrored from Google Docs (documentation/learning-guide-sync.md); the shared plan is published from the
-# coordination master outside the repository (TRAINING_COORDINATION.md).
-GENERATED = ['documentation/engineering-guide.md', 'documentation/shared-training-plan.md']
+# Copies written from another source, never edited by hand: their links are not checked. The shared plan is published
+# from the coordination master outside the repository (TRAINING_COORDINATION.md).
+GENERATED = ['documentation/shared-training-plan.md']
 # Folders a run writes, or local files never committed: paths into them are not checked.
 UNTRACKED = ('outputs/', 'logs/', 'vehicles/', 'runtimes/', 'results/', '.venv', 'hivemind.local.json',
              '.pytest_cache/')

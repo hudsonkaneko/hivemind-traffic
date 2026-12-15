@@ -5,6 +5,21 @@ Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures. Release entries state what changed, how it affects tests
 and results, what was tested, and the limits.
 
+## 2026-12-15 - The README explains how a car is driven; the engineering guide's mirror leaves main
+
+- **Changed:** README.md describes the two levels (SUMO drives every car through libsumo; the hivemind layers only
+  change SUMO's settings for hivemind cars), the v7 layers and the release that added each, the limits of the link
+  model, how the sweep and the live view differ, what each launcher preset and box runs, and what was built and
+  set aside, with where each lives now. The Markdown mirror of the Google engineering guide
+  (`documentation/engineering-guide.md`, its manifest, `documentation/learning-guide-sync.md`,
+  `scripts/sync_engineering_guide.py` and its test) is off main; the last copy is on `archive/pre-cleanup-main`,
+  and AGENTS.md says so.
+- **Effect on tests and results:** none on simulation code or results. One test file (the mirror renderer's) left
+  with the renderer.
+- **Tested:** `python tools/repo_audit.py` clean (381 files); the README's preset and box arms checked against the
+  launcher's `plan()`; the live traffic server run with the README's v7 `--behaviour` (cloud, 600 cars, 300 s,
+  0 collisions).
+
 ## 2026-12-15 - The repository keeps only what the releases use
 
 - **Changed:** main keeps what release v7 runs or documents: the sweep and every arm from v2 to v7 with the no-link

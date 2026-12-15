@@ -83,10 +83,9 @@ a clone includes it. Preserve already tracked historical evidence.
 - **Google learning document:** readable explanation of each milestone, purpose,
   technology, commands, and lessons. It mirrors reviewed facts, not a separate
   source of implementation truth.
-- **[Engineering guide Markdown](engineering-guide.md):** the complete GitHub-readable
-  copy of that Google learning document, refreshed after each chat-driven guide
-  update. The [sync procedure](learning-guide-sync.md#chat-managed-markdown-mirror)
-  binds the native document ID, revision, tab inventory and Markdown hash.
+- **Engineering guide Markdown:** the GitHub-readable copy of that Google learning
+  document and its sync procedure are no longer on `main` (since 2026-12-15); the
+  last copy is on branch `archive/pre-cleanup-main` (see AGENTS.md).
 
 For each meaningful learning-document update, preserve existing tabs and styles;
 add or update the relevant milestone tab with command blocks, key terms, test
