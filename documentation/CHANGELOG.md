@@ -5,6 +5,22 @@ Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures. Release entries state what changed, how it affects tests
 and results, what was tested, and the limits.
 
+## 2026-12-15 - Release v7: the link lets go of its braking gradually
+
+- **Changed:** new arm `av-v7` = v6 with `traffic.sumo_link:LinkBrakeEase`: when the link stops braking a linked car,
+  the car's braking is wound down at 4 m/s³ before SUMO's driver takes over again, instead of being let off in one
+  0.1 s step. Like v5 and v6 it can only send a lower speed, with SUMO's checks on. run.json `layer_counts` gains
+  `eased_steps`. Launcher box "Eased let-off (v7)" and a "Dense v7 test" preset; `smoke` runs the new arm.
+- **Effect on tests:** adds an arm only; every v6 arm, the junction hold and repeatable runs are unchanged, so v6
+  cells stay comparable with v7 cells.
+- **Tested (PC, 1,400 cars, 80%, 3 seeds, 0 collisions in 9 runs), against v6:** one-step let-offs -89%, sawtooth
+  braking (brake, ease, brake again within 1 s) -74% and jerk over 10 m/s³ -38%, all in every seed; hard brakes over
+  3 m/s² -6% and over 4.5 m/s² +8% (neither in every seed); distance +1.4%, fuel and standing time within 1.5%.
+  At 2,000 cars (12 runs, 0 collisions, release commit): let-offs -93%, sawtooth -82%, whole-fleet jerk -33% and hard
+  brakes over 3 m/s² -14%, all in every seed; distance -1.4% (inside the seed spread), gap unchanged. Release smoke
+  check: 27 runs, 0 collisions, strict check clean.
+- **Limits:** hard braking is still about twice v3's and the hardest brakes (over 4.5 m/s²) did not change. Smoothness counts come from a scratch probe, not the sweep's columns. [How-to](release-v7.md).
+
 ## 2026-12-14 - Release v6: no lane changes inside junctions, and lines close up slowly
 
 - **Changed:** a junction lane hold in `traffic/la_sandbox.py` for every arm: cars keep their lane for the last 1.7 s +
@@ -16,8 +32,8 @@ and results, what was tested, and the limits.
   earlier: re-run every arm you compare. With the hold, v5 is +6% over v3 in distance at 2,000 cars (+16% without).
   Hivemind runs from earlier releases varied by up to 2.5% in distance between repeats of the same seed.
 - **Tested (PC, 3 seeds):** 0 lane changes inside the ten junctions (about 160 to 210 per 2,000-car run before) and 0
-  collisions in 51 runs at 1,400 and 2,000 cars and shares 25 to 100%. v6 against v5 at 2,000 cars: hard braking -16%
-  in every seed, same distance and following gap. v5 against v3 with the hold: distance +6.0% (2,000 cars) and +6.2%
+  collisions in 51 runs at 1,400 and 2,000 cars and shares 25 to 100%. v6 against v5 on the release build (2,000 cars,
+  80%, 3 seeds): hard braking -13% in every seed, same distance and following gap. v5 against v3 with the hold: distance +6.0% (2,000 cars) and +6.2%
   (1,400). Against the no-link control (2,000 cars): hard braking -85% (every seed), distance +4.5%.
   A repeated run is identical. Release smoke check: 25 runs, 0 collisions, strict check clean.
 - **Limits:** the hold costs v5 4.3% distance at 2,000 cars (two of three seeds) and adds 17% hard braking; hard

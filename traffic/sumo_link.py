@@ -121,8 +121,8 @@ class LinkBrakeSmooth(LinkBrake):
     leader only as fast as it could stop closing at `close_brake` (1 m/s^2) before reaching the tight gap:
         speed cap = v_leader + sqrt(2 * close_brake * (gap - tight_tau * v_leader))
     Above the cap the car is sent v - `ease` * dt (gentle). Like LinkBrake it can only slow a car, SUMO's safe-speed
-    check stays on, and nothing is handed over. Measured (2,000 cars, 80%, 3 seeds): hard brakes -16% against v5 in
-    every seed, same distance and gap; at 1,400 cars mixed. 0 collisions."""
+    check stays on, and nothing is handed over. Measured on the release build (2,000 cars, 80%, 3 seeds): hard brakes -13%
+    against v5 in every seed, same distance and gap; at 1,400 cars mixed. 0 collisions."""
     name = 'sumo-link-brake-smooth-v01'
     SETTINGS = dict(LinkBrake.SETTINGS, close_brake=1., ease=1.5, cap_min_speed=3., tight_tau=.4)
 
@@ -180,3 +180,62 @@ class LinkBrakeSmooth(LinkBrake):
                 c['close_cap_steps'] += 1
             except Exception:
                 self._free(car)
+
+
+class LinkBrakeEase(LinkBrakeSmooth):
+    """Release v7 (arm av-v7): v6's link with an eased let-off. When the link stops braking a
+    car, the car is not handed straight back to SUMO in one step (braking at, say, 3 m/s^2 one step and SUMO's own
+    acceleration the next: the sawtooth seen in merge queues). Instead its braking is wound down at `let_off_jerk`
+    (m/s^3) over the next steps, and the car is handed back once the eased braking reaches 0. Like LinkBrake, it can only
+    send a lower speed than SUMO's own, with the safe-speed check on."""
+    name = 'sumo-link-brake-ease-v01'
+    SETTINGS = dict(LinkBrakeSmooth.SETTINGS, let_off_jerk=4.)
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, settings)
+        self.cmd_a = {}                  # car -> the braking (m/s^2, < 0) it was sent last step
+
+    def tick(self):
+        real, sent, freed = self.v, {}, []
+
+        class _Rec:
+            def __getattr__(_, k):
+                return getattr(real, k)
+
+            def setSpeed(_, car, x):
+                if x >= 0:
+                    sent[car] = x
+                else:
+                    freed.append(car)
+                real.setSpeed(car, x)
+        states = self.env.states
+        self.v = _Rec()
+        try:
+            super().tick()
+        finally:
+            self.v = real
+        s, c = self.s, self.counts
+        nxt = {}
+        for car, x in sent.items():
+            st = states.get(car)
+            if st is not None:
+                nxt[car] = min(0., (x - st['speed']) / DT)
+        if self.act:
+            for car in freed:
+                a = self.cmd_a.get(car)
+                st = states.get(car)
+                if a is None or a >= 0 or st is None or car in sent:
+                    continue
+                a = min(0., a + s['let_off_jerk'] * DT)
+                if a >= -1e-6:
+                    continue
+                try:
+                    mode = self.v.getSpeedMode(car)
+                    self.held[car] = mode
+                    self.v.setSpeedMode(car, mode & ~MAX_DECEL_BIT)
+                    self.v.setSpeed(car, max(0., st['speed'] + a * DT))
+                    nxt[car] = a
+                    c['eased_steps'] += 1
+                except Exception:
+                    self._free(car)
+        self.cmd_a = nxt

@@ -50,12 +50,14 @@ gentle 1 m/s² before the 0.4 s gap (speed cap = v_leader + sqrt(2 x 1 x (gap - 
 car is slowed gently (1.5 m/s²). **Like v5's link, it can only slow a car**: SUMO's driver and its checks stay on and
 nothing is handed over.
 
-Measured (PC, 80%, 3 seeds, with the junction hold, against v5 in the same batch):
+Measured before release (PC, 80%, 3 seeds, with the junction hold, against v5 in the same batch; same layer code as
+the release). On the release build itself (2,000 cars, 80%, 3 seeds) v6 against v5: hard brakes 0.706 against 0.813,
+**-13% in every seed**, distance -0.6%, gap unchanged.
 
 | | 2,000 cars | 1,400 cars |
 | --- | --- | --- |
 | Distance | -0.7% | +4.5% (two of three seeds) |
-| Hard brakes over 3 m/s² per 1,000 car-steps | **0.675 against 0.801, -16% in every seed** | 0.601 against 0.647, -7% (one seed of three) |
+| Hard brakes over 3 m/s² per 1,000 car-steps | 0.675 against 0.801, -16% in every seed | 0.601 against 0.647, -7% (one seed of three) |
 | Over 4.5 m/s² | -11% | +8.5% (small: 0.072 against 0.066) |
 | Median gap between hivemind cars at speed | 0.58 s, unchanged | 0.56 s, unchanged |
 | Collisions | 0 | 0 |

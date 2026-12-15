@@ -110,6 +110,17 @@ def test_slow_close_up_v6_runs_beside_v5(monkeypatch):
     assert plan(v6=True)['arms'] == ['human', 'av-off', 'av-hive']
 
 
+def test_eased_let_off_v7_runs_beside_v6(monkeypatch):
+    for f in ('v7_available', 'v6_available', 'v5_available', 'chain_available'):
+        monkeypatch.setattr(L, f, lambda: True)
+    p = plan(tight=True, v5=True, v6=True, v7=True)
+    assert p['ok'] and p['arms'] == ['human', 'av-off', 'av-hive', 'av-tight-chain', 'av-tight-brake-room', 'av-v6', 'av-v7']
+    assert '--arm-spec' not in p['args'] and p['runs'] == dict(human=3, av=18, total=21)
+    assert plan(v7=True, follow=False, reroute=False)['arms'] == ['human', 'av-off', 'av-v7']
+    monkeypatch.setattr(L, 'v7_available', lambda: False)
+    assert plan(v7=True)['arms'] == ['human', 'av-off', 'av-hive']
+
+
 @pytest.mark.parametrize('change, field', [
     (dict(name=''), 'nm'), (dict(name='my run: 80%'), 'nm'), (dict(name='con'), 'nm'), (dict(name='../x'), 'nm'),
     (dict(cars=[]), 'cars'), (dict(cars=[123]), 'cars'), (dict(shares=[]), 'sh'),
@@ -134,6 +145,8 @@ def test_arms_and_layers_are_the_runners():
     assert L.V5_ARM == S.V5 and S.ARMS[S.V5] == S.ARMS[S.TIGHT] + '+traffic.sumo_link:LinkBrake+traffic.sumo_room:MergeRoom'
     assert L.V6_ARM == S.V6 and S.ARMS[S.V6] == S.ARMS[S.V5].replace('sumo_link:LinkBrake+', 'sumo_link:LinkBrakeSmooth+')
     assert L.v6_available()
+    assert L.V7_ARM == S.V7 and S.ARMS[S.V7] == S.ARMS[S.V6].replace('sumo_link:LinkBrakeSmooth+', 'sumo_link:LinkBrakeEase+')
+    assert L.v7_available()
     from traffic import sumo_link
     assert not hasattr(sumo_link, 'LinkFollow') and not hasattr(sumo_link, 'LinkFollowV2')   # the controller is not shipped
     assert all('LinkFollow' not in (v or '') for v in S.ARMS.values())
