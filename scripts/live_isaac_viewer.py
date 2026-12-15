@@ -673,7 +673,7 @@ class Fleet:
 JPEG_QUALITY = 85       # of the frames sent to the desktop window and the recorder (--jpeg-quality)
 
 LINK_KINDS = ((1, 'Follow', (.0, .85, 1.), 1.5, 1.),      # driving the short gap behind a hivemind leader: cyan
-              (2, 'Closing', (.3, .1, 1.), 1., .6),       # allowed the short gap but not that close, or catching up
+              (2, 'Closing', (.45, 0., 1.), 1., .6),       # (.3, .1, 1.) read near-white lavender by day       # allowed the short gap but not that close, or catching up
                                                           # to join a line: violet, smaller
               (3, 'Braking', (1., .05, .03), 6., 1.6),    # the leader of a linked pair braking: red, fast, big
               (4, 'Report', (1., .1, .7), 2.5, 1.),       # a slow way reported, and the car that rerouted on it: pink
@@ -683,7 +683,8 @@ LINK_KINDS = ((1, 'Follow', (.0, .85, 1.), 1.5, 1.),      # driving the short ga
 # Seen in Isaac Sim on December 12: an emissive colour x 8 rendered violet as white, and per-instance `scales` written
 # every frame were not drawn (every bead stayed the prototype's 1 m). So the glow is the colour x LINK_GLOW (violet
 # less), and a bead's size is its prototype: one sphere per kind and per radius in LINK_RADII, chosen by index.
-LINK_GLOW = {'Follow': 2.5, 'Closing': 1.2, 'Braking': 3., 'Report': 2.5, 'Accelerating': 3.5}
+# link-nodes-1 (12-14): red at 3 read salmon and violet at 1.2 pale lavender by day (tone mapping toward white)
+LINK_GLOW = {'Follow': 2.5, 'Closing': .8, 'Braking': 1.4, 'Report': 2.5, 'Accelerating': 3.5}
 LINK_RADII = (.1, .16, .3, .6, 1.2, 2.4, 4.5)
 LINK_PAIR_M = .16        # bead radius of a link between two cars near the camera (x the kind's size)
 LINK_BEADS = 8
@@ -757,6 +758,7 @@ LINK_LINES = ((.2, 700), (.1, 1500), (.26, 700), (1.2, 100), (.26, 700))
 
 LINK_RIBBON_M = 1.95                      # --link-style ribbon: height of the straight roof-to-roof line
 LINK_RIBBON_WIDTH = .6                    # x each kind's line width
+LINK_NODE_WIDTH = .12                     # --link-style nodes: every segment's width (m, before distance widening)
 LINK_RIBBON_SIDE_M = 1.8                  # a ribbon link whose cars are further apart sideways is not drawn
 
 
@@ -876,7 +878,7 @@ class LinkLines:
             return 0
         pos, kinds = link_lines(cars, links, self.points, eye, flat=self.flat, cross=self.cross)
         wide = line_widening(pos, eye, self.points)
-        if self.flat:
+        if self.flat and not self.cross:
             wide = np.where(kinds == 3, wide, wide * LINK_RIBBON_WIDTH)
         self.wide = float(wide.max()) if len(wide) else 1.
         drawn = 0
@@ -888,7 +890,9 @@ class LinkLines:
             buffer[:n] = mine
             buffer[n:self.shown[i], :, 2] = -500.
             curves.GetPointsAttr().Set(Vt.Vec3fArray.FromNumpy(buffer.reshape(-1, 3)))
-            widths = np.full(len(buffer), LINK_LINES[i][0], np.float32)
+            # nodes style: every kind the same width (violet at 0.06 m was the faintest line)
+            base = LINK_NODE_WIDTH if self.cross else LINK_LINES[i][0]
+            widths = np.full(len(buffer), base, np.float32)
             widths[:n] *= wide[kinds == i][:len(buffer)]
             curves.GetWidthsAttr().Set(Vt.FloatArray.FromNumpy(widths))
             self.shown[i] = n
