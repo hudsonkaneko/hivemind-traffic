@@ -240,3 +240,24 @@ def test_reading_the_links_moves_no_car():
     assert seen > 0 and none == 0                    # close-following pairs were found, and drawn only when on
     assert on == off                                 # every car, every step: the same place, heading and speed
     assert taus_on == taus_off
+
+
+def test_ribbon_style_runs_straight_roof_to_roof_so_a_line_joins_up():
+    import numpy as np
+    cars = {'a': (100., 0., 5., 0., 1), 'b': (90., 0., 5., 0., 1), 'c': (80., 0., 5., 0., 1)}
+    pos, kinds = V.link_lines(cars, [['a', 'b', 1], ['b', 'c', 3]], flat=True)
+    assert np.allclose(pos[:, :, 2], 5. + V.LINK_RIBBON_M)                 # no bow: every point at ribbon height
+    assert np.allclose(pos[0, -1], pos[1, 0])                               # a's link ends where b's begins
+    arc, _ = V.link_lines(cars, [['a', 'b', 1]])
+    assert arc[0, V.LINK_LINE_POINTS // 2, 2] > arc[0, 0, 2]                # the default style still bows
+
+
+def test_ribbon_on_a_stage():
+    pytest.importorskip('pxr')
+    from pxr import Usd, UsdGeom
+    stage = Usd.Stage.CreateInMemory()
+    lines = V.LinkLines(stage, flat=True)
+    cars = {'a': (100., 0., 5., 0., 1), 'b': (90., 0., 5., 0., 1)}
+    assert lines.draw(cars, [['a', 'b', 1]], eye=(95., 30., 10.)) == 1
+    follow = UsdGeom.BasisCurves(stage.GetPrimAtPath('/World/Traffic/LinkLines/Follow'))
+    assert follow.GetWidthsAttr().Get()[0] < V.LINK_LINES[0][0]             # thinner than the arcs' lines

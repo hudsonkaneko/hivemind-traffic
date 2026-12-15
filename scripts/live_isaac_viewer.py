@@ -755,9 +755,15 @@ LINK_LINE_POINTS = 9
 LINK_LINES = ((.2, 700), (.1, 1500), (.26, 700), (1.2, 100), (.26, 700))
 
 
-def link_lines(cars, links, points=LINK_LINE_POINTS, eye=None):
+LINK_RIBBON_M = 1.95                      # --link-style ribbon: height of the straight roof-to-roof line
+LINK_RIBBON_WIDTH = .6                    # x each kind's line width
+
+
+def link_lines(cars, links, points=LINK_LINE_POINTS, eye=None, flat=False):
     """(positions n x points x 3, kind index n): each link's arc as a polyline from sender to receiver, the same arc
-    `link_beads` moves its beads along."""
+    `link_beads` moves its beads along. flat (--link-style ribbon): links between cars go straight from roof to roof,
+    just over the roof marks, so the links of a line join into one continuous ribbon through its cars (no bow per
+    pair to stack up when cars are close); a report keeps its arc."""
     import numpy as np
     index = {kind: i for i, (kind, *_rest) in enumerate(LINK_KINDS)}
     a, b, k = [], [], []
@@ -775,8 +781,15 @@ def link_lines(cars, links, points=LINK_LINE_POINTS, eye=None):
     keep = (length > .5) & ((length < LINK_NEAR_M) | (k == index[4]))
     a, b, k, length = a[keep], b[keep], k[keep], length[keep]
     u = np.linspace(0., 1., points)[None, :]
+    report = k == index[4]
+    if flat:
+        a[~report, 2] += LINK_RIBBON_M - LINK_ROOF_M
+        b[~report, 2] += LINK_RIBBON_M - LINK_ROOF_M
     pos = a[:, None, :] + (b - a)[:, None, :] * u[:, :, None]
-    pos[:, :, 2] += 4. * link_rise(length, k == index[4])[:, None] * u * (1. - u)
+    rise = link_rise(length, report)
+    if flat:
+        rise = np.where(report, rise, 0.)
+    pos[:, :, 2] += 4. * rise[:, None] * u * (1. - u)
     clear = links_clear_of(pos, eye)
     return pos[clear].astype(np.float32), k[clear]
 
@@ -805,10 +818,11 @@ class LinkLines:
     """The links as glowing lines: one BasisCurves prim per kind (its own emissive look and width), a fixed number of
     polylines each, so only the points are written per frame; a line not in use lies under the road."""
 
-    def __init__(self, stage, points=LINK_LINE_POINTS):
+    def __init__(self, stage, points=LINK_LINE_POINTS, flat=False):
         from pxr import Gf, Sdf, UsdGeom, UsdShade, Vt
         import numpy as np
         self.points, self.curves, self.buffers, self.shown = points, [], [], [0] * len(LINK_KINDS)
+        self.flat = bool(flat)
         self.wide = 1.
         root = '/World/Traffic/LinkLines'
         if stage.GetPrimAtPath(root):
@@ -845,8 +859,10 @@ class LinkLines:
         import numpy as np
         if not links and not any(self.shown):
             return 0
-        pos, kinds = link_lines(cars, links, self.points, eye)
+        pos, kinds = link_lines(cars, links, self.points, eye, flat=self.flat)
         wide = line_widening(pos, eye, self.points)
+        if self.flat:
+            wide = np.where(kinds == 3, wide, wide * LINK_RIBBON_WIDTH)
         self.wide = float(wide.max()) if len(wide) else 1.
         drawn = 0
         for i, (curves, buffer) in enumerate(zip(self.curves, self.buffers)):
@@ -1480,6 +1496,11 @@ class Viewer:
                 self.link_lines = LinkLines(stage)
             except Exception as error:
                 print('link lines unavailable, beads only:', repr(error), flush=True)
+        elif self.links is not None and args.link_style == 'ribbon':
+            try:
+                self.link_lines = LinkLines(stage, flat=True)
+            except Exception as error:
+                print('link lines unavailable, beads only:', repr(error), flush=True)
         self.brakes = None
         if self.fleet is not None and getattr(args, 'brake_lights', 'on') == 'on':
             try:
@@ -1769,7 +1790,8 @@ class Viewer:
                 except Exception as error:                       # the beads still show the links
                     self.log('link lines failed', error=repr(error))
                     self.link_lines = None
-                links_beads = [x for x in links if x[2] != 2]    # the violet kind is a line only
+                # the violet kind is a line only; a ribbon has no beads between cars (reports keep theirs)
+                links_beads = [x for x in links if (x[2] == 4 if self.link_lines.flat else x[2] != 2)]
             else:
                 links_beads = links
             self.links_drawn = self.links.draw(cars, links_beads, now, self.fleet.eye)
@@ -2034,9 +2056,10 @@ def main():
                              'kind); tight: without the violet ones (allowed the short gap, not that close)')
     parser.add_argument('--brake-lights', choices=('on', 'off'), default='on',
                         help='red lamps at each car\'s tail while it slows or stands, brighter while it brakes hard')
-    parser.add_argument('--link-style', choices=('lines', 'beads'), default='lines',
+    parser.add_argument('--link-style', choices=('lines', 'ribbon', 'beads'), default='lines',
                         help='lines: every link a thin glowing line, with moving beads on all but the violet kind; '
-                             'beads: moving beads only')
+                             'ribbon: straight low lines roof to roof, so each line of cars reads as one continuous ribbon (beads only '
+                             'on rerouting reports); beads: moving beads only')
     parser.add_argument('--light', choices=('day', 'dusk'), default='day',
                         help='dusk: a dim sky and sun, so the glowing links and the hivemind marks stand out')
     parser.add_argument('--link-capacity', type=int, default=1500, help='links drawn at once at most')
