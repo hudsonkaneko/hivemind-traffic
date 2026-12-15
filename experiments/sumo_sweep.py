@@ -47,6 +47,8 @@ What a cell is (one SUMO run of the whole LA model, traffic/la_sandbox.py, `ours
     av-tight-brake-room  release v5: av-tight-chain + the link as earlier braking only (traffic.sumo_link:LinkBrake)
                 + room for a blocked human car (traffic.sumo_room:MergeRoom); av-tight-brake, av-tight-room: its halves
     av-v6       release v6: av-tight-brake-room with a slow close-up (traffic.sumo_link:LinkBrakeSmooth)
+    av-v7       release v7: av-v6 with the link's braking wound down instead of let off in one step
+                (traffic.sumo_link:LinkBrakeEase)
     av-tight-app  the no-link control of av-tight-chain: 0.4 s behind anyone + the navigation app
                 (documentation/release-v4.md; none of the three is in the default arms)
     The default arms of `run` are av-off, av-hive, av-follow, av-gap, av-app and av-gap-app (release v3,
@@ -143,6 +145,10 @@ ARMS = {
     # as fast as it could stop closing at 1 m/s^2 before the tight gap (traffic.sumo_link:LinkBrakeSmooth).
     'av-v6': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE
               + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrakeSmooth+traffic.sumo_room:MergeRoom'),
+    # RELEASE v7 (documentation/release-v7.md): v6 with an eased let-off: when the link stops braking a car, its braking
+    # is wound down at 4 m/s^3 before SUMO takes over again, instead of let off in one step (traffic.sumo_link:LinkBrakeEase).
+    'av-v7': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE
+              + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrakeEase+traffic.sumo_room:MergeRoom'),
     # ...its two halves alone
     'av-tight-brake': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE
                        + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrake'),
@@ -157,6 +163,7 @@ RELEASE_ARMS = ('av-off', 'av-hive', 'av-follow', 'av-gap', 'av-app', 'av-gap-ap
 TIGHT = 'av-tight-chain'      # release v4's hivemind arm, run beside av-hive (never instead of it by default)
 V5 = 'av-tight-brake-room'    # release v5's hivemind arm
 V6 = 'av-v6'                  # release v6's hivemind arm (v5 + slow close-up; every arm runs with the junction hold)
+V7 = 'av-v7'                  # release v7's hivemind arm (v6 + eased let-off of link braking)
 DRIVERS = 'baseline-v4'      # the trait set of SUMO's drivers (traffic/driver_traits.DEFAULT); 'v2' is the old scene
 BASE = 'none'
 # measured ms per 0.1 s step, one core, 4-core cloud container (documentation/sumo-sweep-v01.md); `plan` scales by it
@@ -512,7 +519,7 @@ def cmd_smoke(a):
     """The release check: one seed, few cars, a short window, every release arm and the A/A arm; then `check
     --strict` (records add up, hive-off drives as share 0, no collisions or teleports) and `collect`."""
     a.seeds, a.totals, a.shares = 1, [a.total], [0, 50, 100]
-    a.arms = ['hive-off', *RELEASE_ARMS, 'av-gap-queue', TIGHT, V5, V6, 'av-tight-app']
+    a.arms = ['hive-off', *RELEASE_ARMS, 'av-gap-queue', TIGHT, V5, V6, V7, 'av-tight-app']
     cmd_run(a)
     cmd_collect(a)
     a.strict = True
