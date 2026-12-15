@@ -783,6 +783,10 @@ def link_lines(cars, links, points=LINK_LINE_POINTS, eye=None, flat=False, cross
     a, b, k, length = a[keep], b[keep], k[keep], length[keep]
     u = np.linspace(0., 1., points)[None, :]
     report = k == index[4]
+    if flat and cross and len(a):
+        near = report | (length < LINK_NODES_MAX_M)
+        a, b, k, length = a[near], b[near], k[near], length[near]
+        report = k == index[4]
     if flat and not cross and len(a):
         # a ribbon only along a lane: a link between cars in different lanes drew a roof-high rope across the road
         # (first Isaac check 12-14), so it is left out (a report keeps its arc)
@@ -960,7 +964,9 @@ class LinkBeads:
 # --- roof nodes (--link-style nodes) ---------------------------------------------------------------------------
 # Hudson 12-14: no beads; every linked hivemind car a small white node on its roof, each link a thin straight segment
 # node to node in the link's colour, so a long chain reads as one line made of its pairs.
-NODE_RADIUS_M = .14
+NODE_RADIUS_M = .22              # .14 vanished into the line's glow beyond ~25 m (link-nodes-1)
+LINK_NODES_MAX_M = 60.          # nodes style: a segment longer than this is not drawn (cross-lane links ran up to
+                                # 358 m, median 64 m, as wires across the carriageways)
 NODE_COLOR, NODE_GLOW = (1., 1., 1.), 1.2
 NODE_TUCK_Z = .5                # a car with no link: its node rides inside the body (instances never appear or vanish:
                                 # the denoiser dropped instances that did, Isaac check 3)
@@ -1016,8 +1022,9 @@ class RoofNodes:
                 if vid not in self.slot_of and self.free:
                     self.slot_of[vid] = self.free.pop()
             slot_of = self.slot_of
-        linked = {v for src, dst, kind in links if kind != 4 for v in (src, dst)}
         nodes = node_points(cars)
+        linked = {v for src, dst, kind in links if kind != 4 and src in nodes and dst in nodes
+                  and math.dist(nodes[src], nodes[dst]) < LINK_NODES_MAX_M for v in (src, dst)}
         used = np.zeros(self.capacity, bool)
         n = 0
         for vid, (x, y, z) in nodes.items():

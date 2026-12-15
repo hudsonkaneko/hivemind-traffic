@@ -291,3 +291,13 @@ def test_roof_nodes_on_linked_cars_only():
     pos = nodes.instancer.GetPositionsAttr().Get()
     assert pos[0][2] == pytest.approx(5. + V.LINK_RIBBON_M) and pos[2][2] < 5. + 1.   # a report adds no node
     assert pos[3][2] == -500.
+
+
+def test_nodes_style_drops_segments_too_long_to_read_and_their_lone_nodes():
+    cars = {'a': (100., 0., 5., 0., 1), 'far': (20., 7., 5., 0., 1)}
+    assert len(V.link_lines(cars, [['a', 'far', 2]], flat=True, cross=True)[1]) == 0
+    pytest.importorskip('pxr')
+    from pxr import Usd
+    stage = Usd.Stage.CreateInMemory()
+    nodes = V.RoofNodes(stage, capacity=2)
+    assert nodes.draw(cars, [['a', 'far', 2]], slot_of={'a': 0, 'far': 1}) == 0
