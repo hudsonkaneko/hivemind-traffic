@@ -4,7 +4,7 @@ Updated: October 3, 2026.
 
 ## One working copy, one history
 
-Use only the canonical checkout identified in [locations](locations.md).
+Use only the canonical checkout identified in [locations](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/locations.md).
 Git records source versions; do not make `highwaysim-v2` or similar competing
 project copies. The archived folders are recovery material, not active branches.
 Sequential vehicle asset folders under `vehicles/sim_ready/<vehicle>/v01`, etc.
@@ -38,7 +38,7 @@ GitHub. An uncommitted file is not backed up by pushing another commit.
    commit and dirty state, runtime versions, seeds, metrics, logs, and failures.
    Never reuse a run directory to make a failed attempt disappear.
 6. Update the relevant technical note, the [change log](CHANGELOG.md), and active
-   roadmap status. Use the [iteration template](templates/iteration.md) for a
+   roadmap status. Use the [iteration template](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/templates/iteration.md) for a
    substantial experiment. State what is tested, provisional, blocked, or pending.
 7. Inspect the diff, stage only intended files, commit code/tests/docs together,
    and push the feature branch. Do not publish secrets, local runtime paths in

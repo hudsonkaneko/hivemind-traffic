@@ -13,7 +13,7 @@ down to find a gap), solo / lanes / no-vacate / no-hold (traffic/sumo_lanes.py),
 comfortable hole + helpers), lanes-helped (the planner + IntentAhead's helpers).
 
 The meter (meter.json), after the warm-up, per car: fuel (SUMO's own, vehicle.getFuelConsumption, mg/s, as
-documentation/fuel-matched-v01.md), metres, steps, car-steps braking harder than 3 m/s^2 and with jerk over
+in traffic/car_ledger.py), metres, steps, car-steps braking harder than 3 m/s^2 and with jerk over
 10 m/s^3 (documentation/sumo-base-plan-v01.md's bar). This is a stand-in until the sweep-scoring thread's scorer is
 on this branch; it measures the same things.
 

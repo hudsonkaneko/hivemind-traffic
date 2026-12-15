@@ -2,8 +2,9 @@
 
 What this release is: the LA sandbox with **every car one of SUMO's own drivers**, human-like drivers for regular
 cars, one uniform automated driver for hivemind cars, close following as the hivemind behaviour, and the sweep and
-scoring runner that measures it. It replaces release v1 (the Python rule driver, `documentation/release-v1.md`),
-which stays in the repository and is not used by anything below.
+scoring runner that measures it. It replaces release v1 (the Python rule driver,
+[release-v1.md](https://github.com/hudsonkaneko/hivemind-traffic/blob/1f8818f/documentation/release-v1.md) on branch
+`archive/release-v1`), which is not used by anything below.
 
 **No sweep has been run for this release.** The numbers quoted under "What is known so far" are three-seed runs
 made while building; they are there to tell the analysis what to expect, not as results.

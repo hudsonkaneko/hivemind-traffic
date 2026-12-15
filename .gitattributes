@@ -1,75 +1,21 @@
-# Historical source snapshots are evidence; preserve their exact bytes.
-documentation/runs/**/source/** -text
 # Published highway manifests hash exact bytes, including line endings.
 highway_usd/** -text
-# The approved lane PPO pilot checks exact working-tree source hashes.
-# Pin checkout line endings without rewriting historical Git blob contents.
-experiments/lab-lane-following-validation.json text eol=lf
-experiments/verify_lane_following_lab.py text eol=lf
-experiments/lane_following_lab_validation.py text eol=lf
-experiments/probe_support.py text eol=lf
-experiments/verify_physics_vehicle.py text eol=crlf
-scripts/probe_lane_following_lab.py text eol=lf
-scripts/probe_vehicle_lab.py text eol=crlf
-hivemind/launcher.py text eol=crlf
+# Older checks hashed these files' exact working-tree bytes; their checkout line endings stay pinned.
 environments/__init__.py text eol=crlf
-environments/lane_following_contract.py text eol=lf
-environments/lane_following_lab.py text eol=crlf
-environments/lane_following_scene.py text eol=lf
-environments/lane_follow_sb3.py text eol=lf
-environments/physics_vehicle_contract.py text eol=crlf
 traffic/physx_vehicle.py text eol=crlf
 traffic/physics_session.py text eol=crlf
 traffic/wheel_geometry.py text eol=crlf
 traffic/driver_control.py text eol=crlf
-traffic/lane_geometry.py text eol=crlf
-traffic/path_following.py text eol=crlf
-traffic/speed_profiles.py text eol=crlf
-traffic/vehicle_contacts.py text eol=crlf
-traffic/lane_validation.py text eol=crlf
-traffic/dynamics_validation.py text eol=crlf
 usd/physical_scene.py text eol=crlf
 usd/scene_validation.py text eol=crlf
-visualization/physics_road_view.py text eol=crlf
-scenarios/physics-road/routes.json text eol=crlf
-experiments/lane-follow-ppo-pilot.json text eol=lf
-experiments/lane-follow-ppo-proposal.json text eol=crlf
-experiments/lane_follow_ppo_protocol.py text eol=lf
-experiments/run_lane_follow_ppo.py text eol=lf
-experiments/lane_follow_ppo_evaluation.py text eol=lf
-environments/lane_follow_ppo.py text eol=lf
-scripts/run_lane_follow_ppo.py text eol=lf
-documentation/evidence/lab-lane-following-20261019.json text eol=crlf
-# Report/replay and test-source fingerprints also use exact checkout bytes.
-experiments/report_lane_follow_ppo.py text eol=lf
-experiments/preview_lane_follow_ppo.py text eol=lf
-scripts/preview_lane_follow_ppo.py text eol=lf
-scripts/plot_lane_follow_ppo.py text eol=lf
-tests/test_lane_follow_ppo.py text eol=lf
-tests/test_lane_follow_ppo_evaluation.py text eol=lf
-tests/test_lane_follow_ppo_runner.py text eol=lf
-tests/test_plot_lane_follow_ppo.py text eol=lf
-tests/test_preview_lane_follow_ppo.py text eol=lf
-tests/test_report_lane_follow_ppo.py text eol=lf
 # The guide manifest hashes exact Markdown bytes on every checkout platform.
 documentation/engineering-guide.md text eol=lf
 documentation/engineering-guide.sync.json text eol=lf
-# Frozen preparation evidence includes literal logs/patches; preserve bytes and hashes.
-documentation/evidence/highway-smooth-preparation-v01/** -text -whitespace
-documentation/evidence/highway-training-rethink-v01/** -text -whitespace
-documentation/evidence/highway-flow-preparation-v01/** -text -whitespace
 # Flow preparation manifests identify exact checked-out runtime bytes.
 *highway_flow*.py text eol=lf
-configs/training/highway-flow-v01.json text eol=crlf
 # Pinned training configurations: their recorded SHA-256 is of these checkout bytes.
 configs/training/highway-flow-rl-v11-round16.json text eol=lf
-configs/training/highway-flow-rl-v12-round18.json text eol=crlf
 configs/training/highway-flow-rl-v12-round19.json text eol=crlf
-configs/training/highway-flow-rl-v14-round20.json text eol=crlf
-configs/training/highway-flow-rl-v14-round21.json text eol=lf
-configs/training/highway-flow-rl-v14-round22.json text eol=lf
-configs/training/highway-flow-rl-v14-round23.json text eol=lf
-configs/training/highway-flow-rl-v14-round24.json text eol=lf
 # v15 Phase 2: the run configurations and the frozen gate re-baseline pin these exact LF bytes.
 experiments/v15_regrade.py text eol=lf
 traffic/v15_rule_expert.py text eol=lf
@@ -78,17 +24,6 @@ traffic/v15_rule_expert_v2.py text eol=lf
 # v15 Phase 3: the step configurations pin these exact LF bytes.
 traffic/v15_level2.py text eol=lf
 traffic/v15_training_rows.py text eol=lf
-experiments/v15_level2_train.py text eol=lf
 experiments/v15_pool.py text eol=lf
 # Repository cleanup (November 27): a new v15 runner may pin the shared module's exact LF bytes.
 experiments/v15_runner.py text eol=lf
-# Saved results and evidence are generated data: collapsed in GitHub diffs and left out of language statistics.
-documentation/evidence/** linguist-generated=true
-# Decisions 13-20 (November 27): the configuration and the replay's evidence pin these files' exact LF bytes.
-traffic/v15_movement.py text eol=lf
-traffic/v15_rule_expert_v4.py text eol=lf
-traffic/v15_level2_v4.py text eol=lf
-experiments/v15_expert_v4_replay.py text eol=lf
-experiments/v15_expert_v4_recheck.py text eol=lf
-# The stream-gap reading (November 27) pins its own LF bytes in its evidence.
-experiments/v15_stream_gaps.py text eol=lf

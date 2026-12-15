@@ -1,11 +1,12 @@
 """One LA sandbox run with goal points for the hivemind cars, logged for the travel-time-to-goal metric.
 
 The scene is the LA sandbox (traffic/la_sandbox.py: the whole I-10 / I-110 model, its central roads and its four
-return loops), every car one of SUMO's own drivers (`ours=0`), as in experiments/chain_formation_run.py. `--share`
-of them, drawn with the seed exactly as the chain-formation runs draw them, are the hivemind cars. Each hivemind car
-gets its seeded goal sequence (traffic/goal_legs.py): it is routed by the fastest way to each goal, SUMO's own lane
-changing takes it into the lanes the route needs, and on arrival it gets the next goal. The sandbox's own route
-choices leave these cars alone (`SandboxEnv.committed`). Every other car drives as it always does and is logged too.
+return loops), every car one of SUMO's own drivers (`ours=0`), as in chain_formation_run.py (branch
+archive/chain-formation-v01). `--share` of them, drawn with the seed exactly as the chain-formation runs draw them,
+are the hivemind cars. Each hivemind car gets its seeded goal sequence (traffic/goal_legs.py): it is routed by the
+fastest way to each goal, SUMO's own lane changing takes it into the lanes the route needs, and on arrival it gets the
+next goal. The sandbox's own route choices leave these cars alone (`SandboxEnv.committed`). Every other car drives
+as it always does and is logged too.
 
 With `--driver policy` the goal cars are instead the sandbox's policy cars (`ours`, `--share` of the cars), driven by
 the sandbox's policy driver (traffic/live_loop.ZIPPER_DRIVER and the close-following setting of la_sandbox). That
@@ -66,7 +67,7 @@ def behaviour_for(name, env, legs, seed):
 
 
 def hive_cars(cars, share, seed):
-    """The hivemind cars: the same draw as experiments/chain_formation_run.py."""
+    """The hivemind cars: the same draw as chain_formation_run.py (branch archive/chain-formation-v01)."""
     cars = sorted(cars)
     return sorted(random.Random(f'hive:{seed}').sample(cars, round(share / 100. * len(cars))))
 

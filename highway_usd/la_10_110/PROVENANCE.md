@@ -15,7 +15,7 @@
   - [`scripts/build_la_10_110_corridors.py`](../../scripts/build_la_10_110_corridors.py)
     cuts SUMO merge corridors from `lanegraph.json`, in this model's own ENU
     coordinates;
-  - [the v12 plan](../../documentation/highway-merge-training-plan-v12.md) lists
+  - [the v12 plan](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/highway-merge-training-plan-v12.md) lists
     what is real and what is modeled.
 - **Not run.** The bundled `isaac/*.py` helpers come from the model package. This
   project has not executed them.

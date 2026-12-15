@@ -155,7 +155,7 @@ mean the strict lidar acceptance tests pass; lidar still does not control PPO.
 ## Verification and learning exercise
 
 For the current presentation-ready entry points and their distinct controller
-boundaries, see [demo readiness](demo-readiness.md). After activating your
+boundaries, see [demo readiness](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/demo-readiness.md). After activating your
 configured traffic Python, these additional bounded launchers preserve old runs:
 
 ```text
@@ -167,11 +167,11 @@ python -m experiments.demo_sumo_readiness --headless
 ```
 
 The obstacle bypass is a scripted full-size physical car with RTX LiDAR, not
-RL. The [35 mph profile note](physical-35mph.md) records the faster fixture and
+RL. The [35 mph profile note](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/physical-35mph.md) records the faster fixture and
 its validation status; `--profile low-speed` retains the original 3 m/s demo.
 Its optional `--real-time` mode uses lighter graphics, 20-Hz rendering and
 measured 1x-target pacing; the GUI is **not yet consistently real time**.
-See [preview commands, timing gates and actual results](realtime-preview.md).
+See [preview commands, timing gates and actual results](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/realtime-preview.md).
 The waypoint demo evaluates the existing RC-scale Leatherback PPO, not a
 full-size highway policy. It needs a compatible Isaac Lab installation (set
 `ISAACLAB_PATH` when it is not in your Documents/IsaacLab folder) and a trusted
@@ -183,7 +183,7 @@ new clone. Do not install traffic packages into Isaac's Python.
 
 For the newer, separate **physics-driven car** with curved road, overview/follow
 cameras, planned path and LiDAR emergency braking, see the
-[physical LiDAR view](physics-lidar-view.md). It does not require SUMO:
+[physical LiDAR view](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/physics-lidar-view.md). It does not require SUMO:
 
 ```text
 python scripts/demo_physics_lidar.py --check
@@ -228,7 +228,7 @@ python scripts/demo_highway_loop.py --profile lap35
 Use the configured traffic Python to launch; the supervisor discovers Isaac.
 The GUI defaults to light graphics and best-effort real-time pacing. It has
 follow/overview and pause controls. Runs are bounded and close on completion.
-See [acceptance results and limitations](continuous-highway-loop.md) before
+See [acceptance results and limitations](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/continuous-highway-loop.md) before
 equating a short preview with full-lap, multi-car or learned-control validation.
 
 ## Prepared-car loop traffic showcase
@@ -237,7 +237,7 @@ The newer opt-in **v07** keeps 80 background cars and introduces shared visual
 geometry with the regular Isaac Sim editor UI by default and an optional small
 showcase app. Two long minimal-app 30-Hz GUI runs held average real-time
 speed and repeated exactly, but rare 126–128 ms hitches keep strict smoothness
-unqualified. Consult the [current evidence](showcase-responsiveness.md).
+unqualified. Consult the [current evidence](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/showcase-responsiveness.md).
 The 60-Hz override is experimental, not a guarantee.
 
 ```text
@@ -263,7 +263,7 @@ The main car still targets 35 mph; backgrounds travel about 15 mph. The dense
 preset is **not real-time qualified** on the measured workstation: the full
 GUI test achieved 0.751x, with display updates at 10 Hz of simulation time. Physics
 and controls remain 120/60 Hz. Use v04 for the previously qualified lighter
-real-time preview. See [dense-preset evidence](dense-loop-showcase.md).
+real-time preview. See [dense-preset evidence](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/dense-loop-showcase.md).
 
 Use the configured traffic environment from the repository root. The supervisor
 discovers the installed Isaac runtime; it does not install it or require SUMO.
@@ -309,7 +309,7 @@ that fixture as successful obstacle avoidance.
 Earlier milestone profiles remain selectable with `--version v01`, `v02`, or
 `v03`, using the current corrected implementation. Their historical source is
 preserved by Git; version folders record the original evidence and limitations.
-See the [showcase evidence](loop-traffic-showcase.md) for the exact tested runs,
+See the [showcase evidence](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/loop-traffic-showcase.md) for the exact tested runs,
 camera captures, physical versus real-time status, and retained failures. Close
 other simulation runs before starting; memory measurements include the desktop.
 
@@ -324,4 +324,4 @@ main/background speed targets and following gap apply gradually without
 restarting. Requested and actual density differ while remote cars enter/leave.
 Rendering rate/resolution still need the explicit restart button; disabled
 future sliders have no effect. These are scripted exploratory controls, not
-LiDAR, learned driving or hivemind modes. See [behavior and evidence](showcase-live-controls.md).
+LiDAR, learned driving or hivemind modes. See [behavior and evidence](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/showcase-live-controls.md).

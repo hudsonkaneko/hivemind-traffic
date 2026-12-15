@@ -2,8 +2,8 @@
 
 Status: required for new and modified scene-authoring work. The one-car LiDAR
 obstacle-bypass demo now opts into the composed scene described in
-[migration evidence](../documentation/physical-scene-composition.md).
-The separate [one-car Lab lane task](../documentation/lab-lane-following.md) also
+[migration evidence](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/physical-scene-composition.md).
+The separate [one-car Lab lane task](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/lab-lane-following.md) also
 uses this composition contract. Legacy low-level, zero-reward Lab compatibility
 and vehicle-specific fixtures retain their historical structures.
 

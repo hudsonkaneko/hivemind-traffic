@@ -2,12 +2,12 @@
 
 Historical foundation report: October 3, 2026. **Verified low-speed compatibility
 spike; its measurements and retained warning below are unchanged.** The October 19
-[one-car Isaac Lab lane task](lab-lane-following.md) now separately passes its
+[one-car Isaac Lab lane task](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/lab-lane-following.md) now separately passes its
 12-package scripted native matrix with a composed scene, bounded reset checks,
 terminal-state handling and contact/departure/timeout controls. That later result
 does not rewrite this report's lifecycle evidence or close full hybrid migration.
 Existing SUMO-motion demos and Leatherback results are unchanged. The user later
-approved the [first bounded lane PPO pilot](lab-lane-ppo-pilot.md); broader
+approved the [first bounded lane PPO pilot](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/lab-lane-ppo-pilot.md); broader
 training and hybrid integration are outside that authorization.
 
 ## What changed and why
@@ -86,7 +86,7 @@ helper and APIs, rather than assumptions from another release, determined this p
 
 ## Verification and retained attempts
 
-The [generated result](physics-vehicle-results.json) verifies every recorded artifact
+The [generated result](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/physics-vehicle-results.json) verifies every recorded artifact
 hash and includes exact source hashes, resolved configuration and runtime metadata.
 Both runs below remain local; none was overwritten or excluded from the record.
 
@@ -178,7 +178,7 @@ source snapshots and explicit limits on performance claims.
 
 ## October 19 continuation
 
-The [lane-task evidence](evidence/lab-lane-following-20261019.json) records 16
+The [lane-task evidence](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/evidence/lab-lane-following-20261019.json) records 16
 episodes across 12 accepted packages: 13 successful 60 m drive-and-stop episodes
 and three expected diagnostic endings. The three nominal repeat pairs match
 recorded position, speed and yaw exactly on this installation. Every accepted
@@ -199,5 +199,5 @@ The 60 m task's one-second stop hold is a distinct protocol from the earlier
 corners nor its repeat pairs establish general robustness. Shared SUMO/Isaac map
 and state conversion, multi-car interaction, cloning, long-run endurance and
 learned-policy evaluation remain separate work. The
-[reviewed training proposal](lab-lane-following-training-proposal.md) subsequently
-received user approval for one run, documented in the [pilot record](lab-lane-ppo-pilot.md).
+[reviewed training proposal](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/lab-lane-following-training-proposal.md) subsequently
+received user approval for one run, documented in the [pilot record](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/lab-lane-ppo-pilot.md).
