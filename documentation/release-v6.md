@@ -94,8 +94,8 @@ All with the junction hold, 80% share unless stated, 3 seeds on the PC, 40 minut
 
 - **v5 against v3:** distance +6.0% at 2,000 cars and +6.2% at 1,400; hard braking 2.7 and 2.4 times v3's. (Before
   the hold, v5 was +16% over v3 at 2,000: the hold helped v3 and cost v5. Quote the numbers with the hold.)
-- **v6 against v3** (v3 from a separate batch, so approximate): distance about +7% at 2,000 and +8% at 1,400; hard
-  braking about 2.2 times v3's at both.
+- **v6 against v3 and v5** (2,000 cars, same batch): distance +5.6% over v3 (two of three seeds) and -0.6% against v5;
+  hard braking 2.3 times v3's and 13% below v5's (every seed). A repeated v6 run came out identical.
 - **v5 against plain AVs at 1,400 cars, by share:** distance +11% / +31% / +47% / +75% at 25 / 50 / 80 / 100% (every
   seed), fuel per km -5% / -11% / -11% / -12%; hard braking grows with share (1.84 against 0.04 per 1,000 at 100%).
 - **Light traffic** (cloud, one seed, 80%): free flow at 250 to 400 cars (fleet 53 to 55 mph; open 65-mph lanes
@@ -107,8 +107,11 @@ All with the junction hold, 80% share unless stated, 3 seeds on the PC, 40 minut
 
 Every limit in the v3, v4 and v5 guides still applies. New or sharper in v6:
 
-1. **v6 against the no-link control is not measured yet.** v5's figures against `av-tight-app` (+11% distance, -86%
-   hard braking) are from before the junction hold. A re-run on this release is under way.
+1. **Against the no-link control (`av-tight-app`, 2,000 cars, 80%, 3 seeds, 0 collisions):** v6 cuts hard braking
+   85% (every seed) and standing time 19%, drives 4.5% further (two of three seeds) and uses 4.9% less fuel per km.
+   But the control does not reach the same gap: its median gap at speed is 1.11 s against 0.57 s for v6, because
+   lines do not form without the link. So it is not a pure "same gap, no link" comparison. Human cars miss more exits
+   under v6 than under the control (+12% over all legs).
 2. **Hard braking is still more than twice v3's**, and rises steeply with share.
 3. **Human cars miss more exits at 2,000 cars.** Counted over the measured window: plain AVs 5.0, v3 8.0, v5 10.9 per
    100 human legs. At 1,400 cars there is no gap (4.8, 3.1, 3.4). Almost all of it is at two exits with standing

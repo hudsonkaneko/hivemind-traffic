@@ -18,10 +18,11 @@ and results, what was tested, and the limits.
 - **Tested (PC, 3 seeds):** 0 lane changes inside the ten junctions (about 160 to 210 per 2,000-car run before) and 0
   collisions in 51 runs at 1,400 and 2,000 cars and shares 25 to 100%. v6 against v5 at 2,000 cars: hard braking -16%
   in every seed, same distance and following gap. v5 against v3 with the hold: distance +6.0% (2,000 cars) and +6.2%
-  (1,400). Release smoke check: 25 runs, 0 collisions, strict check clean.
+  (1,400). Against the no-link control (2,000 cars): hard braking -85% (every seed), distance +4.5%.
+  A repeated run is identical. Release smoke check: 25 runs, 0 collisions, strict check clean.
 - **Limits:** the hold costs v5 4.3% distance at 2,000 cars (two of three seeds) and adds 17% hard braking; hard
-  braking is still more than twice v3's; human cars miss more exits than under v3 at 2,000 cars; v6 against the
-  no-link control is not measured yet. [How-to](release-v6.md).
+  braking is still more than twice v3's; human cars miss more exits than under v3 at 2,000 cars. Against the no-link control v6
+  cuts hard braking 85%, but the control's gap is wider (1.11 s against 0.57 s). [How-to](release-v6.md).
 
 ## 2026-12-13 - Release v5: the link brakes early, and lines make room
 
