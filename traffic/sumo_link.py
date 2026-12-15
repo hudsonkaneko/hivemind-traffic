@@ -111,3 +111,72 @@ class LinkBrake:
 class LinkBrakeSilent(LinkBrake):
     name = 'sumo-link-brake-v01-silent'
     act = False
+
+
+class LinkBrakeSmooth(LinkBrake):
+    """Release v6: LinkBrake + a slow close-up (December 14, 2026; the user: "why arent they able to just be very close
+    and mimick the braking pressure and magnitude of the leader?"). A trace of v5's hard brakes found the waves start
+    in the middle of a line, where a hivemind car is still closing on its hivemind leader (about 2.5 m/s at about
+    10 m) when that leader brakes: copying the leader's braking is then not enough. Here a linked car may close on its
+    leader only as fast as it could stop closing at `close_brake` (1 m/s^2) before reaching the tight gap:
+        speed cap = v_leader + sqrt(2 * close_brake * (gap - tight_tau * v_leader))
+    Above the cap the car is sent v - `ease` * dt (gentle). Like LinkBrake it can only slow a car, SUMO's safe-speed
+    check stays on, and nothing is handed over. Measured (2,000 cars, 80%, 3 seeds): hard brakes -16% against v5 in
+    every seed, same distance and gap; at 1,400 cars mixed. 0 collisions."""
+    name = 'sumo-link-brake-smooth-v01'
+    SETTINGS = dict(LinkBrake.SETTINGS, close_brake=1., ease=1.5, cap_min_speed=3., tight_tau=.4)
+
+    def tick(self):
+        real, sent = self.v, {}
+
+        class _Rec:                      # what LinkBrake sends this step, so the cap only ever goes lower
+            def __getattr__(_, k):
+                return getattr(real, k)
+
+            def setSpeed(_, car, x):
+                if x >= 0:
+                    sent[car] = x
+                real.setSpeed(car, x)
+        self.v = _Rec()
+        try:
+            super().tick()
+        finally:
+            self.v = real
+        if not self.act:
+            return
+        s, c, states = self.s, self.counts, self.env.states
+        for car in self.hive:
+            st = states.get(car)
+            if st is None:
+                continue
+            v = st['speed']
+            if v < s['cap_min_speed']:
+                continue
+            try:
+                lead = self.v.getLeader(car, s['look_m'])
+            except Exception:
+                continue
+            if not lead or lead[0] not in self.hive or lead[0] not in states:
+                continue
+            other = states[lead[0]]
+            if st['lane_id'].rpartition('_')[0] != other['lane_id'].rpartition('_')[0]:
+                continue
+            gap, v_lead = max(lead[1], 0.), other['speed']
+            if gap > min(s['engage_m'], 3. * v + 5.) or v <= v_lead:
+                continue
+            cap = v_lead + (2. * s['close_brake'] * max(gap - s['tight_tau'] * v_lead, 0.)) ** .5
+            if v <= cap:
+                continue
+            want = max(cap, v - s['ease'] * DT)
+            if car in sent and sent[car] <= want:
+                continue
+            try:
+                if car not in self.held:
+                    mode = self.v.getSpeedMode(car)
+                    self.held[car] = mode
+                    self.v.setSpeedMode(car, mode & ~MAX_DECEL_BIT)      # the safe-speed check stays on
+                    c['engaged'] += 1
+                self.v.setSpeed(car, max(0., want))
+                c['close_cap_steps'] += 1
+            except Exception:
+                self._free(car)

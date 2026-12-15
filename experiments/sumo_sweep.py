@@ -46,6 +46,7 @@ What a cell is (one SUMO run of the whole LA model, traffic/la_sandbox.py, `ours
     av-tight    av-tight-chain without lines forming
     av-tight-brake-room  release v5: av-tight-chain + the link as earlier braking only (traffic.sumo_link:LinkBrake)
                 + room for a blocked human car (traffic.sumo_room:MergeRoom); av-tight-brake, av-tight-room: its halves
+    av-v6       release v6: av-tight-brake-room with a slow close-up (traffic.sumo_link:LinkBrakeSmooth)
     av-tight-app  the no-link control of av-tight-chain: 0.4 s behind anyone + the navigation app
                 (documentation/release-v4.md; none of the three is in the default arms)
     The default arms of `run` are av-off, av-hive, av-follow, av-gap, av-app and av-gap-app (release v3,
@@ -138,6 +139,10 @@ ARMS = {
     # blocked human car beside a hivemind follower (its time gap opens, never a speed command).
     'av-tight-brake-room': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE
                             + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrake+traffic.sumo_room:MergeRoom'),
+    # RELEASE v6 (documentation/release-v6.md): v5 with a slow close-up: a linked car closes on its hivemind leader only
+    # as fast as it could stop closing at 1 m/s^2 before the tight gap (traffic.sumo_link:LinkBrakeSmooth).
+    'av-v6': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE
+              + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrakeSmooth+traffic.sumo_room:MergeRoom'),
     # ...its two halves alone
     'av-tight-brake': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE
                        + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrake'),
@@ -151,6 +156,7 @@ ARMS = {
 RELEASE_ARMS = ('av-off', 'av-hive', 'av-follow', 'av-gap', 'av-app', 'av-gap-app')    # share 0 (arm `none`, every car human) is added to every seed
 TIGHT = 'av-tight-chain'      # release v4's hivemind arm, run beside av-hive (never instead of it by default)
 V5 = 'av-tight-brake-room'    # release v5's hivemind arm
+V6 = 'av-v6'                  # release v6's hivemind arm (v5 + slow close-up; every arm runs with the junction hold)
 DRIVERS = 'baseline-v4'      # the trait set of SUMO's drivers (traffic/driver_traits.DEFAULT); 'v2' is the old scene
 BASE = 'none'
 # measured ms per 0.1 s step, one core, 4-core cloud container (documentation/sumo-sweep-v01.md); `plan` scales by it
@@ -443,6 +449,7 @@ def run_cell(seed, share, arm, out, total=600, minutes=MINUTES, legs_per_trip=LE
         ms_per_step=round(1000. * run_s / max(steps, 1), 1), quiet=quiet,
         sumo_collisions_total=int(env.stats.get('collisions', 0)), sumo_teleports=int(env.stats.get('teleports', 0)),
         safety=safety, burden=score, bottlenecks=flow.write(out), code=code_version(),
+        junction_hold=dict(on=bool(importlib.import_module('traffic.la_sandbox').JUNCTION_HOLD), **(env.__dict__.get('junction_hold_counts') or {})),
         sumo_version=_sumo_version(env.conn))
     closing.append(True)
     summary = legs.close(t_end=H, extra=extra)
@@ -505,7 +512,7 @@ def cmd_smoke(a):
     """The release check: one seed, few cars, a short window, every release arm and the A/A arm; then `check
     --strict` (records add up, hive-off drives as share 0, no collisions or teleports) and `collect`."""
     a.seeds, a.totals, a.shares = 1, [a.total], [0, 50, 100]
-    a.arms = ['hive-off', *RELEASE_ARMS, 'av-gap-queue', TIGHT, V5, 'av-tight-app']
+    a.arms = ['hive-off', *RELEASE_ARMS, 'av-gap-queue', TIGHT, V5, V6, 'av-tight-app']
     cmd_run(a)
     cmd_collect(a)
     a.strict = True
@@ -597,7 +604,8 @@ def cmd_run(a):
             cmd += ['--arm-spec', spec]
         cmd += ['--verbose'] if a.verbose else []
         running.append(subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=ROOT,
-                                        env=dict(os.environ, OMP_NUM_THREADS='1')))
+                                        env=dict(os.environ, OMP_NUM_THREADS='1',
+                                                 PYTHONHASHSEED=os.environ.get('PYTHONHASHSEED', '0'))))
     for p in running:
         p.wait()
     cmd_check(a, fail=False)
