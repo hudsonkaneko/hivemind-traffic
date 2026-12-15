@@ -965,12 +965,16 @@ BRAKE_ON, BRAKE_OFF = -.6, -.2          # m/s2 of the smoothed deceleration: lig
 # one -3 m/s2 step lit it, and SUMO's -4/+0.7 on/off steps in queues made the lamps pulse every 1-2 s.
 BRAKE_HARD = -2.5
 BRAKE_SMOOTH_S = .3                     # smoothing time of the deceleration
-BRAKE_HOLD_S, BRAKE_HARD_HOLD_S = .5, 1.
+BRAKE_HOLD_S, BRAKE_HARD_HOLD_S = 1., 1.5               # check 3: shorter holds blinked (25 off-blinks under 1 s
+                                                         # and 15 hard-normal-hard dips in 20 s at the I-10 queue)
+BRAKE_TUCK = (.55, -.45)        # an unlit look rides this far forward and down from its place: inside the body
 BRAKE_STOPPED = .3                      # m/s: a car standing (in a queue) keeps its brake lights on
 # (name, lamp size, colour, glow). A glow of 6-18 rendered orange in Isaac (tone mapping), so deep red, less glow.
 # Check 2: at 2.5 vs 7 both saturated to the same red, so the normal look is now dim and only the hard one glows.
-BRAKE_LOOKS = (('On', (.05, .24, .11), (.55, 0., 0.), .9),
-               ('Hard', (.07, .3, .15), (1., .02, 0.), 8.))
+# Check 3: a glow of 8 rendered amber (tone mapping) and .9 was not visibly dimmer, so: normal barely glows, hard is
+# pure red at a moderate glow and larger.
+BRAKE_LOOKS = (('On', (.05, .24, .11), (.45, 0., 0.), .35),
+               ('Hard', (.07, .32, .16), (1., 0., 0.), 3.))
 # models the lamps sit on (length, width, height) m, nose at x=0: the hivemind car (SimReady, 4.97 m at lamp height,
 # measured 12-14) and the block car of the proxy detail; human models bring their own from the pack's manifest
 BRAKE_POLICY_CAR, BRAKE_BLOCK_CAR = (4.97, 1.95, 1.6), (4.6, 1.8, 1.5)
@@ -1041,8 +1045,12 @@ class BrakeState:
 
 
 class BrakeLights:
-    """One PointInstancer: a prototype per car model and look (two red lamps flush with that model's tail), an
-    instance per lit car. `sizes`: (length, width, height) per model (lamp_models)."""
+    """One PointInstancer: a prototype per car model and look (two red lamps flush with that model's tail), and two
+    instances per car slot (normal, hard) that follow the car all the time. A look that is off is not taken away: it
+    rides tucked inside the body (BRAKE_TUCK), so the lamps light by moving half a metre, not by appearing. Isaac
+    check 3 (12-14): every instance that appeared, changed prototype or jumped from under the road went missing for
+    a frame or two under the denoiser (21% of lit frames on a moving car), so prototypes only change when a slot gets
+    a car of another model. `sizes`: (length, width, height) per model (lamp_models)."""
 
     def __init__(self, stage, capacity=4000, sizes=(BRAKE_BLOCK_CAR,)):
         from pxr import Gf, Sdf, UsdGeom, UsdShade
@@ -1077,10 +1085,11 @@ class BrakeLights:
                     no_shadow(lamp.GetPrim())
                 protos.append(proto.GetPath())
         self.instancer.CreatePrototypesRel().SetTargets(protos)
-        self._pos = np.zeros((self.capacity, 3), np.float32)
+        n = 2 * self.capacity                           # instance 2 * slot: normal look, 2 * slot + 1: hard look
+        self._pos = np.zeros((n, 3), np.float32)
         self._pos[:, 2] = -500.
-        self._yaw = np.zeros(self.capacity, np.float32)
-        self._proto = np.zeros(self.capacity, np.int32)
+        self._yaw = np.zeros(n, np.float32)
+        self._proto = np.tile(np.array([0, 1], np.int32), self.capacity)
         self.slot_of, self.free = {}, list(range(self.capacity - 1, -1, -1))
         self._write(protos=True)
 
@@ -1088,40 +1097,54 @@ class BrakeLights:
         from pxr import Gf, Vt
         inst = self.instancer
         inst.GetPositionsAttr().Set(Vt.Vec3fArray.FromNumpy(self._pos))
-        inst.GetOrientationsAttr().Set(Vt.QuathArray([Gf.Quath(math.cos(y / 2), 0., 0., math.sin(y / 2))
-                                                      for y in self._yaw]))
+        import numpy as np
+        q = np.zeros((len(self._yaw), 4), np.float16)     # numpy order (i, j, k, real): a turn about z
+        q[:, 2], q[:, 3] = np.sin(self._yaw / 2), np.cos(self._yaw / 2)
+        inst.GetOrientationsAttr().Set(Vt.QuathArray.FromNumpy(q))
         if protos:
             inst.GetProtoIndicesAttr().Set(Vt.IntArray.FromNumpy(self._proto))
 
-    def draw(self, cars, frame, model_of=None):
+    def draw(self, cars, frame, model_of=None, slot_of=None):
         """cars: the blended poses {id: (x, y, z, yaw, ours)}; frame: the newest SUMO frame; model_of(id): the car's
-        lamp model (default 0). Returns lit cars. A lit car keeps its instance slot until its lamps go out, and the
-        prototype indices are written only when one changes: with slots handed round every tick, DLAA and the
-        denoiser dropped a moving car's lamps in about 1 frame in 4 (second Isaac check 12-14)."""
+        lamp model (default 0); slot_of: {id: slot} of the fleet (a car keeps its slot while it is on the road), else
+        slots of our own. Returns how many cars have lamps lit."""
         import numpy as np
         lit = self.state.update(frame)
-        shown = {v: lv for v, lv in lit.items() if v in cars}
-        for vid in [v for v in self.slot_of if v not in shown]:
-            slot = self.slot_of.pop(vid)
-            self._pos[slot, 2] = -500.
-            self.free.append(slot)
-        protos_changed = False
-        for vid, level in shown.items():
-            slot = self.slot_of.get(vid)
-            if slot is None:
-                if not self.free:
-                    continue
-                slot = self.slot_of[vid] = self.free.pop()
-            pose = cars[vid]
-            self._pos[slot] = pose[:3]
-            self._yaw[slot] = pose[3]
-            proto = 2 * (model_of(vid) if model_of is not None else 0) + level - 1
-            if self._proto[slot] != proto:
-                self._proto[slot], protos_changed = proto, True
-        n = len(self.slot_of)
-        if not n and not self.shown:
-            return 0
-        self._write(protos=protos_changed)
+        if slot_of is None:
+            for vid in [v for v in self.slot_of if v not in cars]:
+                self.free.append(self.slot_of.pop(vid))
+            for vid in cars:
+                if vid not in self.slot_of and self.free:
+                    self.slot_of[vid] = self.free.pop()
+            slot_of = self.slot_of
+        used = np.zeros(self.capacity, bool)
+        changed, n = False, 0
+        dx, dz = BRAKE_TUCK
+        for vid, pose in cars.items():
+            slot = slot_of.get(vid)
+            if slot is None or slot >= self.capacity:
+                continue
+            used[slot] = True
+            level = lit.get(vid, 0)
+            n += level > 0
+            model = model_of(vid) if model_of is not None else 0
+            c, si = math.cos(pose[3]), math.sin(pose[3])
+            for look in (0, 1):
+                i = 2 * slot + look
+                on = level >= look + 1 if look == 0 else level == 2
+                if look == 0 and level == 2:
+                    on = False                          # the hard look replaces the normal one
+                if on:
+                    self._pos[i] = pose[:3]
+                else:                                   # tucked inside the body, a little forward and down
+                    self._pos[i] = (pose[0] + dx * c, pose[1] + dx * si, pose[2] + dz)
+                self._yaw[i] = pose[3]
+                proto = 2 * model + look
+                if self._proto[i] != proto:
+                    self._proto[i], changed = proto, True
+        gone = np.repeat(~used, 2)
+        self._pos[gone, 2] = -500.
+        self._write(protos=changed)
         self.shown = n
         return n
 
@@ -1847,7 +1870,7 @@ class Viewer:
                     slot = slot_of.get(vid)
                     proto = fleet.proto[slot] if slot is not None else 0
                     return of[proto] if proto < len(of) else 0
-                self.brakes.draw(cars, frames[-1], model_of)
+                self.brakes.draw(cars, frames[-1], model_of, slot_of)
             except Exception as error:
                 self.log('brake lights failed', error=repr(error))
                 self.brakes = None

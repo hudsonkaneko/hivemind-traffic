@@ -50,37 +50,30 @@ def test_brake_lights_on_a_stage():
     lights = V.BrakeLights(stage, capacity=8)
     cars = {'a': (100., 0., 5., 0., 1), 'b': (80., 0., 5., 0., 0)}
     assert lights.draw(cars, frame(0., a=20., b=20.)) == 0
-    assert lights.draw(cars, frame(.1, a=19., b=20.)) == 1
     inst = lights.instancer
-    pos, protos = inst.GetPositionsAttr().Get(), inst.GetProtoIndicesAttr().Get()
-    assert tuple(pos[0]) == (100., 0., 5.) and protos[0] == 1 and pos[1][2] == -500.
+    protos_before = list(inst.GetProtoIndicesAttr().Get())
+    assert lights.draw(cars, frame(.1, a=19., b=20.)) == 1
+    pos = inst.GetPositionsAttr().Get()
+    sa, sb = lights.slot_of['a'], lights.slot_of['b']
+    assert tuple(pos[2 * sa + 1]) == (100., 0., 5.)                          # a: hard look in place
+    assert pos[2 * sa][0] > 100. and pos[2 * sa][2] < 5.                     # its normal look tucked inside
+    assert pos[2 * sb][0] > 80. and pos[2 * sb + 1][0] > 80.                 # b unlit: both tucked, still following
+    assert list(inst.GetProtoIndicesAttr().Get()) == protos_before           # lighting changed no prototype
+    q = inst.GetOrientationsAttr().Get()[2 * sa]
+    assert q.GetReal() == pytest.approx(1.)
     lamp = stage.GetPrimAtPath('/World/Traffic/BrakeLights/Prototypes/Hard_00/L')
     assert lamp.GetAttribute('primvars:doNotCastShadows').Get() is True
 
 
-def test_each_fleet_prototype_maps_to_its_cars_size():
-    from types import SimpleNamespace
-    humans = [dict(size=(4.16, 1.7, 1.45)), dict(size=(5.1, 1.9, 1.7))]
-    k = len(V.KINDS)
-    fleet = SimpleNamespace(humans=humans, human_base=2 * k, human_far=2 * k + 2)
-    sizes, of = V.lamp_models(fleet, full=True)
-    assert of[:k] == [0] * k and of[k:2 * k] == [1] * k                       # hivemind full car, then block copies
-    assert [sizes[m] for m in of[2 * k:]] == [h['size'] for h in humans] * 2   # each human model and its far copy
-    sizes, of = V.lamp_models(SimpleNamespace(humans=[], human_base=k, human_far=k), full=False)
-    assert sizes[of[0]] == V.BRAKE_BLOCK_CAR
-
-
-def test_a_lit_car_keeps_its_lamp_slot_and_slots_free_when_lamps_go_out():
+def test_lamps_follow_the_fleets_slots_and_leave_with_the_car():
     pytest.importorskip('pxr')
     from pxr import Usd
     stage = Usd.Stage.CreateInMemory()
     lights = V.BrakeLights(stage, capacity=4)
     cars = {'a': (0., 0., 0., 0., 1), 'b': (10., 0., 0., 0., 1)}
-    lights.draw(cars, frame(0., a=0., b=0.))                    # both standing: lit
-    slots = dict(lights.slot_of)
-    lights.draw(cars, frame(.1, a=0., b=0.))
-    assert lights.slot_of == slots
-    cars['b'] = (30., 0., 0., 0., 1)
-    for i in range(2, 12):
-        lights.draw(cars, frame(i / 10, a=0., b=20.))           # b drives off: its lamps go out after the hold
-    assert list(lights.slot_of) == ['a'] and lights._pos[slots['b'], 2] == -500.
+    lights.draw(cars, frame(0., a=0., b=0.), slot_of={'a': 3, 'b': 1})
+    pos = lights.instancer.GetPositionsAttr().Get()
+    assert tuple(pos[6]) == (0., 0., 0.) and tuple(pos[2]) == (10., 0., 0.)   # standing: normal look lit
+    lights.draw({'a': cars['a']}, frame(.1, a=0.), slot_of={'a': 3})
+    pos = lights.instancer.GetPositionsAttr().Get()
+    assert pos[2][2] == -500. and pos[3][2] == -500.                         # b left the road
