@@ -1,7 +1,7 @@
 # Live Isaac Sim view on the SUMO base (v01)
 
 December 11, 2026. Milestone M6 of `documentation/sumo-base-plan-v01.md`. It builds on the integration viewer
-(`documentation/live-integrated-v01.md`, PR 124): same viewer, same window, same role colours. It is still a
+([live-integrated-v01.md](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/live-integrated-v01.md), PR 124): same viewer, same window, same role colours. It is still a
 kinematic replay of SUMO's poses drawn in Isaac Sim, not physics.
 
 Hudson's requirements (December 11): the Isaac Sim view must be usable live, not only as an offline replay. Keep
@@ -64,7 +64,7 @@ Step plus frame plus JSON, as the server does it. Real-time factor is the mean.
 | 1,400 | 50% | 98.1 / 84.0 / 125.3 | **1.0x** | 60.8 | 1.8 | 10.2 | 22.5 |
 | 1,400 | 100% | 111.8 / 92.3 / 136.7 | **0.9x** | 64.2 | 4.4 | 16.7 | 23.6 |
 
-The old live scene on the Python rule driver ran 600 cars at 50% at about **0.1x** (`live-integrated-v01.md`). That
+The old live scene on the Python rule driver ran 600 cars at 50% at about **0.1x** ([live-integrated-v01.md](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/live-integrated-v01.md)). That
 makes this about **29x faster** at 600 cars, so 600 and 1,000 cars run live with no buffer. At 1,400 cars it is at
 real time with no headroom. Hudson's PC has 16 cores, but SUMO is single-threaded, so expect a gain from its faster
 cores, not from the core count. This still needs measuring there.
@@ -160,6 +160,18 @@ applied again afterwards. Compared on Hudson's PC at 1920x1080, close to moving 
 `--antialias dlaa --denoiser on`. For recordings add `--width 1920 --height 1080 --jpeg-quality 95` (25 to 28 FPS
 with the recorder attached, 1,000 cars). `--render-mode` does not take effect on this build, and `--light dusk` does
 not show on the LA model (flat grey sky, midday shadows).
+
+## View fidelity checks
+
+Two checks of what the viewer draws against SUMO and the LA model, with no renderer (traffic environment):
+
+- `experiments/view_fidelity_probe.py`: drawn car height against the road deck, pitch on slopes, heading, jumps in
+  one step, overlapping cars in a lane, and links whose ends are both drawn.
+- `experiments/view_fidelity_lanes.py`: drawn cars against the model's painted lane centrelines, and overlapping car
+  bodies across lanes (lane changes).
+
+    python experiments/view_fidelity_probe.py --total 1000 --share 80 --seconds 300 --out outputs/view-fidelity
+    python experiments/view_fidelity_lanes.py --total 1000 --seconds 60 --out outputs/view-fidelity-lanes
 
 ## Run it (Hudson's PC)
 

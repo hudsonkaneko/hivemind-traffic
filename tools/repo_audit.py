@@ -74,10 +74,16 @@ RELEASE_CODE = [
     'traffic/intent_coop.py',
     'scripts/live_isaac_viewer.py', 'scripts/live_window.py', 'scripts/free_camera.py',
     'scripts/prepare_traffic_models.py', 'scripts/record_live_frames.py', 'scripts/sync_engineering_guide.py',
+    'scripts/build_share_replay.py', 'experiments/record_share_runs.py', 'experiments/view_fidelity_probe.py',
+    'experiments/view_fidelity_lanes.py',
     'tools/*', 'tests/*',
 ]
 # How-tos: every path and module:Class they name must exist.
-HOWTO_DOCS = ['README.md', 'documentation/handoff.md', 'documentation/release-v*.md']
+HOWTO_DOCS = ['README.md', 'documentation/handoff.md', 'documentation/release-v*.md',
+              # the notes the release guides send a person to for running something
+              'documentation/live-sumo-hive-v01.md', 'documentation/sumo-sweep-v01.md',
+              'documentation/shared-brake-test-v01.md', 'documentation/tight-following-v4.md',
+              'documentation/early-lane-planning-sumo-v01.md', 'documentation/posted-limits-v01.md']
 # Copies written from another source, never edited by hand: their links are not checked. The engineering guide is
 # mirrored from Google Docs (documentation/learning-guide-sync.md); the shared plan is published from the
 # coordination master outside the repository (TRAINING_COORDINATION.md).
@@ -89,10 +95,7 @@ REMOVED_LIST = 'tools/removed-paths.txt'
 # The audit and its test name missing paths on purpose: only their imports are followed and checked.
 SELF = ('tools/repo_audit.py', 'tests/test_repo_audit.py')
 # Known stale references left in place on purpose, as (file, missing path): reported as notes, not failures.
-KNOWN_STALE = {
-    # help text of --chase-car; the open live-view pull request (148) rewrites it, so it is not edited here
-    ('scripts/live_isaac_viewer.py', 'experiments/hivemind_film.py'),
-}
+KNOWN_STALE = set()
 
 EXT = r'(?:py|md|json|jsonl|usda|usdc|usd|xml|cmd|bat|ps1|html|txt|png|jpg|kit|sumocfg|csv|yml|yaml|toml|ini|mp4|npz|pt)'
 SPEC = re.compile(r'^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+(?::[A-Za-z_]\w*)?$')

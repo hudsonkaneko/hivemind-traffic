@@ -9,7 +9,7 @@ and results, what was tested, and the limits.
 
 - **Changed:** main keeps what release v7 runs or documents: the sweep and every arm from v2 to v7 with the no-link
   controls, the launcher, the live 3D view and its traffic server, the LA road model, their tests, the release
-  guides, the handoff guide and the notes they cite. 2,057 files of earlier work were removed (reinforcement
+  guides, the handoff guide and the notes they cite. 2,056 files of earlier work were removed (reinforcement
   learning, the Python rule driver and its benchmarks, Isaac Lab and physics cars, lidar and cameras, showcases,
   older road models, frozen evidence, the RL-era roadmaps); `tools/removed-paths.txt` lists them, and branch
   `archive/pre-cleanup-main` keeps the tree as it was (commit 17ea4e4). Links from kept notes to removed files now

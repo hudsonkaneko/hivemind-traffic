@@ -45,7 +45,7 @@ and is never a counted leg.
 | Whole-cohort ledger, J, B | `traffic/window_burden.py` unchanged: every car has goals and a trip (`burden.json`, `trips.csv`) |
 | Input hashes, paired check | network, places, starts, goals, ranking, window, seed; `window_burden.paired` refuses unequal inputs |
 | Braking, jerk, fuel per car | `traffic/car_ledger.py`: `car_ledger.csv`, one row per place |
-| Fuel on matched trips | the fuel thread's method (`documentation/fuel-matched-v01.md`, PR 117) per place, plus per-trip figures |
+| Fuel on matched trips | the fuel thread's method (`fuel-matched-v01.md` on PR 117, never merged) per place, plus per-trip figures |
 | Travel time, every leg | `leg_ledger.csv`: travel time, free-flow time, delay, fuel, braking, jerk for every goal leg; `counted` marks the legs after the warm-up |
 | Collisions | every step, with ids, lane, position and speeds (`run.json`: `safety.collision_details`) |
 | Density, shares, seeds, arms | `--totals 600 1000 1400 --shares ... --seeds N --arms ...` |
@@ -61,7 +61,7 @@ and is never a counted leg.
 | `hive` | `traffic.sumo_hive:SumoHive`, or `--behaviour module:Class[+module:Class]` |
 | `hive-silent` | `traffic.sumo_hive:SumoHiveSilent` (windows counted, nobody helps) |
 | `null-nudge` | `traffic.intent_coop:NullNudge`: one car 0.3 m/s slower for one step |
-| any name | `--arm-spec wave=traffic.some_module:Layer`, or a stack joined with `+` |
+| any name | `--arm-spec wave=traffic.<module>:<Class>`, or a stack joined with `+` |
 
 A layer is `Class(env, legs, seed)` with `tick()`, as in `goal_legs_run.py`. In the sweep every car has goals, so the
 layer gets a view of the goal legs whose `hive` is the treated cars only (`legs.all_cars` is everyone;
