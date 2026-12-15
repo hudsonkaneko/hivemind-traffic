@@ -511,7 +511,7 @@ tab bodies and prior target history. Full mirror regeneration/check used
 `outputs/doc-sync/sensor-driven-roadmap-v01/verified-source.json`.
 Native pagination was not inspected. No new training or simulator capability
 was claimed; proposed budgets remain unapproved.
-See [living roadmap](sensor-driven-training-roadmap.md).
+See [living roadmap](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/sensor-driven-training-roadmap.md) (branch `archive/pre-cleanup-main`).
 
 
 ## November 2: Stage 1 structured highway preparation v02

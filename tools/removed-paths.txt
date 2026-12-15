@@ -1,6 +1,6 @@
 # Paths the December 15, 2026 cleanup removed from main (everything release v7 does not use).
 # tools/repo_audit.py fails if any of them is tracked again; a folder ending in / covers everything under it.
-# The removed files are in commit 17ea4e4 and on the archive/ branches. To bring one back on purpose, delete its
+# The removed files are in commit 17ea4e4 (branch archive/pre-cleanup-main). To bring one back on purpose, delete its
 # line here in the same change.
 .agents/
 configs/diagnostics/
@@ -122,6 +122,7 @@ documentation/hivemind-showcase-driving-v01.md
 documentation/hivemind-showcase-films-v01.md
 documentation/hivemind-showcase-plan-v01.md
 documentation/how-the-sim-cars-work.md
+documentation/hybrid-roadmap.md
 documentation/i110-merge-blocking-v01.md
 documentation/i110-merge-visual-v01.md
 documentation/images/
@@ -187,6 +188,7 @@ documentation/physics-lidar-view-results.json
 documentation/physics-lidar-view.md
 documentation/physics-validation-results.json
 documentation/physics-validation.md
+documentation/physics-vehicle-foundation.md
 documentation/physics-vehicle-results.json
 documentation/policy-baseline-av-comparison.md
 documentation/policy-everywhere-and-gains-v01.md
@@ -222,6 +224,7 @@ documentation/segmentation-refinement-preview-v02.md
 documentation/segmentation-refinement-training-proposal.md
 documentation/segmentation-training-preparation-v02.md
 documentation/semantic-lidar-fusion-v01.md
+documentation/sensor-driven-training-roadmap.md
 documentation/sensor-driver-v01.md
 documentation/sensor-input-audit.md
 documentation/sensor-model-v01.md

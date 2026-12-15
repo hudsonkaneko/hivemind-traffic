@@ -56,4 +56,6 @@ rule-driver environment). The sweep imports them but runs no learned policy; not
 CI runs both on Windows for every push and pull request. Work that is not part of the release (reinforcement
 learning, the Python rule driver and its benchmarks, physics cars, perception, older scenes) was removed on
 December 15, 2026; it is in commit
-[`17ea4e4`](https://github.com/hudsonkaneko/hivemind-traffic/tree/17ea4e4) and on the `archive/` branches.
+[`17ea4e4`](https://github.com/hudsonkaneko/hivemind-traffic/tree/17ea4e4), kept as branch
+[`archive/pre-cleanup-main`](https://github.com/hudsonkaneko/hivemind-traffic/tree/archive/pre-cleanup-main), and on the
+older `archive/` branches.

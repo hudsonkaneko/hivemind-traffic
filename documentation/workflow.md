@@ -26,7 +26,7 @@ GitHub. An uncommitted file is not backed up by pushing another commit.
    Fetch remote updates before deciding whether a merge is needed; never force
    push or silently reset a dirty checkout.
 2. Identify the roadmap step, intended behavior, and acceptance rule before
-   running the experiment. Keep the old demo and its evidence available.
+   running the experiment. Keep the current release and its evidence working.
    For USD scene/asset changes, apply [scene conventions](../usd/SCENE_STRUCTURE.md),
    inspect both hierarchy and composition, and include path/asset-resolution and
    physics/sensor regression checks appropriate to the change.

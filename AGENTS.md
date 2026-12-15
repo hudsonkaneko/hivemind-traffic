@@ -28,9 +28,24 @@ elsewhere, but all prepared assets and project outputs belong under this root.
 - `C:\Users\hudso\Documents\expired_highwaysim` contains recovery archives only. Do not run, edit, or publish from those copies.
 - The former `Documents\hivemind-traffic` and `Documents\ChatGPT\Highway Sim` locations are retired. Do not recreate competing workspaces there.
 - Vehicle preparation belongs in `vehicles/sim_ready/<vehicle-name>/source` and sequential `v01`, `v02`, etc. folders. Keep version-specific documentation, evidence, and logs in their normal top-level directories.
-- Preserve historical manifests as evidence; their old absolute paths describe where those runs happened, not the current workspace.
-- Keep SUMO/PettingZoo/PPO and Isaac runtime dependencies isolated. Use the portable launcher and documented environments; never install the traffic requirements into Isaac's Python.
+- Historical manifests and evidence from before 2026-12-15 are on branch `archive/pre-cleanup-main`; their old absolute paths describe where those runs happened, not the current workspace.
+- Keep the traffic (SUMO) and Isaac runtime dependencies isolated: the traffic environment from `requirements-ci.txt` (see `documentation/handoff.md`), Isaac's own `python.bat` for the live view; never install the traffic requirements into Isaac's Python.
 - Commit and push tested meaningful changes. Do not commit local configuration, installed runtimes, generated scans, or checkpoints accidentally.
+
+## What `main` holds (since 2026-12-15)
+
+`main` holds only what the current release runs or documents: the SUMO sweep and its arms, the launcher, the live
+Isaac view and its traffic server, the LA road model, their tests, the release guides, the handoff guide and the
+notes they cite. Everything else from before the cleanup (reinforcement learning, the Python rule driver, Isaac
+Lab and physics cars, lidar and cameras, showcases, the old `demo.cmd` / `python -m hivemind demo` launcher, older
+road models, frozen evidence) is on branch `archive/pre-cleanup-main` (commit `17ea4e4`). Read it there for history
+or recovery; do not copy it back to `main` without the user's go.
+
+- Run `python tools/repo_audit.py` before committing to a branch that will merge into `main`; CI runs it too. Every
+  new file must be reached from the release: imported by release code or a test, or linked from a release guide,
+  the handoff guide or README. A probe or study that will not ship stays on its own branch.
+- `python tools/repo_audit.py --why PATH` shows what keeps a file. Paths in `tools/removed-paths.txt` must not come
+  back; to restore one on purpose, delete its line in the same change.
 
 ## Development continuity
 
@@ -41,31 +56,29 @@ elsewhere, but all prepared assets and project outputs belong under this root.
   and preserve existing review history.
 - Follow `documentation/workflow.md`: feature branches, code/tests/documentation
   together, tested GitHub checkpoints, and pull-request review before merging.
-- The active plan is `documentation/hybrid-roadmap.md`. Older roadmap text is
-  historical; preserve experiment evidence rather than rewriting its meaning.
-- Update `documentation/CHANGELOG.md` and the relevant evidence/learning note for
+- Current work is the SUMO hivemind releases: README, `documentation/handoff.md`, the release guides
+  (`documentation/release-v*.md`) and the CHANGELOG. The earlier overall plan (`documentation/hybrid-roadmap.md`)
+  is on `archive/pre-cleanup-main`; preserve experiment evidence rather than rewriting its meaning.
+- Update `documentation/CHANGELOG.md` and the relevant release guide or note for
   each meaningful milestone. Keep the Google engineering guide aligned when
   authorized and connected; report sync status honestly.
-- Preserve the working SUMO-motion demos. The new physical-car foundation is
-  separate: `documentation/physics-vehicle-foundation.md` states what is verified
-  and which reset, sensing, training and hybrid-integration gates remain open.
+- The demo is the live Isaac view (`scripts/live_isaac_viewer.py`, see `documentation/release-v3.md`). The older
+  SUMO-motion demos and the physical-car foundation (`documentation/physics-vehicle-foundation.md`) are on
+  `archive/pre-cleanup-main`.
 - User preference (2026-10-04): involve the user directly when reaching Isaac Lab
   policy training. Explain and agree on observations, actions, rewards, algorithm,
   training budget and evaluation before launching training. Scripted controllers,
   environment plumbing and bounded validation may proceed now; do not interpret
   that authorization as permission to begin unattended training.
 
-## Persistent sensor-driven training plan
+## Sensor-driven training plan (archived)
 
-User preference (2026-11-02): maintain
-`documentation/sensor-driven-training-roadmap.md` as the living plan for
-structured driving, imperfect observations, and camera/LiDAR policy integration.
-Read it before related planning or implementation. After meaningful progress,
-including failed experiments, update its status, next action, evidence links,
-decisions and append-only progress history alongside the relevant technical note
-and CHANGELOG. Link major milestones from `documentation/hybrid-roadmap.md`,
-which remains the overall project roadmap. Preserve prior results and acceptance
-criteria; distinguish proposed work from verified capability.
+User preference (2026-11-02): `documentation/sensor-driven-training-roadmap.md` is the living plan for structured
+driving, imperfect observations, and camera/LiDAR policy integration. That work is paused and the roadmap is on
+`archive/pre-cleanup-main`. If it resumes, restore the roadmap (and `documentation/hybrid-roadmap.md`) from there
+and keep it as before: update its status, next action, evidence links, decisions and append-only progress history
+alongside the relevant note and CHANGELOG; preserve prior results and acceptance criteria; distinguish proposed
+work from verified capability.
 
 This is project memory maintained during project work, not a background watcher.
 Keep the engineering guide synchronized using the procedure below. Record pending

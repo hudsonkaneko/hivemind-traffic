@@ -17,7 +17,7 @@ What it checks, over the files Git tracks:
    .ps1 or .html file exists; a relative link in a kept Markdown file resolves; a path or `module:Class` written
    in a how-to (HOWTO_DOCS) exists. Paths under generated folders (outputs/, logs/, ...) are not checked.
 4. **Removed paths stay removed.** No tracked file sits at or under a path listed in tools/removed-paths.txt (the
-   cleanup of December 15, 2026; the tree before it is tag/commit PRE_CLEANUP).
+   cleanup of December 15, 2026; the tree before it is commit PRE_CLEANUP, branch archive/pre-cleanup-main).
 
 Code that the release imports but does not otherwise run (LEGACY: the older environment and rule-driver modules
 the LA sandbox is still built on) is checked for imports only; its own data paths belong to experiments that are
@@ -35,7 +35,7 @@ from collections import deque
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
-PRE_CLEANUP = '17ea4e4'        # main before the cleanup (release v7)
+PRE_CLEANUP = '17ea4e4'        # main before the cleanup (release v7); branch archive/pre-cleanup-main
 
 # Entry points: what a person runs or reads. Globs over tracked paths.
 ENTRY = [
@@ -53,8 +53,7 @@ ENTRY = [
     'README.md', 'documentation/CHANGELOG.md', 'documentation/release-v*.md', 'documentation/handoff.md',
     # standing project files (agent rules and what they name, install, Git settings, local config template)
     'AGENTS.md', 'CLAUDE.md', 'TRAINING_COORDINATION.md', 'documentation/workflow.md',
-    'documentation/hybrid-roadmap.md', 'documentation/physics-vehicle-foundation.md',
-    'documentation/sensor-driven-training-roadmap.md', 'documentation/engineering-guide.md',
+    'documentation/engineering-guide.md',
     'documentation/engineering-guide.sync.json', 'documentation/learning-guide-sync.md',
     'documentation/shared-training-plan.md', 'scripts/sync_engineering_guide.py', 'usd/SCENE_STRUCTURE.md',
     'requirements*.txt', '.gitignore', '.gitattributes', 'hivemind.example.json',

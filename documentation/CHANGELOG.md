@@ -9,11 +9,13 @@ and results, what was tested, and the limits.
 
 - **Changed:** main keeps what release v7 runs or documents: the sweep and every arm from v2 to v7 with the no-link
   controls, the launcher, the live 3D view and its traffic server, the LA road model, their tests, the release
-  guides, the handoff guide and the notes they cite. 2,054 files of earlier work were removed (reinforcement
+  guides, the handoff guide and the notes they cite. 2,057 files of earlier work were removed (reinforcement
   learning, the Python rule driver and its benchmarks, Isaac Lab and physics cars, lidar and cameras, showcases,
-  older road models, frozen evidence); `tools/removed-paths.txt` lists them. Links from kept notes to removed files
-  now point at the same file in commit 17ea4e4. New `tools/repo_audit.py`, run by CI and by
-  `tests/test_repo_audit.py`, fails when a tracked file is unreferenced, an import, arm string, path or link
+  older road models, frozen evidence, the RL-era roadmaps); `tools/removed-paths.txt` lists them, and branch
+  `archive/pre-cleanup-main` keeps the tree as it was (commit 17ea4e4). Links from kept notes to removed files now
+  point at the same file in that commit. AGENTS.md describes the stripped `main`, points the old demos, evidence
+  and plans at the archive branch, and asks for a clean audit before merging. New `tools/repo_audit.py`, run by CI
+  and by `tests/test_repo_audit.py`, fails when a tracked file is unreferenced, an import, arm string, path or link
   dangles, or a removed path comes back.
 - **Effect on tests and results:** no simulation code changed. Runs on a fresh clone give the same cells.csv as
   main before the cleanup in every result column (337 of 340; the other three are the step time, the commit and an
@@ -196,4 +198,5 @@ and results, what was tested, and the limits.
 
 Earlier entries (the reinforcement-learning, rule-driver and physics-car work, October to December 11, 2026)
 are in the [change log before the cleanup](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/CHANGELOG.md).
-The code and documents they describe were removed from `main` on December 15, 2026, and stay in commit `17ea4e4`.
+The code and documents they describe were removed from `main` on December 15, 2026, and stay in commit `17ea4e4`
+(branch `archive/pre-cleanup-main`).
