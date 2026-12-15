@@ -238,3 +238,5 @@ arm, v3 included; they come from SUMO's own safe-speed check.
 
 Not covered here: the launcher window on Windows (last checked on the 16-core PC with each release), and the Isaac
 view.
+
+See [the old guide](no-such-guide.md) (BREAK TEST).

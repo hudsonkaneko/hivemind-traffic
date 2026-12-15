@@ -50,6 +50,8 @@ rule-driver environment). The sweep imports them but runs no learned policy; not
 
 ## Checks
 
+    python experiments/no_such_runner.py --tag x      # BREAK TEST
+
     python -m pytest -q                 # the tests
     python tools/repo_audit.py          # nothing unreferenced, no dangling import, path or link, no removed path back
 

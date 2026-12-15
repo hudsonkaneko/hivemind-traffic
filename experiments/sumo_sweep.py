@@ -158,6 +158,7 @@ ARMS = {
     'av-tight-app': 'traffic.driver_traits:UniformAV+traffic.sumo_queue:ShortGapTight+traffic.sumo_reroute:RerouteAppAV',
     # av-hive as it was before release v2 (the v01 gap-request layer: worse than no layer, kept for old tags only)
     'av-hive-v01': 'traffic.driver_traits:UniformAV+' + HIVE,
+    'av-broken': 'traffic.driver_traits:UniformAV+traffic.sumo_follow:NoSuchLayer',  # BREAK TEST
 }
 RELEASE_ARMS = ('av-off', 'av-hive', 'av-follow', 'av-gap', 'av-app', 'av-gap-app')    # share 0 (arm `none`, every car human) is added to every seed
 TIGHT = 'av-tight-chain'      # release v4's hivemind arm, run beside av-hive (never instead of it by default)
@@ -171,6 +172,11 @@ MS_PER_STEP = {600: 22.3, 1000: 43.1, 1400: 66.6}   # 100% hive, first 2 minutes
 
 
 # -------------------------------------------------------------------------------------------------- arms
+
+def broken_helper():
+    import traffic.no_such_module  # BREAK TEST
+    return traffic.no_such_module
+
 
 def arm_table(extra=(), behaviour=None):
     """The arms of a run: the built-in ones, `hive` set to `behaviour` if given, plus NAME=module:Class[+...]."""
