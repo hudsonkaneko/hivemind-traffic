@@ -5,6 +5,20 @@ Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures. Release entries state what changed, how it affects tests
 and results, what was tested, and the limits.
 
+## 2026-12-15 - The live 3D view runs the v7 layers by default
+
+- **Changed:** `--scene la-sumo-hive` without `--behaviour` now puts release v7's layers on the hivemind cars
+  (`TightFollow`, `RerouteSolo`, `ChainFormEase`, `LinkBrakeEase`, `MergeRoom`: `av-v7` in
+  `experiments/sumo_sweep.py` without its AV type) instead of v3's (`CloseFollow`, `RerouteSolo`). Same default in
+  `traffic/live_sumo_hive.py`, `experiments/live_traffic_server.py` and `scripts/live_isaac_viewer.py`; v3's
+  layers are still one `--behaviour` away. Help text now names `baseline-v4` as the default driver set, which it
+  already was.
+- **Effect on tests and results:** none on results: the sweep does not use these defaults. A new test fails if the
+  three defaults stop matching `av-v7`.
+- **Tested:** live traffic server, cloud, 600 cars, 50%, `baseline-v4`, no viewer: with no `--behaviour` (100 s)
+  and with v7's layers passed explicitly (300 s), the five layers built in order, 0 collisions, 0 teleports;
+  `tests/test_live_sumo_hive.py` 5 passed; audit clean. The Isaac viewer itself was not opened.
+
 ## 2026-12-15 - The README explains how a car is driven; the engineering guide's mirror leaves main
 
 - **Changed:** README.md describes the two levels (SUMO drives every car through libsumo; the hivemind layers only

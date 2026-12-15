@@ -63,9 +63,11 @@ Python 3.11, from the project folder:
     sweep-launcher.cmd                                      # the launcher window (Windows)
     python experiments/sumo_sweep.py run --totals 2000 --shares 0 80 --seeds 3 --minutes 40 --measure-from 1200 --arms av-off av-hive av-v6 av-v7 av-tight-app --tag my-sweep
 
-The live 3D view needs Isaac Sim (Windows, GPU). Without `--behaviour` it shows the v3 layers; this shows v7's:
+The live 3D view needs Isaac Sim (Windows, GPU). It shows the v7 layers; to watch another arm, add `--behaviour`
+with that arm's layers from `ARMS` in `experiments/sumo_sweep.py` (v3's: `--behaviour
+traffic.sumo_follow:CloseFollow+traffic.sumo_reroute:RerouteSolo`):
 
-    C:\isaacsim\python.bat scripts/live_isaac_viewer.py --scene la-sumo-hive --launch-server --view free --vehicle proxy --out outputs/live-loop/sumo-hive --behaviour traffic.sumo_follow:TightFollow+traffic.sumo_reroute:RerouteSolo+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrakeEase+traffic.sumo_room:MergeRoom
+    C:\isaacsim\python.bat scripts/live_isaac_viewer.py --scene la-sumo-hive --launch-server --view free --vehicle proxy --out outputs/live-loop/sumo-hive
 
 ## The sweep and the live view
 
