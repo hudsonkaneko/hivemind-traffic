@@ -113,8 +113,12 @@ Setup (Windows workstation, Python 3.11 or later; the PC's `.venv-traffic` alrea
     py -3.11 -m venv .venv-traffic
     .venv-traffic\Scripts\python.exe -m pip install -r requirements-ci.txt
 
-SUMO must be 1.27.1 (`eclipse-sumo`, `libsumo`, `traci`, `sumolib`); on Linux set `SUMO_HOME` to the `sumo` package
-folder. Other SUMO versions draw differently, so cells are not comparable across versions.
+SUMO must be 1.27.1 (`eclipse-sumo`, `libsumo`, `traci`, `sumolib`); `requirements-ci.txt` installs all four, and
+no `SUMO_HOME` is needed. Other SUMO versions draw differently, so cells are not comparable across versions. The
+install also downloads PyTorch (CPU build): the sweep trains nothing, but the code imports it and does not start
+without it. On Linux or macOS the same two steps are `python3.11 -m venv .venv-traffic` and
+`.venv-traffic/bin/python -m pip install -r requirements-ci.txt`. Run every command below with that environment's
+Python, from the project folder. A fresh-clone walk-through and a short start page: `documentation/handoff.md`.
 
 | Step | Command | What it does |
 | --- | --- | --- |

@@ -40,6 +40,19 @@ and results, what was tested, and the limits.
   braking is still more than twice v3's; human cars miss more exits than under v3 at 2,000 cars. Against the no-link control v6
   cuts hard braking 85%, but the control's gap is wider (1.11 s against 0.57 s). [How-to](release-v6.md).
 
+## 2026-12-13 - Handoff guide and clean-install fixes
+
+- **Asked:** a clean-install test of release v5 and one start page for the person who runs the sweeps from
+  December 14.
+- **Found:** on a fresh clone of tag `v5`, the documented install (`pip install -r requirements-ci.txt`) did not
+  install `libsumo`, so every cell failed at once; the guides did not say that PyTorch is required (the sweep imports
+  it) or how to install on Linux; the README did not point to the release guides. With those fixed, `smoke` (23
+  cells), a small sweep of the v3 to v5 arms with `collect` and `check --strict`, and the launcher self-test passed.
+- **Changed:** `requirements-ci.txt` adds `libsumo==1.27.1` and pins `sumo-data==1.27.1` (it otherwise resolved to 1.29.0). On Windows, `import libsumo` then failed with "DLL load failed" (libsumo looks for its DLLs under sumo-data, which has none), so `traffic/__init__.py` adds the eclipse-sumo wheel's `bin` folder to the DLL search path; the Windows CI job now runs the ~30 libsumo tests it used to skip. New `documentation/handoff.md`: install, machine check,
+  launcher and command line, which arm is which, which `cells.csv` columns to trust (whole fleet over matched legs
+  at density), known issues, and recommended density levels (light 250, onset 500, congested 1,400 as the main setting, 2,000 as a stress row; the matrix stays the teammate's call). Install notes in `release-v3.md`; the v5 guide's missed-exit cause corrected (two queued
+  exit roads, traced after v5 was built); a pointer at the top of the README. No driving code changed.
+
 ## 2026-12-13 - Release v5: the link brakes early, and lines make room
 
 - **Changed:** new arm `av-tight-brake-room` = v4 (`av-tight-chain`) + `traffic.sumo_link:LinkBrake` (the step a

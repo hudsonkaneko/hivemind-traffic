@@ -1,5 +1,8 @@
 # Hivemind Traffic
 
+**Running the hivemind sweeps (releases v3 to v5)? Start with the [handoff guide](documentation/handoff.md):**
+install, check the machine, run a sweep, which arm is which, what the output columns mean, known issues.
+
 Read the complete [Engineering & Learning Guide](documentation/engineering-guide.md)
 directly on GitHub. All Google guide tabs are mirrored in one searchable Markdown
 file, including tables and copyable commands. Guide updates from the project chat
