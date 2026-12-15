@@ -1038,3 +1038,10 @@ visualization/showcase_render_profile.py
 visualization/showcase_responsiveness.py
 visualization/showcase_sidebar.py
 visualization/showcase_startup.py
+# Later on December 15, 2026: the engineering guide's Markdown mirror (it describes work removed above); the last copy is
+# in the same commit.
+documentation/engineering-guide.md
+documentation/engineering-guide.sync.json
+documentation/learning-guide-sync.md
+scripts/sync_engineering_guide.py
+tests/test_engineering_guide_sync.py

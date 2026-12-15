@@ -8,9 +8,6 @@ traffic/wheel_geometry.py text eol=crlf
 traffic/driver_control.py text eol=crlf
 usd/physical_scene.py text eol=crlf
 usd/scene_validation.py text eol=crlf
-# The guide manifest hashes exact Markdown bytes on every checkout platform.
-documentation/engineering-guide.md text eol=lf
-documentation/engineering-guide.sync.json text eol=lf
 # Flow preparation manifests identify exact checked-out runtime bytes.
 *highway_flow*.py text eol=lf
 # Pinned training configurations: their recorded SHA-256 is of these checkout bytes.
