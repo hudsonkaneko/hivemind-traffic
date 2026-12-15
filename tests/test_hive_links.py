@@ -261,3 +261,10 @@ def test_ribbon_on_a_stage():
     assert lines.draw(cars, [['a', 'b', 1]], eye=(95., 30., 10.)) == 1
     follow = UsdGeom.BasisCurves(stage.GetPrimAtPath('/World/Traffic/LinkLines/Follow'))
     assert follow.GetWidthsAttr().Get()[0] < V.LINK_LINES[0][0]             # thinner than the arcs' lines
+
+
+def test_ribbon_leaves_out_links_across_lanes():
+    cars = {'a': (100., 0., 5., 0., 1), 'b': (90., 0., 5., 0., 1), 'c': (88., 3.6, 5., 0., 1)}
+    pos, kinds = V.link_lines(cars, [['a', 'b', 1], ['a', 'c', 2], ['a', 'c', 4]], flat=True)
+    assert list(kinds) == [0, 3]                                # the side link drops; the report keeps its arc
+    assert len(V.link_lines(cars, [['a', 'c', 2]])[1]) == 1     # the arc style still draws it

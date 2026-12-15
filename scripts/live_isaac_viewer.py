@@ -757,6 +757,7 @@ LINK_LINES = ((.2, 700), (.1, 1500), (.26, 700), (1.2, 100), (.26, 700))
 
 LINK_RIBBON_M = 1.95                      # --link-style ribbon: height of the straight roof-to-roof line
 LINK_RIBBON_WIDTH = .6                    # x each kind's line width
+LINK_RIBBON_SIDE_M = 1.8                  # a ribbon link whose cars are further apart sideways is not drawn
 
 
 def link_lines(cars, links, points=LINK_LINE_POINTS, eye=None, flat=False):
@@ -782,7 +783,16 @@ def link_lines(cars, links, points=LINK_LINE_POINTS, eye=None, flat=False):
     a, b, k, length = a[keep], b[keep], k[keep], length[keep]
     u = np.linspace(0., 1., points)[None, :]
     report = k == index[4]
-    if flat:
+    if flat and len(a):
+        # a ribbon only along a lane: a link between cars in different lanes drew a roof-high rope across the road
+        # (first Isaac check 12-14), so it is left out (a report keeps its arc)
+        yaw = np.asarray([cars[src][3] for src, dst, kind in links
+                          if cars.get(src) is not None and cars.get(dst) is not None and kind in index],
+                         np.float64)[keep]
+        d = b - a
+        side = np.abs(d[:, 0] * np.sin(yaw) - d[:, 1] * np.cos(yaw))
+        inline = report | (side < LINK_RIBBON_SIDE_M)
+        a, b, k, length, report = a[inline], b[inline], k[inline], length[inline], report[inline]
         a[~report, 2] += LINK_RIBBON_M - LINK_ROOF_M
         b[~report, 2] += LINK_RIBBON_M - LINK_ROOF_M
     pos = a[:, None, :] + (b - a)[:, None, :] * u[:, :, None]
