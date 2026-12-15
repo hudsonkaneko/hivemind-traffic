@@ -2,7 +2,7 @@
 
 The coordinator's task for the thread "Port sweep scoring to the SUMO build": log braking, jerk, fuel on matched
 trips, travel time and collisions for every arm of experiments/sumo_sweep.py. This is the fuel thread's method
-(documentation/fuel-matched-v01.md, experiments/matched_fuel_run.py on PR 117) and traffic/sweep_safety.FleetSafety
+(its note fuel-matched-v01.md and script matched_fuel_run.py, on the closed PR 117, never merged) and traffic/sweep_safety.FleetSafety
 in one pass, per car instead of per fleet, so the same place can be compared between two runs of a seed.
 
 Every car is read after every step (SUMO's own figures; nothing is commanded, so a run drives the same with or
@@ -40,7 +40,7 @@ DT = .1
 HARD_BRAKES = (-3.0, -4.5)          # m/s^2: both thresholds in use, reported side by side
 JERK_LIMIT = 10.                    # m/s^3
 STANDING = .1                       # m/s
-PETROL_G_PER_L = 742.               # SUMO's HBEFA petrol figure is in mg; documentation/fuel-matched-v01.md
+PETROL_G_PER_L = 742.               # SUMO's HBEFA petrol figure is in mg; fuel-matched-v01.md (PR 117)
 
 # one list per car: indices
 (STEPS, M, FUEL, V, A2, POS, NEG, HB30, HB45, JERK, PEAK, STAND,

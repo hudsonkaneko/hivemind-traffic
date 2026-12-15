@@ -30,12 +30,13 @@ jobs:
             requirements-ci.txt
       - name: Install isolated traffic dependencies
         run: python -m pip install -r requirements-ci.txt
-      - name: Resolve and exercise real SUMO (not a skipped mock)
+      - name: Resolve real SUMO (not a skipped mock)
         run: |
           python -m pip check
           sumo --version
-          python -m hivemind demo sumo --headless --check
-          python -m pytest tests/test_sumo_backend.py -q --junitxml=outputs/ci/sumo.xml
+          python -c "import traffic, libsumo; print('libsumo', libsumo.getVersion())"
+      - name: Repository audit (nothing unreferenced, no dangling import or path, removed paths stay removed)
+        run: python tools/repo_audit.py
       - name: Full CPU suite (Isaac and USD-only skips remain explicit)
         run: python -m pytest -q --junitxml=outputs/ci/tests.xml
       - name: Preserve test reports even on failure

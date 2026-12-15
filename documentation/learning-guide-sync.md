@@ -25,7 +25,7 @@ near-field failures to tab 41. The start link follows `codex/roof-lidar-rig`.
 Revision-guarded full readback verified the addition and 40 unaffected tab bodies;
 all 42 tabs regenerated and checked from
 `outputs/doc-sync/roof-lidar-v01/verified-source.json`. Native pagination was not
-inspected. Results and actual screenshots: [roof LiDAR](roof-lidar-v01.md).
+inspected. Results and actual screenshots: [roof LiDAR](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/roof-lidar-v01.md).
 
 ## October 26: Seven-camera source rig
 
@@ -35,7 +35,7 @@ task**. Updated the start-tab link to `codex/seven-camera-rig`. Revision-guarded
 editing and full native readback verified the exact addition and all 40
 unaffected tab bodies. All 42 tabs were regenerated and checked from
 `outputs/doc-sync/seven-camera-v01/verified-source.json`. Native document
-pagination was not inspected. See [results and screenshots](seven-camera-v01.md).
+pagination was not inspected. See [results and screenshots](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/seven-camera-v01.md).
 
 ## October 25: sensor prototype checkpoint
 
@@ -117,7 +117,7 @@ learned-driving result is claimed. The start-tab Markdown link follows
 exact insertion, unchanged historical last-tab body and all 40 unaffected tabs.
 All 42 tabs were regenerated and checked from
 `outputs/doc-sync/sumo-mappo-20261025/verified-source.json`. Native pagination
-was not inspected. See [the setup and final proposal](sumo-mappo-setup.md).
+was not inspected. See [the setup and final proposal](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/sumo-mappo-setup.md).
 
 ## October 25: CIRCLES highway preparation
 
@@ -130,7 +130,7 @@ Revision-guarded editing and full native readback verified the exact additions,
 unchanged historical last-tab content and all 40 unaffected tabs. All 42 tabs
 were regenerated and checked from
 `outputs/doc-sync/highway-60mph-20261025/verified-source.json`. Native pagination
-was not inspected. See [the prepared experiment](highway-circles-60mph.md).
+was not inspected. See [the prepared experiment](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/highway-circles-60mph.md).
 
 ## October 22: CIRCLES control smoke
 
@@ -142,7 +142,7 @@ Native readback verified the exact appended text, the start-tab link replacement
 and all 40 unaffected tab bodies/metadata. The 42-tab mirror was regenerated and
 checked from `outputs/doc-sync/circles-20261022/verified-source.json`.
 The manifest records the verified revision; native pagination was not inspected.
-See [the experiment record](circles-control-smoke.md) for the measured scope.
+See [the experiment record](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/circles-control-smoke.md) for the measured scope.
 
 ## October 22: initial complete conversion
 
@@ -176,7 +176,7 @@ architecture and training boundaries, private-data exclusions and validation.
 Revision-guarded writes and native readback verified exact inserted text,
 title/headings, two shaded Consolas examples and two source links. All 38
 previous tab bodies, titles and order were preserved; there are now 39 tabs.
-No rendered pagination audit is claimed. Source: [skill bundle](project-skills.md).
+No rendered pagination audit is claimed. Source: [skill bundle](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/project-skills.md).
 No runtime, asset, simulation or training changes accompanied this publication.
 
 ## Verified October 10: showcase performance
@@ -193,7 +193,7 @@ headings, four shaded Consolas command blocks, the PR #10 link, and all 35
 previous tabs unchanged. The document now has 36 tabs. Simulator screenshot
 inspection was separate; Google pagination/pixel verification is not claimed.
 Local ignored verification: `outputs/doc-sync/showcase-performance-verification.json`.
-Source: [v06 performance evidence](showcase-performance.md). No training started.
+Source: [v06 performance evidence](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/showcase-performance.md). No training started.
 
 ## Verified October 10: loop traffic showcase
 
@@ -209,13 +209,13 @@ reads and a revision-guarded write; the older October 9 trusted-reader failure
 is historical. A full native readback confirmed the inserted text, title and
 heading styles, all five shaded Consolas command blocks, and that all 34 older
 tabs were unchanged. No pixel/pagination audit is claimed. Sources:
-[v04 record](loop-traffic-showcase.md), [dense v05 record](dense-loop-showcase.md)
-and [version folders](../showcases/loop_traffic/README.md). No training launched.
+[v04 record](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/loop-traffic-showcase.md), [dense v05 record](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/dense-loop-showcase.md)
+and [version folders](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/showcases/loop_traffic/README.md). No training launched.
 
 ## Pending: mentor-guided continuous highway loop
 
-The local [loop implementation and evidence note](continuous-highway-loop.md)
-and [branch roadmap](mentor-loop-roadmap.md) are the current source for this new
+The local [loop implementation and evidence note](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/continuous-highway-loop.md)
+and [branch roadmap](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/mentor-loop-roadmap.md) are the current source for this new
 milestone. Existing Google tabs were not modified. A fresh attempt to use the
 required file-backed reader failed with `workspaceRoot must be an absolute path`
 for the canonical Windows directory. Native write/format/readback verification
@@ -446,7 +446,7 @@ verified the exact addition, existing target history, all 42 tabs and all 40
 unaffected tab bodies. Regenerated and checked the Markdown/manifest against
 `outputs/doc-sync/semantic-lidar-fusion-v01/verified-source.json`. Native pagination
 was not inspected. Actual screenshots and compact metrics are in the
-[fusion evidence note](semantic-lidar-fusion-v01.md).
+[fusion evidence note](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/semantic-lidar-fusion-v01.md).
 
 
 ## October 30: Pretrained segmentation preview v01
@@ -477,7 +477,7 @@ and explicit limits to tab 41; start-tab link follows
 readback preserved all 42 tabs and 40 unaffected tab bodies. Regeneration/check
 passed from `outputs/doc-sync/segmentation-training-preparation-v02/verified-source.json`.
 Native pagination was not inspected. Actual screenshots remain in the
-[preparation note](segmentation-training-preparation-v02.md).
+[preparation note](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/segmentation-training-preparation-v02.md).
 
 ## November 2: Highway curriculum with I-110
 
@@ -499,7 +499,7 @@ paths to tab 41. Revision-guarded native editing and full readback preserved all
 was verified. Full mirror regeneration/check passed from
 `outputs/doc-sync/highway-curriculum-training-v01/verified-source.json`.
 Native pagination was not inspected. No acceptance, held-out adaptation or
-additional training claim was added. See [results](highway-curriculum-training-v01.md).
+additional training claim was added. See [results](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/highway-curriculum-training-v01.md).
 
 
 ## November 2: persistent sensor-driven training roadmap
@@ -511,7 +511,7 @@ tab bodies and prior target history. Full mirror regeneration/check used
 `outputs/doc-sync/sensor-driven-roadmap-v01/verified-source.json`.
 Native pagination was not inspected. No new training or simulator capability
 was claimed; proposed budgets remain unapproved.
-See [living roadmap](sensor-driven-training-roadmap.md).
+See [living roadmap](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/sensor-driven-training-roadmap.md) (branch `archive/pre-cleanup-main`).
 
 
 ## November 2: Stage 1 structured highway preparation v02
@@ -524,7 +524,7 @@ native editing and full readback preserved all 42 tabs, all 40 unaffected tab
 bodies and prior target history; exact append and start-link replacement verified.
 Regenerated and checked the complete mirror from
 `outputs/doc-sync/highway-stage1-v02/verified-source.json`. Native pagination
-was not inspected. See [preparation evidence](highway-stage1-preparation-v02.md).
+was not inspected. See [preparation evidence](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/highway-stage1-preparation-v02.md).
 
 
 ## November 3: completed Stage 1 training and versioned policy catalog
@@ -585,12 +585,12 @@ Appended the v02 failure result and restored-reference/public-AV comparison to t
 
 ## November 4: frozen population control and loss diagnostics
 
-Appended no-learning acceleration measurements, objective-gradient findings, historical native-emergency reconciliation and proposed corrections to tab 41. The start-tab mirror link follows `codex/population-control-diagnostics`. Revision-guarded edits and full native readback preserved all 42 tabs, 40 unaffected tab bodies and the historical target-tab prefix. Corrected the event phase breakdown to 9 training / 1 initial validation / 2 final validation after independent review. Regenerated and checked the mirror from `outputs/doc-sync/population-control-diagnostics-v01/verified-source.json`. Native pagination was not inspected. [Results and measured plots](population-control-diagnostics-v01.md).
+Appended no-learning acceleration measurements, objective-gradient findings, historical native-emergency reconciliation and proposed corrections to tab 41. The start-tab mirror link follows `codex/population-control-diagnostics`. Revision-guarded edits and full native readback preserved all 42 tabs, 40 unaffected tab bodies and the historical target-tab prefix. Corrected the event phase breakdown to 9 training / 1 initial validation / 2 final validation after independent review. Regenerated and checked the mirror from `outputs/doc-sync/population-control-diagnostics-v01/verified-source.json`. Native pagination was not inspected. [Results and measured plots](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/population-control-diagnostics-v01.md).
 
 
 ## November 4: population v03 control correction and final configuration
 
-Appended actual near-limit/merge corrections, versioned observation semantics, shared targets, separate diagnostics, bounded results and the disabled final configuration to tab 41. Revision-guarded full native readback preserved all 42 tabs, 40 unaffected tab bodies and historical target content. Start-tab mirror link follows `codex/population-control-v03`. Saved source `outputs/doc-sync/population-control-v03/verified-source.json` exactly matches native readback; regeneration/check passed (2,565 paragraphs, 14 tables, 182 code blocks). Native pagination was not inspected. [Results and configuration](population-control-v03.md).
+Appended actual near-limit/merge corrections, versioned observation semantics, shared targets, separate diagnostics, bounded results and the disabled final configuration to tab 41. Revision-guarded full native readback preserved all 42 tabs, 40 unaffected tab bodies and historical target content. Start-tab mirror link follows `codex/population-control-v03`. Saved source `outputs/doc-sync/population-control-v03/verified-source.json` exactly matches native readback; regeneration/check passed (2,565 paragraphs, 14 tables, 182 code blocks). Native pagination was not inspected. [Results and configuration](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/population-control-v03.md).
 
 ## November 5: frozen MAPPO physical adapter calibration
 
@@ -602,7 +602,7 @@ Revision-guarded editing and full native readback preserved all 42 tabs, the
 and checked the complete Markdown mirror against
 `outputs/doc-sync/mappo-physical-adapter-v01/verified-source.json`.
 Native pagination was not inspected. No policy training or promotion occurred.
-[Results and actual screenshots](mappo-physical-adapter-v01.md).
+[Results and actual screenshots](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/mappo-physical-adapter-v01.md).
 
 
 ## November 5: population v04 near-limit preparation
@@ -615,17 +615,17 @@ and full readback preserved all 42 tabs, the 40 unaffected tab bodies and the
 historical content of the milestone tab. Regenerated and checked the mirror
 against `outputs/doc-sync/population-near-limit-v04/verified-source.json`. Native
 pagination was not inspected. No experiment training or policy promotion.
-[Final configuration and evidence](population-near-limit-v04.md).
+[Final configuration and evidence](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/population-near-limit-v04.md).
 
 
 ## November 5: I-110 frozen-policy merge visual test
 
-Appended the merge-specific policy selection, fixed-seed results, failed intervention gate, completed video/screenshot verification and physical-validation limits to tab 41. The start-tab mirror link follows `codex/i110-merge-visual-v01`. Revision-guarded editing and full native readback preserved all 42 tabs, forty unaffected tab bodies and the milestone tab's historical content. Regenerated and checked the mirror from `outputs/doc-sync/i110-merge-visual-v01/verified-source.json` (2,589 paragraphs, 14 tables, 182 code blocks). Native pagination was not inspected. [Results and actual screenshots](i110-merge-visual-v01.md). No training or policy promotion.
+Appended the merge-specific policy selection, fixed-seed results, failed intervention gate, completed video/screenshot verification and physical-validation limits to tab 41. The start-tab mirror link follows `codex/i110-merge-visual-v01`. Revision-guarded editing and full native readback preserved all 42 tabs, forty unaffected tab bodies and the milestone tab's historical content. Regenerated and checked the mirror from `outputs/doc-sync/i110-merge-visual-v01/verified-source.json` (2,589 paragraphs, 14 tables, 182 code blocks). Native pagination was not inspected. [Results and actual screenshots](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/i110-merge-visual-v01.md). No training or policy promotion.
 
 
 ## November 5: environment v05 training and SimReady replay
 
-Appended implementation, all preserved failures, budget-preserving recoveries, actual training results, rejected-policy artifacts and both SimReady visual cases to tab 41. The start-tab mirror link now follows `codex/highway-environment-v05`. A revision-guarded edit and full native readback verified all 42 tabs, the exact historical target prefix and 40 unchanged unrelated tab bodies. The generated mirror and its check pass from `outputs/doc-sync/highway-environment-v05/verified-source.json` (2,603 paragraphs, 14 tables, 182 code blocks). Native pagination was not inspected. [Measured results](highway-environment-v05-results.md) explicitly retain the intervention regression and I-110 failure; neither copy claims an accepted policy.
+Appended implementation, all preserved failures, budget-preserving recoveries, actual training results, rejected-policy artifacts and both SimReady visual cases to tab 41. The start-tab mirror link now follows `codex/highway-environment-v05`. A revision-guarded edit and full native readback verified all 42 tabs, the exact historical target prefix and 40 unchanged unrelated tab bodies. The generated mirror and its check pass from `outputs/doc-sync/highway-environment-v05/verified-source.json` (2,603 paragraphs, 14 tables, 182 code blocks). Native pagination was not inspected. [Measured results](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/highway-environment-v05-results.md) explicitly retain the intervention regression and I-110 failure; neither copy claims an accepted policy.
 
 
 ## November 6, 2026: I-110 merge blockage correction
@@ -639,25 +639,25 @@ A revision-guarded native write and complete readback preserved all 42 tabs, the
 
 Appended the remaining intervention attribution, observed approach slowdown and jerk, train-only teacher comparison, fresh SimReady replay, disabled proposed weights/budget and approval gates to tab 41. The start-tab mirror link follows `codex/highway-smooth-control-v01`.
 
-Revision-guarded native editing and full readback preserved all 42 tabs, the historical target prefix and 40 unaffected tab bodies. Regeneration and check passed from `outputs/doc-sync/highway-smooth-control-v01/verified-source.json`: 2,621 paragraphs, 14 tables and 182 code blocks. Native page layout was not inspected. Both copies clearly retain the 8.52% failure and no-training status. [Evidence](highway-smooth-control-v01.md); [proposal](highway-smooth-training-plan-v01.md).
+Revision-guarded native editing and full readback preserved all 42 tabs, the historical target prefix and 40 unaffected tab bodies. Regeneration and check passed from `outputs/doc-sync/highway-smooth-control-v01/verified-source.json`: 2,621 paragraphs, 14 tables and 182 code blocks. Native page layout was not inspected. Both copies clearly retain the 8.52% failure and no-training status. [Evidence](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/highway-smooth-control-v01.md); [proposal](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/highway-smooth-training-plan-v01.md).
 
 
 ## November 6, 2026 — Smooth-control preparation v01
 
 Appended implemented reference/reward/trainer behavior, 44 preserved full native runs, retained v4 results, rejected v5, four comfort failures, disabled final configuration, test outcomes and SimReady replay limitations to tab `t.k82ts3ro3qz9`. Updated only the start-tab mirror URL to branch `codex/highway-smooth-preparation-v01`.
 
-Revision-guarded native editing and a full readback preserved all 42 tabs, all 40 unaffected tab bodies and the exact historical target-tab elements. The intended target addition and start-tab URL replacement matched exactly. Regenerated and checked the mirror from `outputs/doc-sync/highway-smooth-preparation-v01/verified-source.json`: 2,630 paragraphs, 14 tables and 182 code blocks. Native page layout was not inspected. Raw source reads remain local. [Results and screenshots](highway-smooth-preparation-v01.md).
+Revision-guarded native editing and a full readback preserved all 42 tabs, all 40 unaffected tab bodies and the exact historical target-tab elements. The intended target addition and start-tab URL replacement matched exactly. Regenerated and checked the mirror from `outputs/doc-sync/highway-smooth-preparation-v01/verified-source.json`: 2,630 paragraphs, 14 tables and 182 code blocks. Native page layout was not inspected. Raw source reads remain local. [Results and screenshots](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/highway-smooth-preparation-v01.md).
 
 
 ## November 6, 2026 — Highway training rethink v01
 
 Appended the read-only replay/control/reward/weight audit, measured regressions, new proposed sequence/budgets and no-training status to tab `t.k82ts3ro3qz9`. Updated only the start-tab mirror URL to `codex/highway-training-rethink-v01`.
 
-The fresh pre-edit full read matched the previous verified source. Revision-guarded scoped editing and full readback preserved all 42 tabs, the 40 unaffected tab bodies and exact historical target-tab elements. Target addition and start-tab replacement matched exactly. The regenerated mirror passed check from `outputs/doc-sync/highway-training-rethink-v01/verified-source.json`: 2,640 paragraphs, 14 tables, 182 code blocks. Native pagination was not inspected. [New plan and actual saved-sample plot](highway-training-rethink-v01.md).
+The fresh pre-edit full read matched the previous verified source. Revision-guarded scoped editing and full readback preserved all 42 tabs, the 40 unaffected tab bodies and exact historical target-tab elements. Target addition and start-tab replacement matched exactly. The regenerated mirror passed check from `outputs/doc-sync/highway-training-rethink-v01/verified-source.json`: 2,640 paragraphs, 14 tables, 182 code blocks. Native pagination was not inspected. [New plan and actual saved-sample plot](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/highway-training-rethink-v01.md).
 
 
 ## November 6, 2026 — Highway flow preparation v01
 
 Appended implementation, all preserved failures, the 81-recording evidence allocation, failed reference qualification, unresolved initializer, prepared disabled configuration and actual four-view SimReady replay to tab `t.k82ts3ro3qz9`. Updated only the start-tab mirror URL to `codex/highway-flow-preparation-v01`.
 
-Revision-guarded native editing and full readback preserved all 42 tabs, all 40 unaffected tab bodies and the historical target elements. The intended addition and start-tab URL replacement match exactly. The generated mirror passed its check from `outputs/doc-sync/highway-flow-preparation-v01/verified-source.json`: 2,650 paragraphs, 14 tables and 182 code blocks. Native pagination was not inspected. Both copies explicitly say training is disabled and the reference is not qualified. [Results and screenshots](highway-flow-preparation-v01.md).
+Revision-guarded native editing and full readback preserved all 42 tabs, all 40 unaffected tab bodies and the historical target elements. The intended addition and start-tab URL replacement match exactly. The generated mirror passed its check from `outputs/doc-sync/highway-flow-preparation-v01/verified-source.json`: 2,650 paragraphs, 14 tables and 182 code blocks. Native pagination was not inspected. Both copies explicitly say training is disabled and the reference is not qualified. [Results and screenshots](https://github.com/hudsonkaneko/hivemind-traffic/blob/17ea4e4/documentation/highway-flow-preparation-v01.md).
