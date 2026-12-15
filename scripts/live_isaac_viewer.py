@@ -951,13 +951,41 @@ class LinkBeads:
 # Lit while the car slows (smoothed) or stands; brighter while it brakes hard. Held briefly, so a brake that SUMO
 # switches on and off every 0.1 s step shows as one steady brake, as a real car's lights would.
 BRAKE_ON, BRAKE_OFF = -.6, -.2          # m/s2 of the smoothed deceleration: lights on below ON, off above OFF
-BRAKE_HARD = -3.                        # m/s2, one step: the hard-braking threshold the results use
+# Hard look: the SMOOTHED deceleration below -2.5 m/s2 (a real hard brake lasts). Until the first Isaac check (12-14)
+# one -3 m/s2 step lit it, and SUMO's -4/+0.7 on/off steps in queues made the lamps pulse every 1-2 s.
+BRAKE_HARD = -2.5
 BRAKE_SMOOTH_S = .3                     # smoothing time of the deceleration
-BRAKE_HOLD_S, BRAKE_HARD_HOLD_S = .5, .8
+BRAKE_HOLD_S, BRAKE_HARD_HOLD_S = .5, 1.
 BRAKE_STOPPED = .3                      # m/s: a car standing (in a queue) keeps its brake lights on
-BRAKE_LAMP = dict(x=-4.72, y=.62, z=.92)                 # from the pose (the car's nose), metres
-BRAKE_LOOKS = (('On', (.06, .3, .12), (1., .02, .01), 6.),        # (name, lamp size, colour, glow)
-               ('Hard', (.08, .38, .17), (1., .05, .02), 18.))
+# (name, lamp size, colour, glow). A glow of 6-18 rendered orange in Isaac (tone mapping), so deep red, less glow.
+BRAKE_LOOKS = (('On', (.05, .28, .12), (.9, 0., 0.), 2.5),
+               ('Hard', (.07, .36, .16), (1., 0., 0.), 7.))
+# models the lamps sit on (length, width, height) m, nose at x=0: the hivemind car (SimReady, 4.97 m at lamp height,
+# measured 12-14) and the block car of the proxy detail; human models bring their own from the pack's manifest
+BRAKE_POLICY_CAR, BRAKE_BLOCK_CAR = (4.97, 1.95, 1.6), (4.6, 1.8, 1.5)
+
+
+def lamp_place(size):
+    """(x, y, z) of the left lamp's centre on a car of `size` (length, width, height): flush with its tail."""
+    length, width, height = size
+    return -(length + .01), .36 * width, min(max(.55 * height, .75), 1.3)
+
+
+def lamp_models(fleet, full):
+    """(sizes, model of each Fleet prototype index): the car each prototype draws, for the lamps' place."""
+    kinds = len(KINDS)
+    sizes = [BRAKE_POLICY_CAR if full else BRAKE_BLOCK_CAR, BRAKE_BLOCK_CAR]
+    of = [0] * kinds + [1] * kinds                      # role prototypes, then their far (block car) copies
+    humans = getattr(fleet, 'humans', ()) or ()
+    if humans:
+        of = of[:fleet.human_base] + [0] * max(0, fleet.human_base - len(of))
+        for human in humans:
+            of.append(len(sizes))
+            sizes.append(tuple(human['size']))
+        if fleet.human_far != fleet.human_base:
+            for i, human in enumerate(humans):           # their far copies: blocks of the same size
+                of.append(2 + i)
+    return sizes, of
 
 
 class BrakeState:
@@ -984,7 +1012,7 @@ class BrakeState:
             on = a < BRAKE_ON or (was and a < BRAKE_OFF) or v < BRAKE_STOPPED
             if on:
                 self.lit_until[vid] = t + BRAKE_HOLD_S
-            if raw <= BRAKE_HARD:
+            if a <= BRAKE_HARD:
                 self.hard_until[vid] = t + BRAKE_HARD_HOLD_S
             level = 2 if self.hard_until.get(vid, -1.) > t else 1 if self.lit_until.get(vid, -1.) > t else 0
             if level:
@@ -998,9 +1026,10 @@ class BrakeState:
 
 
 class BrakeLights:
-    """One PointInstancer: a prototype per look (two red lamps at the car's tail), an instance per lit car."""
+    """One PointInstancer: a prototype per car model and look (two red lamps flush with that model's tail), an
+    instance per lit car. `sizes`: (length, width, height) per model (lamp_models)."""
 
-    def __init__(self, stage, capacity=4000):
+    def __init__(self, stage, capacity=4000, sizes=(BRAKE_BLOCK_CAR,)):
         from pxr import Gf, Sdf, UsdGeom, UsdShade
         import numpy as np
         self.capacity, self.shown, self.state = int(capacity), 0, BrakeState()
@@ -1008,7 +1037,7 @@ class BrakeLights:
         if stage.GetPrimAtPath(root):
             stage.RemovePrim(root)
         self.instancer = UsdGeom.PointInstancer.Define(stage, root)
-        protos = []
+        protos, looks = [], []
         for name, size, color, glow in BRAKE_LOOKS:
             look = UsdShade.Material.Define(stage, f'{root}/Looks/{name}')
             shader = UsdShade.Shader.Define(stage, f'{root}/Looks/{name}/Shader')
@@ -1017,17 +1046,21 @@ class BrakeLights:
             shader.CreateInput('emissiveColor', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*color) * glow)
             shader.CreateInput('roughness', Sdf.ValueTypeNames.Float).Set(.4)
             look.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), 'surface')
-            proto = UsdGeom.Xform.Define(stage, f'{root}/Prototypes/{name}')
-            for side, y in (('L', BRAKE_LAMP['y']), ('R', -BRAKE_LAMP['y'])):
-                lamp = UsdGeom.Cube.Define(stage, f'{proto.GetPath()}/{side}')
-                lamp.CreateSizeAttr(1.)
-                xf = UsdGeom.XformCommonAPI(lamp)
-                xf.SetTranslate(Gf.Vec3d(BRAKE_LAMP['x'], y, BRAKE_LAMP['z']))
-                xf.SetScale(Gf.Vec3f(*size))
-                lamp.CreateDisplayColorAttr([Gf.Vec3f(*color)])
-                UsdShade.MaterialBindingAPI.Apply(lamp.GetPrim()).Bind(look)
-                no_shadow(lamp.GetPrim())
-            protos.append(proto.GetPath())
+            looks.append((name, size, color, look))
+        for m, car in enumerate(sizes):                 # prototype index = model * 2 + look
+            x, y, z = lamp_place(car)
+            for name, size, color, look in looks:
+                proto = UsdGeom.Xform.Define(stage, f'{root}/Prototypes/{name}_{m:02d}')
+                for side, sy in (('L', y), ('R', -y)):
+                    lamp = UsdGeom.Cube.Define(stage, f'{proto.GetPath()}/{side}')
+                    lamp.CreateSizeAttr(1.)
+                    xf = UsdGeom.XformCommonAPI(lamp)
+                    xf.SetTranslate(Gf.Vec3d(x + size[0] / 2., sy, z))
+                    xf.SetScale(Gf.Vec3f(*size))
+                    lamp.CreateDisplayColorAttr([Gf.Vec3f(*color)])
+                    UsdShade.MaterialBindingAPI.Apply(lamp.GetPrim()).Bind(look)
+                    no_shadow(lamp.GetPrim())
+                protos.append(proto.GetPath())
         self.instancer.CreatePrototypesRel().SetTargets(protos)
         self._pos = np.zeros((self.capacity, 3), np.float32)
         self._pos[:, 2] = -500.
@@ -1043,8 +1076,9 @@ class BrakeLights:
                                                       for y in self._yaw]))
         inst.GetProtoIndicesAttr().Set(Vt.IntArray.FromNumpy(self._proto))
 
-    def draw(self, cars, frame):
-        """cars: the blended poses {id: (x, y, z, yaw, ours)}; frame: the newest SUMO frame. Returns lit cars."""
+    def draw(self, cars, frame, model_of=None):
+        """cars: the blended poses {id: (x, y, z, yaw, ours)}; frame: the newest SUMO frame; model_of(id): the car's
+        lamp model (default 0). Returns lit cars."""
         lit = self.state.update(frame)
         n = 0
         for vid, level in lit.items():
@@ -1053,7 +1087,7 @@ class BrakeLights:
                 continue
             self._pos[n] = pose[:3]
             self._yaw[n] = pose[3]
-            self._proto[n] = level - 1
+            self._proto[n] = 2 * (model_of(vid) if model_of is not None else 0) + level - 1
             n += 1
         if not n and not self.shown:
             return 0
@@ -1504,7 +1538,8 @@ class Viewer:
         self.brakes = None
         if self.fleet is not None and getattr(args, 'brake_lights', 'on') == 'on':
             try:
-                self.brakes = BrakeLights(stage, args.capacity)
+                sizes, self.lamp_of = lamp_models(self.fleet, full)
+                self.brakes = BrakeLights(stage, args.capacity, sizes)
             except Exception as error:
                 print('brake lights unavailable:', repr(error), flush=True)
         self.links_drawn, self.links_logged, self.render_logged = 0, 0., False
@@ -1776,7 +1811,14 @@ class Viewer:
         drawn = self.fleet.draw(cars)
         if self.brakes is not None:
             try:
-                self.brakes.draw(cars, frames[-1])
+                fleet, of = self.fleet, self.lamp_of
+                slot_of = fleet.slot_of
+
+                def model_of(vid):
+                    slot = slot_of.get(vid)
+                    proto = fleet.proto[slot] if slot is not None else 0
+                    return of[proto] if proto < len(of) else 0
+                self.brakes.draw(cars, frames[-1], model_of)
             except Exception as error:
                 self.log('brake lights failed', error=repr(error))
                 self.brakes = None
