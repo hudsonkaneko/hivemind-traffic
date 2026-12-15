@@ -121,8 +121,8 @@ class LinkBrakeSmooth(LinkBrake):
     leader only as fast as it could stop closing at `close_brake` (1 m/s^2) before reaching the tight gap:
         speed cap = v_leader + sqrt(2 * close_brake * (gap - tight_tau * v_leader))
     Above the cap the car is sent v - `ease` * dt (gentle). Like LinkBrake it can only slow a car, SUMO's safe-speed
-    check stays on, and nothing is handed over. Measured (2,000 cars, 80%, 3 seeds): hard brakes -16% against v5 in
-    every seed, same distance and gap; at 1,400 cars mixed. 0 collisions."""
+    check stays on, and nothing is handed over. Measured on the release build (2,000 cars, 80%, 3 seeds): hard brakes -13%
+    against v5 in every seed, same distance and gap; at 1,400 cars mixed. 0 collisions."""
     name = 'sumo-link-brake-smooth-v01'
     SETTINGS = dict(LinkBrake.SETTINGS, close_brake=1., ease=1.5, cap_min_speed=3., tight_tau=.4)
 
