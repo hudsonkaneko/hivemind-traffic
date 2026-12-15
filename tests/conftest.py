@@ -17,6 +17,8 @@ import sys
 
 import pytest
 
+import traffic  # noqa: F401  (on Windows, puts eclipse-sumo's DLLs where `import libsumo` finds them)
+
 BENCHMARK_TESTS = ('test_v15_', 'test_v16_')
 
 

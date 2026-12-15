@@ -1,6 +1,10 @@
 # CPU/SUMO clean-install profile; never install into Isaac's bundled Python.
 -r requirements.txt
 eclipse-sumo==1.27.1
+# The sweep (experiments/sumo_sweep.py) and the LA sandbox drive SUMO in-process through libsumo.
+libsumo==1.27.1
+# Both SUMO wheels pull sumo-data; keep it on the same release as the binary.
+sumo-data==1.27.1
 
 # Offline sensor/segmentation evidence rendering tests; no model download.
 Pillow==11.3.0

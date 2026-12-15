@@ -5,6 +5,25 @@ Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures. Release entries state what changed, how it affects tests
 and results, what was tested, and the limits.
 
+## 2026-12-15 - Handoff guide, and a clean install that runs
+
+- **Changed:** `requirements-ci.txt` adds `libsumo==1.27.1` (a fresh install did not have it, so every cell failed at
+  once) and pins `sumo-data==1.27.1` (it resolved to 1.29.0 beside the 1.27.1 simulator). On Windows, pip's
+  `libsumo` looks for SUMO's DLLs under `sumo-data`, which has none, and failed to load; `traffic/__init__.py` now
+  adds the eclipse-sumo wheel's `bin` folder to the DLL search path (Windows only, `SUMO_HOME` untouched). New
+  `documentation/handoff.md`, the one start page for running sweeps on v3 to v7: install, machine check, launcher
+  and command line, arm table, which `cells.csv` columns to trust, known issues, and suggested density levels (light
+  250, onset 500, congested 1,400 as the main setting, 2,000 as a stress row; a recommendation, the matrix is the
+  analyst's). Install notes in `release-v3.md`; the v5 guide's missed-exit cause corrected (two queued exit roads);
+  branch names in the guides point at `archive/` branches or `main` after the branch cleanup; a README pointer.
+- **Effect on tests:** no driving code changed; cells are unchanged. The Windows CI job now runs the libsumo tests
+  it used to skip (about 38 more tests run).
+- **Tested:** fresh clone of tag v5 (Linux): `smoke` 23 cells, 0 problems; a 12-cell sweep of the v3 to v5 arms
+  with `collect` and `check --strict` clean; launcher self-test PASS. Fresh clone with v7 merged: `smoke` 27 cells (every arm through `av-v7`), 0 problems, 0 collisions.
+  Windows CI: all tests pass.
+- **Limits:** the launcher window was not re-checked on Windows here; the Isaac view was not checked.
+  [Handoff guide](handoff.md).
+
 ## 2026-12-15 - Release v7: the link lets go of its braking gradually
 
 - **Changed:** new arm `av-v7` = v6 with `traffic.sumo_link:LinkBrakeEase`: when the link stops braking a linked car,

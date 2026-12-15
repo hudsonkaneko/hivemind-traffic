@@ -19,7 +19,7 @@ release v4, built separately, and nothing here depends on it.
 **The sweep to report has not been run for this release.** The numbers under "What is known so far" are
 three-seed runs made while building; they tell the analysis what to expect and are not results.
 
-Built from `sumo-base-hivemind` at b7f56df (the frozen commit of the final-v1 runs; the driving code is unchanged),
+Built from the build branch `sumo-base-hivemind` (since deleted; the commit is in `main`) at b7f56df (the frozen commit of the final-v1 runs; the driving code is unchanged),
 plus the launcher and the viewer's link lines and car models.
 
 ## The simulation, end to end
@@ -113,8 +113,12 @@ Setup (Windows workstation, Python 3.11 or later; the PC's `.venv-traffic` alrea
     py -3.11 -m venv .venv-traffic
     .venv-traffic\Scripts\python.exe -m pip install -r requirements-ci.txt
 
-SUMO must be 1.27.1 (`eclipse-sumo`, `libsumo`, `traci`, `sumolib`); on Linux set `SUMO_HOME` to the `sumo` package
-folder. Other SUMO versions draw differently, so cells are not comparable across versions.
+SUMO must be 1.27.1 (`eclipse-sumo`, `libsumo`, `traci`, `sumolib`); `requirements-ci.txt` installs all four, and
+no `SUMO_HOME` is needed. Other SUMO versions draw differently, so cells are not comparable across versions. The
+install also downloads PyTorch (CPU build): the sweep trains nothing, but the code imports it and does not start
+without it. On Linux or macOS the same two steps are `python3.11 -m venv .venv-traffic` and
+`.venv-traffic/bin/python -m pip install -r requirements-ci.txt`. Run every command below with that environment's
+Python, from the project folder. A fresh-clone walk-through and a short start page: `documentation/handoff.md`.
 
 | Step | Command | What it does |
 | --- | --- | --- |

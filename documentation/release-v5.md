@@ -30,8 +30,8 @@ How it drives:
 - **Everything else is v4:** the 0.4 s setting behind a hivemind car, lines forming, rerouting.
 
 **Not in this release:** the full link controller (`LinkFollow`, `LinkFollowV2`: rear-end collisions in three
-versions), the whole-line brake broadcast, line length caps and room in standing queues. Those are still being tested
-on branch `tight-link-following-v4`.
+versions), the whole-line brake broadcast, line length caps and room in standing queues. Those are kept, switched off,
+on branch `archive/tight-link-following-v4`.
 
 ## How to run it
 
@@ -51,7 +51,7 @@ The no-link control is still `av-tight-app` (command line only). `smoke` now als
 ## What is known so far (not results)
 
 **One condition: 2,000 cars, 80% share, 3 seeds**, frozen map `la-sandbox-net-04`, baseline-v4 drivers, 40 minutes
-measured after a 20-minute warm-up, on the PC (tag `v4-brake`, commit ca141e6 of `tight-link-following-v4`; the
+measured after a 20-minute warm-up, on the PC (tag `v4-brake`, commit ca141e6 of `archive/tight-link-following-v4`; the
 code of the two new layers is unchanged in this release). **0 collisions, 0 teleports in 9 cells.** Whole fleet,
 means of 3 seeds, changes against v4 (`av-tight-chain`), per seed in brackets:
 
@@ -83,8 +83,11 @@ Every limit in the v3 and v4 guides still applies. New or sharper in v5:
    at other shares or car counts. Run `check --strict` on every sweep and treat a collision as a finding.
 2. **Hard braking is still 2.4 times v3's** (0.69 against 0.29 per 1,000 car-steps). The rare hardest brakes (over
    4.5 m/s²) did not improve (0.050 against 0.040 for v4).
-3. **Humans still miss more exits than under v3** (156 against about 117): tight lines are harder to merge into,
-   and merge room does not fix it, because 64% of the human cars that ask have no hivemind car behind the gap.
+3. **Humans still miss more exits than under v3** (156 against about 117; per 100 human goal legs 6.7 against
+   5.5, and 5.4 with `av-off`), and merge room does not fix it. Traced after this release was built: 92 of the 93
+   extra misses are at two short exit roads with a standing queue, which is longer under v5 because more traffic
+   arrives. Elsewhere human miss rates are flat or lower. So the cause is the queue at those two exits, not tight
+   lines being hard to merge into in general (`documentation/handoff.md`).
 4. **The link carries braking, not acceleration.** A line still pulls away car by car.
 5. **The braking gain in SUMO is a smoothness result, not a safety result.** SUMO's cars are collision-free at
    this gap with or without the link. The safety argument for the link still rests on the separate braking model

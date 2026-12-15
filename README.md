@@ -1,5 +1,8 @@
 # Hivemind Traffic
 
+**Running the hivemind sweeps (releases v3 to v7)? Start with the [handoff guide](documentation/handoff.md):**
+install, check the machine, run a sweep, which arm is which, what the output columns mean, known issues.
+
 Read the complete [Engineering & Learning Guide](documentation/engineering-guide.md)
 directly on GitHub. All Google guide tabs are mirrored in one searchable Markdown
 file, including tables and copyable commands. Guide updates from the project chat
@@ -9,7 +12,7 @@ refresh both copies through the [documented sync workflow](documentation/learnin
 
 2,000 cars circulating on the whole LA I-10/I-110 model in one SUMO run, drawn in Isaac Sim, with a free camera
 and a slider for the share of cars the cooperative policy drives (0 to 100% in steps of 10). Kinematic SUMO
-traffic, not physics. On branch `2026-12-03-isaac-live-test`:
+traffic, not physics. Built on branch `2026-12-03-isaac-live-test` (since removed; the current live view is on `main`, see `documentation/release-v3.md`):
 
     py -3.11 -m venv .venv
     .venv\Scripts\python.exe -m pip install -r requirements-ci.txt
