@@ -143,6 +143,9 @@ ARMS = {
     # as fast as it could stop closing at 1 m/s^2 before the tight gap (traffic.sumo_link:LinkBrakeSmooth).
     'av-v6': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE
               + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrakeSmooth+traffic.sumo_room:MergeRoom'),
+    # test (not a release arm): v6 with the link's braking wound down gently instead of let off in one step
+    'av-v6-ease': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE
+                   + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrakeEase+traffic.sumo_room:MergeRoom'),
     # ...its two halves alone
     'av-tight-brake': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE
                        + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrake'),
