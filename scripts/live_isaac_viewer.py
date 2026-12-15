@@ -857,8 +857,10 @@ class LinkLines:
             curves.CreateTypeAttr('linear')
             curves.CreateWrapAttr('nonperiodic')
             curves.CreateCurveVertexCountsAttr(Vt.IntArray([points] * most))
-            curves.CreateWidthsAttr(Vt.FloatArray([width] * most))
-            curves.SetWidthsInterpolation('uniform')
+            # one width per point ('vertex'): with one per curve ('uniform') Isaac drew neighbouring segments of
+            # a chain at 5 and 30 px (link-nodes-2, 12-15), so the per-curve widths were not honoured
+            curves.CreateWidthsAttr(Vt.FloatArray([width] * (most * points)))
+            curves.SetWidthsInterpolation('vertex')
             curves.CreateDisplayColorAttr([Gf.Vec3f(*color)])
             UsdShade.MaterialBindingAPI.Apply(curves.GetPrim()).Bind(look)
             no_shadow(curves.GetPrim())
@@ -894,7 +896,7 @@ class LinkLines:
             base = LINK_NODE_WIDTH if self.cross else LINK_LINES[i][0]
             widths = np.full(len(buffer), base, np.float32)
             widths[:n] *= wide[kinds == i][:len(buffer)]
-            curves.GetWidthsAttr().Set(Vt.FloatArray.FromNumpy(widths))
+            curves.GetWidthsAttr().Set(Vt.FloatArray.FromNumpy(np.repeat(widths, self.points)))
             self.shown[i] = n
             drawn += n
         return drawn

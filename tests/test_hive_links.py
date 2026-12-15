@@ -208,7 +208,8 @@ def test_lines_on_a_stage():
     assert lines.draw(cars, [['a', 'b', 1]]) == 1                                  # the violet lines go under the road
     lines.draw(cars, [['a', 'b', 1]], eye=(90., 0., 500.))                         # from far above: wider lines
     assert lines.wide == V.LINK_WIDE_MAX and follow.GetWidthsAttr().Get()[0] == pytest.approx(V.LINK_WIDE_MAX * V.LINK_LINES[0][0])
-    assert follow.GetWidthsAttr().Get()[1] == pytest.approx(V.LINK_LINES[0][0])            # an unused line: base width
+    assert follow.GetWidthsAttr().Get()[n] == pytest.approx(V.LINK_LINES[0][0])            # an unused line: base width
+    assert len(follow.GetWidthsAttr().Get()) == len(pts) and follow.GetWidthsInterpolation() == 'vertex'
     assert follow.GetPrim().GetAttribute('primvars:doNotCastShadows').Get() is True     # light casts no shadow
     near = V.line_widening(V.link_lines(cars, [['a', 'b', 1]])[0], eye=(90., 30., 10.))
     assert near[0] < 1.                                                                     # each line its own width; thin up close
