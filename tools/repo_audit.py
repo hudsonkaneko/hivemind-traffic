@@ -87,6 +87,8 @@ GENERATED = ['documentation/engineering-guide.md', 'documentation/shared-trainin
 UNTRACKED = ('outputs/', 'logs/', 'vehicles/', 'runtimes/', 'results/', '.venv', 'hivemind.local.json',
              '.pytest_cache/')
 REMOVED_LIST = 'tools/removed-paths.txt'
+# The audit and its test name missing paths on purpose: only their imports are followed and checked.
+SELF = ('tools/repo_audit.py', 'tests/test_repo_audit.py')
 # Known stale references left in place on purpose, as (file, missing path): reported as notes, not failures.
 KNOWN_STALE = {
     # help text of --chase-car; the open live-view pull request (148) rewrites it, so it is not edited here
@@ -422,9 +424,9 @@ class Repo:
             f = queue.popleft()
             if f.endswith('.py'):
                 imports, paths, cited, probs, unresolved = self.python_refs(f)
-                release = any(fnmatch.fnmatch(f, p) for p in RELEASE_CODE) and f != 'tools/repo_audit.py'
+                release = any(fnmatch.fnmatch(f, p) for p in RELEASE_CODE) and f not in SELF
                 problems += probs
-                targets = set(imports) | set(paths)
+                targets = set(imports) | (set() if f in SELF else set(paths))
                 if release:
                     targets |= cited
                     problems += [f'{f}:{line}: names {p}, which is not in the repository' for line, p in unresolved]

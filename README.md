@@ -38,14 +38,15 @@ The live 3D view needs Isaac Sim (Windows, GPU):
 | `experiments/` | `sumo_sweep.py` (run, smoke, collect, check, plan, bench), `live_traffic_server.py` (traffic side of the live view), `shared_brake_test.py` (the braking model behind the safety claim) and the sweep's helpers |
 | `traffic/` | the LA sandbox (`la_sandbox.py`), the hivemind layers (`sumo_follow`, `sumo_reroute`, `sumo_chain`, `sumo_link`, `sumo_room`, `sumo_queue`, ...), drivers, goals, ledgers and scoring |
 | `tools/sweep_launcher/` | the launcher window, and `sweep-launcher.cmd` at the top to open it |
-| `scripts/` | the live Isaac view (`live_isaac_viewer.py`) and its helpers |
+| `scripts/` | the live Isaac view (`live_isaac_viewer.py`) and its helpers, plus older build scripts the sandbox imports |
 | `highway_usd/la_10_110/` | the LA road model (OpenUSD and lane graph); licence and sources in its [README](highway_usd/la_10_110/README.md) |
 | `tests/` | the tests (`python -m pytest -q`) |
 | `documentation/` | the release guides, the handoff guide and the design notes they cite |
+| `tools/repo_audit.py` | the repository check (below); `tools/removed-paths.txt` lists what the cleanup removed |
 
-`environments/`, `policies/` and part of `traffic/` and `experiments/` are older code that the LA sandbox is still
-built on (its network, demand and stepping come from the earlier rule-driver environment). The sweep imports them
-but runs no learned policy; nothing there is a release feature.
+`environments/`, `policies/`, `usd/`, `configs/training/` and part of `traffic/`, `experiments/` and `scripts/` are
+older code that the LA sandbox is still built on (its network, demand and stepping come from the earlier
+rule-driver environment). The sweep imports them but runs no learned policy; nothing there is a release feature.
 
 ## Checks
 
