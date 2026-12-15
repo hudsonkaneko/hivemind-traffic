@@ -30,8 +30,8 @@ How it drives:
 - **Everything else is v4:** the 0.4 s setting behind a hivemind car, lines forming, rerouting.
 
 **Not in this release:** the full link controller (`LinkFollow`, `LinkFollowV2`: rear-end collisions in three
-versions), the whole-line brake broadcast, line length caps and room in standing queues. Those are still being tested
-on branch `tight-link-following-v4`.
+versions), the whole-line brake broadcast, line length caps and room in standing queues. Those are kept, switched off,
+on branch `archive/tight-link-following-v4`.
 
 ## How to run it
 
@@ -51,7 +51,7 @@ The no-link control is still `av-tight-app` (command line only). `smoke` now als
 ## What is known so far (not results)
 
 **One condition: 2,000 cars, 80% share, 3 seeds**, frozen map `la-sandbox-net-04`, baseline-v4 drivers, 40 minutes
-measured after a 20-minute warm-up, on the PC (tag `v4-brake`, commit ca141e6 of `tight-link-following-v4`; the
+measured after a 20-minute warm-up, on the PC (tag `v4-brake`, commit ca141e6 of `archive/tight-link-following-v4`; the
 code of the two new layers is unchanged in this release). **0 collisions, 0 teleports in 9 cells.** Whole fleet,
 means of 3 seeds, changes against v4 (`av-tight-chain`), per seed in brackets:
 
