@@ -47,6 +47,8 @@ SETTINGS = dict(
     settle_s=40.,         # no braking or accelerating links this long after a scene starts (cars settling from their
                           # start places: 147 braking at once were read at 37 s on Hudson's PC)
     report_hold_s=6.0,
+    braked_hold_s=0.5,    # a link-braked pair stays red this long after the last braked step (v6's link braking
+                          # switches on and off every 0.1-0.2 s: red/violet flicker in Isaac, 12-14)
     most=4000,            # links in a frame at most
 )
 
@@ -211,7 +213,15 @@ class LinkView:
             self._pairs_now = sorted(self._pairs(states).items())
             self._reroutes(states, t)
         braked = self._link_braked() if t - float(getattr(self.env, 'start_time', 0.) or 0.) >= self.s['settle_s'] else ()
-        links = [[lead, car, self._kind(lead, kind, car, braked)] for car, (lead, kind) in self._pairs_now]
+        until = getattr(self, '_braked_until', None)
+        if until is None:
+            until = self._braked_until = {}
+        for car in braked:
+            until[car] = t + self.s['braked_hold_s']
+        for car in [c for c, end in until.items() if end < t - 1e-9]:
+            del until[car]
+        shown = set(until)
+        links = [[lead, car, self._kind(lead, kind, car, shown)] for car, (lead, kind) in self._pairs_now]
         links += [[src, car, REPORT] for car, (src, _) in sorted(self._reports.items())]
         del links[self.s['most']:]
         self.links = links

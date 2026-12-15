@@ -109,6 +109,8 @@ def test_a_car_the_link_is_braking_turns_its_link_red_in_that_step():
     assert view.counts['link_braked'] == 1
     brake.held.clear()
     env.time += .1
+    assert view.refresh()[1][2] == H.BRAKING                 # held red: no red/violet flicker on on/off braking
+    env.time += .5
     assert [k for _, _, k in view.refresh()] == [H.FOLLOW, H.FOLLOW]
 
 
@@ -268,3 +270,24 @@ def test_ribbon_leaves_out_links_across_lanes():
     pos, kinds = V.link_lines(cars, [['a', 'b', 1], ['a', 'c', 2], ['a', 'c', 4]], flat=True)
     assert list(kinds) == [0, 3]                                # the side link drops; the report keeps its arc
     assert len(V.link_lines(cars, [['a', 'c', 2]])[1]) == 1     # the arc style still draws it
+
+
+def test_nodes_style_keeps_cross_lane_links_flat_node_to_node():
+    import numpy as np
+    cars = {'a': (100., 0., 5., 0., 1), 'b': (90., 0., 5., 0., 1), 'c': (88., 3.6, 5., 0., 1)}
+    pos, kinds = V.link_lines(cars, [['a', 'b', 1], ['a', 'c', 2]], flat=True, cross=True)
+    assert list(kinds) == [0, 1] and np.allclose(pos[:, :, 2], 5. + V.LINK_RIBBON_M)
+    nodes = V.node_points(cars)
+    assert np.allclose(pos[1, 0], nodes['a']) and np.allclose(pos[1, -1], nodes['c'])   # segments end on the nodes
+
+
+def test_roof_nodes_on_linked_cars_only():
+    pytest.importorskip('pxr')
+    from pxr import Usd
+    stage = Usd.Stage.CreateInMemory()
+    nodes = V.RoofNodes(stage, capacity=4)
+    cars = {'a': (100., 0., 5., 0., 1), 'b': (90., 0., 5., 0., 1), 'h': (80., 0., 5., 0., 0)}
+    assert nodes.draw(cars, [['a', 'b', 1], ['a', 'h', 4]], slot_of={'a': 0, 'b': 1, 'h': 2}) == 2
+    pos = nodes.instancer.GetPositionsAttr().Get()
+    assert pos[0][2] == pytest.approx(5. + V.LINK_RIBBON_M) and pos[2][2] < 5. + 1.   # a report adds no node
+    assert pos[3][2] == -500.
