@@ -18,12 +18,14 @@ Where the stops came from (600 cars, 50% share, release v7, 20 minutes; document
 Neither is a hivemind rule; release v7 had no hivemind rule for merging. The two here settle the order earlier, by
 what the link gives: each car's position, speed and wish to change lane.
 
-`MergePact`   A hivemind car whose route needs a lane and is blocked (SUMO's own lane-change state), with a hivemind
-              car behind it on that lane: that follower takes the link gap towards it at once (it is about to be its
-              link leader) and eases back, never faster than `ease_m_s2`, until the road behind the asking car is the
-              link gap plus `room_m`, and does not close on it while it waits. Blocked by a hivemind car AHEAD on the
-              wanted lane: the asking car takes the link gap towards that car, if its own leader is a hivemind car
-              or far away.
+`MergePact`   A hivemind car whose route needs a lane and is blocked (SUMO's own lane-change state). Every hivemind
+              car within `reach_m` behind it on that lane keeps to the LEGAL SPEED: the fastest it may go for SUMO
+              to let the asking car in front of it, by SUMO's rule above. Far back that is a few mph off; close
+              behind it is the asking car's own speed. Nobody brakes harder than `ease_m_s2` for it or is sent
+              under `floor_m_s`; a car about to be beside the asking car goes by first. The near ones take the link
+              gap towards the asking car at once (it is about to be their link leader), if that cannot bring them
+              close to a regular car. Blocked by a hivemind car AHEAD on the wanted lane: the asking car takes the
+              link gap towards that car, on the same condition.
 `ZipperSlots` Before a merge of two roads (the sandbox network's 10), the cars on both roads in the order they will
               arrive. A hivemind car that would arrive too soon behind a car from the OTHER road eases off early
               (at most `ease_m_s2`, from `range_m` out) so that it arrives a link gap, or behind a regular car
@@ -80,20 +82,53 @@ def holds_of(env):
 PACT = dict(
     decide_s=0.3,
     link_tau_s=0.4,      # the time gap a hivemind car keeps to a hivemind car that is moving in front of it
-    room_m=3.5,          # road behind the asking car beyond link_tau_s x speed (SUMO wants its 2.5 m at a standstill)
-    gain=0.5,            # the follower drops back at this many m/s per metre still missing...
+    room_m=3.5,          # road behind the asking car beyond SUMO's own figure (it wants 2.5 m at a standstill)
+    reach_m=120.,        # hivemind cars this far behind the asking car on the lane it wants keep to the legal speed
+    hold_m=60.,          # ...and those this near take the link gap towards it
+    lanes_over=2,        # ...and on the lane beyond it, when the asking car's route needs that lane too
+    gain=0.5,            # a car too close at the same speed drops back at this many m/s per metre still missing...
     max_dv_m_s=3.,       # ...at most this much slower than the asking car
-    ease_m_s2=1.5,       # and never braking harder than this for the pact
+    ease_m_s2=2.0,       # nobody brakes harder than this for the pact (the hivemind car type's own braking)
     floor_m_s=3.,        # a wish is never under this: the pact does not stop a car (SUMO still may)
-    near_m=40.,          # the follower is at most this far behind the asking car
     hold_s=1.5,          # kept this long after the asking car last asked (a change takes 3 s once begun)
-    own_leader_far_s=2.,  # the asking car takes the link gap only if its own leader is a hivemind car or this far
-    for_regular=False,   # also ease back for a REGULAR car that asks (its time gap is left to sumo_room:MergeRoom)
+    own_leader_far_s=2.,  # a car takes the link gap only if its own leader is a hivemind car or this far ahead
+    two_root_ab=2. * (1.5 * 2.0) ** .5,   # 2 x sqrt(accel x decel) of the hivemind car type (driver_traits.AV)
+    for_regular=False,   # also keep to the legal speed behind a REGULAR car that asks (own time gap, no link gap)
 )
 
 
+def legal_speed(gap, lead_speed, tau, s=PACT):
+    """The fastest a car `gap` metres (bumper to bumper) behind a car that wants its lane may go for SUMO to let
+    that car in front of it: gap >= tau x v + v x (v - lead_speed) / (2 sqrt(a b)) (+ `room_m`), SUMO's own rule for
+    its IDM drivers (measured, documentation/moving-merge-v8.md: 8 m at 0.4 s and 29.5 m at 1.5 s at 45 mph with equal
+    speeds; 104 m for a car at 62 mph behind one at 37 mph)."""
+    free = gap - s['room_m']
+    if free <= 0.:
+        return 0.
+    if free / tau <= lead_speed:
+        return free / tau                                    # slower than the car ahead: only the time gap counts
+    k = s['two_root_ab']
+    b = lead_speed / k - tau
+    return .5 * k * (b + (b * b + 4. * free / k) ** .5)
+
+
+def can_yield(gap, speed, lead_speed, tau, s=PACT, step=.2):
+    """Whether a car `gap` metres behind the asking car, easing off at `ease_m_s2` from now, is down to the legal
+    speed before it is beside it (the asking car taken to keep its speed). A car that cannot goes by first, at its
+    own speed: slowing it would only keep it beside the asking car for longer."""
+    ease = s['ease_m_s2']
+    while speed > lead_speed:
+        if speed <= legal_speed(gap, lead_speed, tau, s):
+            return True
+        gap -= (speed - lead_speed) * step
+        if gap <= s['room_m']:
+            return False
+        speed -= ease * step
+    return True                                              # no faster than the asking car: it can drop back
+
+
 class MergePact:
-    name = 'sumo-merge-pact-v01'
+    name = 'sumo-merge-pact-v03'
     act = True
 
     def __init__(self, env, legs, seed, settings=None):
@@ -102,19 +137,76 @@ class MergePact:
         self.v = env.conn.vehicle
         self.hive = frozenset(legs.hive)
         self.regular = sorted(set(getattr(legs, 'all_cars', ())) - self.hive) if self.s['for_regular'] else []
+        graph = env.graph
+        self.length = {lane: d['length'] for lane, d in graph.lanes.items()}
+        self.feeds = defaultdict(list)               # lane -> [(junction lane or None, the lane before it)]
+        via_of = {}
+        for via, (before, after) in getattr(graph, 'bindings', {}).items():
+            self.feeds[after].append((via, before))
+            via_of[(before, after)] = via
+        for lane, outs in graph.links.items():
+            for out in outs:
+                if (lane, out) not in via_of:
+                    self.feeds[out].append((None, lane))
         self.every = max(1, int(round(self.s['decide_s'] / DT)))
         self.steps = 0
-        self.pacts = {}                  # follower -> dict(asker, until, gap, linked)
+        self.pacts = {}                  # follower -> dict(asker, gap, until, linked, tau)
         self.tight = {}                  # asking car -> until: it holds the link gap towards a hivemind car ahead
         self.mine = set()                # cars whose time gap this layer holds
         self.helping = {}                # for the view's role colours: follower -> asking car
         self.jobs = {}                   # asking car -> True
         self.counts = defaultdict(int)
 
+    # -- who is behind an asking car on the lane it wants ------------------------------------------------------------
+    def _behind(self, by_lane, lane, position, reach):
+        """(gap, car), bumper to bumper, for the cars behind `position` on `lane` and on the lanes and junction lanes
+        that lead into it, within `reach`."""
+        out = [(position - pos - CAR_M, car) for pos, car in by_lane.get(lane, ())
+               if pos < position and position - pos - CAR_M <= reach]
+        stack, seen = [(lane, position)], set()          # (a lane, the road from its START to the asking car)
+        while stack:
+            at, road = stack.pop()
+            if at in seen or road >= reach:
+                continue
+            seen.add(at)
+            for via, before in self.feeds.get(at, ()):
+                after = road                                 # the road from the end of `before` to the asking car
+                if via is not None:
+                    after += self.length.get(via, 0.)
+                    out.extend((road + self.length.get(via, 0.) - pos - CAR_M, car) for pos, car in by_lane.get(via, ()))
+                length = self.length.get(before, 0.)
+                out.extend((after + length - pos - CAR_M, car) for pos, car in by_lane.get(before, ()))
+                stack.append((before, after + length))
+        return [(gap, car) for gap, car in out if gap <= reach]
+
+    def _lanes_needed(self, car, lane, side):
+        """How many lanes to that side the car's route needs from here (SUMO's best lanes), at most `lanes_over`."""
+        if self.s['lanes_over'] < 2:
+            return 1
+        try:
+            for lane_id, _length, _occupied, offset, _goes_on, _next in self.v.getBestLanes(car):
+                if lane_id == lane:
+                    return max(1, min(int(offset) * side, self.s['lanes_over']))
+        except Exception:
+            pass
+        return 1
+
+    def _own_leader_allows(self, car, speed):
+        """A car may take the link gap only while that cannot bring it close to a regular car ahead of it."""
+        try:
+            own = self.v.getLeader(car, 100.)
+        except Exception:
+            return False
+        return not (own and own[0] and own[0] not in self.hive
+                    and own[1] < self.s['own_leader_far_s'] * speed + 5.)
+
     # -- who asks whom -------------------------------------------------------------------------------------------
     def _decide(self, states, t):
         s, c, v = self.s, self.counts, self.v
         holds = holds_of(self.env)
+        by_lane = defaultdict(list)
+        for car, st in states.items():
+            by_lane[st['lane_id']].append((st['lane_position'], car))
         asked = {}
         for car in list(self.hive) + self.regular:
             st = states.get(car)
@@ -129,34 +221,28 @@ class MergePact:
                     continue
                 by_follower = state & (BLOCKED_BY_FOLLOWER[side] | OVERLAP)
                 by_leader = state & BLOCKED_BY_LEADER[side]
-                if not (by_follower or by_leader):
+                lanes = self._lanes_needed(car, st['lane_id'], side)
+                if not (by_follower or by_leader or lanes > 1):
                     continue
                 c['pact_asks'] += 1
                 linked = car in self.hive
-                if by_follower:
-                    try:
-                        behind = v.getNeighbors(car, 1 if side == LEFT else 0)
-                    except Exception:
-                        behind = ()
-                    near = [(d, other) for other, d in behind if other in self.hive and other in states
-                            and d <= s['near_m']]
-                    if near:
-                        gap, helper = min(near)
-                        if helper not in asked or gap < asked[helper][1]:
+                edge, _, index = st['lane_id'].rpartition('_')
+                wanted = f'{edge}_{int(index) + side}'
+                if wanted not in self.length:
+                    continue
+                for n in range(1, lanes + 1):
+                    lane = f'{edge}_{int(index) + n * side}'
+                    if lane not in self.length or (n == 1 and not (by_follower or by_leader)):
+                        continue                               # the lane next to it is free: only the one beyond
+                    c['pact_asks_lane_beyond'] += n > 1
+                    for gap, helper in self._behind(by_lane, lane, st['lane_position'], s['reach_m']):
+                        if helper in self.hive and (helper not in asked or gap < asked[helper][1]):
                             asked[helper] = (car, gap, linked)
-                    else:
-                        c['pact_asks_no_hivemind_behind'] += 1
                 if by_leader and linked and self.act:
-                    try:
-                        ahead = v.getNeighbors(car, (1 if side == LEFT else 0) | 2)
-                        own = v.getLeader(car, 100.)
-                    except Exception:
+                    ahead = [(pos, other) for pos, other in by_lane.get(wanted, ()) if pos >= st['lane_position']]
+                    if not ahead or min(ahead)[1] not in self.hive:
                         continue
-                    first = min(((d, other) for other, d in ahead), default=None)
-                    if first is None or first[1] not in self.hive:
-                        continue
-                    far = s['own_leader_far_s'] * st['speed'] + 5.
-                    if own and own[0] and own[0] not in self.hive and own[1] < far:
+                    if not self._own_leader_allows(car, st['speed']):
                         c['pact_tight_refused_own_leader'] += 1
                         continue
                     if car in holds and car not in self.mine:
@@ -165,16 +251,31 @@ class MergePact:
         for helper, (asker, gap, linked) in asked.items():
             pact = self.pacts.get(helper)
             if pact is None or pact['asker'] != asker:
-                pact = self.pacts[helper] = dict(asker=asker, gap=gap, linked=linked)
+                pact = self.pacts[helper] = dict(asker=asker, linked=linked, tau=None, yields=None)
                 c['pacts'] += 1
             pact['gap'], pact['until'] = gap, t + s['hold_s']
         # the time gaps this layer holds
         want = {}
         for helper, pact in list(self.pacts.items()):
-            if t >= pact['until'] or helper not in states or pact['asker'] not in states:
+            me = states.get(helper)
+            if t >= pact['until'] or me is None or pact['asker'] not in states:
                 self.pacts.pop(helper)
                 continue
-            if pact['linked']:
+            pact['tau'] = None
+            if pact['linked'] and pact['gap'] <= s['hold_m'] and (helper in self.mine or helper not in holds) \
+                    and self._own_leader_allows(helper, me['speed']):
+                pact['tau'] = s['link_tau_s']
+            else:
+                try:
+                    pact['tau'] = max(v.getTau(helper), s['link_tau_s'])
+                except Exception:
+                    pact['tau'] = 1.5
+            if not pact['yields']:                             # decided once it can; a car that yields goes on yielding
+                was = pact['yields']
+                pact['yields'] = can_yield(pact['gap'], me['speed'], states[pact['asker']]['speed'], pact['tau'], s)
+                if was is None:
+                    c['pact_yields' if pact['yields'] else 'pact_goes_by_first'] += 1
+            if pact['yields'] and pact['tau'] == s['link_tau_s'] and pact['linked'] and pact['gap'] <= s['hold_m']:
                 want[helper] = s['link_tau_s']
         for car, until in list(self.tight.items()):
             if t >= until or car not in states:
@@ -198,7 +299,7 @@ class MergePact:
         self.helping = {helper: pact['asker'] for helper, pact in self.pacts.items()}
         self.jobs = {pact['asker']: True for pact in self.pacts.values()}
 
-    # -- the follower eases back ---------------------------------------------------------------------------------
+    # -- the cars behind keep to the legal speed ------------------------------------------------------------------
     def _ease(self, states):
         s, c = self.s, self.counts
         for helper, pact in self.pacts.items():
@@ -206,27 +307,24 @@ class MergePact:
             if me is None or other is None:
                 continue
             mine, theirs = me['lane_id'], other['lane_id']
-            if mine.rpartition('_')[0] == theirs.rpartition('_')[0] and not mine.startswith(':'):
-                gap = other['lane_position'] - CAR_M - me['lane_position']      # bumper to bumper, along the road
-            else:
-                gap = pact['gap'] + (other['speed'] - me['speed']) * DT          # across a junction: carried on
-            pact['gap'] = gap
-            if mine == theirs and gap > 0.:
-                continue                                       # it is in: SUMO's car-following has the pair now
-            tau = s['link_tau_s'] if pact['linked'] else self._tau(helper)
-            missing = tau * me['speed'] + s['room_m'] - gap
-            target = other['speed'] - min(max(s['gain'] * missing, 0.), s['max_dv_m_s'])
-            if me['speed'] <= target or me['speed'] <= s['floor_m_s']:
+            if mine == theirs:
+                if other['lane_position'] > me['lane_position']:
+                    continue                                   # it is in: SUMO's car-following has the pair now
+            gap = pact['gap'] = pact['gap'] + (other['speed'] - me['speed']) * DT    # exact again at the next decision
+            v_me, v_other = me['speed'], other['speed']
+            if not pact['yields']:
+                c['pact_pass_steps'] += 1
+                continue                                       # it goes by first; the cars behind it make the room
+            tau = pact['tau'] or 1.5
+            target = legal_speed(gap, v_other, tau, s)
+            if target < v_other:                               # too close even at the same speed: drop back
+                missing = tau * v_other + s['room_m'] - gap
+                target = v_other - min(max(s['gain'] * missing, 0.), s['max_dv_m_s'])
+            if v_me <= target or v_me <= s['floor_m_s']:
                 continue
             c['pact_ease_steps'] += 1
             if self.act:
-                wish(self.env, helper, max(target, me['speed'] - s['ease_m_s2'] * DT, s['floor_m_s']))
-
-    def _tau(self, car):
-        try:
-            return self.v.getTau(car)
-        except Exception:
-            return 1.5
+                wish(self.env, helper, max(target, v_me - s['ease_m_s2'] * DT, s['floor_m_s']))
 
     def tick(self):
         if self.steps % self.every == 0:
@@ -245,16 +343,16 @@ class MergePact:
 
 
 class MergePactAll(MergePact):
-    """...and the follower also eases back for a regular car that asks (the gap it needs is the follower's own time
-    gap, which sumo_room:MergeRoom opens; no link gap towards a car without the link)."""
-    name = 'sumo-merge-pact-all-v01'
+    """...and the cars behind also keep to the legal speed for a regular car that asks (by their own time gap, which
+    sumo_room:MergeRoom opens; no link gap towards a car without the link)."""
+    name = 'sumo-merge-pact-all-v03'
 
     def __init__(self, env, legs, seed, settings=None):
         super().__init__(env, legs, seed, dict(settings or {}, for_regular=True))
 
 
 class MergePactSilent(MergePact):
-    name = 'sumo-merge-pact-v01-silent'
+    name = 'sumo-merge-pact-v03-silent'
     act = False
 
 
