@@ -1064,20 +1064,26 @@ class RoofNodes:
 # together. One size at every distance: far away the dot is small.
 DOT_COLOR, DOT_GLOW = (.02, 1., .08), 2.     # (.15, 1, .3) x 3 read pale mint in Isaac, not green
 DOT_RADIUS_M = .25
+DOT_FADE_S = .4                 # a dot grows in or shrinks away over this long; a link drawn for one frame only dents it
 DOT_GAP_M = .5                  # roof to the dot's underside
 DOT_TUCK_Z = .6                 # a dot not shown rides inside its car's body (instances never appear or vanish: the
                                 # denoiser dropped instances that did, Isaac check 3 of the brake lights)
 
 
+def lone_dot_place(x, y, z, yaw):
+    return x - LINK_BACK_M * math.cos(yaw), y - LINK_BACK_M * math.sin(yaw), z + MARK_ROOF_M + DOT_GAP_M + DOT_RADIUS_M
+
+
 def lone_dots(cars, linked):
     """{id: (x, y, z)}: the centre of the dot over each hivemind car (role 1) that has no drawn link."""
-    return {vid: (x - LINK_BACK_M * math.cos(yaw), y - LINK_BACK_M * math.sin(yaw),
-                  z + MARK_ROOF_M + DOT_GAP_M + DOT_RADIUS_M)
-            for vid, (x, y, z, yaw, role) in cars.items() if role == 1 and vid not in linked}
+    return {vid: lone_dot_place(x, y, z, yaw) for vid, (x, y, z, yaw, role) in cars.items()
+            if role == 1 and vid not in linked}
 
 
 class LoneDots:
-    """One PointInstancer of glowing green spheres, an instance per fleet slot that follows its car."""
+    """One PointInstancer of glowing green spheres, an instance per fleet slot that follows its car. Each slot keeps a
+    level, 0 to 1, that moves toward 1 while its car is a lone hivemind car and toward 0 otherwise, DOT_FADE_S end to
+    end; the dot's scale is its level."""
 
     def __init__(self, stage, capacity=4000, on=True):
         from pxr import Gf, Sdf, UsdGeom, UsdShade
@@ -1103,12 +1109,18 @@ class LoneDots:
         self.instancer.CreateProtoIndicesAttr().Set([0] * self.capacity)
         self._pos = np.zeros((self.capacity, 3), np.float32)
         self._pos[:, 2] = -500.
+        self._level = np.zeros(self.capacity, np.float32)
+        self._owner = [None] * self.capacity
+        self._last, self.fading = None, 0
         self._write()
         self.set_on(on)
 
     def _write(self):
         from pxr import Vt
+        import numpy as np
         self.instancer.GetPositionsAttr().Set(Vt.Vec3fArray.FromNumpy(self._pos))
+        scale = np.where(self._level > 0., self._level, 1.).astype(np.float32)
+        self.instancer.GetScalesAttr().Set(Vt.Vec3fArray.FromNumpy(np.repeat(scale[:, None], 3, axis=1)))
 
     def set_on(self, on):
         from pxr import UsdGeom
@@ -1116,13 +1128,16 @@ class LoneDots:
         imageable = UsdGeom.Imageable(self.instancer)
         imageable.MakeVisible() if self.on else imageable.MakeInvisible()
         if not self.on:
-            self.shown = 0
+            self.shown, self._last = 0, None
 
-    def draw(self, cars, linked, slot_of):
-        """Dots over the lone hivemind cars, every other car's dot inside its body; returns how many show."""
+    def draw(self, cars, linked, slot_of, now):
+        """Dots over the lone hivemind cars, fading with their levels; a dot at level 0 rides inside its car.
+        Returns how many cars are lone."""
         import numpy as np
         if not self.on:
             return 0
+        step = 1. if self._last is None else min(1., max(0., now - self._last) / DOT_FADE_S)
+        self._last = now
         dots = lone_dots(cars, linked)
         used = np.zeros(self.capacity, bool)
         for vid, (x, y, z, yaw, _) in cars.items():
@@ -1130,9 +1145,19 @@ class LoneDots:
             if slot is None or slot >= self.capacity:
                 continue
             used[slot] = True
-            self._pos[slot] = dots.get(vid) or (x - LINK_BACK_M * math.cos(yaw), y - LINK_BACK_M * math.sin(yaw),
-                                                z + DOT_TUCK_Z)
+            if self._owner[slot] != vid:
+                self._owner[slot], self._level[slot] = vid, 0.
+            level = self._level[slot]
+            level = self._level[slot] = level + min(max((1. if vid in dots else 0.) - level, -step), step)
+            if level > 0.:
+                self._pos[slot] = lone_dot_place(x, y, z, yaw)
+            else:
+                self._pos[slot] = (x - LINK_BACK_M * math.cos(yaw), y - LINK_BACK_M * math.sin(yaw), z + DOT_TUCK_Z)
         self._pos[~used, 2] = -500.
+        self._level[~used] = 0.
+        for slot in np.flatnonzero(~used):
+            self._owner[slot] = None
+        self.fading = int(((self._level > 0.) & (self._level < 1.)).sum())
         self._write()
         self.shown = len(dots)
         return self.shown
@@ -2116,11 +2141,12 @@ class Viewer:
                 self.log('links', counts=frames[-1].get('link_counts'), drawn=self.links_drawn,
                          bead_radius_m=self.links.sizes, eye=self.fleet.eye,
                          lines=self.link_lines.shown if self.link_lines is not None else None,
-                         line_wide=self.link_lines.wide if self.link_lines is not None else None)
+                         line_wide=self.link_lines.wide if self.link_lines is not None else None,
+                         lone_dots=None if self.dots is None else dict(lone=self.dots.shown, fading=self.dots.fading))
         if self.dots is not None:
             try:
                 drawn_links = [] if self.links is None else links
-                self.dots.draw(cars, linked_cars(cars, drawn_links), self.fleet.slot_of)
+                self.dots.draw(cars, linked_cars(cars, drawn_links), self.fleet.slot_of, now)
             except Exception as error:
                 self.log('lone-car dots failed', error=repr(error))
                 self.dots = None

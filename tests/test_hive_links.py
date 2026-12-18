@@ -316,20 +316,32 @@ def test_lone_dot_over_each_hivemind_car_until_one_of_its_links_is_drawn():
     assert set(V.lone_dots(cars, V.linked_cars(cars, links + [['alone', 'reported', 1]]))) == {'far'}
 
 
-def test_lone_dots_instancer_moves_dots_out_of_and_back_into_the_body():
+def test_lone_dots_fade_out_when_linked_and_back_in_when_alone():
     pytest.importorskip('pxr')
     from pxr import Usd, UsdGeom
     stage = Usd.Stage.CreateInMemory()
     dots = V.LoneDots(stage, capacity=4)
     cars = {'a': (100., 0., 5., 0., 1), 'b': (90., 0., 5., 0., 1), 'sumo': (80., 0., 5., 0., 0)}
     slots = {'a': 0, 'b': 1, 'sumo': 2}
-    assert dots.draw(cars, set(), slots) == 2
-    pos = dots.instancer.GetPositionsAttr().Get()
-    assert pos[0][2] > 5. + V.MARK_ROOF_M and pos[2][2] == pytest.approx(5. + V.DOT_TUCK_Z) and pos[3][2] == -500.
-    assert dots.draw(cars, V.linked_cars(cars, [['a', 'b', 1]]), slots) == 0      # linked: both dots go
-    assert dots.instancer.GetPositionsAttr().Get()[0][2] == pytest.approx(5. + V.DOT_TUCK_Z)
+    roof, body = 5. + V.MARK_ROOF_M + V.DOT_GAP_M + V.DOT_RADIUS_M, 5. + V.DOT_TUCK_Z
+
+    def seen(slot):
+        return (dots.instancer.GetPositionsAttr().Get()[slot][2], dots.instancer.GetScalesAttr().Get()[slot][0])
+
+    assert dots.draw(cars, set(), slots, 0.) == 2                      # the first frame shows them whole
+    assert seen(0) == pytest.approx((roof, 1.)) and seen(2) == pytest.approx((body, 1.))
+    assert dots.instancer.GetPositionsAttr().Get()[3][2] == -500.
+    linked = V.linked_cars(cars, [['a', 'b', 1]])
+    assert dots.draw(cars, linked, slots, V.DOT_FADE_S / 2) == 0        # linked: half way out, still over the roof
+    assert seen(0) == pytest.approx((roof, .5))
+    dots.draw(cars, linked, slots, V.DOT_FADE_S)
+    assert seen(0)[0] == pytest.approx(body)                          # gone into the body
+    dots.draw(cars, set(), slots, V.DOT_FADE_S * 1.25)                 # alone again: growing back
+    assert seen(0) == pytest.approx((roof, .25))
+    dots.draw({'c': cars['a']}, set(), {'c': 0}, V.DOT_FADE_S * 1.5)   # another car in the slot starts from nothing
+    assert seen(0) == pytest.approx((roof, .25))
     dots.set_on(False)
-    assert dots.draw(cars, set(), slots) == 0
+    assert dots.draw(cars, set(), slots, 9.) == 0
     assert UsdGeom.Imageable(dots.instancer).ComputeVisibility() == UsdGeom.Tokens.invisible
 
 
