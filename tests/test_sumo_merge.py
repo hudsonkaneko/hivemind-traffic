@@ -351,6 +351,71 @@ def test_a_regular_car_that_asks_is_given_more_road_than_sumos_rule():
     assert linked == pytest.approx(M.legal_speed(gap, 16.5, 1.5, s)) and regular < linked
 
 
+def test_a_car_that_yields_close_behind_the_asking_car_goes_no_faster_than_it():
+    """The legal speed is the edge of SUMO's rule. A car that keeps to it while something else still blocks the
+    asking car closes on it until the room is the least SUMO takes; when SUMO then slows the asking car for the end
+    of its lane, the edge falls faster than the car behind may ease off (the two hivemind cars that stood at the
+    I-10 lane end: 22 m apart, the one behind 3 mph faster). The candidate's car keeps the room it has."""
+    def after(cls, asker_speed=18.5, gap=22., speed=19.9, secs=10.):
+        cars = _Cars(wants={('ask', LEFT): BLOCKED})
+        env, legs = _road(cars, {'ask': ('e_0', 300., asker_speed), 'mate': ('e_1', _behind(gap), speed)},
+                          hive=['ask', 'mate'])
+        pact = cls(env, legs, 1)
+        for _ in range(int(secs / M.DT)):            # the asking car stays blocked and keeps its speed
+            pact.tick()
+            speed = M.wishes_of(env).pop('mate', speed)
+            gap = pact.pacts['mate']['gap']
+            env.states['mate'] = dict(lane_id='e_1', lane_position=_behind(gap), speed=speed)
+        return speed, gap, pact
+    s = M.PACT
+    least = s['link_tau_s'] * 18.5 + s['room_m']                                   # 10.9 m
+    speed, gap, pact = after(M.MergePactAhead)
+    assert pact.pacts['mate']['yields'] and pact.pacts['mate']['tau'] == s['link_tau_s']
+    assert gap < least + 4. and speed > 18.5 and pact.counts['pact_pace_steps'] == 0       # on the edge, still closing
+    speed, gap, pact = after(M.MergePactPace)
+    assert speed == pytest.approx(18.5) and gap > 21. and pact.counts['pact_pace_steps'] > 0   # the room is kept
+    assert gap - s['room_m'] > 2. * s['link_tau_s'] * 18.5                         # twice what SUMO's rule takes
+    # ...only near the asking car (a car far behind keeps to the legal speed, a few mph off, as in release v8)
+    far, near = after(M.MergePactPace, gap=100., speed=27.7, secs=1.), after(M.MergePactAhead, gap=100., speed=27.7, secs=1.)
+    assert far[:2] == near[:2] and far[2].counts['pact_pace_steps'] == 0
+    # ...and not behind a car in a queue: there the legal speed alone holds
+    slow, same = after(M.MergePactPace, asker_speed=5., speed=12., gap=40., secs=3.), \
+        after(M.MergePactAhead, asker_speed=5., speed=12., gap=40., secs=3.)
+    assert slow[:2] == same[:2] and slow[0] > 5. and slow[2].counts['pact_pace_steps'] == 0
+
+
+def test_the_legal_speed_is_worked_out_with_the_braking_figure_sumo_has_for_the_car():
+    """SUMO's IDM works 2 x sqrt(accel x decel) out once, when a driver type is made; a hivemind car is made with a
+    regular driver's draw and set to the AV type's values afterwards, so SUMO's rule for the road behind an asking
+    car still has the draw's figure. Release v8's pact takes the AV type's for every car; the candidate takes the
+    car's own, from the type it was made with."""
+    def wish_of(cls, made=None):
+        cars = _Cars(wants={('ask', LEFT): BLOCKED})
+        env, legs = _road(cars, {'ask': ('e_0', 300., 16.5), 'far': ('e_1', _behind(70.), 22.)}, hive=['ask', 'far'])
+        if made:
+            cars.getTypeID = lambda car: f'careful.{car}@{car}'                    # the made type, '@', the car
+            env.conn.vehicletype = SimpleNamespace(getAccel=lambda kind: made[kind][0], getDecel=lambda kind: made[kind][1])
+        pact = cls(env, legs, 1)
+        pact.s['ease_m_s2'] = 50.                            # show the target, not the easing
+        pact.tick()
+        return M.wishes_of(env).get('far'), pact
+    gap, tau = 70. + (16.5 - 22.) * M.DT, 1.5                # too far back for the link gap: its own time gap
+    av = M.legal_speed(gap, 16.5, tau)
+    assert M.PACT['own_k'] is False and M.PACT['two_root_ab'] == pytest.approx(2. * 3. ** .5)
+    wish, pact = wish_of(M.MergePactAhead, made={'careful.far': (1.2, 1.8)})
+    assert pact.pacts['far']['tau'] == tau
+    assert wish == pytest.approx(av) and not pact.k_of                             # release v8's figure: the AV type's
+    wish, pact = wish_of(M.MergePactOwn, made={'careful.far': (1.2, 1.8)})
+    k = 2. * (1.2 * 1.8) ** .5
+    assert wish == pytest.approx(M.legal_speed(gap, 16.5, tau, k=k)) and wish < av - .3     # the car's own: slower
+    assert pact.k_of == {'far': pytest.approx(k)} and pact.counts['pact_own_k_found'] == 1
+    assert gap - M.PACT['room_m'] >= tau * wish + wish * (wish - 16.5) / k - 1e-6            # SUMO's rule for THIS car
+    wish, _ = wish_of(M.MergePactOwn, made={'careful.far': (2.0, 3.5)})
+    assert wish is None                                      # a car made to brake hard is slow enough already
+    wish, pact = wish_of(M.MergePactOwn)                      # no type to be found: the AV type's figure
+    assert wish == pytest.approx(av) and pact.k_of == {'far': None} and pact.counts['pact_own_k_unknown'] == 1
+
+
 def _funnel(cars, positions, hive, regular=()):
     """A road of three lanes that runs out: a (150 m; a_0 and a_1 lead into b_0, a_2 into b_1), b (80 m), c (35 m).
     c_0 leads to an exit of 100 m and nowhere on, c_1 to 2 km of road. `far` is a road of three lanes elsewhere."""
@@ -504,6 +569,15 @@ def test_release_v8_is_without_the_corrections_and_the_candidate_arm_swaps_three
     assert S.ARMS[S.V8_AHEAD] == S.ARMS[S.V8].replace(':MergePactAll+', ':MergePactAhead+')
     assert not {S.V8_ROOM, S.V8_AHEAD} & set(S.RELEASE_ARMS)
     assert (M.MergePactRoom.name, M.MergePactAhead.name) == ('sumo-merge-pact-room-v01', 'sumo-merge-pact-ahead-v01')
+    # ...and the two after them: the same with each car's own braking figure in the legal speed, or with a car that
+    # yields close behind the asking car no faster than it
+    assert M.OWN == dict(M.AHEAD, own_k=True) and M.PACT['pace_m'] is None and M.PACE == dict(M.AHEAD, pace_m=M.PACT['hold_m'])
+    assert S.ARMS[S.V8_OWN] == S.ARMS[S.V8].replace(':MergePactAll+', ':MergePactOwn+')
+    assert S.ARMS[S.V8_PACE] == S.ARMS[S.V8].replace(':MergePactAll+', ':MergePactPace+')
+    assert not {S.V8_OWN, S.V8_PACE} & set(S.RELEASE_ARMS)
+    assert (M.MergePactOwn.name, M.MergePactPace.name) == ('sumo-merge-pact-own-v01', 'sumo-merge-pact-pace-v01')
+    assert M.OWN_PACE == dict(M.OWN, pace_m=M.PACT['hold_m']) and S.V8_OWN_PACE not in S.RELEASE_ARMS
+    assert S.ARMS[S.V8_OWN_PACE] == S.ARMS[S.V8].replace(':MergePactAll+', ':MergePactOwnPace+')
     # the pact of release v8 does not drop back where the candidate's does (the test above)
     cars = _Cars(wants={('ask', LEFT): BLOCKED})
     env, legs = _road(cars, {'ask': ('e_0', 300., 25.), 'pacer': ('e_1', 295., 24.6)}, hive=['ask'], regular=['pacer'])
@@ -733,3 +807,95 @@ def test_asked_ahead_of_time_the_car_with_two_lanes_to_cross_is_in_sooner_and_th
     assert ahead.moved_at < 6. and ahead.moved_speed > 19.              # ...within seconds, faster than it started
     assert ahead.slowest['through'] > v8.slowest['through'] + .5        # the car that made the room slowed less
     assert min(ahead.slowest.values()) > 16. and min(v8.slowest.values()) > 15.    # and nobody came near a stop
+
+
+def _ramp_mates(tmp, layer, made, gap_m=20., beside_speed=22., secs=30):
+    """The two hivemind cars that stood at the I-10 lane end, alone on a road: three lanes, only the left one goes
+    on. `asker` on the middle lane at 47 mph with 143 m of lane left; a car beside it on the left lane, a little
+    faster, that it has to let by; its ramp `mate` on the left lane `gap_m` behind it. The mate's driver type is
+    MADE with accel / decel `made` and set to the AV type's 1.5 / 2.0 at run time, as driver_traits.apply_av does
+    to every hivemind car of the sandbox."""
+    sumo = pytest.importorskip('sumo')
+    libsumo = pytest.importorskip('libsumo')
+    bin_ = os.path.join(sumo.SUMO_HOME, 'bin')
+    (tmp / 'n.nod.xml').write_text('<nodes><node id="A" x="0" y="0"/><node id="B" x="856" y="0"/>'
+                                   '<node id="C" x="1856" y="0"/></nodes>')
+    (tmp / 'e.edg.xml').write_text('<edges><edge id="a" from="A" to="B" numLanes="3" speed="29.06"/>'
+                                   '<edge id="b" from="B" to="C" numLanes="1" speed="29.06"/></edges>')
+    (tmp / 'c.con.xml').write_text('<connections><connection from="a" to="b" fromLane="2" toLane="0"/></connections>')
+    subprocess.run([os.path.join(bin_, 'netconvert'), '-n', str(tmp / 'n.nod.xml'), '-e', str(tmp / 'e.edg.xml'),
+                    '-x', str(tmp / 'c.con.xml'), '-o', str(tmp / 'net.xml'), '--no-turnarounds', 'true'],
+                   check=True, capture_output=True)
+    pos = 856. - 143.
+    rows = (f'<vehicle id="asker" type="line" route="r" depart="0" departLane="1" departPos="{pos:.1f}" departSpeed="20.8"/>\n'
+            f'<vehicle id="beside" type="other" route="r" depart="0" departLane="2" departPos="{pos - 2.4:.1f}" '
+            f'departSpeed="{beside_speed}"/>\n'
+            f'<vehicle id="mate" type="made" route="r" depart="0" departLane="2" departPos="{pos - 4.8 - gap_m:.1f}" '
+            f'departSpeed="20.8"/>\n')
+    as_made = AV.replace('accel="1.5" decel="2.0"', f'accel="{made[0]}" decel="{made[1]}"')
+    assert as_made != AV or made == (1.5, 2.0)
+    (tmp / 'r.rou.xml').write_text(f'<routes><vType id="line" {AV} tau="0.4" maxSpeed="20.9"/>'
+                                   f'<vType id="made" {as_made} tau="1.2" maxSpeed="20.9"/>'
+                                   f'<vType id="other" {AV} tau="1.5" maxSpeed="{beside_speed + 1.5}"/>'
+                                   f'<route id="r" edges="a b"/>\n{rows}</routes>')
+    libsumo.start([os.path.join(bin_, 'sumo'), '-n', str(tmp / 'net.xml'), '-r', str(tmp / 'r.rou.xml'),
+                   '--step-length', '0.1', '--no-step-log', '--no-warnings', '--duration-log.disable',
+                   '--time-to-teleport', '-1', '--collision.action', 'warn', '--lanechange.duration', '3.0'])
+    try:
+        v = libsumo.vehicle
+        libsumo.simulationStep()
+        ids = ['asker', 'beside', 'mate']                    # (the mate is let onto the road a step after the others)
+        v.setTau('mate', .4)                                 # the link gap behind its ramp mate
+        v.setAccel('mate', 1.5)
+        v.setDecel('mate', 2.0)
+        assert (v.getAccel('mate'), v.getDecel('mate')) == (1.5, 2.0)             # what SUMO reports: the AV type's
+        lanes = {lane: dict(length=libsumo.lane.getLength(lane), edge=libsumo.lane.getEdgeID(lane),
+                            internal=lane.startswith(':'), index=int(lane.rsplit('_', 1)[1]))
+                 for lane in libsumo.lane.getIDList()}
+        graph = SimpleNamespace(lanes=lanes, links={'a_0': [], 'a_1': [], 'a_2': ['b_0'], 'b_0': []}, bindings={})
+        env = SimpleNamespace(conn=libsumo, graph=graph, states={}, time=0.)
+        legs = SimpleNamespace(hive=frozenset(['asker', 'mate']), all_cars=frozenset(ids))
+        layers = [layer(env, legs, 1), K.LinkBrakeWish(env, legs, 1)]
+        slowest, moved_at, crashes, mate_from = {}, None, 0, None
+        for k in range(secs * 10):
+            libsumo.simulationStep()
+            env.time = (k + 1) * .1
+            env.states = {c: dict(speed=v.getSpeed(c), lane_id=v.getLaneID(c), lane_position=v.getLanePosition(c))
+                          for c in v.getIDList()}
+            crashes += libsumo.simulation.getCollidingVehiclesNumber()
+            for one in layers:
+                one.tick()
+            for c, st in env.states.items():
+                slowest[c] = min(slowest.get(c, 99.), st['speed'])
+            me = env.states.get('asker')
+            if mate_from is None and 'mate' in env.states:
+                mate_from = env.time
+            if me and moved_at is None and me['lane_id'] not in ('a_0', 'a_1'):
+                moved_at = env.time
+        assert mate_from is not None and mate_from <= .5
+        return SimpleNamespace(moved_at=moved_at, slowest=slowest, crashes=crashes, counts=dict(layers[0].counts))
+    finally:
+        libsumo.close()
+
+
+def test_two_ramp_mates_slow_each_other_to_a_stand_unless_the_legal_speed_is_sumos_for_that_car(tmp_path):
+    """The mate keeps to the legal speed while the asking car waits for the car beside it to go by. Worked out with
+    the AV type's braking figure that speed is too fast for a car MADE as a gentle driver (accel 0.9, decel 1.3:
+    SUMO still has 2 x sqrt(0.9 x 1.3) for it): SUMO goes on calling the change blocked, slows the asking car for
+    the end of its lane, the mate eases off with it, and they stand side by side with the road open. With the car's
+    own figure, or with the mate no faster than the asking car, the change goes through at 33 mph."""
+    runs = {}
+    for name, layer, made in (('ahead', M.MergePactAhead, (.9, 1.3)), ('own', M.MergePactOwn, (.9, 1.3)),
+                              ('pace', M.MergePactPace, (.9, 1.3)), ('both', M.MergePactOwnPace, (.9, 1.3)),
+                              ('as the AV type', M.MergePactAhead, (1.5, 2.0))):
+        tmp = tmp_path / name.replace(' ', '-')
+        tmp.mkdir()
+        runs[name] = _ramp_mates(tmp, layer, made)
+        assert runs[name].crashes == 0
+    ahead, own, pace, av = (runs[name] for name in ('ahead', 'own', 'pace', 'as the AV type'))
+    assert runs['both'].slowest['asker'] > 13. and runs['both'].moved_at < 6.
+    assert ahead.slowest['asker'] < 1. and ahead.slowest['mate'] < 5. and ahead.moved_at > 12.     # both all but stand
+    assert own.counts['pact_own_k_found'] >= 1 and own.slowest['asker'] > 13. and own.moved_at < 6.
+    assert pace.counts['pact_pace_steps'] > 0 and pace.slowest['asker'] > 13. and pace.moved_at < 6.
+    assert av.slowest['asker'] > 13. and av.moved_at < 6.     # a mate made as the AV type: release v8's figure is right
+

@@ -141,7 +141,8 @@ arms show what each layer adds.
 | `av-v8` | v7 + hivemind cars behind a car that needs their lane make room at speed, and a line opens a slot before a zipper merge | **v8 hivemind arm (latest)** |
 | `av-v8-next` | v8 + five corrections for stops traced in v8 | a candidate, **not a release arm**: over thirty seeds no better than one of the five alone, not run dense ([moving-merge-v8.md](moving-merge-v8.md), sections 8 and 9) |
 | `av-v8-room` | v8 + a regular car that asks to merge is given more road than SUMO's rule | a candidate, **not a release arm**: a third of v8's full stops over thirty seeds of the view's traffic; dense check not done |
-| `av-v8-ahead` | `av-v8-room` + before a lane that ends, a car asks for the lanes its route needs ahead of time | a candidate, **not a release arm**: thirty seeds and dense check not done |
+| `av-v8-ahead` | `av-v8-room` + before a lane that ends, a car asks for the lanes its route needs ahead of time | a candidate, **not a release arm**: 67 full stops over thirty seeds of the view's traffic (v8 618, v7 1,705); dense check not written up |
+| `av-v8-own`, `av-v8-pace`, `av-v8-own-pace` | `av-v8-ahead` + the speed a car keeps to behind a merging car worked out with the braking figure SUMO has for that car; or a car that yields close behind it no faster than it; or both | candidates, **not release arms**: thirty seeds and dense check not done ([moving-merge-v8.md](moving-merge-v8.md), section 9) |
 | `av-tight-app` | `av-off` + 0.4 s behind anyone + a navigation app | no-link control of v4 to v8 (command line only) |
 
 Parts and side arms (`av-follow`, `av-reroute`, `av-app`, `av-gap`, `av-tight`, `av-tight-brake`, `av-tight-room`,

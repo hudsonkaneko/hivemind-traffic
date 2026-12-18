@@ -44,6 +44,14 @@ UNIFORM_AV = 'traffic.driver_traits:UniformAV+'   # the sweep's AV type; the liv
 # The hivemind layers of each release, as experiments/sumo_sweep.ARMS names them without the AV type
 # (tests/test_view_launcher.py holds the two files together). The live scene ticks them on its hivemind cars.
 LAYERS = {
+    'v8-own': ('av-v8-own', 'traffic.sumo_follow:TightFollow+traffic.sumo_reroute:RerouteSolo'
+                            '+traffic.sumo_chain:ChainFormEase+traffic.sumo_merge:MergePactOwn'
+                            '+traffic.sumo_merge:ZipperSlots+traffic.sumo_link:LinkBrakeWish'
+                            '+traffic.sumo_room:MergeRoom'),
+    'v8-pace': ('av-v8-pace', 'traffic.sumo_follow:TightFollow+traffic.sumo_reroute:RerouteSolo'
+                              '+traffic.sumo_chain:ChainFormEase+traffic.sumo_merge:MergePactPace'
+                              '+traffic.sumo_merge:ZipperSlots+traffic.sumo_link:LinkBrakeWish'
+                              '+traffic.sumo_room:MergeRoom'),
     'v8-ahead': ('av-v8-ahead', 'traffic.sumo_follow:TightFollow+traffic.sumo_reroute:RerouteSolo'
                                 '+traffic.sumo_chain:ChainFormEase+traffic.sumo_merge:MergePactAhead'
                                 '+traffic.sumo_merge:ZipperSlots+traffic.sumo_link:LinkBrakeWish'
@@ -71,7 +79,9 @@ LAYERS = {
     'v3': ('av-hive', 'traffic.sumo_follow:CloseFollow+traffic.sumo_reroute:RerouteSolo'),
     'none': ('av-off', 'none'),
 }
-LAYER_LABELS = {'v8-ahead': 'v8 + room + asking ahead of a lane end (candidate, not a release)',
+LAYER_LABELS = {'v8-own': "v8 + room + asking ahead + each car's own braking figure (candidate, not a release)",
+                'v8-pace': 'v8 + room + asking ahead + keeping pace with a merging car (candidate, not a release)',
+                'v8-ahead': 'v8 + room + asking ahead of a lane end (candidate, not a release)',
                 'v8-room': 'v8 + room for a regular car that asks (candidate, not a release)',
                 'v8-next': 'v8 + five corrections (candidate, not a release)',
                 'v8': 'v8: merging while moving (latest release)', 'v7': 'v7: eased let-off',

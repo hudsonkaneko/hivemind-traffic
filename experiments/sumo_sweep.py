@@ -59,7 +59,13 @@ What a cell is (one SUMO run of the whole LA model, traffic/la_sandbox.py, `ours
     av-v8-room  a candidate, not a release: av-v8 where a regular car that asks is given more road than SUMO's rule
                 (traffic.sumo_merge:MergePactRoom)
     av-v8-ahead a candidate, not a release: av-v8-room where a car before a lane that ends asks for the lanes its
-                route needs ahead of time (traffic.sumo_merge:MergePactAhead); documentation/moving-merge-v8.md
+                route needs ahead of time (traffic.sumo_merge:MergePactAhead)
+    av-v8-own   a candidate, not a release: av-v8-ahead where the speed a car keeps to behind an asking car is
+                worked out with the car's own braking figure, as SUMO has it (traffic.sumo_merge:MergePactOwn)
+    av-v8-pace  a candidate, not a release: av-v8-ahead where a car that yields close behind the asking car goes no
+                faster than it (traffic.sumo_merge:MergePactPace)
+    av-v8-own-pace  a candidate, not a release: both of these (traffic.sumo_merge:MergePactOwnPace);
+                documentation/moving-merge-v8.md
     av-tight-app  the no-link control of av-tight-chain: 0.4 s behind anyone + the navigation app
                 (documentation/release-v4.md; none of the three is in the default arms)
     The default arms of `run` are av-off, av-hive, av-follow, av-gap, av-app and av-gap-app (release v3,
@@ -182,6 +188,15 @@ ARMS = {
     'av-v8-ahead': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE
                     + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_merge:MergePactAhead+traffic.sumo_merge:ZipperSlots'
                     + '+traffic.sumo_link:LinkBrakeWish+traffic.sumo_room:MergeRoom'),
+    'av-v8-own': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE
+                  + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_merge:MergePactOwn+traffic.sumo_merge:ZipperSlots'
+                  + '+traffic.sumo_link:LinkBrakeWish+traffic.sumo_room:MergeRoom'),
+    'av-v8-pace': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE
+                   + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_merge:MergePactPace+traffic.sumo_merge:ZipperSlots'
+                   + '+traffic.sumo_link:LinkBrakeWish+traffic.sumo_room:MergeRoom'),
+    'av-v8-own-pace': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE
+                       + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_merge:MergePactOwnPace'
+                       + '+traffic.sumo_merge:ZipperSlots+traffic.sumo_link:LinkBrakeWish+traffic.sumo_room:MergeRoom'),
     # ...the two halves of release v5 alone
     'av-tight-brake': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE
                        + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrake'),
@@ -201,6 +216,9 @@ V8 = 'av-v8'                  # release v8's hivemind arm (v7 + merging while mo
 V8_NEXT = 'av-v8-next'        # a candidate: av-v8 + five corrections (not a release, not in any default)
 V8_ROOM = 'av-v8-room'        # a candidate: av-v8 + room for a regular car that asks (not a release)
 V8_AHEAD = 'av-v8-ahead'      # a candidate: av-v8-room + asking ahead of time before a lane that ends (not a release)
+V8_OWN = 'av-v8-own'          # a candidate: av-v8-ahead + each car's own braking figure in the legal speed (not a release)
+V8_OWN_PACE = 'av-v8-own-pace'    # a candidate: both of the two below (not a release)
+V8_PACE = 'av-v8-pace'        # a candidate: av-v8-ahead + a yielding car no faster than the asking car (not a release)
 DRIVERS = 'baseline-v4'      # the trait set of SUMO's drivers (traffic/driver_traits.DEFAULT); 'v2' is the old scene
 BASE = 'none'
 # measured ms per 0.1 s step, one core, 4-core cloud container (documentation/sumo-sweep-v01.md); `plan` scales by it

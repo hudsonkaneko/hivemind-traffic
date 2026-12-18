@@ -152,13 +152,21 @@ PACT = dict(
     early_m=None,        # on every road that ends this far before the end of a lane that leads nowhere
                          # (`lane_ends`), a car asks for each lane its route needs from the moment it is on that
                          # road, also while SUMO's lane-change state does not say so (`MergePactAhead`)
+    own_k=False,         # the legal speed by each car's OWN 2 x sqrt(accel x decel), as SUMO has it: that of the
+                         # driver type the car was made with, not the AV type's (`_own_k`, `MergePactOwn`)
+    pace_m=None,         # a car that yields this near behind the asking car goes no faster than it: the room it
+                         # holds does not shrink while something else still blocks the asking car (`MergePactPace`)
+    pace_from_m_s=8.,    # ...while the asking car does at least this; in a queue the legal speed alone holds
 )
 CORRECTIONS = dict(regular_margin=1.3, back_after_s=2., beside_s=1.)
 ROOM = dict(regular_margin=CORRECTIONS['regular_margin'])      # the one of the five that thirty seeds bore out
 AHEAD = dict(ROOM, early_m=300.)
+OWN = dict(AHEAD, own_k=True)
+PACE = dict(AHEAD, pace_m=PACT['hold_m'])
+OWN_PACE = dict(OWN, pace_m=PACT['hold_m'])
 
 
-def legal_speed(gap, lead_speed, tau, s=PACT):
+def legal_speed(gap, lead_speed, tau, s=PACT, k=None):
     """The fastest a car `gap` metres (bumper to bumper) behind a car that wants its lane may go for SUMO to let
     that car in front of it: gap >= tau x v + v x (v - lead_speed) / (2 sqrt(a b)) (+ `room_m`), SUMO's own rule for
     its IDM drivers (measured, documentation/moving-merge-v8.md: 8 m at 0.4 s and 29.5 m at 1.5 s at 45 mph with equal
@@ -168,18 +176,18 @@ def legal_speed(gap, lead_speed, tau, s=PACT):
         return 0.
     if free / tau <= lead_speed:
         return free / tau                                    # slower than the car ahead: only the time gap counts
-    k = s['two_root_ab']
+    k = k or s['two_root_ab']                               # the car's own figure when it is known (`own_k`)
     b = lead_speed / k - tau
     return .5 * k * (b + (b * b + 4. * free / k) ** .5)
 
 
-def can_yield(gap, speed, lead_speed, tau, s=PACT, step=.2):
+def can_yield(gap, speed, lead_speed, tau, s=PACT, step=.2, k=None):
     """Whether a car `gap` metres behind the asking car, easing off at `ease_m_s2` from now, is down to the legal
     speed before it is beside it (the asking car taken to keep its speed). A car that cannot goes by first, at its
     own speed: slowing it would only keep it beside the asking car for longer."""
     ease = s['ease_m_s2']
     while speed > lead_speed:
-        if speed <= legal_speed(gap, lead_speed, tau, s):
+        if speed <= legal_speed(gap, lead_speed, tau, s, k):
             return True
         gap -= (speed - lead_speed) * step
         if gap <= s['room_m']:
@@ -251,6 +259,7 @@ class MergePact:
         self.mine = {}                   # cars whose time gap this layer holds -> held at least until
         self.blocked = {}                # asking hivemind car -> since when SUMO has called its change blocked
         self.back = {}                   # asking hivemind car -> dict(speed, until): it lets cars go by, or follows
+        self.k_of = {}                   # car -> its own 2 sqrt(a b) as SUMO has it, None when unknown (`_own_k`)
         self.helping = {}                # for the view's role colours: follower -> asking car
         self.jobs = {}                   # asking car -> True
         self.counts = defaultdict(int)
@@ -276,6 +285,31 @@ class MergePact:
                 out.extend((after + length - pos - CAR_M, car) for pos, car in by_lane.get(before, ()))
                 stack.append((before, after + length))
         return [(gap, car) for gap, car in out if gap <= reach]
+
+    def _own_k(self, car):
+        """The car's 2 x sqrt(accel x decel) as SUMO's IDM has it, or None for the AV type's (`own_k` off, or the
+        type not found). SUMO 1.27.1 works the figure out once, when a driver type is made
+        (MSCFModel_IDM: `const double myTwoSqrtAccelDecel`); `setAccel` and `setDecel` on a car change what `getAccel`
+        and `getDecel` report and leave it alone. A hivemind car is made with a regular driver's draw and given the
+        AV type's values afterwards (driver_traits.apply_av), so SUMO's lane-change rule for the road behind an
+        asking car still uses the draw: measured in SUMO itself, a car made with 1.2 / 1.8 m/s2 and set to 1.5 / 2.0
+        wants 84.9 m where the AV type's figure says 73.8 (62 mph behind 37 mph at 0.4 s). The type a car was made
+        with is the part of its type's name before '@'."""
+        if not self.s['own_k']:
+            return None
+        if car not in self.k_of:
+            k = None
+            try:
+                made = self.v.getTypeID(car).split('@')[0]
+                kinds = self.env.conn.vehicletype
+                a, b = kinds.getAccel(made), kinds.getDecel(made)
+                if a > 0. and b > 0.:
+                    k = 2. * (a * b) ** .5
+            except Exception:
+                pass
+            self.counts['pact_own_k_found' if k else 'pact_own_k_unknown'] += 1
+            self.k_of[car] = k
+        return self.k_of[car]
 
     def _lanes_needed(self, car, lane, side):
         """How many lanes to that side the car's route needs from here (SUMO's best lanes), at most `lanes_over`."""
@@ -443,7 +477,8 @@ class MergePact:
             if not pact['yields']:                             # decided once it can; a car that yields goes on yielding
                 was = pact['yields']
                 room = pact['gap'] if pact['linked'] else pact['gap'] / s['regular_margin']
-                pact['yields'] = can_yield(room, me['speed'], states[pact['asker']]['speed'], pact['tau'], s)
+                pact['yields'] = can_yield(room, me['speed'], states[pact['asker']]['speed'], pact['tau'], s,
+                                           k=self._own_k(helper))
                 if was is None:
                     c['pact_yields' if pact['yields'] else 'pact_goes_by_first'] += 1
             elif s['beside_s'] is None:
@@ -503,12 +538,24 @@ class MergePact:
                 c['pact_pass_steps'] += 1
                 continue                                       # it goes by first; the cars behind it make the room
             tau = pact['tau'] or 1.5
+            near = s['pace_m'] is not None and gap <= s['pace_m']
             if not pact['linked']:
                 gap /= s['regular_margin']                     # a regular driver may want more than SUMO's rule
-            target = legal_speed(gap, v_other, tau, s)
+            target = legal_speed(gap, v_other, tau, s, self._own_k(helper))
             if target < v_other:                               # too close even at the same speed: drop back
                 missing = tau * v_other + s['room_m'] - gap
                 target = v_other - min(max(s['gain'] * missing, 0.), s['max_dv_m_s'])
+            elif near and v_other >= s['pace_from_m_s']:
+                # The legal speed is the EDGE of what SUMO allows: a car that keeps to it closes on the asking car
+                # until the room is the least SUMO takes, with `room_m` to spare, and that least is only right
+                # when the braking figure in it is SUMO's for this car (`_own_k`; with the AV type's figure it is
+                # too little for five cars in six). If the asking car is not in by then and SUMO slows it for the
+                # end of its lane, the two slow each other to a stand (the last hivemind stops at the I-10 lane
+                # end). Near the asking car, no faster than it: the room stays what it was, and the part of
+                # SUMO's rule that the braking figure is in (speed x speed difference) is nought.
+                if v_me > v_other:
+                    c['pact_pace_steps'] += 1
+                target = v_other
             if v_me <= target or v_me <= s['floor_m_s']:
                 continue
             c['pact_ease_steps'] += 1
@@ -576,6 +623,33 @@ class MergePactAhead(MergePactAll):
 
     def __init__(self, env, legs, seed, settings=None):
         super().__init__(env, legs, seed, dict(AHEAD, **(settings or {})))
+
+
+class MergePactOwn(MergePactAll):
+    """...and the legal speed is worked out with each car's own 2 x sqrt(accel x decel), the one SUMO uses for it
+    (`_own_k`). A candidate (arm av-v8-own), not release v8's pact."""
+    name = 'sumo-merge-pact-own-v01'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(OWN, **(settings or {})))
+
+
+class MergePactPace(MergePactAll):
+    """...and a car that yields within `pace_m` behind the asking car goes no faster than it (`_ease`): a rule
+    that does not need the car's braking figure. A candidate (arm av-v8-pace), not release v8's pact."""
+    name = 'sumo-merge-pact-pace-v01'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(PACE, **(settings or {})))
+
+
+class MergePactOwnPace(MergePactAll):
+    """...both: the car's own figure in the legal speed, and near the asking car no faster than it. A candidate
+    (arm av-v8-own-pace), not release v8's pact."""
+    name = 'sumo-merge-pact-own-pace-v01'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(OWN_PACE, **(settings or {})))
 
 
 class MergePactSilent(MergePact):

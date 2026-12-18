@@ -22,12 +22,15 @@ and results, what was tested, and the limits.
   they happened, by what was ahead of the car in its lane when it halted (road open, in a queue behind a
   hivemind car, behind a regular car) and as jams (one standing car and the cars it stops). Fixed in the 3D view only: the live scene now tells the layers which cars
   are regular, as the sweep does, so v5's "room for a regular car" rule runs there too. Also in the tree and not
-  part of the release, three candidate arms, each offered in the 3D view launcher and marked as a candidate there:
+  part of the release, six candidate arms, the first five offered in the 3D view launcher and marked as candidates there:
   `av-v8-next` swaps v8's three layers for `MergePactDropBack`, `ZipperSlotsLanes` and
   `traffic.sumo_link:LinkBrakeWishShort` (five corrections); `av-v8-room` swaps the pact for `MergePactRoom` (the
   one of the five that thirty seeds bore out: a regular car that asks is given 1.3 times SUMO's road);
   `av-v8-ahead` swaps it for `MergePactAhead` (the same, and on the roads before a lane that leads nowhere a car
-  asks for each lane its route needs from the moment it is there, also while SUMO's lane-change state is silent).
+  asks for each lane its route needs from the moment it is there, also while SUMO's lane-change state is silent);
+  `av-v8-own` (`MergePactOwn`) is `av-v8-ahead` with the speed a car keeps to worked out with the braking figure
+  SUMO has for that car, `av-v8-pace` (`MergePactPace`) is `av-v8-ahead` with a car that yields within 60 m behind
+  the asking car going no faster than it, and `av-v8-own-pace` (`MergePactOwnPace`) has both.
 - **Effect on tests and results:** `av-v8` is a new arm with new cells. No other arm, the junction hold, the
   runner's columns or repeatability changed, so cells of v7 and earlier arms stay valid (`LinkBrakeEase` gained a
   hook for its let-off rate; what it sends is unchanged, and the `av-hive` and `av-v7` cells of the dense check

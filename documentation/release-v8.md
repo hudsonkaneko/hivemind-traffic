@@ -174,15 +174,30 @@ Every limit in the v3 to v7 guides still applies. New in v8:
    over 10 m/s³ 15% above. Both are level or lower at 1,400 cars.
 9. **Two zipper merges are not covered**: at n129 two pairs of lanes of the same road zip into one lane each
    (`w9000000013` and `w9000000014` into `w9000000012`); the slots only cover merges of two roads.
-10. **Three candidate arms are in the tree and are not release v8. Do not report them.**
+10. **Six candidate arms are in the tree and are not release v8. Do not report them.**
     `av-v8-next` is `av-v8` with five corrections for stops that were traced in v8 (the asking car drops back
     behind a regular car that paces it; the slots cover the n129 lanes; a regular car gets more road; a bounded
     let-off after copied emergency braking; a helper whose yield failed goes by). `av-v8-room` is `av-v8` with the
     third of them alone. Over thirty seeds of the view's traffic: v8 618 full stops in 108 jams, the five 302 in
     77, the one alone 205 in 75, so the one is a gain and the other four add nothing to it. `av-v8-ahead` is
     `av-v8-room` with a rule for the stop that was left after it (before a lane that ends, a car asks for the lanes
-    its route needs ahead of time). None of the three has had the dense check at 1,400 and 2,000 cars
+    its route needs ahead of time): 67 full stops in 34 jams over the same thirty seeds, where v7 has 1,705 in 479.
+    `av-v8-own`, `av-v8-pace` and `av-v8-own-pace` are `av-v8-ahead` with a correction for the cause of the
+    hivemind stops still left (item 11). None of the six has a written-up dense check at 1,400 and 2,000 cars
     ([moving-merge-v8.md](moving-merge-v8.md), sections 8 and 9).
+11. **The speed a car keeps to behind a merging car is too fast for five hivemind cars in six.** The rule takes
+    the AV type's braking figure (2 x sqrt(1.5 x 2.0)) for every hivemind car. SUMO 1.27.1 works that figure out
+    when a driver type is made, and a hivemind car is made with a regular driver's draw and given the AV type's
+    values afterwards, which do not reach it. SUMO therefore still calls the change blocked for a while after the
+    car behind is at the rule's speed; next to the end of a lane the two cars can slow each other to a stand
+    (traced, and reproduced with three cars in SUMO itself). The candidates of item 10 correct it.
+12. **The same figure is in every release's car-following.** For the same reason every car of the uniform AV type,
+    hivemind or plain (`av-off`), follows with the figure of the regular driver's draw it was made with (median
+    2.94, 2.2 to 3.9 for nine cars in ten; the AV type's values give 3.46): the type is uniform in time gap,
+    acceleration, smallest gap and speed, and not in how hard a car reacts to closing on the car ahead. A seed's
+    cars carry the same draws in every arm, so differences between arms are not touched; the AV arms' own numbers
+    are those of the type as it runs. True of every release since v2, and not changed in v8: it would move every
+    arm's cells.
 
 ## Checks for this release
 
