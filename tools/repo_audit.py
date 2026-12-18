@@ -59,6 +59,8 @@ ENTRY = [
     'requirements*.txt', '.gitignore', '.gitattributes', 'hivemind.example.json',
     # the LA road model is one package (geometry, lane graph, textures, licence and provenance)
     'highway_usd/la_10_110/*',
+    # its textured city copy for the live 3D view (--road-model city): same roads and lanes, more scenery
+    'highway_usd/la_10_110_city/*',
 ]
 # The release's own code: its paths are checked, and the documents its comments cite are kept.
 RELEASE_CODE = [

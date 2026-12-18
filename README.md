@@ -31,6 +31,9 @@ The live 3D view needs Isaac Sim (Windows, GPU):
 
     C:\isaacsim\python.bat scripts/live_isaac_viewer.py --scene la-sumo-hive --launch-server --view free --vehicle proxy --out outputs/live-loop/sumo-hive
 
+Add `--road-model city` to draw the textured city model (`highway_usd/la_10_110_city/`: the same roads and lanes,
+with textures, a textured sky, buildings, sidewalks and street props).
+
 ## What is in the repository
 
 | Folder | What it holds |
@@ -40,6 +43,7 @@ The live 3D view needs Isaac Sim (Windows, GPU):
 | `tools/sweep_launcher/` | the launcher window, and `sweep-launcher.cmd` at the top to open it |
 | `scripts/` | the live Isaac view (`live_isaac_viewer.py`) and its helpers, plus older build scripts the sandbox imports |
 | `highway_usd/la_10_110/` | the LA road model (OpenUSD and lane graph); licence and sources in its [README](highway_usd/la_10_110/README.md) |
+| `highway_usd/la_10_110_city/` | the same model with the textured city around it, drawn by the live view's `--road-model city`; what was checked in its [PROVENANCE](highway_usd/la_10_110_city/PROVENANCE.md) |
 | `tests/` | the tests (`python -m pytest -q`) |
 | `documentation/` | the release guides, the handoff guide and the design notes they cite |
 | `tools/repo_audit.py` | the repository check (below); `tools/removed-paths.txt` lists what the cleanup removed |
