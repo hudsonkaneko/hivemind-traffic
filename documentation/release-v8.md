@@ -87,7 +87,8 @@ cars of the line come to a stop. With it the car changes lane after 6 s at 35 mp
 507: what is left under v8 comes in jams at one place, the I-10 eastbound lane drop, so a seed has next to
 none or dozens, where v7 has 33 to 64 in every seed. Of v8's 151, 26 are hivemind cars that halted
 with the road ahead of them open (v7: 162); [moving-merge-v8.md](moving-merge-v8.md), section 7, says what
-they are.
+they are. **Ten seeds flatter it as well:** thirty seeds of v8 count 618 full stops, 20.6 a seed, in 108 jams, 97
+of them hivemind cars with the road ahead open (section 9 there).
 
 ### Denser traffic
 
@@ -116,7 +117,8 @@ Setup, commands and output files are those of release v3.
 
 **3D view** (`view-launcher.cmd`): **Hivemind layers** now offers v8 and starts on it. Pick v7 in the same window
 to see the difference; the I-10 eastbound on-ramp before the Grand Ave exit is where v7 stops most. The list also
-has "v8 + five corrections (candidate, not a release)": see the limits.
+has three candidates that are not releases ("v8 + room for a regular car that asks", "v8 + room + asking ahead of a
+lane end", "v8 + five corrections"): see the limits.
 
 **Sweep launcher** (`sweep-launcher.cmd`): under "More options", tick **Moving merges (v8)**. The "Dense v8 test"
 preset fills in 2,000 cars, 80% share, 3 seeds with v7 and v8 ticked: plain AVs, v3, v7 and v8 on identical traffic
@@ -132,7 +134,7 @@ preset fills in 2,000 cars, 80% share, 3 seeds with v7 and v8 ticked: plain AVs,
 **Counting full stops.** The sweep reports time standing (`standing_share`), not how often a car that was driving
 came to a halt. `experiments/merge_stops.py` counts that in the 3D view's traffic, without the view:
 
-    python experiments/merge_stops.py --arms av-v7 av-v8 --seeds 10
+    python experiments/merge_stops.py --arms av-v7 av-v8 --seeds 30
     python experiments/merge_stops.py --arms av-off av-v7 av-v8 --cars 1400 --share 80 --minutes 30 --jobs 3
 
 It prints full stops by where they happened (a lane change the car could not make, a zipper merge, other) and, for
@@ -142,9 +144,9 @@ or a regular car). "Hivemind stops with the road open" is the number this releas
 5 mph, seconds stood, hard brakes, distance and collisions; one JSON a run under
 `outputs/live-loop/merge-stops/<tag>/`. A second table has a line an arm over its seeds with the stops as *jams*
 (stops that follow one another within 30 s and 150 m: one standing car and the cars it stops) and which kind of
-car halted first. Compare builds by their jams: ten seeds of v7 have 11 to 21 jams each, of v8 0 to 7, while full
-stops under v8 run from 0 to 68 a seed. `--stack name=module:Class+module:Class` runs a stack of layers that is
-not a sweep arm beside the arms.
+car halted first. Compare builds by their jams as well: ten seeds of v7 have 11 to 21 jams each, of v8 0 to 7,
+while full stops under v8 run from 0 to 85 a seed. Use thirty seeds: ten could not rank two builds of v8 that thirty
+told apart. `--stack name=module:Class+module:Class` runs a stack of layers that is not a sweep arm beside the arms.
 
 ## Known limits (read before writing a claim)
 
@@ -156,8 +158,8 @@ Every limit in the v3 to v7 guides still applies. New in v8:
    open for it slows to a stand at its lane's end, the hivemind car beside it stands with it, and the one through
    lane queues behind them ([moving-merge-v8.md](moving-merge-v8.md), section 7).
 2. **The stop counts come from the 3D view's traffic**, not the sweep's: regular cars there drive random routes
-   without goals. Under v8 stops come in jams, and one seed in five carries most of them: report ten seeds or
-   more, and do not rank two builds on fewer.
+   without goals. Under v8 stops come in jams, and one seed in five carries most of them: report thirty seeds,
+   and do not rank two builds on fewer.
 3. **Most of v7's stops were at one place**, the I-10 eastbound on-ramp before the Grand Ave exit, where three lanes
    funnel into one within 260 m because the exit lane is a dead end in the looped model. Part of what v8 fixes is
    therefore a feature of this map.
@@ -172,11 +174,15 @@ Every limit in the v3 to v7 guides still applies. New in v8:
    over 10 m/s³ 15% above. Both are level or lower at 1,400 cars.
 9. **Two zipper merges are not covered**: at n129 two pairs of lanes of the same road zip into one lane each
    (`w9000000013` and `w9000000014` into `w9000000012`); the slots only cover merges of two roads.
-10. **`av-v8-next` is a candidate, not a release arm.** It is `av-v8` with five corrections for stops that were
-    traced in v8 (the asking car drops back behind a regular car that paces it; the slots cover the n129 lanes; a
-    regular car gets more road; a bounded let-off after copied emergency braking; a helper whose yield failed goes
-    by). Each has a test; over ten seeds of the view's traffic the candidate counts 120 full stops against
-    v8's 151, and it was not run at 1,400 or 2,000 cars. Do not report it.
+10. **Three candidate arms are in the tree and are not release v8. Do not report them.**
+    `av-v8-next` is `av-v8` with five corrections for stops that were traced in v8 (the asking car drops back
+    behind a regular car that paces it; the slots cover the n129 lanes; a regular car gets more road; a bounded
+    let-off after copied emergency braking; a helper whose yield failed goes by). `av-v8-room` is `av-v8` with the
+    third of them alone. Over thirty seeds of the view's traffic: v8 618 full stops in 108 jams, the five 302 in
+    77, the one alone 205 in 75, so the one is a gain and the other four add nothing to it. `av-v8-ahead` is
+    `av-v8-room` with a rule for the stop that was left after it (before a lane that ends, a car asks for the lanes
+    its route needs ahead of time). None of the three has had the dense check at 1,400 and 2,000 cars
+    ([moving-merge-v8.md](moving-merge-v8.md), sections 8 and 9).
 
 ## Checks for this release
 

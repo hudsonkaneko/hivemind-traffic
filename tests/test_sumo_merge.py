@@ -351,6 +351,70 @@ def test_a_regular_car_that_asks_is_given_more_road_than_sumos_rule():
     assert linked == pytest.approx(M.legal_speed(gap, 16.5, 1.5, s)) and regular < linked
 
 
+def _funnel(cars, positions, hive, regular=()):
+    """A road of three lanes that runs out: a (150 m; a_0 and a_1 lead into b_0, a_2 into b_1), b (80 m), c (35 m).
+    c_0 leads to an exit of 100 m and nowhere on, c_1 to 2 km of road. `far` is a road of three lanes elsewhere."""
+    lanes = {}
+    for edge, n, length in (('a', 3, 150.), ('b', 2, 80.), ('c', 2, 35.), ('exit', 1, 100.), ('on', 1, 2000.),
+                            ('far', 3, 500.)):
+        for i in range(n):
+            lanes[f'{edge}_{i}'] = dict(length=length, edge=edge, index=i, internal=False)
+    links = dict({lane: [] for lane in lanes}, a_0=['b_0'], a_1=['b_0'], a_2=['b_1'], b_0=['c_0'], b_1=['c_1'],
+                 c_0=['exit_0'], c_1=['on_0'])
+    graph = SimpleNamespace(lanes=lanes, links=links, bindings={})
+    states = {car: dict(lane_id=lane, lane_position=pos, speed=speed) for car, (lane, pos, speed) in positions.items()}
+    env = SimpleNamespace(conn=SimpleNamespace(vehicle=cars), graph=graph, states=states, time=0.)
+    legs = SimpleNamespace(hive=frozenset(hive), all_cars=frozenset(hive) | frozenset(regular))
+    return env, legs
+
+
+def test_a_lane_that_leads_nowhere_beside_one_that_goes_on_is_found_once_at_its_last_stretch():
+    env, legs = _funnel(_Cars(), {}, hive=[])
+    assert M.lane_ends(env.graph) == {'c_0': 'c_1'}          # not b_0 or a_0, which lead into it; not `far` or the exit
+    assert M.MergePactAll(env, legs, 1).early == set()        # release v8 does not look for them
+    assert M.MergePactAhead(env, legs, 1).early == {'a', 'b', 'c'}
+    assert M.MergePact(env, legs, 1, dict(early_m=100.)).early == {'b', 'c'}     # roads that END within 100 m of it
+
+
+def test_before_a_lane_that_ends_a_car_asks_for_every_lane_its_route_needs_while_sumo_says_nothing():
+    """What SUMO's lane-change state leaves out during the first of two lane changes, the route says."""
+    two_to_go = (('a_0', 150., 0., 2, False, ()), ('a_1', 150., 0., 1, False, ()), ('a_2', 5000., 0., 0, True, ()))
+    positions = {'ask': ('a_0', 60., 17.), 'one': ('a_1', _behind(30., 60.), 24.), 'two': ('a_2', _behind(35., 60.), 24.5)}
+    cars = _Cars(best={'ask': two_to_go})                    # no wish in SUMO's state at all
+    env, legs = _funnel(cars, positions, hive=['ask', 'one', 'two'])
+    release = M.MergePactAll(env, legs, 1)
+    release.tick()
+    assert release.pacts == {} and not env.__dict__.get('speed_wishes')
+    ahead = M.MergePactAhead(env, legs, 1)
+    ahead.tick()
+    assert set(ahead.pacts) == {'one', 'two'} and ahead.counts['pact_asks_ahead_of_time'] == 1
+    assert all(pact['asker'] == 'ask' for pact in ahead.pacts.values())
+    # a regular car is asked for as well (the pact is release v8's for everyone, with its room for a regular car)
+    env, legs = _funnel(_Cars(best={'ask': two_to_go}), positions, hive=['one', 'two'], regular=['ask'])
+    ahead = M.MergePactAhead(env, legs, 1)
+    assert ahead.s['for_regular'] and ahead.s['regular_margin'] == M.CORRECTIONS['regular_margin']
+    ahead.tick()
+    assert set(ahead.pacts) == {'one', 'two'}
+    # a car whose route goes on in its own lane asks nothing
+    stays = (('a_2', 5000., 0., 0, True, ()),)
+    env, legs = _funnel(_Cars(best={'ask': stays}), dict(positions, ask=('a_2', 60., 17.)), hive=['ask', 'one', 'two'])
+    ahead = M.MergePactAhead(env, legs, 1)
+    ahead.tick()
+    assert ahead.pacts == {} and ahead.counts['pact_asks_ahead_of_time'] == 0
+    # ...and on a road that is not before such a lane SUMO's state is the only guide, as in release v8
+    elsewhere = (('far_0', 500., 0., 2, False, ()), ('far_1', 500., 0., 1, False, ()), ('far_2', 5000., 0., 0, True, ()))
+    positions = {'ask': ('far_0', 60., 17.), 'one': ('far_1', _behind(30., 60.), 24.), 'two': ('far_2', _behind(35., 60.), 24.5)}
+    env, legs = _funnel(_Cars(best={'ask': elsewhere}), positions, hive=['ask', 'one', 'two'])
+    ahead = M.MergePactAhead(env, legs, 1)
+    ahead.tick()
+    assert ahead.pacts == {}
+    cars = _Cars(wants={('ask', LEFT): WANTS_ONLY}, best={'ask': elsewhere})
+    env, legs = _funnel(cars, positions, hive=['ask', 'one', 'two'])
+    ahead = M.MergePactAhead(env, legs, 1)
+    ahead.tick()
+    assert set(ahead.pacts) == {'two'}                       # free to take the first lane: only the one beyond
+
+
 def test_the_link_sends_the_lowest_wish_and_never_a_higher_speed():
     cars = _Cars()
     states = {'h': dict(speed=20., lane_id='e_0', lane_position=50.), 'up': dict(speed=20., lane_id='e_0', lane_position=250.),
@@ -434,6 +498,12 @@ def test_release_v8_is_without_the_corrections_and_the_candidate_arm_swaps_three
                                  .replace(':ZipperSlots+', ':ZipperSlotsLanes+')
                                  .replace(':LinkBrakeWish+', ':LinkBrakeWishShort+'))
     assert S.V8_NEXT not in S.RELEASE_ARMS
+    # ...and so are the two candidates that thirty seeds led to: release v8 with one layer swapped, each
+    assert (M.PACT['early_m'], M.ROOM, M.AHEAD) == (None, dict(regular_margin=1.3), dict(regular_margin=1.3, early_m=300.))
+    assert S.ARMS[S.V8_ROOM] == S.ARMS[S.V8].replace(':MergePactAll+', ':MergePactRoom+')
+    assert S.ARMS[S.V8_AHEAD] == S.ARMS[S.V8].replace(':MergePactAll+', ':MergePactAhead+')
+    assert not {S.V8_ROOM, S.V8_AHEAD} & set(S.RELEASE_ARMS)
+    assert (M.MergePactRoom.name, M.MergePactAhead.name) == ('sumo-merge-pact-room-v01', 'sumo-merge-pact-ahead-v01')
     # the pact of release v8 does not drop back where the candidate's does (the test above)
     cars = _Cars(wants={('ask', LEFT): BLOCKED})
     env, legs = _road(cars, {'ask': ('e_0', 300., 25.), 'pacer': ('e_1', 295., 24.6)}, hive=['ask'], regular=['pacer'])
@@ -589,3 +659,77 @@ def test_with_the_pact_it_goes_in_at_speed_and_nobody_stops(tmp_path, spacing_m,
     assert out.merger_slowest > 12.
     assert out.line_slowest > 8.                              # the line slows; it does not stop
     assert out.line_hardest > -3.                             # and nobody in it brakes hard for the pact
+
+
+def _two_lanes_to_cross(tmp, layer, behind_m, behind_speed, secs=40):
+    """Three lanes, only the left one goes on, 256 m left (the I-10 ramp of the sandbox): one car at 38 mph on the
+    right lane, one hivemind car on the left lane `behind_m` behind it. layer None: release v7's link alone."""
+    sumo = pytest.importorskip('sumo')
+    libsumo = pytest.importorskip('libsumo')
+    bin_ = os.path.join(sumo.SUMO_HOME, 'bin')
+    (tmp / 'n.nod.xml').write_text('<nodes><node id="A" x="0" y="0"/><node id="B" x="856" y="0"/>'
+                                   '<node id="C" x="1856" y="0"/></nodes>')
+    (tmp / 'e.edg.xml').write_text('<edges><edge id="a" from="A" to="B" numLanes="3" speed="29.06"/>'
+                                   '<edge id="b" from="B" to="C" numLanes="1" speed="29.06"/></edges>')
+    (tmp / 'c.con.xml').write_text('<connections><connection from="a" to="b" fromLane="2" toLane="0"/></connections>')
+    subprocess.run([os.path.join(bin_, 'netconvert'), '-n', str(tmp / 'n.nod.xml'), '-e', str(tmp / 'e.edg.xml'),
+                    '-x', str(tmp / 'c.con.xml'), '-o', str(tmp / 'net.xml'), '--no-turnarounds', 'true'],
+                   check=True, capture_output=True)
+    rows = ('<vehicle id="merger" type="slow" route="r" depart="0" departLane="0" departPos="600.0" departSpeed="17.15"/>\n'
+            f'<vehicle id="through" type="line" route="r" depart="0" departLane="2" departPos="{600. - behind_m - 4.8:.1f}" '
+            f'departSpeed="{behind_speed}"/>\n')
+    (tmp / 'r.rou.xml').write_text(f'<routes><vType id="line" {AV} tau="0.4" maxSpeed="30"/>'
+                                   f'<vType id="slow" {AV} tau="1.5" maxSpeed="30"/>'
+                                   f'<route id="r" edges="a b"/>\n{rows}</routes>')
+    libsumo.start([os.path.join(bin_, 'sumo'), '-n', str(tmp / 'net.xml'), '-r', str(tmp / 'r.rou.xml'),
+                   '--step-length', '0.1', '--no-step-log', '--no-warnings', '--duration-log.disable',
+                   '--time-to-teleport', '-1', '--collision.action', 'warn', '--lanechange.duration', '3.0'])
+    try:
+        v = libsumo.vehicle
+        libsumo.simulationStep()
+        ids = list(v.getIDList())
+        assert sorted(ids) == ['merger', 'through']
+        lanes = {lane: dict(length=libsumo.lane.getLength(lane), edge=libsumo.lane.getEdgeID(lane),
+                            internal=lane.startswith(':'), index=int(lane.rsplit('_', 1)[1]))
+                 for lane in libsumo.lane.getIDList()}
+        graph = SimpleNamespace(lanes=lanes, links={'a_0': [], 'a_1': [], 'a_2': ['b_0'], 'b_0': []}, bindings={})
+        env = SimpleNamespace(conn=libsumo, graph=graph, states={}, time=0.)
+        legs = SimpleNamespace(hive=frozenset(ids), all_cars=frozenset(ids))
+        layers = [layer(env, legs, 1), K.LinkBrakeWish(env, legs, 1)] if layer else [K.LinkBrakeEase(env, legs, 1)]
+        slowest, moved_at, moved_speed, crashes = {}, None, None, 0
+        for k in range(secs * 10):
+            libsumo.simulationStep()
+            env.time = (k + 1) * .1
+            env.states = {c: dict(speed=v.getSpeed(c), lane_id=v.getLaneID(c), lane_position=v.getLanePosition(c))
+                          for c in v.getIDList()}
+            crashes += libsumo.simulation.getCollidingVehiclesNumber()
+            for one in layers:
+                one.tick()
+            for c, st in env.states.items():
+                slowest[c] = min(slowest.get(c, 99.), st['speed'])
+            me = env.states.get('merger')
+            if me and moved_at is None and me['lane_id'] not in ('a_0', 'a_1'):
+                moved_at, moved_speed = env.time, me['speed']
+        return SimpleNamespace(moved_at=moved_at, moved_speed=moved_speed, slowest=slowest, crashes=crashes,
+                               asks_ahead=layers[0].counts.get('pact_asks_ahead_of_time', 0) if layer else 0)
+    finally:
+        libsumo.close()
+
+
+@pytest.mark.parametrize('behind_m, behind_speed', [(62., 28.8), (45., 28.8), (30., 26.)])
+def test_asked_ahead_of_time_the_car_with_two_lanes_to_cross_is_in_sooner_and_the_other_slows_less(
+        tmp_path, behind_m, behind_speed):
+    """With two lanes to cross, SUMO's state names the second lane only once the first change is done. Release v8's
+    pact starts then; asked from the route, the car in the last lane starts 3 s earlier and has less to give."""
+    runs = {}
+    for name, layer in (('v7', None), ('v8', M.MergePactAll), ('ahead', M.MergePactAhead)):
+        tmp = tmp_path / name
+        tmp.mkdir()
+        runs[name] = _two_lanes_to_cross(tmp, layer, behind_m, behind_speed)
+        assert runs[name].crashes == 0
+    v7, v8, ahead = runs['v7'], runs['v8'], runs['ahead']
+    assert v8.asks_ahead == 0 and ahead.asks_ahead > 0
+    assert ahead.moved_at < v8.moved_at - 1. < v7.moved_at             # in over a second sooner than release v8
+    assert ahead.moved_at < 6. and ahead.moved_speed > 19.              # ...within seconds, faster than it started
+    assert ahead.slowest['through'] > v8.slowest['through'] + .5        # the car that made the room slowed less
+    assert min(ahead.slowest.values()) > 16. and min(v8.slowest.values()) > 15.    # and nobody came near a stop

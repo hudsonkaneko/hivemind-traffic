@@ -5,8 +5,8 @@ drivers, a share of the cars hivemind with goals) with the layers of one sweep a
 without Isaac Sim. The sweep (experiments/sumo_sweep.py) reports time standing, not how often a car that was driving
 came to a halt; this counts that, and where.
 
-    python experiments/merge_stops.py --arms av-v7 av-v8 --seeds 10
-    python experiments/merge_stops.py --arms av-v8 av-v8-next --seeds 10          (the candidate beside the release)
+    python experiments/merge_stops.py --arms av-v7 av-v8 --seeds 30
+    python experiments/merge_stops.py --arms av-v8 av-v8-room av-v8-ahead --seeds 30     (candidates beside the release)
     python experiments/merge_stops.py --arms av-off av-v7 av-v8 --cars 1400 --share 80 --minutes 30 --jobs 3
     python experiments/merge_stops.py --arms av-v8 --stack try=pkg.mod:Layer+pkg.mod:Other --seeds 30
                                           (`try`: a stack of layers that is not a sweep arm, run beside the arms)
@@ -44,8 +44,8 @@ and the stops together as jams:
 Each run is its own process with PYTHONHASHSEED=0 (the layers iterate sets: runs differ otherwise) and writes
 outputs/live-loop/merge-stops/<tag>/<arm>-n<cars>-p<share>-s<seed>.json; the table (a line a run, then a line an arm
 over its seeds) is printed at the end and written to table.txt beside them. One seed is an example, not a result:
-under release v8 ten seeds counted 0 to 68 full stops each, most of them in a few jams. Use ten seeds or more, compare
-builds by their jams, and do not rank two builds on fewer.
+under release v8 thirty seeds counted 0 to 85 full stops each, most of them in a few jams, and ten seeds could not
+rank two builds that thirty told apart. Use thirty seeds to compare builds, by their jams as well as their stops.
 """
 from __future__ import annotations
 

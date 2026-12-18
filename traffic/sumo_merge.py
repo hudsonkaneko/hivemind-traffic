@@ -68,6 +68,23 @@ section 8), so they are classes of their own and release v8's are as its 2,000-c
 `ZipperSlotsLanes`  `ZipperSlots` also where two lanes of one road zip into a lane (the network's 2, at n129).
 `traffic.sumo_link:LinkBrakeWishShort`  the link with a bounded let-off after copied emergency braking.
 
+Thirty seeds then told the five apart (section 9 of that document): the room for a regular car that asks is the one
+that counts, alone as good as all five. Two more candidates, each release v8's pact with one thing added, so that
+what is adopted can be told from what is not:
+
+`MergePactRoom`   `MergePactAll` + the room for a regular car that asks, and nothing else (arm av-v8-room).
+`MergePactAhead`  ...+ asking AHEAD OF TIME before a lane that ends (arm av-v8-ahead). What still halted with the
+              room in was mostly one hivemind car at the end of a lane that leads nowhere, a hivemind car beside
+              it. Traced with the two alone on the road: a car from the ramp has two lanes to cross; while it
+              makes the first change (3 s) SUMO's lane-change state does not say that it wants the second, so
+              the car in that lane was asked 3 s late, 35 m behind and 17 mph faster. It eased off at the pact's
+              2 m/s^2, SUMO slowed the asking car at the same rate to let it by, and they stayed beside each
+              other down to a standstill. The route says what SUMO's state leaves out: on every road that ends
+              within `early_m` before such a lane's end (`lane_ends`), a car asks for each lane its route needs
+              from the moment it is on that road, blocked or not. Nothing else changes: the cars asked still
+              only keep to the legal speed, which is their own speed when the road behind the asking car is
+              enough already.
+
 Layer interface: Class(env, legs, seed), tick(), counts, jobs / helping (the view's role colours), release().
 """
 from __future__ import annotations
@@ -132,8 +149,13 @@ PACT = dict(
     back_floor_m_s=8.,   # ...and never under this: in a queue the order is SUMO's
     regular_tau_s=1.5,   # the time gap taken for a regular car behind (the link does not know its own)
     beside_s=None,       # a car that yields but has been beside the asking car this long, still faster, goes by
+    early_m=None,        # on every road that ends this far before the end of a lane that leads nowhere
+                         # (`lane_ends`), a car asks for each lane its route needs from the moment it is on that
+                         # road, also while SUMO's lane-change state does not say so (`MergePactAhead`)
 )
 CORRECTIONS = dict(regular_margin=1.3, back_after_s=2., beside_s=1.)
+ROOM = dict(regular_margin=CORRECTIONS['regular_margin'])      # the one of the five that thirty seeds bore out
+AHEAD = dict(ROOM, early_m=300.)
 
 
 def legal_speed(gap, lead_speed, tau, s=PACT):
@@ -166,6 +188,37 @@ def can_yield(gap, speed, lead_speed, tau, s=PACT, step=.2):
     return True                                              # no faster than the asking car: it can drop back
 
 
+def lane_ends(graph, end_m=500., more_m=600., cap=5000.):
+    """{ending lane: the lane beside it that goes on} for the lanes that lead nowhere (no lane after them within
+    `end_m`, by links alone) beside a lane of the same road that goes on at least `more_m` further: an exit that
+    leaves the model, a lane that stops. Only the last lane of such a chain (the lanes before it lead into it)."""
+    lanes = {lane: d for lane, d in graph.lanes.items() if not d.get('internal', lane.startswith(':'))}
+    outs = {lane: [out for out in graph.links.get(lane, ()) if out in lanes] for lane in lanes}
+    onward = dict.fromkeys(lanes, 0.)
+    for _ in range(len(lanes)):
+        changed = False
+        for lane in lanes:
+            best = max((min(cap, lanes[out]['length'] + onward[out]) for out in outs[lane]), default=0.)
+            if best > onward[lane] + 1e-6:
+                onward[lane], changed = best, True
+        if not changed:
+            break
+    place = {}
+    for lane, d in lanes.items():
+        place[(d['edge'], int(d.get('index', lane.rsplit('_', 1)[1])))] = lane
+
+    def beside(lane):
+        if onward[lane] >= end_m:
+            return None
+        edge, index = lanes[lane]['edge'], int(lanes[lane].get('index', lane.rsplit('_', 1)[1]))
+        found = [x for x in (place.get((edge, index + 1)), place.get((edge, index - 1)))
+                 if x and onward[x] >= onward[lane] + more_m and not set(outs[x]) & set(outs[lane])]
+        return max(found, key=lambda x: onward[x]) if found else None
+
+    return {lane: on for lane in sorted(lanes) for on in [beside(lane)]
+            if on is not None and not any(beside(out) for out in outs[lane])}
+
+
 class MergePact:
     name = 'sumo-merge-pact-v03'
     act = True
@@ -187,6 +240,10 @@ class MergePact:
             for out in outs:
                 if (lane, out) not in via_of:
                     self.feeds[out].append((None, lane))
+        self.early = set()               # the roads before a lane that ends: a car there asks ahead of time
+        if self.s['early_m'] is not None:
+            for ending in lane_ends(graph):
+                self.early.update(graph.lanes[lane]['edge'] for lane in approaches(graph, [ending], self.s['early_m']))
         self.every = max(1, int(round(self.s['decide_s'] / DT)))
         self.steps = 0
         self.pacts = {}                  # follower -> dict(asker, gap, until, linked, tau)
@@ -231,6 +288,16 @@ class MergePact:
         except Exception:
             pass
         return 1
+
+    def _route_lanes(self, car, lane, side):
+        """How many lanes to that side the car's route needs from `lane` (0: none, or the other side)."""
+        try:
+            for lane_id, _length, _occupied, offset, _goes_on, _next in self.v.getBestLanes(car):
+                if lane_id == lane:
+                    return max(0, min(int(offset) * side, self.s['lanes_over']))
+        except Exception:
+            pass
+        return 0
 
     def _own_leader_allows(self, car, speed):
         """A car may take the link gap only while that cannot bring it close to a regular car ahead of it."""
@@ -292,12 +359,25 @@ class MergePact:
                     state = v.getLaneChangeState(car, side)[0]
                 except Exception:
                     continue
-                if not (state & WANTS[side] and state & STRATEGIC):
+                ahead_of_time = False
+                if state & WANTS[side] and state & STRATEGIC:
+                    by_follower = state & (BLOCKED_BY_FOLLOWER[side] | OVERLAP)
+                    by_leader = state & BLOCKED_BY_LEADER[side]
+                    lanes = self._lanes_needed(car, st['lane_id'], side)
+                    ahead_of_time = st['lane_id'].rpartition('_')[0] in self.early
+                elif st['lane_id'].rpartition('_')[0] in self.early:
+                    # Before a lane that ends, SUMO's state is no guide: while a car makes the first of two lane
+                    # changes (3 s) it does not say that the car wants the second, and the cars in that lane are
+                    # asked 3 s late. The route says it all along.
+                    by_follower = by_leader = 0
+                    lanes = self._route_lanes(car, st['lane_id'], side)
+                    if not lanes:
+                        continue
+                    ahead_of_time = True
+                    c['pact_asks_ahead_of_time'] += 1
+                else:
                     continue
-                by_follower = state & (BLOCKED_BY_FOLLOWER[side] | OVERLAP)
-                by_leader = state & BLOCKED_BY_LEADER[side]
-                lanes = self._lanes_needed(car, st['lane_id'], side)
-                if not (by_follower or by_leader or lanes > 1):
+                if not (by_follower or by_leader or lanes > 1 or ahead_of_time):
                     continue
                 c['pact_asks'] += 1
                 linked = car in self.hive
@@ -318,7 +398,7 @@ class MergePact:
                         self.back[car] = dict(speed=ahead, until=t + s['hold_s'])
                 for n in range(1, lanes + 1):
                     lane = f'{edge}_{int(index) + n * side}'
-                    if lane not in self.length or (n == 1 and not (by_follower or by_leader)):
+                    if lane not in self.length or (n == 1 and not (by_follower or by_leader or ahead_of_time)):
                         continue                               # the lane next to it is free: only the one beyond
                     c['pact_asks_lane_beyond'] += n > 1
                     for gap, helper in self._behind(by_lane, lane, st['lane_position'], s['reach_m']):
@@ -478,6 +558,24 @@ class MergePactDropBack(MergePactAll):
 
     def __init__(self, env, legs, seed, settings=None):
         super().__init__(env, legs, seed, dict(CORRECTIONS, **(settings or {})))
+
+
+class MergePactRoom(MergePactAll):
+    """Release v8's pact with one correction of the five and nothing else: a regular car that asks gets
+    `regular_margin` more road than SUMO's rule. A candidate (arm av-v8-room), not release v8's pact."""
+    name = 'sumo-merge-pact-room-v01'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(ROOM, **(settings or {})))
+
+
+class MergePactAhead(MergePactAll):
+    """...and before a lane that ends, a car asks for every lane its route needs from the moment it is on a road
+    that ends within `early_m` of it (the module's text). A candidate (arm av-v8-ahead), not release v8's pact."""
+    name = 'sumo-merge-pact-ahead-v01'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(AHEAD, **(settings or {})))
 
 
 class MergePactSilent(MergePact):

@@ -44,6 +44,14 @@ UNIFORM_AV = 'traffic.driver_traits:UniformAV+'   # the sweep's AV type; the liv
 # The hivemind layers of each release, as experiments/sumo_sweep.ARMS names them without the AV type
 # (tests/test_view_launcher.py holds the two files together). The live scene ticks them on its hivemind cars.
 LAYERS = {
+    'v8-ahead': ('av-v8-ahead', 'traffic.sumo_follow:TightFollow+traffic.sumo_reroute:RerouteSolo'
+                                '+traffic.sumo_chain:ChainFormEase+traffic.sumo_merge:MergePactAhead'
+                                '+traffic.sumo_merge:ZipperSlots+traffic.sumo_link:LinkBrakeWish'
+                                '+traffic.sumo_room:MergeRoom'),
+    'v8-room': ('av-v8-room', 'traffic.sumo_follow:TightFollow+traffic.sumo_reroute:RerouteSolo'
+                              '+traffic.sumo_chain:ChainFormEase+traffic.sumo_merge:MergePactRoom'
+                              '+traffic.sumo_merge:ZipperSlots+traffic.sumo_link:LinkBrakeWish'
+                              '+traffic.sumo_room:MergeRoom'),
     'v8-next': ('av-v8-next', 'traffic.sumo_follow:TightFollow+traffic.sumo_reroute:RerouteSolo'
                               '+traffic.sumo_chain:ChainFormEase+traffic.sumo_merge:MergePactDropBack'
                               '+traffic.sumo_merge:ZipperSlotsLanes+traffic.sumo_link:LinkBrakeWishShort'
@@ -63,7 +71,9 @@ LAYERS = {
     'v3': ('av-hive', 'traffic.sumo_follow:CloseFollow+traffic.sumo_reroute:RerouteSolo'),
     'none': ('av-off', 'none'),
 }
-LAYER_LABELS = {'v8-next': 'v8 + five corrections (candidate, not a release)',
+LAYER_LABELS = {'v8-ahead': 'v8 + room + asking ahead of a lane end (candidate, not a release)',
+                'v8-room': 'v8 + room for a regular car that asks (candidate, not a release)',
+                'v8-next': 'v8 + five corrections (candidate, not a release)',
                 'v8': 'v8: merging while moving (latest release)', 'v7': 'v7: eased let-off',
                 'v6': 'v6: slow close-up', 'v5': 'v5: early braking, room',
                 'v4': 'v4: tight following in lines', 'v3': 'v3: close following, rerouting',
