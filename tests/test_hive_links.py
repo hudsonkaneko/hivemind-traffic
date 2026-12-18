@@ -308,12 +308,8 @@ def test_lone_dot_over_each_hivemind_car_until_one_of_its_links_is_drawn():
     cars = {'a': (100., 0., 5., 0., 1), 'b': (90., 0., 5., 0., 1), 'alone': (40., 0., 5., 0., 1),
             'reported': (20., 0., 5., 0., 1), 'far': (-60., 7., 5., 0., 1), 'sumo': (0., 0., 5., 0., 0)}
     links = [['a', 'b', 1], ['reported', 'a', 4], ['far', 'alone', 2]]     # a report and a 100 m link draw nothing
-    dots = V.lone_dots(cars, V.linked_cars(cars, links))
-    assert set(dots) == {'alone', 'reported', 'far'}                       # never a SUMO car, never a linked one
-    x, y, z = dots['alone']
-    assert (x, y) == pytest.approx((40. - V.LINK_BACK_M, 0.))
-    assert z - V.DOT_RADIUS_M == pytest.approx(5. + V.MARK_ROOF_M + V.DOT_GAP_M)     # hovering clear of the roof
-    assert set(V.lone_dots(cars, V.linked_cars(cars, links + [['alone', 'reported', 1]]))) == {'far'}
+    assert V.lone_cars(cars, V.linked_cars(cars, links)) == {'alone', 'reported', 'far'}   # never SUMO, never linked
+    assert V.lone_cars(cars, V.linked_cars(cars, links + [['alone', 'reported', 1]])) == {'far'}
 
 
 def test_lone_dots_fade_out_when_linked_and_back_in_when_alone():
@@ -330,6 +326,7 @@ def test_lone_dots_fade_out_when_linked_and_back_in_when_alone():
 
     assert dots.draw(cars, set(), slots, 0.) == 2                      # the first frame shows them whole
     assert seen(0) == pytest.approx((roof, 1.)) and seen(2) == pytest.approx((body, 1.))
+    assert tuple(dots.instancer.GetPositionsAttr().Get()[0])[:2] == pytest.approx((100. - V.LINK_BACK_M, 0.))
     assert dots.instancer.GetPositionsAttr().Get()[3][2] == -500.
     linked = V.linked_cars(cars, [['a', 'b', 1]])
     assert dots.draw(cars, linked, slots, V.DOT_FADE_S / 2) == 0        # linked: half way out, still over the roof

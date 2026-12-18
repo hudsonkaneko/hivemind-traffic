@@ -1070,14 +1070,9 @@ DOT_TUCK_Z = .6                 # a dot not shown rides inside its car's body (i
                                 # denoiser dropped instances that did, Isaac check 3 of the brake lights)
 
 
-def lone_dot_place(x, y, z, yaw):
-    return x - LINK_BACK_M * math.cos(yaw), y - LINK_BACK_M * math.sin(yaw), z + MARK_ROOF_M + DOT_GAP_M + DOT_RADIUS_M
-
-
-def lone_dots(cars, linked):
-    """{id: (x, y, z)}: the centre of the dot over each hivemind car (role 1) that has no drawn link."""
-    return {vid: lone_dot_place(x, y, z, yaw) for vid, (x, y, z, yaw, role) in cars.items()
-            if role == 1 and vid not in linked}
+def lone_cars(cars, linked):
+    """The hivemind cars (role 1) that have no drawn link: the ones that get a dot."""
+    return {vid for vid, (_, _, _, _, role) in cars.items() if role == 1 and vid not in linked}
 
 
 class LoneDots:
@@ -1110,8 +1105,8 @@ class LoneDots:
         self._pos = np.zeros((self.capacity, 3), np.float32)
         self._pos[:, 2] = -500.
         self._level = np.zeros(self.capacity, np.float32)
-        self._owner = [None] * self.capacity
-        self._last, self.fading = None, 0
+        self._owner = np.full(self.capacity, None, object)
+        self._last, self.fading, self._scale = None, 0, None
         self._write()
         self.set_on(on)
 
@@ -1120,7 +1115,9 @@ class LoneDots:
         import numpy as np
         self.instancer.GetPositionsAttr().Set(Vt.Vec3fArray.FromNumpy(self._pos))
         scale = np.where(self._level > 0., self._level, 1.).astype(np.float32)
-        self.instancer.GetScalesAttr().Set(Vt.Vec3fArray.FromNumpy(np.repeat(scale[:, None], 3, axis=1)))
+        if self._scale is None or not np.array_equal(scale, self._scale):       # only while a dot is fading
+            self._scale = scale
+            self.instancer.GetScalesAttr().Set(Vt.Vec3fArray.FromNumpy(np.repeat(scale[:, None], 3, axis=1)))
 
     def set_on(self, on):
         from pxr import UsdGeom
@@ -1138,28 +1135,28 @@ class LoneDots:
             return 0
         step = 1. if self._last is None else min(1., max(0., now - self._last) / DOT_FADE_S)
         self._last = now
-        dots = lone_dots(cars, linked)
+        lone = lone_cars(cars, linked)
+        rows = [(slot, vid, car) for vid, car in cars.items()
+                if (slot := slot_of.get(vid)) is not None and slot < self.capacity]
         used = np.zeros(self.capacity, bool)
-        for vid, (x, y, z, yaw, _) in cars.items():
-            slot = slot_of.get(vid)
-            if slot is None or slot >= self.capacity:
-                continue
-            used[slot] = True
-            if self._owner[slot] != vid:
-                self._owner[slot], self._level[slot] = vid, 0.
-            level = self._level[slot]
-            level = self._level[slot] = level + min(max((1. if vid in dots else 0.) - level, -step), step)
-            if level > 0.:
-                self._pos[slot] = lone_dot_place(x, y, z, yaw)
-            else:
-                self._pos[slot] = (x - LINK_BACK_M * math.cos(yaw), y - LINK_BACK_M * math.sin(yaw), z + DOT_TUCK_Z)
+        if rows:
+            slots = np.fromiter((slot for slot, _, _ in rows), np.int64, len(rows))
+            vids = np.empty(len(rows), object)
+            vids[:] = [vid for _, vid, _ in rows]
+            x, y, z, yaw = np.array([car[:4] for _, _, car in rows], np.float64).T
+            target = np.fromiter((vid in lone for _, vid, _ in rows), np.float32, len(rows))
+            level = np.where(self._owner[slots] != vids, 0., self._level[slots])     # a new car starts from nothing
+            level = level + np.clip(target - level, -step, step)
+            self._owner[slots], self._level[slots], used[slots] = vids, level, True
+            self._pos[slots, 0] = x - LINK_BACK_M * np.cos(yaw)
+            self._pos[slots, 1] = y - LINK_BACK_M * np.sin(yaw)
+            self._pos[slots, 2] = z + np.where(level > 0., MARK_ROOF_M + DOT_GAP_M + DOT_RADIUS_M, DOT_TUCK_Z)
         self._pos[~used, 2] = -500.
         self._level[~used] = 0.
-        for slot in np.flatnonzero(~used):
-            self._owner[slot] = None
+        self._owner[~used] = None
         self.fading = int(((self._level > 0.) & (self._level < 1.)).sum())
         self._write()
-        self.shown = len(dots)
+        self.shown = len(lone)
         return self.shown
 
 
@@ -2143,7 +2140,7 @@ class Viewer:
                          lines=self.link_lines.shown if self.link_lines is not None else None,
                          line_wide=self.link_lines.wide if self.link_lines is not None else None,
                          lone_dots=None if self.dots is None else dict(lone=self.dots.shown, fading=self.dots.fading))
-        if self.dots is not None:
+        if self.dots is not None and self.dots.on:
             try:
                 drawn_links = [] if self.links is None else links
                 self.dots.draw(cars, linked_cars(cars, drawn_links), self.fleet.slot_of, now)
