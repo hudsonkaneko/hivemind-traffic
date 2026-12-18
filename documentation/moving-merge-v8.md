@@ -755,6 +755,53 @@ asks strands it (the rule dropped above, correction 5 of the candidate, the line
 car that is losing speed takes the through lane down with it. What tells the two apart at the moment of deciding,
 whether the asking car will still be moving when the room is there, was not found here.
 
+**The dense check of the three** (tags `v8-own-dense` and `v8-own-1400`, commit d6a7ade, the PC; 2,000 and 1,400
+cars, 80%, seeds 1 to 3, beside the cells of v8 and `av-v8-ahead` on the same seeds from the check above; 18
+runs, 0 collisions, 0 teleports, strict check without problems):
+
+| 2,000 cars | v8 | `av-v8-ahead` | `av-v8-own` | `av-v8-pace` | `av-v8-own-pace` | `av-v8-own` against v8, by seed |
+| --- | --- | --- | --- | --- | --- | --- |
+| Distance, whole fleet | 29,628 km | 30,109 km | 29,264 km | 29,136 km | 29,820 km | -1.2% (-2.5, +5.8, -6.0) |
+| Share of time standing | 21.3% | 21.8% | 22.9% | 23.6% | 22.3% | higher in two seeds, lower in one |
+| Hard brakes over 3 m/s² per 1,000 car-steps | 0.642 | 0.647 | 0.643 | 0.608 | 0.621 | +0.1% (-0.3, -3.5, +3.8) |
+| Hard brakes over 4.5 m/s² per 1,000 km | 32.4 | 32.0 | 32.4 | 31.0 | 34.0 | level |
+| Jerk over 10 m/s³ per 1,000 car-steps | 8.71 | 8.93 | 8.68 | 8.81 | 9.00 | -0.3% |
+| Fuel per 100 km | 9.53 l | 9.47 l | 9.60 l | 9.65 l | 9.52 l | +0.8% |
+| Missed splits per 100 scored legs, regular cars | 3.14 | 4.42 | 4.87 | 4.35 | 4.45 | 3.6, 5.1, 5.9 against 3.1, 3.0, 3.3 |
+| the same per 100 legs of the measured window | 7.4 | 10.5 | 10.6 | 10.3 | 9.1 | 9.2, 9.8, 12.6 against 5.5, 10.0, 6.8 |
+| Cars per hour through the I-10 eastbound lane drop | 1,869 | 1,737 | 1,735 | 1,733 | 1,793 | -7% (-13, +7, -13) |
+
+| 1,400 cars | v8 | `av-v8-ahead` | `av-v8-own` | `av-v8-pace` | `av-v8-own-pace` | `av-v8-own` against v8, by seed |
+| --- | --- | --- | --- | --- | --- | --- |
+| Distance, whole fleet | 30,146 km | 30,895 km | 30,374 km | 30,119 km | 30,761 km | +0.8% (+5.5, +2.0, -4.8) |
+| Share of time standing | 12.1% | 11.7% | 11.4% | 12.9% | 11.6% | lower in two seeds, higher in one |
+| Hard brakes over 3 m/s² per 1,000 car-steps | 0.371 | 0.354 | 0.388 | 0.407 | 0.357 | +4.4% (+5.1, -2.8, +10.6) |
+| Hard brakes over 4.5 m/s² per 1,000 km | 23.0 | 19.7 | 22.7 | 23.9 | 25.0 | level |
+| Jerk over 10 m/s³ per 1,000 car-steps | 7.16 | 7.10 | 7.43 | 7.33 | 7.32 | +3.8% |
+| Fuel per 100 km | 8.17 l | 8.10 l | 8.14 l | 8.21 l | 8.13 l | -0.4% |
+| Missed splits per 100 scored legs, regular cars | 1.69 | 1.49 | 1.70 | 2.66 | 1.66 | 0.6, 2.2, 2.3 against 1.3, 2.4, 1.4 |
+| the same per 100 legs of the measured window | 3.4 | 2.8 | 3.1 | 4.6 | 3.6 | |
+| Cars per hour through the I-10 eastbound lane drop | 1,794 | 1,731 | 1,810 | 1,739 | 1,795 | +0.9% |
+
+By the bar of the check above (against v8 on the same seeds: mean distance not more than 2% lower and not lower
+in every seed, hard brakes over 3 m/s² not more than 5% higher in every seed, time standing not higher in every
+seed, 0 collisions) the car's own figure passes at both densities and so do the two rules together; the pace
+rule alone does not (more time standing than v8 in every seed at 2,000 cars). The car's own figure passes
+without room to spare at 2,000 cars: 1.2% less distance than v8 and 2.8% less than `av-v8-ahead`, more time
+standing in two seeds of three, where single seeds differ by 6% either way. By the rule set before its thirty
+seeds (full stops and hivemind stops with the road open not above `av-v8-ahead`'s, no more jams begun by a
+hivemind car at the I-10 lane drop, this bar passed) **`av-v8-own` is the corrected build to put forward as
+release v8**, ahead of `av-v8-ahead`: one more cause removed that is shown in SUMO itself, a quarter fewer splits
+missed by hivemind cars over thirty seeds, and nothing that thirty seeds or this check tell apart in stops,
+distance or braking.
+
+Regular cars' missed splits at 2,000 cars read as they did for asking ahead of time: each of the five corrected
+variants is above v8's three cells (8.8 to 10.6 per 100 legs of the window against 7.4; v7 9.4) and passes 4 to
+7% fewer cars through the lane drop. All five are set against the same three cells of v8, and the cloud's two
+further runs of v8 are higher than those three (7.4 and 10.1). Whether v8 as first checked is better here than
+the corrected builds or its three cells were light ones, three seeds do not say. Seven more seeds of v7, v8 and
+`av-v8-own` at 2,000 cars are the check for it (tag `v8-dense-10`, not in this note yet).
+
 **The same figure is in every release's car-following.** The IDM uses it for how much room a car wants while it
 closes on the car ahead (speed x closing speed / the figure). Every car of the uniform AV type, hivemind or plain
 (`av-off`), therefore follows with its own draw's figure: the AV type is uniform in time gap, acceleration,
@@ -763,9 +810,9 @@ the AV type's values say. A seed's cars carry the same draws in every arm, so di
 touched by it; the AV arms' own numbers are those of this type as it runs. It is not changed here: that would
 move every arm's cells (a new baseline).
 
-**None of these arms is release v8.** `av-v8-room` and `av-v8-ahead` have their thirty seeds and their dense
-check and are candidates until one of them is made the release. The three after them have their thirty seeds and
-no dense check yet.
+**None of these arms is release v8.** `av-v8-room`, `av-v8-ahead`, `av-v8-own` and `av-v8-own-pace` have their
+thirty seeds and their dense check and are candidates until one of them is made the release; `av-v8-pace` did
+not pass the dense check.
 
 ## 10. Limits
 
