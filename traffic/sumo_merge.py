@@ -1,4 +1,4 @@
-"""Merging while moving: two hivemind rules on SUMO's driver (release v8, December 17, 2026).
+"""Merging while moving: two hivemind rules on SUMO's driver (release v8, December 18, 2026).
 
 What was seen in the live view of release v7: hivemind cars came to a complete stop to merge, and the car letting
 them in stopped too. Where the stops came from (600 cars, 50% share, 20 minutes; documentation/moving-merge-v8.md):
@@ -28,7 +28,26 @@ what the link gives: each car's position, speed and wish to change lane.
               close to a regular car. When the route needs two lanes, the cars on the lane beyond start as soon
               as the asking car appears. Nobody is sent under `floor_m_s`. Blocked by a hivemind car AHEAD on the
               wanted lane: the asking car takes the link gap towards that car, on the same condition.
-`MergePactAll`  ...and for a regular car that asks, by the helpers' own time gap (release v8's arm).
+`MergePactAll`  ...and for a regular car that asks, by the helpers' own time gap. The pact as it was checked first
+              (arm av-v8-first): over thirty seeds of the 3D view's traffic it took the full stops from 1,705 to 618,
+              and hivemind cars still halted at merges with the road ahead open. Three causes were traced, each
+              with a test, and release v8's pact is this one with the three corrections:
+`MergePactOwn`  RELEASE v8's pact (arm av-v8; documentation/moving-merge-v8.md, section 9).
+              ROOM: a regular car that asks gets `regular_margin` more road than SUMO's rule. A regular driver of
+              the sandbox wants up to 1 / 0.8 of it (its lcAssertive), and at SUMO's own figure it never took the
+              gap that was held open for it.
+              AHEAD OF TIME: on every road that ends within `early_m` before the end of a lane that leads nowhere
+              (`lane_ends`), a car asks for each lane its route needs from the moment it is on that road, blocked
+              or not. A car from a ramp with two lanes to cross makes the first change for 3 s, and for those 3 s
+              SUMO's lane-change state does not say that it wants the second: the car in that lane was asked 3 s
+              late, 35 m behind and 17 mph faster, eased off at the pact's 2 m/s^2 while SUMO slowed the asking
+              car at the same rate to let it by, and the two stayed beside each other down to a standstill. The
+              cars asked still only keep to the legal speed, which is their own speed when the road behind the
+              asking car is enough already.
+              THE CAR'S OWN FIGURE: the legal speed is worked out with the 2 sqrt(accel x decel) that SUMO has for
+              the car behind, which is that of the driver type the car was MADE with and not the hivemind car
+              type's (`_own_k`). With the type's figure the legal speed was too fast for five cars in six, SUMO
+              went on saying blocked, and the asking car stood at its lane's end with a hivemind car beside it.
 `ZipperSlots` Before a merge of two roads (the sandbox network's 10), the cars on both roads in the order they will
               arrive. A hivemind car that would arrive too soon behind a car from the OTHER road eases off early
               (at most `ease_m_s2`, from `range_m` out) so that it arrives a link gap, or behind a regular car
@@ -41,16 +60,20 @@ lower of a commanded speed and its own). The time gap is the only other thing ch
 following reads). SUMO's lane-change checks and junction rules decide every manoeuvre.
 
 Stack (arm av-v8): UniformAV+traffic.sumo_follow:TightFollow+traffic.sumo_reroute:RerouteSolo
-+traffic.sumo_chain:ChainFormEase+traffic.sumo_merge:MergePactAll+traffic.sumo_merge:ZipperSlots
++traffic.sumo_chain:ChainFormEase+traffic.sumo_merge:MergePactOwn+traffic.sumo_merge:ZipperSlots
 +traffic.sumo_link:LinkBrakeWish+traffic.sumo_room:MergeRoom. Without LinkBrakeWish after them in the stack the
 wishes are dropped. `MergePactSilent` / `ZipperSlotsSilent` count and change nothing.
 
-CANDIDATE, not release v8 (arm av-v8-next; December 18, 2026). A check of release v8 frame by frame in the 3D view's
-traffic found hivemind cars that still halted with the road ahead open. Five corrections, each for one traced cause
-and each with a test; over ten seeds they have not been shown to be a gain (documentation/moving-merge-v8.md,
-section 8), so they are classes of their own and release v8's are as its 2,000-car check ran them:
+NOT IN THE RELEASE (December 18, 2026). Classes that were measured against the ones above on the same seeds
+(documentation/moving-merge-v8.md, sections 8 and 9), each an arm of its own so that the tables can be run again:
 
-`MergePactDropBack`  `MergePactAll` with three corrections.
+`MergePactRoom`, `MergePactAhead`  the steps from the pact checked first to release v8's: the room alone, and the
+              room with asking ahead of time (arms av-v8-room, av-v8-ahead).
+`MergePactPace`, `MergePactOwnPace`  another rule for the third cause, without and with the car's own figure: a car
+              that yields within `pace_m` behind the asking car goes no faster than it (arms av-v8-pace,
+              av-v8-own-pace). Not shown to be better than the car's own figure alone.
+`MergePactDropBack`  five corrections at once (arm av-v8-next, with the two classes below): the room, and four
+              that thirty seeds did not bear out, each alone no different from the pact checked first.
               The asking car DROPS BACK when the cars in its way are ones the pact cannot move: a regular car that
               paces it on the wanted lane (seen for 75 s and 1.8 km on a five-lane road, the car then stood at
               the road's end), or a hivemind car that was to go by and is not going by. After `back_after_s` of
@@ -60,30 +83,10 @@ section 8), so they are classes of their own and release v8's are as its 2,000-c
               end SUMO slows the regular car behind for the asking car, and an asking car that eased off for it
               at the same time ended with both standing, the regular car in the only lane that went on (seen
               once, a queue of 50 cars).
-              A REGULAR car that asks gets `regular_margin` more road than SUMO's rule: a regular driver of the
-              sandbox wants up to 1 / 0.8 of it (its lcAssertive), and at SUMO's own figure it never took the gap
-              that was held open for it.
               A car that yields and is still beside the asking car and the faster of the two after `beside_s`
               (SUMO slowed the asking car as fast as it eased off) GOES BY after all.
 `ZipperSlotsLanes`  `ZipperSlots` also where two lanes of one road zip into a lane (the network's 2, at n129).
 `traffic.sumo_link:LinkBrakeWishShort`  the link with a bounded let-off after copied emergency braking.
-
-Thirty seeds then told the five apart (section 9 of that document): the room for a regular car that asks is the one
-that counts, alone as good as all five. Two more candidates, each release v8's pact with one thing added, so that
-what is adopted can be told from what is not:
-
-`MergePactRoom`   `MergePactAll` + the room for a regular car that asks, and nothing else (arm av-v8-room).
-`MergePactAhead`  ...+ asking AHEAD OF TIME before a lane that ends (arm av-v8-ahead). What still halted with the
-              room in was mostly one hivemind car at the end of a lane that leads nowhere, a hivemind car beside
-              it. Traced with the two alone on the road: a car from the ramp has two lanes to cross; while it
-              makes the first change (3 s) SUMO's lane-change state does not say that it wants the second, so
-              the car in that lane was asked 3 s late, 35 m behind and 17 mph faster. It eased off at the pact's
-              2 m/s^2, SUMO slowed the asking car at the same rate to let it by, and they stayed beside each
-              other down to a standstill. The route says what SUMO's state leaves out: on every road that ends
-              within `early_m` before such a lane's end (`lane_ends`), a car asks for each lane its route needs
-              from the moment it is on that road, blocked or not. Nothing else changes: the cars asked still
-              only keep to the legal speed, which is their own speed when the road behind the asking car is
-              enough already.
 
 Layer interface: Class(env, legs, seed), tick(), counts, jobs / helping (the view's role colours), release().
 """
@@ -141,7 +144,7 @@ PACT = dict(
     own_leader_far_s=2.,  # a car takes the link gap only if its own leader is a hivemind car or this far ahead
     two_root_ab=2. * (1.5 * 2.0) ** .5,   # 2 x sqrt(accel x decel) of the hivemind car type (driver_traits.AV)
     for_regular=False,   # also keep to the legal speed behind a REGULAR car that asks (own time gap, no link gap)
-    # the three corrections of `MergePactDropBack`, off here (release v8's pact is as its 2,000-car check ran it)
+    # what the classes after `MergePactAll` switch on (these values are the pact as it was checked first)
     regular_margin=1.,   # ...with this much more road than SUMO's rule (a regular driver may want up to 1 / 0.8 of it)
     back_after_s=None,   # an asking hivemind car blocked this long by cars the pact cannot move DROPS BACK...
     back_dv_m_s=2.5,     # ...this much slower than the slowest of them, until they are past it
@@ -160,6 +163,7 @@ PACT = dict(
 )
 CORRECTIONS = dict(regular_margin=1.3, back_after_s=2., beside_s=1.)
 ROOM = dict(regular_margin=CORRECTIONS['regular_margin'])      # the one of the five that thirty seeds bore out
+# release v8's pact is OWN: the room, asking ahead of time, each car's own figure in the legal speed
 AHEAD = dict(ROOM, early_m=300.)
 OWN = dict(AHEAD, own_k=True)
 PACE = dict(AHEAD, pace_m=PACT['hold_m'])
@@ -600,7 +604,7 @@ class MergePactAll(MergePact):
 class MergePactDropBack(MergePactAll):
     """...with the three corrections of December 18 (the module's text): an asking car blocked by cars the pact cannot
     move drops back, a regular car that asks gets more road than SUMO's rule, and a car whose yield has failed goes
-    by. A candidate (arm av-v8-next), not release v8's pact."""
+    by. Not in the release (arm av-v8-next): only the second of the three was borne out."""
     name = 'sumo-merge-pact-all-v04'
 
     def __init__(self, env, legs, seed, settings=None):
@@ -608,8 +612,8 @@ class MergePactDropBack(MergePactAll):
 
 
 class MergePactRoom(MergePactAll):
-    """Release v8's pact with one correction of the five and nothing else: a regular car that asks gets
-    `regular_margin` more road than SUMO's rule. A candidate (arm av-v8-room), not release v8's pact."""
+    """The pact checked first with the first of release v8's three corrections and nothing else: a regular car that
+    asks gets `regular_margin` more road than SUMO's rule. A step to release v8's pact (arm av-v8-room)."""
     name = 'sumo-merge-pact-room-v01'
 
     def __init__(self, env, legs, seed, settings=None):
@@ -618,7 +622,7 @@ class MergePactRoom(MergePactAll):
 
 class MergePactAhead(MergePactAll):
     """...and before a lane that ends, a car asks for every lane its route needs from the moment it is on a road
-    that ends within `early_m` of it (the module's text). A candidate (arm av-v8-ahead), not release v8's pact."""
+    that ends within `early_m` of it (the module's text). A step to release v8's pact (arm av-v8-ahead)."""
     name = 'sumo-merge-pact-ahead-v01'
 
     def __init__(self, env, legs, seed, settings=None):
@@ -627,7 +631,7 @@ class MergePactAhead(MergePactAll):
 
 class MergePactOwn(MergePactAll):
     """...and the legal speed is worked out with each car's own 2 x sqrt(accel x decel), the one SUMO uses for it
-    (`_own_k`). A candidate (arm av-v8-own), not release v8's pact."""
+    (`_own_k`). RELEASE v8's pact (arm av-v8)."""
     name = 'sumo-merge-pact-own-v01'
 
     def __init__(self, env, legs, seed, settings=None):
@@ -636,7 +640,7 @@ class MergePactOwn(MergePactAll):
 
 class MergePactPace(MergePactAll):
     """...and a car that yields within `pace_m` behind the asking car goes no faster than it (`_ease`): a rule
-    that does not need the car's braking figure. A candidate (arm av-v8-pace), not release v8's pact."""
+    that does not need the car's braking figure. Not in the release (arm av-v8-pace)."""
     name = 'sumo-merge-pact-pace-v01'
 
     def __init__(self, env, legs, seed, settings=None):
@@ -644,8 +648,8 @@ class MergePactPace(MergePactAll):
 
 
 class MergePactOwnPace(MergePactAll):
-    """...both: the car's own figure in the legal speed, and near the asking car no faster than it. A candidate
-    (arm av-v8-own-pace), not release v8's pact."""
+    """...both: the car's own figure in the legal speed, and near the asking car no faster than it. Not in the
+    release (arm av-v8-own-pace)."""
     name = 'sumo-merge-pact-own-pace-v01'
 
     def __init__(self, env, legs, seed, settings=None):
@@ -827,8 +831,8 @@ class ZipperSlots:
 
 
 class ZipperSlotsLanes(ZipperSlots):
-    """...and where two lanes of one road zip into a lane (the sandbox network's 2, at n129). A candidate (arm
-    av-v8-next), not release v8's slots."""
+    """...and where two lanes of one road zip into a lane (the sandbox network's 2, at n129). Not in the
+    release (arm av-v8-next)."""
     name = 'sumo-zipper-slots-v02'
     same_road = True
 

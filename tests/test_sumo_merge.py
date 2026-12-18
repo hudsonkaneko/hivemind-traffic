@@ -549,36 +549,36 @@ def test_a_let_off_after_copied_emergency_braking_does_not_stand_the_car():
     assert _after_one_step_of_emergency_braking(K.LinkBrakeWish) == _after_one_step_of_emergency_braking(K.LinkBrakeEase)
 
 
-def test_release_v8_is_without_the_corrections_and_the_candidate_arm_swaps_three_layers():
-    """Release v8's classes are as its 2,000-car check ran them; the corrections are classes of their own, in an arm
-    of their own (av-v8-next), so that the two run on identical traffic."""
+def test_release_v8_is_the_build_checked_first_with_three_corrections_and_each_step_is_an_arm():
+    """Release v8's pact is the one checked first (MergePactAll) with three corrections: room for a regular car that
+    asks, asking ahead of a lane that ends, each car's own braking figure. The build checked first, each step between
+    the two and what was measured and left out are arms of their own on the same stack, none of them a release."""
     from experiments import sumo_sweep as S
     assert (M.PACT['back_after_s'], M.PACT['beside_s'], M.PACT['regular_margin']) == (None, None, 1.)
+    assert (M.PACT['early_m'], M.PACT['own_k'], M.PACT['pace_m']) == (None, False, None)
     assert not M.ZipperSlots.same_road and 'let_off_dv' not in K.LinkBrakeWish.SETTINGS
-    assert (M.MergePactAll.name, M.ZipperSlots.name, K.LinkBrakeWish.name) == (
-        'sumo-merge-pact-all-v03', 'sumo-zipper-slots-v01', 'sumo-link-brake-wish-v01')
-    assert (M.MergePactDropBack.name, M.ZipperSlotsLanes.name, K.LinkBrakeWishShort.name) == (
-        'sumo-merge-pact-all-v04', 'sumo-zipper-slots-v02', 'sumo-link-brake-wish-v02')
-    assert S.ARMS[S.V8_NEXT] == (S.ARMS[S.V8].replace(':MergePactAll+', ':MergePactDropBack+')
+    assert (M.ROOM, M.AHEAD) == (dict(regular_margin=1.3), dict(regular_margin=1.3, early_m=300.))
+    assert M.OWN == dict(M.AHEAD, own_k=True)
+    assert M.PACE == dict(M.AHEAD, pace_m=M.PACT['hold_m']) and M.OWN_PACE == dict(M.OWN, pace_m=M.PACT['hold_m'])
+    first = S.ARMS[S.V8_FIRST]
+    assert S.ARMS[S.V8] == first.replace(':MergePactAll+', ':MergePactOwn+')
+    assert S.ARMS[S.V8_ROOM] == first.replace(':MergePactAll+', ':MergePactRoom+')
+    assert S.ARMS[S.V8_AHEAD] == first.replace(':MergePactAll+', ':MergePactAhead+')
+    assert S.ARMS[S.V8_PACE] == first.replace(':MergePactAll+', ':MergePactPace+')
+    assert S.ARMS[S.V8_OWN_PACE] == first.replace(':MergePactAll+', ':MergePactOwnPace+')
+    assert S.ARMS[S.V8_NEXT] == (first.replace(':MergePactAll+', ':MergePactDropBack+')
                                  .replace(':ZipperSlots+', ':ZipperSlotsLanes+')
                                  .replace(':LinkBrakeWish+', ':LinkBrakeWishShort+'))
-    assert S.V8_NEXT not in S.RELEASE_ARMS
-    # ...and so are the two candidates that thirty seeds led to: release v8 with one layer swapped, each
-    assert (M.PACT['early_m'], M.ROOM, M.AHEAD) == (None, dict(regular_margin=1.3), dict(regular_margin=1.3, early_m=300.))
-    assert S.ARMS[S.V8_ROOM] == S.ARMS[S.V8].replace(':MergePactAll+', ':MergePactRoom+')
-    assert S.ARMS[S.V8_AHEAD] == S.ARMS[S.V8].replace(':MergePactAll+', ':MergePactAhead+')
-    assert not {S.V8_ROOM, S.V8_AHEAD} & set(S.RELEASE_ARMS)
-    assert (M.MergePactRoom.name, M.MergePactAhead.name) == ('sumo-merge-pact-room-v01', 'sumo-merge-pact-ahead-v01')
-    # ...and the two after them: the same with each car's own braking figure in the legal speed, or with a car that
-    # yields close behind the asking car no faster than it
-    assert M.OWN == dict(M.AHEAD, own_k=True) and M.PACT['pace_m'] is None and M.PACE == dict(M.AHEAD, pace_m=M.PACT['hold_m'])
-    assert S.ARMS[S.V8_OWN] == S.ARMS[S.V8].replace(':MergePactAll+', ':MergePactOwn+')
-    assert S.ARMS[S.V8_PACE] == S.ARMS[S.V8].replace(':MergePactAll+', ':MergePactPace+')
-    assert not {S.V8_OWN, S.V8_PACE} & set(S.RELEASE_ARMS)
-    assert (M.MergePactOwn.name, M.MergePactPace.name) == ('sumo-merge-pact-own-v01', 'sumo-merge-pact-pace-v01')
-    assert M.OWN_PACE == dict(M.OWN, pace_m=M.PACT['hold_m']) and S.V8_OWN_PACE not in S.RELEASE_ARMS
-    assert S.ARMS[S.V8_OWN_PACE] == S.ARMS[S.V8].replace(':MergePactAll+', ':MergePactOwnPace+')
-    # the pact of release v8 does not drop back where the candidate's does (the test above)
+    assert not {S.V8_FIRST, S.V8_ROOM, S.V8_AHEAD, S.V8_PACE, S.V8_OWN_PACE, S.V8_NEXT} & set(S.RELEASE_ARMS)
+    assert [k for k in S.ARMS if k.startswith('av-v8')] == [
+        S.V8, S.V8_FIRST, S.V8_ROOM, S.V8_AHEAD, S.V8_PACE, S.V8_OWN_PACE, S.V8_NEXT]
+    assert (M.MergePactAll.name, M.ZipperSlots.name, K.LinkBrakeWish.name) == (
+        'sumo-merge-pact-all-v03', 'sumo-zipper-slots-v01', 'sumo-link-brake-wish-v01')
+    assert (M.MergePactRoom.name, M.MergePactAhead.name, M.MergePactOwn.name) == (
+        'sumo-merge-pact-room-v01', 'sumo-merge-pact-ahead-v01', 'sumo-merge-pact-own-v01')
+    assert (M.MergePactPace.name, M.MergePactDropBack.name, M.ZipperSlotsLanes.name, K.LinkBrakeWishShort.name) == (
+        'sumo-merge-pact-pace-v01', 'sumo-merge-pact-all-v04', 'sumo-zipper-slots-v02', 'sumo-link-brake-wish-v02')
+    # the pact checked first does not drop back where the five corrections' does (the test above)
     cars = _Cars(wants={('ask', LEFT): BLOCKED})
     env, legs = _road(cars, {'ask': ('e_0', 300., 25.), 'pacer': ('e_1', 295., 24.6)}, hive=['ask'], regular=['pacer'])
     for cls, drops in ((M.MergePactAll, False), (M.MergePactDropBack, True)):

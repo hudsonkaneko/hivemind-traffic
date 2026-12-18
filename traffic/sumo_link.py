@@ -246,7 +246,7 @@ class LinkBrakeEase(LinkBrakeSmooth):
 
 
 class LinkBrakeWish(LinkBrakeEase):
-    """Release v8 candidate: v7's link, which also sends the wishes to go slower that the merging rules leave in
+    """Release v8: v7's link, which also sends the wishes to go slower that the merging rules leave in
     `env.speed_wishes` each step (traffic/sumo_merge.py: a follower easing back for a hivemind car that needs its lane,
     a line opening a slot before a zipper merge). Per car the LOWEST of the link's braking and the wishes is sent; a
     wish above the car's speed is dropped (it would be a command to speed up). When a wish ends the car is let off
@@ -299,7 +299,7 @@ class LinkBrakeWish(LinkBrakeEase):
 
 
 class LinkBrakeWishShort(LinkBrakeWish):
-    """...with a bounded let-off. A candidate (arm av-v8-next), not release v8's link. v7 winds any braking down at
+    """...with a bounded let-off. Not in the release (arm av-v8-next). v7 winds any braking down at
     4 m/s^3. After braking of up to 3.5 m/s^2 that takes at most 1.5 m/s more off the car. After a copy of SUMO's
     emergency braking (9 m/s^2: a leader that a zipper or a lane change stopped short for a step or two) it took
     2.3 s and another 10 m/s: the follower came to a halt on an open road, its leader long gone (two full stops of

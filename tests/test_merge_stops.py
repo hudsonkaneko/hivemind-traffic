@@ -92,7 +92,8 @@ def test_arms_are_the_sweeps_and_the_table_adds_the_places_up():
     pytest.importorskip('traci')
     assert M.behaviour_of('av-off') == 'none'
     assert M.behaviour_of('av-v8').startswith('traffic.sumo_follow:TightFollow+')
-    assert 'traffic.sumo_merge:MergePactAll' in M.behaviour_of('av-v8')
+    assert 'traffic.sumo_merge:MergePactOwn' in M.behaviour_of('av-v8')
+    assert 'traffic.sumo_merge:MergePactAll' in M.behaviour_of('av-v8-first')
     with pytest.raises(SystemExit):
         M.behaviour_of('none')                               # the all-human arm has no AV type to put layers on
     row = dict(arm='av-v8', seed=1, stops={'lane change/hive': 2, 'zipper/regular': 1}, under_5_mph={'hive': 4},

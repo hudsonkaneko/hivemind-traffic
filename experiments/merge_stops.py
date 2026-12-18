@@ -6,7 +6,7 @@ without Isaac Sim. The sweep (experiments/sumo_sweep.py) reports time standing, 
 came to a halt; this counts that, and where.
 
     python experiments/merge_stops.py --arms av-v7 av-v8 --seeds 30
-    python experiments/merge_stops.py --arms av-v8 av-v8-ahead av-v8-own --seeds 30      (candidates beside the release)
+    python experiments/merge_stops.py --arms av-v8-first av-v8-ahead av-v8 --seeds 30    (the steps to the release)
     python experiments/merge_stops.py --arms av-off av-v7 av-v8 --cars 1400 --share 80 --minutes 30 --jobs 3
     python experiments/merge_stops.py --arms av-v8 --stack try=pkg.mod:Layer+pkg.mod:Other --seeds 30
                                           (`try`: a stack of layers that is not a sweep arm, run beside the arms)

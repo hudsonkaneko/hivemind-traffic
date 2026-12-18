@@ -160,7 +160,7 @@ def test_arms_and_layers_are_the_runners():
     assert L.V7_ARM == S.V7 and S.ARMS[S.V7] == S.ARMS[S.V6].replace('sumo_link:LinkBrakeSmooth+', 'sumo_link:LinkBrakeEase+')
     assert L.v7_available()
     assert L.V8_ARM == S.V8 and S.ARMS[S.V8] == S.ARMS[S.V7].replace(
-        'sumo_link:LinkBrakeEase+', 'sumo_merge:MergePactAll+traffic.sumo_merge:ZipperSlots+traffic.sumo_link:LinkBrakeWish+')
+        'sumo_link:LinkBrakeEase+', 'sumo_merge:MergePactOwn+traffic.sumo_merge:ZipperSlots+traffic.sumo_link:LinkBrakeWish+')
     assert L.v8_available()
     from traffic import sumo_link
     assert not hasattr(sumo_link, 'LinkFollow') and not hasattr(sumo_link, 'LinkFollowV2')   # the controller is not shipped
