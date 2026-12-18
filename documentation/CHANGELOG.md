@@ -5,6 +5,28 @@ Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures. Release entries state what changed, how it affects tests
 and results, what was tested, and the limits.
 
+## 2026-12-17 - Release v7.1: the textured city in the 3D view, and a 3D view launcher
+
+- **Changed:** release v7 plus the changes since it, none to driving code: the textured city model for the 3D view
+  (entry below), the 3D view's links, brake lights and render defaults (PR 148: links drawn as roof nodes and thin
+  segments coloured cyan tight, violet closing, red braking, green speeding up; brake lights on every car; DLAA with
+  the denoiser on), the clean-install fixes and handoff guide, and the repository cleanup with its audit. New:
+  `view-launcher.cmd` and `tools/view_launcher/`, a window separate from the sweep launcher that starts the live
+  view. It offers the scene (`la-sumo-hive`, `la-sumo`, `la-sandbox`), the hivemind layers of v3 to v7 or none (the
+  sweep's arms, v7 by default), 600 to 2,000 cars, the share, a **City model** tick box (on by default; off draws
+  the standard model), detailed cars or blocks, and the first camera; it shows the exact command, refuses to start
+  a second view, and warns while a sweep runs. `--print` gives the command without the window.
+- **Effect on tests and results:** none on the sweep: every arm, the junction hold and repeatable runs are v7's, so
+  v7 cells stay valid. New `tests/test_view_launcher.py` checks the launcher's commands, and that its layers are
+  exactly the sweep's arms.
+- **Tested:** whole suite 219 passed, 17 skipped; repository audit clean. On the PC (Isaac Sim 6.0.1, RTX
+  5070) the window opened and showed the same command as `--print`; its default command, run headless with
+  fixed cameras: city model drawn, 600 cars (300 hivemind with the v7 layers), 75 s, 0 collisions, 0 teleports,
+  44.6 frames per second on average with the detailed car models.
+- **Limits:** no sweep was run again (no driving code changed; the cleanup found identical cells). The launcher was
+  checked on one PC (Windows 11, Isaac Sim 6.0.1, RTX 5070), not on a fresh clone, and needs `.venv-traffic`.
+  [How-to](release-v7.1.md).
+
 ## 2026-12-17 - The live 3D view can draw the textured city model
 
 - **Changed:** new `highway_usd/la_10_110_city/`, a teammate's environment build of the LA model (December 15): the

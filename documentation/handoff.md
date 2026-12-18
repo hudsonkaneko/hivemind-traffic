@@ -1,11 +1,12 @@
-# Handoff guide: running the hivemind sweeps (releases v3 to v7)
+# Handoff guide: running the hivemind sweeps (releases v3 to v7.1)
 
-The one page to start from, for the person who runs the sweeps and writes the analysis. Updated December 15, 2026
-for release v7. The release guides hold the detail and the measured tables: [v3](release-v3.md) (the simulation,
+The one page to start from, for the person who runs the sweeps and writes the analysis. Updated December 17, 2026
+for release v7.1. The release guides hold the detail and the measured tables: [v3](release-v3.md) (the simulation,
 every arm, every output file), [v4](release-v4.md), [v5](release-v5.md), [v6](release-v6.md),
-[v7](release-v7.md). Where this page and a release guide disagree, this page is newer.
+[v7](release-v7.md), [v7.1](release-v7.1.md) (the 3D view only: no arm or cell changed). Where this page and a
+release guide disagree, this page is newer.
 
-The code is `main` (tag `v7`, the GitHub Release marked Latest). Nothing here picks the experiment matrix (car
+The code is `main` (tag `v7.1`, the GitHub Release marked Latest). Nothing here picks the experiment matrix (car
 counts, shares, seeds, primary outcome): that is yours.
 
 ## 1. Install
@@ -222,8 +223,13 @@ The full lists are "Known limits" in each release guide.
 
 ## 7. Live 3D view
 
-Needs Isaac Sim on a Windows PC with a GPU; the command is in the v3 guide. Without `--behaviour` it runs the v3
-arm. It is for looking only and writes no data. Hard stops at the zipper merge n35 (8 to 9 m/s²) show in every
+Needs Isaac Sim on a Windows PC with a GPU, and `.venv-traffic` from section 1. Open `view-launcher.cmd` (separate
+from the sweep launcher): choose the scene, the hivemind layers (v7 by default; the same layers as the sweep's
+arms), the cars, the share and the map, then press Start. **City model**, ticked by default, draws the textured city
+(`highway_usd/la_10_110_city/`: the same roads and lanes as the model SUMO runs on); unticked, the standard model.
+The window shows the exact command; the [v7.1 guide](release-v7.1.md) explains each choice. From the command line,
+without `--behaviour` the viewer runs the v3 layers. It is a kinematic replay of SUMO, not physics, for looking
+only, and writes no data. Hard stops at the zipper merge n35 (8 to 9 m/s²) show in every
 arm, v3 included; they come from SUMO's own safe-speed check.
 
 ## 8. What was checked on a clean install

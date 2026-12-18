@@ -44,6 +44,8 @@ ENTRY = [
     # the live 3D view (Isaac Sim side and traffic side) and its helpers
     'scripts/live_isaac_viewer.py', 'experiments/live_traffic_server.py', 'scripts/live_window.py',
     'scripts/prepare_traffic_models.py', 'scripts/record_live_frames.py',
+    # the 3D view launcher (a separate window; starts scripts/live_isaac_viewer.py)
+    'view-launcher.cmd', 'tools/view_launcher/*',
     # side tools the release guides document
     'experiments/shared_brake_test.py', 'experiments/early_lanes_run.py', 'experiments/goal_legs_report.py',
     # tests and checks
