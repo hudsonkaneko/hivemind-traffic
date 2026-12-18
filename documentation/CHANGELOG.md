@@ -19,8 +19,8 @@ and results, what was tested, and the limits.
   and every check stay on, no lane change is commanded and nobody is sped up. The 3D view launcher offers v8 and
   starts on it; the sweep launcher has a **Moving merges (v8)** box and a "Dense v8 test" preset; `smoke` runs
   `av-v8`. New `experiments/merge_stops.py` counts full stops in the 3D view's traffic without the view, by where
-  they happened and by what was ahead of the car in its lane when it halted (road open, in a queue behind a
-  hivemind car, behind a regular car). Fixed in the 3D view only: the live scene now tells the layers which cars
+  they happened, by what was ahead of the car in its lane when it halted (road open, in a queue behind a
+  hivemind car, behind a regular car) and as jams (one standing car and the cars it stops). Fixed in the 3D view only: the live scene now tells the layers which cars
   are regular, as the sweep does, so v5's "room for a regular car" rule runs there too. Also in the tree and not
   part of the release: arm `av-v8-next` ("v8 + five corrections" in the 3D view launcher), a candidate that swaps
   v8's three layers for `MergePactDropBack`, `ZipperSlotsLanes` and `traffic.sumo_link:LinkBrakeWishShort`.

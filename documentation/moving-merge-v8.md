@@ -257,6 +257,8 @@ own lane when it halted (columns "hive: road open / behind hive / behind reg.", 
 | on the two five-lane loops | 8 | 10 |
 | elsewhere | 52 | 6 |
 | Jams at the I-10 lane drop (stops less than 30 s apart) | 108 | 19 |
+| Jams on the whole map (stops within 30 s and 150 m of one another) | 169 | 28 |
+| the same seed by seed | 13, 19, 17, 19, 19, 14, 21, 16, 20, 11 | 7, 3, 3, 0, 2, 1, 2, 5, 1, 4 |
 | Car-seconds under 5 mph | 11,672 | 2,253 |
 | Mean speed, hivemind / regular cars | 53.98 / 55.75 mph | 53.95 / 55.85 mph |
 | Collisions, teleports | 0 | 0 |
@@ -329,6 +331,8 @@ Arm `av-v8-next` = `av-v8` with those three classes in place of `MergePactAll`, 
 | at zipper merges, elsewhere | 1, 6 | 0, 6 |
 | Jams at the I-10 lane drop | 19 | 21 |
 | of them begun by a hivemind car standing at the dead-end lane's end | 6 | 13 |
+| Jams on the whole map | 28 | 29 |
+| the same seed by seed | 7, 3, 3, 0, 2, 1, 2, 5, 1, 4 | 2, 2, 3, 1, 9, 1, 4, 2, 3, 2 |
 | Car-seconds under 5 mph | 2,253 | 1,982 |
 | Mean speed, hivemind / regular cars | 53.95 / 55.85 mph | 53.92 / 55.82 mph |
 | Collisions, teleports | 0 | 0 |
@@ -336,7 +340,8 @@ Arm `av-v8-next` = `av-v8` with those three classes in place of `MergePactAll`, 
 The difference between the totals is well inside the spread from seed to seed: v8's three worst seeds carry 124
 of its 151 stops (68, 35, 21), the candidate's three worst 100 of its 120 (71, 18, 11), and each build has one seed
 in which the I-10 lane drop jams again and again (seed 8 for v8, seed 5 for the candidate). Hivemind stops with the
-road open are the same (26 and 24). Away from the I-10 lane drop the candidate has 13 stops against
+road open are the same (26 and 24), and so is the number of jams (28 and 29: a jam is one standing car and the
+cars it stops, the steadier count, since one jam is 1 stop or 46). Away from the I-10 lane drop the candidate has 13 stops against
 17. At the lane drop it has **more jams begun by a hivemind car standing at the dead-end lane's end,
 13 against 6**, and fewer begun by a regular car (7 against 10). Chance alone gives a split
 like 13 to 6 about one time in ten, so this is a suspicion, not a finding: one of the corrections may strand
@@ -346,8 +351,9 @@ stops on two, two and five seeds: counts on a few seeds say nothing here, which 
 one. The candidate was not run at 1,400 or 2,000 cars.
 
 To take any of it into a release: run it beside `av-v8` on ten seeds or more
-(`python experiments/merge_stops.py --arms av-v8 av-v8-next --seeds 10`), look at the I-10 jams apart from the
-rest, and run the dense check of section 6 on it.
+(`python experiments/merge_stops.py --arms av-v8 av-v8-next --seeds 10`; a stack that is not an arm, such as one
+correction alone, with `--stack name=module:Class+...`), compare the jams (the tool's second table: how many, and
+whether a hivemind or a regular car halted first), and run the dense check of section 6 on it.
 
 ## 9. Limits
 

@@ -8,6 +8,8 @@ came to a halt; this counts that, and where.
     python experiments/merge_stops.py --arms av-v7 av-v8 --seeds 10
     python experiments/merge_stops.py --arms av-v8 av-v8-next --seeds 10          (the candidate beside the release)
     python experiments/merge_stops.py --arms av-off av-v7 av-v8 --cars 1400 --share 80 --minutes 30 --jobs 3
+    python experiments/merge_stops.py --arms av-v8 --stack try=pkg.mod:Layer+pkg.mod:Other --seeds 30
+                                          (`try`: a stack of layers that is not a sweep arm, run beside the arms)
 
 Counted after `--warmup` seconds, for hivemind and regular cars apart:
 
@@ -33,11 +35,17 @@ and each stop by what was ahead of the car in its own lane when it halted:
                    hivemind car
   behind regular   ...whose first car is a regular car: a queue the hivemind cars cannot prevent
 
+and the stops together as jams:
+
+  jam           full stops that follow one another within 30 s and 150 m: one standing car and the cars it stops.
+                Told by which car halted first (hivemind or regular) and what was ahead of that car. One jam is one
+                thing going wrong, whether 2 cars or 40 stop in it, so jams are the steadier count of the two
+
 Each run is its own process with PYTHONHASHSEED=0 (the layers iterate sets: runs differ otherwise) and writes
-outputs/live-loop/merge-stops/<tag>/<arm>-n<cars>-p<share>-s<seed>.json; the table is printed at the end and written
-to table.txt beside them. One seed is an example, not a result: stops come in jams (one standing car stops the
-cars behind it). Under release v8 ten seeds counted 0 to 68 each: use ten or more, and do not rank two builds on
-fewer.
+outputs/live-loop/merge-stops/<tag>/<arm>-n<cars>-p<share>-s<seed>.json; the table (a line a run, then a line an arm
+over its seeds) is printed at the end and written to table.txt beside them. One seed is an example, not a result:
+under release v8 ten seeds counted 0 to 68 full stops each, most of them in a few jams. Use ten seeds or more, compare
+builds by their jams, and do not rank two builds on fewer.
 """
 from __future__ import annotations
 
@@ -63,16 +71,19 @@ ZIPPER_M = 40.
 QUEUE_M, QUEUE_M_S = 12., 2.                         # a car this near ahead and this slow: the stop was behind it
 STRATEGIC, WANTS = 1 << 3, (1 << 1) | (1 << 2)       # SUMO lane-change state: for its route; wants left or right
 PLACES = ('lane change', 'zipper', 'other')
+JAM_S, JAM_M = 30., 150.                             # a stop this soon after and this near a jam's stops is in it
+STACKS = {}                                          # --stack: name -> layers, beside the sweep's arms
 
 
 class Stops:
-    """The counts of one run. `add` once per 0.1 s step with every car's speed and lane; `place_of(car, lane)` and
-    `ahead_of(car)` (the car within QUEUE_M ahead in its lane if that is under QUEUE_M_S, or None) are asked only
-    when a car comes to a stop."""
+    """The counts of one run. `add` once per 0.1 s step with every car's speed and lane; `place_of(car, lane)`,
+    `ahead_of(car)` (the car within QUEUE_M ahead in its lane if that is under QUEUE_M_S, or None) and `xy_of(car)`
+    (where it is, in metres) are asked only when a car comes to a stop."""
 
-    def __init__(self, hive, place_of, ahead_of=None):
-        self.hive, self.place_of, self.ahead_of = frozenset(hive), place_of, ahead_of
+    def __init__(self, hive, place_of, ahead_of=None, xy_of=None):
+        self.hive, self.place_of, self.ahead_of, self.xy_of = frozenset(hive), place_of, ahead_of, xy_of
         self.why, self._head = Counter(), {}         # _head: a standing car -> who the first car of its queue is
+        self.jams = []                               # each: its stops' (t, x, y), and the first stop's who/why/edge
         self.stops, self.under5, self.stood_s, self.hard, self.km = Counter(), Counter(), Counter(), Counter(), Counter()
         self.edges = Counter()
         self._moving, self._standing, self._slow, self._speed, self._accel = {}, {}, set(), {}, {}
@@ -105,6 +116,7 @@ class Stops:
                     place = self._standing[car] = self.place_of(car, st['lane_id'])
                     self.stops[f'{place}/{who}'] += 1
                     self.edges[st['lane_id'].rpartition('_')[0]] += 1
+                    why = None
                     if self.ahead_of is not None:
                         lead, head = self.ahead_of(car), who
                         if lead is not None:
@@ -118,19 +130,36 @@ class Stops:
                             # a first car that is itself standing in a queue whose head has driven off: that head
                             head = self._head.get(first) or ('hive' if first in self.hive else 'regular')
                         self._head[car] = head
-                        self.why[f'{who}/road open' if lead is None else
-                                 f"{who}/behind {'hivemind' if head == 'hive' else 'regular'}"] += 1
+                        why = ('road open' if lead is None else
+                               f"behind {'hivemind' if head == 'hive' else 'regular'}")
+                        self.why[f'{who}/{why}'] += 1
+                    if self.xy_of is not None:
+                        self._jam(t, self.xy_of(car), who, why, st['lane_id'].rpartition('_')[0])
                 if car in self._standing:
                     self.stood_s[who] += DT
 
+    def _jam(self, t, xy, who, why, edge):
+        for jam in reversed(self.jams):
+            if t - jam['at'][-1][0] > JAM_S:
+                continue
+            if any((xy[0] - x) ** 2 + (xy[1] - y) ** 2 <= JAM_M ** 2 for _t, x, y in jam['at']):
+                jam['at'].append((t, xy[0], xy[1]))
+                return
+        self.jams.append(dict(at=[(t, xy[0], xy[1])], began=who, why=why, edge=edge))
+
     def result(self):
-        return dict(stops=dict(self.stops), why=dict(self.why), under_5_mph=dict(self.under5),
+        jams = [dict(t=round(j['at'][0][0], 1), edge=j['edge'], stops=len(j['at']), began=j['began'], why=j['why'])
+                for j in self.jams]
+        return dict(stops=dict(self.stops), why=dict(self.why), jams=jams, under_5_mph=dict(self.under5),
                     stood_s={k: round(v, 1) for k, v in self.stood_s.items()}, hard_brakes=dict(self.hard),
                     km={k: round(v, 1) for k, v in self.km.items()}, stop_edges=dict(self.edges.most_common(8)))
 
 
 def behaviour_of(arm):
-    """The layers of a sweep arm without the AV type, as the live scene takes them ('none' for av-off)."""
+    """The layers of a sweep arm without the AV type, as the live scene takes them ('none' for av-off); or of a
+    `--stack`."""
+    if arm in STACKS:
+        return STACKS[arm]
     from experiments import sumo_sweep
     layers = (sumo_sweep.ARMS.get(arm) or '').split('+')
     if layers[0] != 'traffic.driver_traits:UniformAV':
@@ -172,7 +201,7 @@ def one(arm, cars, share, seed, minutes, warmup, out):
                 pass
             return None
 
-        stops, started = Stops(scene.hive, place_of, ahead_of), time.time()
+        stops, started = Stops(scene.hive, place_of, ahead_of, vehicle.getPosition), time.time()
         for _ in range(int(round(minutes * 60. / DT))):
             states = scene.step()
             t = env.time - env.start_time
@@ -211,9 +240,29 @@ def table(results):
     return '\n'.join(lines)
 
 
+def totals(results):
+    """A line an arm over its seeds: full stops, and the jams they came in (by which car halted first)."""
+    head = (f"{'arm':20s} {'seeds':>5s} | {'full stops':>10s} {'hive: road open':>15s} | {'jams':>4s} "
+            f"{'of 5+ stops':>11s} {'largest':>7s} | {'begun by hive':>13s} {'stops in them':>13s} | "
+            f"{'by regular':>10s} {'stops in them':>13s}")
+    lines = [head, '-' * len(head)]
+    for arm in sorted({r['arm'] for r in results}):
+        runs = [r for r in results if r['arm'] == arm]
+        jams = [j for r in runs for j in r.get('jams') or ()]
+        by = {who: [j['stops'] for j in jams if j['began'] == who] for who in ('hive', 'regular')}
+        lines.append(
+            f"{arm:20s} {len(runs):5d} | {sum(both(r['stops']) for r in runs):10d} "
+            f"{sum((r.get('why') or {}).get('hive/road open', 0) for r in runs):15d} | {len(jams):4d} "
+            f"{sum(1 for j in jams if j['stops'] >= 5):11d} {max((j['stops'] for j in jams), default=0):7d} | "
+            f"{len(by['hive']):13d} {sum(by['hive']):13d} | {len(by['regular']):10d} {sum(by['regular']):13d}")
+    return '\n'.join(lines)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     p.add_argument('--arms', nargs='+', default=['av-v7', 'av-v8'], help='sweep arms on the uniform AV type')
+    p.add_argument('--stack', action='append', default=[], metavar='NAME=LAYERS',
+                   help='a stack of layers that is not a sweep arm (module:Class+module:Class), run beside the arms')
     p.add_argument('--cars', type=int, default=600)
     p.add_argument('--share', type=float, default=50., help='percent of the cars that are hivemind')
     p.add_argument('--seeds', type=int, default=1, help='seeds 1..N')
@@ -223,6 +272,11 @@ def main(argv=None):
     p.add_argument('--tag', default='run')
     p.add_argument('--one', nargs=2, metavar=('ARM', 'SEED'), help=argparse.SUPPRESS)
     a = p.parse_args(argv)
+    for entry in a.stack:
+        name, _, layers = entry.partition('=')
+        if not name or not layers:
+            raise SystemExit(f'--stack {entry}: write NAME=module:Class+module:Class')
+        STACKS[name] = layers
     folder = OUT / a.tag
     folder.mkdir(parents=True, exist_ok=True)
 
@@ -233,9 +287,11 @@ def main(argv=None):
         arm, seed = a.one[0], int(a.one[1])
         one(arm, a.cars, a.share, seed, a.minutes, a.warmup, path(arm, seed))
         return 0
-    for arm in a.arms:
+    arms = list(a.arms) + [name for name in STACKS if name not in a.arms]
+    for arm in arms:
         behaviour_of(arm)                                    # a wrong arm name fails before anything runs
-    cells = [(arm, seed) for seed in range(1, a.seeds + 1) for arm in a.arms]
+    cells = [(arm, seed) for seed in range(1, a.seeds + 1) for arm in arms]
+    stacks = [word for entry in a.stack for word in ('--stack', entry)]
     env = dict(os.environ, PYTHONHASHSEED='0')
 
     def run(cell):
@@ -244,7 +300,8 @@ def main(argv=None):
         with log.open('w', encoding='utf-8') as f:
             code = subprocess.run(
                 [sys.executable, str(Path(__file__).resolve()), '--one', arm, str(seed), '--cars', str(a.cars),
-                 '--share', str(a.share), '--minutes', str(a.minutes), '--warmup', str(a.warmup), '--tag', a.tag],
+                 '--share', str(a.share), '--minutes', str(a.minutes), '--warmup', str(a.warmup), '--tag', a.tag,
+                 *stacks],
                 cwd=ROOT, env=env, stdout=f, stderr=subprocess.STDOUT).returncode
         print(f"{arm} seed {seed}: {'done' if code == 0 else f'FAILED, see {log}'}", flush=True)
         return code
@@ -254,7 +311,7 @@ def main(argv=None):
         codes = list(pool.map(run, cells))
     results = [json.loads(path(arm, seed).read_text(encoding='utf-8'))
                for (arm, seed), code in zip(cells, codes) if code == 0]
-    text = table(results)
+    text = table(results) + '\n\n' + totals(results)
     (folder / 'table.txt').write_text(text + '\n', encoding='utf-8')
     print(text)
     return 1 if any(codes) or any(r['collisions'] or r['teleports'] for r in results) else 0

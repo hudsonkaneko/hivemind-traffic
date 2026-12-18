@@ -140,7 +140,11 @@ hivemind cars, by what was ahead of the car in its own lane when it halted: *roa
 12 m: nothing in its lane made it stop), *behind hive* and *behind reg.* (in a queue whose first car is a hivemind
 or a regular car). "Hivemind stops with the road open" is the number this release is judged on. Then cars under
 5 mph, seconds stood, hard brakes, distance and collisions; one JSON a run under
-`outputs/live-loop/merge-stops/<tag>/`.
+`outputs/live-loop/merge-stops/<tag>/`. A second table has a line an arm over its seeds with the stops as *jams*
+(stops that follow one another within 30 s and 150 m: one standing car and the cars it stops) and which kind of
+car halted first. Compare builds by their jams: ten seeds of v7 have 11 to 21 jams each, of v8 0 to 7, while full
+stops under v8 run from 0 to 68 a seed. `--stack name=module:Class+module:Class` runs a stack of layers that is
+not a sweep arm beside the arms.
 
 ## Known limits (read before writing a claim)
 

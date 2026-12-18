@@ -59,6 +59,35 @@ def test_a_stop_is_told_by_what_was_ahead_road_open_or_a_queue_and_whose_queue()
     assert _run({'h': [10.] * 3 + [0.] * 5}).why == {}        # no `ahead_of`: not told apart
 
 
+def test_stops_that_follow_one_another_nearby_are_one_jam_told_by_who_halted_first():
+    # r halts at x=0; h1 halts 2 s later 8 m behind it and h2 20 s after that (one jam of 3, begun by the regular car);
+    # h3 halts in between 400 m away (its own jam); h4 halts where r did, 40 s after the jam's last stop (a new jam)
+    where = {'r': (0., 0.), 'h1': (-8., 0.), 'h2': (-16., 0.), 'h3': (400., 0.), 'h4': (0., 0.)}
+    halt = {'r': 10, 'h1': 30, 'h3': 100, 'h2': 230, 'h4': 640}
+    stops = M.Stops(('h1', 'h2', 'h3', 'h4'), lambda car, lane: 'other', {'h1': 'r', 'h2': 'h1'}.get, where.get)
+    for k in range(660):
+        stops.add(k * M.DT, {car: dict(speed=10. if k < at else 0., lane_id=f'{car}road_0')
+                             for car, at in halt.items()})
+    assert stops.result()['jams'] == [
+        dict(t=1.0, edge='rroad', stops=3, began='regular', why='road open'),
+        dict(t=10.0, edge='h3road', stops=1, began='hive', why='road open'),
+        dict(t=64.0, edge='h4road', stops=1, began='hive', why='road open')]
+    assert _run({'h': [10.] * 3 + [0.] * 5}).result()['jams'] == []     # no `xy_of`: no jams told
+    # the line an arm over its seeds
+    rows = [dict(arm='av-v8', seed=seed, stops={'other/hive': 4, 'other/regular': 1}, why={'hive/road open': 2},
+                 jams=stops.result()['jams']) for seed in (1, 2)]
+    line = M.totals(rows).splitlines()[-1].split()
+    assert line[:2] == ['av-v8', '2'] and line[3:5] == ['10', '4']
+    assert line[6:9] == ['6', '0', '3'] and line[10:12] == ['4', '4'] and line[13:15] == ['2', '6']
+
+
+def test_a_stack_that_is_not_a_sweep_arm_can_be_named_on_the_command_line(monkeypatch):
+    monkeypatch.setitem(M.STACKS, 'try', 'pkg.mod:Layer+pkg.mod:Other')
+    assert M.behaviour_of('try') == 'pkg.mod:Layer+pkg.mod:Other'
+    with pytest.raises(SystemExit):
+        M.main(['--stack', 'no-layers'])
+
+
 def test_arms_are_the_sweeps_and_the_table_adds_the_places_up():
     pytest.importorskip('traci')
     assert M.behaviour_of('av-off') == 'none'
