@@ -67,7 +67,13 @@ and results, what was tested, and the limits.
   the wanted lane that was made as a gentle regular draw): the asking car stands under release v8's pact and
   `av-v8-ahead`'s, and is in after 4.3 to 4.4 s with nobody under 33 mph under `av-v8-own`, `av-v8-pace` and
   `av-v8-own-pace`; ten seeds of each in the cloud: no full stop at the I-10 lane drop (asking ahead: 4), full
-  stops 15 / 24 / 23 against 36, speeds not lower, 0 collisions.
+  stops 15 / 24 / 23 against 36, speeds not lower, 0 collisions. The dense check of `av-v8-room` and
+  `av-v8-ahead` on the PC (2,000 and 1,400 cars, 80%, three seeds, with v7 and v8 on the same seeds; 24 runs, 0
+  collisions, 0 teleports, strict check without problems; the v7 and v8 cells repeat the first check to the
+  kilometre): `av-v8-ahead` against v8 at 2,000 / 1,400 cars: distance +1.6% / +2.5%, hard brakes over 3 m/s² per
+  car-step +0.7% / -4.6%, time standing 21.8% against 21.3% / 11.7% against 12.1%, jerk over 10 m/s³ +2.6% /
+  -0.8%; regular cars' missed splits per 100 legs 4.42 against 3.13 (higher in every seed; v7 4.03) / 1.49 against
+  1.70; cars per hour through the I-10 lane drop -7% / -3.5%.
 - **Limits:** v8 does not end full stops at merges: 97 hivemind stops with the road ahead open in 540 minutes
   of the view's traffic (26 in the first 180), nearly all at the I-10 eastbound lane drop, where a regular car that does not take the
   gap held open for it slows to a stand at its lane's end, the hivemind car beside it stands with it and the
@@ -83,8 +89,9 @@ and results, what was tested, and the limits.
   other to a stand. The same figure is in the car-following of every car of the uniform AV type in every release
   since v2, hivemind or plain: the type is not uniform in how hard a car reacts to closing on the car ahead. The
   same cars carry the same draws in every arm, so differences between arms are not touched; nothing was changed
-  there. The six candidate arms are not the release: the dense check of `av-v8-room` and `av-v8-ahead` is not
-  written up, and the last three have ten seeds, not thirty. Do not report them.
+  there. The six candidate arms are not the release: `av-v8-room` and `av-v8-ahead` give up, at 2,000 cars, the
+  fewer missed splits of regular cars that v8 has over v7, and the last three have ten seeds, not thirty. Do not
+  report them.
   [How-to](release-v8.md), [the measurements behind it](moving-merge-v8.md).
 
 ## 2026-12-17 - Release v7.2: a green dot on lone hivemind cars in the 3D view

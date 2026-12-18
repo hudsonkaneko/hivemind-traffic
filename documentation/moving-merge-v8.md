@@ -510,6 +510,48 @@ hold 33 stops between them. One jam is 23 of the 67 stops (seed 2: the queue beh
 road, above); without it a seed has 1.5 full stops in its 18 minutes of 600 cars. What is left at the I-10 lane
 drop: ten stops in nine jams in nine hours of traffic, four of the jams begun by a hivemind car (the event below).
 
+**The dense check of both candidates** (the sweep's traffic on the PC as in section 6: 80% share, three seeds, 40
+minutes with the last 20 measured, commit 5049f01; tags `v8-room-dense` and `v8-room-1400`). 24 runs, 0
+collisions, 0 teleports, `check --strict` without problems (the known goal-notice flag only). The `av-v7` and
+`av-v8` cells are those of section 6 again, to the kilometre. Means of three seeds:
+
+| 2,000 cars | v7 | v8 | `av-v8-room` | `av-v8-ahead` | `av-v8-ahead` against v8, by seed |
+| --- | --- | --- | --- | --- | --- |
+| Distance, whole fleet | 26,786 km | 29,628 km | 30,326 km | 30,109 km | +1.6% (+5.5, +7.5, -6.9) |
+| Share of time standing | 26.7% | 21.3% | 21.6% | 21.8% | lower in two seeds, higher in one |
+| Hard brakes over 3 m/s² per 1,000 car-steps | 0.610 | 0.642 | 0.588 | 0.647 | +0.7% (-1.2, -3.6, +6.7) |
+| Hard brakes over 4.5 m/s² per 1,000 car-steps | 0.050 | 0.040 | 0.037 | 0.040 | level |
+| Jerk over 10 m/s³ per 1,000 car-steps | 7.59 | 8.71 | 8.71 | 8.93 | +2.6%, every seed |
+| Fuel per 100 km | 10.05 l | 9.53 l | 9.43 l | 9.47 l | -0.6% |
+| Missed splits per 100 counted legs, all cars | 1.76 | 1.33 | 1.57 | 1.57 | |
+| the same, regular cars | 4.03 | 3.13 | 4.26 | **4.42** | **+41%, every seed** (3.72, 5.11, 4.43 against 3.05, 3.05, 3.30) |
+| Cars per hour through the I-10 eastbound lane drop | 1,800 | 1,869 | 1,771 | 1,737 | -7% (-13, +1, -8) |
+
+| 1,400 cars | v7 | v8 | `av-v8-room` | `av-v8-ahead` | `av-v8-ahead` against v8, by seed |
+| --- | --- | --- | --- | --- | --- |
+| Distance, whole fleet | 26,035 km | 30,146 km | 30,775 km | 30,895 km | +2.5% (+7.8, +0.1, -0.0) |
+| Share of time standing | 17.2% | 12.1% | 11.8% | 11.7% | lower in one seed, higher in two |
+| Hard brakes over 3 m/s² per 1,000 car-steps | 0.593 | 0.371 | 0.386 | 0.354 | -4.6%, every seed |
+| Hard brakes over 4.5 m/s² per 1,000 car-steps | 0.076 | 0.041 | 0.045 | 0.036 | -12% |
+| Jerk over 10 m/s³ per 1,000 car-steps | 7.11 | 7.16 | 7.17 | 7.10 | level |
+| Fuel per 100 km | 8.67 l | 8.17 l | 8.13 l | 8.10 l | -0.9% |
+| Missed splits per 100 counted legs, all cars | 1.14 | 1.04 | 1.04 | 0.82 | |
+| the same, regular cars | 2.73 | 1.70 | 2.78 | 1.49 | lower in two seeds, higher in one |
+| Cars per hour through the I-10 eastbound lane drop | 1,693 | 1,794 | 1,835 | 1,731 | -3.5% |
+
+By the bar set before these runs (against v8 on the same seeds: mean distance not more than 2% lower and not lower
+in every seed, hard brakes over 3 m/s² not more than 5% higher in every seed, time standing not higher in every
+seed, 0 collisions) both candidates pass at both densities: where the roads are full, the two corrections cost no
+distance and no braking. Asking ahead of time makes 92,000 to 95,000 asks of its own in three runs and the count
+of pacts does not grow (1.07 million against 1.06 million at 2,000 cars).
+
+Two things outside that bar go the other way at 2,000 cars. **Regular cars miss more of their splits** than with
+v8: 4.4 per 100 legs against 3.1, in every seed, with either candidate (the room alone: 4.3, in every seed, and
+at 1,400 cars 2.8 against 1.7 in every seed; asking ahead of time at 1,400: 1.5). That is v7's level (4.0, and
+`av-v8-ahead` is above v7 in every seed, by 4 to 15%), so the gain v8 had there over v7 is not kept. And the I-10
+lane drop passes 7% fewer cars an hour than with v8 (3.5% fewer than with v7) while the fleet as a whole covers
+more distance. Neither was traced. Three seeds; the split counts of single seeds range from 1.0 to 5.8.
+
 **A rule that was tried and dropped.** Judging a yield with the asking car's own braking, and giving it up when it
 can no longer be reached, so that the two do not slow each other down: 170 full stops in four seeds against 23
 with the room alone, worse in every seed. With correction 5 of the candidate (a helper beside the asking car goes
@@ -602,9 +644,9 @@ the AV type's values say. A seed's cars carry the same draws in every arm, so di
 touched by it; the AV arms' own numbers are those of this type as it runs. It is not changed here: that would
 move every arm's cells (a new baseline).
 
-**None of these arms is release v8.** `av-v8-room` and `av-v8-ahead` have their thirty seeds and stay candidates
-until the dense check of section 6 is read for them (asking ahead of time makes many more pacts where the roads
-are full). The three after them have neither thirty seeds nor a dense check yet.
+**None of these arms is release v8.** `av-v8-room` and `av-v8-ahead` have their thirty seeds and their dense
+check and are candidates until one of them is made the release. The three after them have neither thirty seeds
+nor a dense check yet.
 
 ## 10. Limits
 
@@ -632,8 +674,9 @@ are full). The three after them have neither thirty seeds nor a dense check yet.
    jerk over 10 m/s³ is 15% above (section 6); both are level or lower at 1,400 cars.
 9. **Causes 2 to 5 of section 7 are in release v8.** Of the corrections for them, the room for a regular car
    (cause 5) is a gain over thirty seeds and the other four, each alone, add nothing (section 9); it and the rule
-   for what was left after it are candidate arms (`av-v8-room`, `av-v8-ahead`) whose dense check is not written
-   up here.
+   for what was left after it are candidate arms (`av-v8-room`, `av-v8-ahead`): 67 full stops over thirty seeds
+   where v8 has 618, no loss of distance or braking at 1,400 and 2,000 cars, and at 2,000 cars regular cars'
+   missed splits back at v7's level (section 9).
 10. **SUMO's emergency braking on zipper approach lanes** (a lane change that finishes at the junction) is in
     every arm. Holding the lane before zipper junctions, as release v6 does before ten other junctions, would
     change every arm's baseline; it was not tried.
