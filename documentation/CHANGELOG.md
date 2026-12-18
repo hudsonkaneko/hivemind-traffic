@@ -5,6 +5,22 @@ Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures. Release entries state what changed, how it affects tests
 and results, what was tested, and the limits.
 
+## 2026-12-17 - Release v7.2: a green dot on lone hivemind cars in the 3D view
+
+- **Changed:** release v7.1 plus one change to the live 3D view, none to driving code: each hivemind car with no link
+  drawn carries a small glowing green dot over its roof, which fades out over 0.4 s while one of its links is drawn
+  and back in when the car is on its own (entry below). The panel's **Lone-car dots: on / off** button switches
+  the dots; `--lone-dots on|off` sets the start (on, so the 3D view launcher shows them).
+- **Effect on tests and results:** none on the sweep: every arm, the junction hold and repeatable runs are v7's, so
+  v7 cells stay valid. The dot tests are in `tests/test_hive_links.py`.
+- **Tested:** whole suite 221 passed, 18 skipped; repository audit clean. The 3D view launcher's default command in
+  Isaac Sim (600 cars, city model, headless): 0 collisions, 118 to 196 dots shown at each log line. Frame rate, with
+  other programs using the GPU: dots on 37.7 against off 38.4 frames per second, and in a second pair v7.2 25.8
+  against v7.1 29.0.
+- **Limits:** no sweep was run again (no driving code changed). The dots are one size, too small to see in the
+  widest shots; the fade was checked by a test and the view's log, not caught on camera; the dots cost about 2% to
+  11% of the frame rate, measured on a busy GPU only; one PC only. [How-to](release-v7.2.md).
+
 ## 2026-12-17 - The live 3D view marks lone hivemind cars with a green dot
 
 - **Changed:** in `scripts/live_isaac_viewer.py`, each hivemind car with no link drawn carries a small glowing green
