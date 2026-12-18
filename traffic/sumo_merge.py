@@ -296,7 +296,7 @@ class MergePact:
             for car in [x for x in self.mine if x not in want]:
                 holds.pop(car, None)                           # close following goes on from the value it last saw
                 self.mine.discard(car)
-        self.helping = {helper: pact['asker'] for helper, pact in self.pacts.items()}
+        self.helping = {helper: pact['asker'] for helper, pact in self.pacts.items() if pact['yields']}
         self.jobs = {pact['asker']: True for pact in self.pacts.values()}
 
     # -- the cars behind keep to the legal speed ------------------------------------------------------------------

@@ -49,6 +49,10 @@ What a cell is (one SUMO run of the whole LA model, traffic/la_sandbox.py, `ours
     av-v6       release v6: av-tight-brake-room with a slow close-up (traffic.sumo_link:LinkBrakeSmooth)
     av-v7       release v7: av-v6 with the link's braking wound down instead of let off in one step
                 (traffic.sumo_link:LinkBrakeEase)
+    av-v8       release v8: av-v7 + merging while moving. The hivemind cars behind a car that needs their lane keep
+                to the speed at which SUMO lets it in (traffic.sumo_merge:MergePactAll), and a hivemind car that would
+                reach a zipper merge too soon behind a car from the other road eases off early
+                (traffic.sumo_merge:ZipperSlots); the link sends those wishes (traffic.sumo_link:LinkBrakeWish)
     av-tight-app  the no-link control of av-tight-chain: 0.4 s behind anyone + the navigation app
                 (documentation/release-v4.md; none of the three is in the default arms)
     The default arms of `run` are av-off, av-hive, av-follow, av-gap, av-app and av-gap-app (release v3,
@@ -149,7 +153,14 @@ ARMS = {
     # is wound down at 4 m/s^3 before SUMO takes over again, instead of let off in one step (traffic.sumo_link:LinkBrakeEase).
     'av-v7': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE
               + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrakeEase+traffic.sumo_room:MergeRoom'),
-    # ...its two halves alone
+    # RELEASE v8 (documentation/release-v8.md): v7 + merging while moving (traffic/sumo_merge.py). Two rules that only
+    # ever send a wish to go slower: the hivemind cars behind a car whose route needs their lane keep to the speed at
+    # which SUMO's own lane-change check lets it in, and a hivemind car that would arrive at a zipper merge too soon
+    # behind a car from the other road eases off early. LinkBrakeWish is v7's link, which also sends those wishes.
+    'av-v8': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE
+              + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_merge:MergePactAll+traffic.sumo_merge:ZipperSlots'
+              + '+traffic.sumo_link:LinkBrakeWish+traffic.sumo_room:MergeRoom'),
+    # ...the two halves of release v5 alone
     'av-tight-brake': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE
                        + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrake'),
     'av-tight-room': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE
@@ -164,6 +175,7 @@ TIGHT = 'av-tight-chain'      # release v4's hivemind arm, run beside av-hive (n
 V5 = 'av-tight-brake-room'    # release v5's hivemind arm
 V6 = 'av-v6'                  # release v6's hivemind arm (v5 + slow close-up; every arm runs with the junction hold)
 V7 = 'av-v7'                  # release v7's hivemind arm (v6 + eased let-off of link braking)
+V8 = 'av-v8'                  # release v8's hivemind arm (v7 + merging while moving)
 DRIVERS = 'baseline-v4'      # the trait set of SUMO's drivers (traffic/driver_traits.DEFAULT); 'v2' is the old scene
 BASE = 'none'
 # measured ms per 0.1 s step, one core, 4-core cloud container (documentation/sumo-sweep-v01.md); `plan` scales by it
@@ -519,7 +531,7 @@ def cmd_smoke(a):
     """The release check: one seed, few cars, a short window, every release arm and the A/A arm; then `check
     --strict` (records add up, hive-off drives as share 0, no collisions or teleports) and `collect`."""
     a.seeds, a.totals, a.shares = 1, [a.total], [0, 50, 100]
-    a.arms = ['hive-off', *RELEASE_ARMS, 'av-gap-queue', TIGHT, V5, V6, V7, 'av-tight-app']
+    a.arms = ['hive-off', *RELEASE_ARMS, 'av-gap-queue', TIGHT, V5, V6, V7, V8, 'av-tight-app']
     cmd_run(a)
     cmd_collect(a)
     a.strict = True

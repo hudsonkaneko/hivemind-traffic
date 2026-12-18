@@ -146,7 +146,7 @@ def test_cars_behind_on_the_wanted_lane_keep_to_the_legal_speed_or_go_by_first()
     assert env.speed_wishes['far'] == pytest.approx(27.7 - s['ease_m_s2'] * M.DT)     # eased, never a hard brake
     assert env.speed_wishes['far'] < 27.7
     assert cars.tau == {'mid': s['link_tau_s']} and env.tau_holds == {'mid': s['link_tau_s']}
-    assert pact.helping == {'far': 'ask', 'near': 'ask', 'mid': 'ask'} and pact.jobs == {'ask': True}
+    assert pact.helping == {'far': 'ask', 'mid': 'ask'} and pact.jobs == {'ask': True}      # the view's role colours
     assert pact.counts['pact_yields'] == 2 and pact.counts['pact_goes_by_first'] == 1
     pact.release()
     assert env.tau_holds == {} and pact.pacts == {}
