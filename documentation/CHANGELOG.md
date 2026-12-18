@@ -67,7 +67,12 @@ and results, what was tested, and the limits.
   the wanted lane that was made as a gentle regular draw): the asking car stands under release v8's pact and
   `av-v8-ahead`'s, and is in after 4.3 to 4.4 s with nobody under 33 mph under `av-v8-own`, `av-v8-pace` and
   `av-v8-own-pace`; ten seeds of each in the cloud: no full stop at the I-10 lane drop (asking ahead: 4), full
-  stops 15 / 24 / 23 against 36, speeds not lower, 0 collisions. The dense check of `av-v8-room` and
+  stops 15 / 24 / 23 against 36, speeds not lower, 0 collisions; thirty seeds of each on the PC beside asking
+  ahead (120 runs, 0 collisions, asking ahead repeating its first thirty exactly): 55 / 61 / 51 full stops
+  against 67, not told apart (the car's own figure x 0.82, 0.35 to 2.02), splits missed by hivemind cars 172 /
+  170 / 175 against 223 (x 0.77, 0.66 to 0.90), at the I-10 lane drop 11 / 6 / 2 stops against 10 (a hivemind
+  car still stands at the lane's end three times in nine hours of traffic with the car's own figure: twice a
+  regular car was passing it as its lane ran out, once a line of through cars). The dense check of `av-v8-room` and
   `av-v8-ahead` on the PC (2,000 and 1,400 cars, 80%, three seeds, with v7 and v8 on the same seeds; 24 runs, 0
   collisions, 0 teleports, strict check without problems; the v7 and v8 cells repeat the first check to the
   kilometre): `av-v8-ahead` against v8 at 2,000 / 1,400 cars: distance +1.6% / +2.5%, hard brakes over 3 m/s² per

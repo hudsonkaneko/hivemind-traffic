@@ -185,8 +185,9 @@ Every limit in the v3 to v7 guides still applies. New in v8:
     `av-v8-own`, `av-v8-pace` and `av-v8-own-pace` are `av-v8-ahead` with a correction for the cause of the
     hivemind stops still left (item 11). `av-v8-room` and `av-v8-ahead` passed the dense check at 1,400 and 2,000
     cars against v8 (0 collisions, distance +2% on average, hard braking level), with regular cars' missed splits
-    at 2,000 cars back at v7's level (4.4 per 100 legs against v8's 3.1); the last three have ten seeds and no
-    dense check ([moving-merge-v8.md](moving-merge-v8.md), sections 8 and 9).
+    at 2,000 cars back at v7's level (4.4 per 100 legs against v8's 3.1); over thirty seeds the last three
+    count 51 to 61 full stops, not told from `av-v8-ahead`'s 67, with a quarter fewer splits missed by hivemind
+    cars, and have no dense check ([moving-merge-v8.md](moving-merge-v8.md), sections 8 and 9).
 11. **The speed a car keeps to behind a merging car is too fast for five hivemind cars in six.** The rule takes
     the AV type's braking figure (2 x sqrt(1.5 x 2.0)) for every hivemind car. SUMO 1.27.1 works that figure out
     when a driver type is made, and a hivemind car is made with a regular driver's draw and given the AV type's
