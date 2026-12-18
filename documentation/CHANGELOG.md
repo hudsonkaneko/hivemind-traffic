@@ -78,7 +78,18 @@ and results, what was tested, and the limits.
   kilometre): `av-v8-ahead` against v8 at 2,000 / 1,400 cars: distance +1.6% / +2.5%, hard brakes over 3 m/s² per
   car-step +0.7% / -4.6%, time standing 21.8% against 21.3% / 11.7% against 12.1%, jerk over 10 m/s³ +2.6% /
   -0.8%; regular cars' missed splits per 100 legs 4.42 against 3.13 (higher in every seed; v7 4.03) / 1.49 against
-  1.70; cars per hour through the I-10 lane drop -7% / -3.5%.
+  1.70; cars per hour through the I-10 lane drop -7% / -3.5%. Two more runs of v8 and `av-v8-ahead` at 2,000 cars
+  in the cloud (seeds 2 and 3; at this density a seed gives another run on another machine) say level and fewer:
+  over the five runs regular cars' missed splits are 3.7 against 3.4 per 100 legs (x1.10, 0.75 to 1.45; counted
+  over every leg of the measured window 9.2 against 7.9, x1.17, 0.88 to 1.50) and the lane drop passes 5% fewer
+  cars, neither told apart from no difference; more than four in five of those missed splits are at the two short exits
+  with standing queues, with either build. The dense check of `av-v8-own`, `av-v8-pace` and `av-v8-own-pace` on the
+  PC beside those cells (the same seeds; 18 runs, 0 collisions, 0 teleports, strict check without problems):
+  `av-v8-own` against v8 at 2,000 / 1,400 cars: distance -1.2% / +0.8%, hard brakes over 3 m/s² per car-step
+  +0.1% / +4.4%, time standing 22.9% against 21.3% / 11.4% against 12.1%; it passes the bar set before the
+  runs, as do the two rules together, and the pace rule alone does not (more time standing than v8 in every seed
+  at 2,000 cars). Regular cars' missed splits at 2,000 cars with `av-v8-own`: 4.9 per 100 legs against v8's 3.1
+  in those three seeds (v7 4.1), as with every corrected variant, all set against the same three cells of v8.
 - **Limits:** v8 does not end full stops at merges: 97 hivemind stops with the road ahead open in 540 minutes
   of the view's traffic (26 in the first 180), nearly all at the I-10 eastbound lane drop, where a regular car that does not take the
   gap held open for it slows to a stand at its lane's end, the hivemind car beside it stands with it and the
@@ -94,9 +105,9 @@ and results, what was tested, and the limits.
   other to a stand. The same figure is in the car-following of every car of the uniform AV type in every release
   since v2, hivemind or plain: the type is not uniform in how hard a car reacts to closing on the car ahead. The
   same cars carry the same draws in every arm, so differences between arms are not touched; nothing was changed
-  there. The six candidate arms are not the release: `av-v8-room` and `av-v8-ahead` give up, at 2,000 cars, the
-  fewer missed splits of regular cars that v8 has over v7, and the last three have ten seeds, not thirty. Do not
-  report them.
+  there. The six candidate arms are not the release: `av-v8-room` and `av-v8-ahead` may give up, at 2,000 cars, the
+  fewer missed splits of regular cars that v8 has over v7 (three seeds say so, five runs do not tell), and of
+  the last three `av-v8-pace` did not pass the dense check. Do not report them.
   [How-to](release-v8.md), [the measurements behind it](moving-merge-v8.md).
 
 ## 2026-12-17 - Release v7.2: a green dot on lone hivemind cars in the 3D view

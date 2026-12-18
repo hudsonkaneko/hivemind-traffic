@@ -546,12 +546,45 @@ seed, 0 collisions) both candidates pass at both densities: where the roads are 
 distance and no braking. Asking ahead of time makes 92,000 to 95,000 asks of its own in three runs and the count
 of pacts does not grow (1.07 million against 1.06 million at 2,000 cars).
 
-Two things outside that bar go the other way at 2,000 cars. **Regular cars miss more of their splits** than with
-v8: 4.4 per 100 legs against 3.1, in every seed, with either candidate (the room alone: 4.3, in every seed, and
+Two things outside that bar go the other way at 2,000 cars in these three seeds. Regular cars miss more of their
+splits than with v8: 4.4 per 100 legs against 3.1, in every seed, with either candidate (the room alone: 4.3, in every seed, and
 at 1,400 cars 2.8 against 1.7 in every seed; asking ahead of time at 1,400: 1.5). That is v7's level (4.0, and
 `av-v8-ahead` is above v7 in every seed, by 4 to 15%), so the gain v8 had there over v7 is not kept. And the I-10
 lane drop passes 7% fewer cars an hour than with v8 (3.5% fewer than with v7) while the fleet as a whole covers
-more distance. Neither was traced. Three seeds; the split counts of single seeds range from 1.0 to 5.8.
+more distance. Three seeds; the split counts of single seeds range from 1.0 to 5.8 (next paragraph).
+
+**Neither reading is carried by three seeds; five runs do not tell the builds apart.** Two cells each of v8 and
+`av-v8-ahead` at 2,000 cars (seeds 2 and 3) were run again in the cloud with a log of every missed split, and
+the PC's cells were counted again from their `legs.csv`. At this density the same code and seed do not give the
+same run on the two machines (seed 3 of v8: 16 missed splits of regular cars in the scored legs on the PC, 19 in
+the cloud), so the cloud's cells are two more runs of each build, not repeats. The figure of the tables above
+(legs that arrived, `legs_score` of `run.json`) counts 11 to 25 missed splits of regular cars a run. The handoff
+guide's count (every leg of the measured window, arrived or not: `counted` in `legs.csv`) has 28 to 63.
+
+| 2,000 cars, regular cars | v8 | `av-v8-ahead` |
+| --- | --- | --- |
+| Missed splits per 100 scored legs, PC seeds 1, 2, 3 | 3.1, 3.0, 3.3 | 3.7, 5.1, 4.4 |
+| the same, cloud seeds 2, 3 | 2.9, 4.6 | 2.7, 2.6 |
+| the five runs together | 3.4 (73 in 2,162 legs) | 3.7 (78 in 2,109), x1.10 (0.75 to 1.45) |
+| Missed splits per 100 legs of the measured window, PC seeds 1, 2, 3 | 5.5, 10.0, 6.8 | 10.0, 13.1, 8.5 |
+| the same, cloud seeds 2, 3 | 7.4, 10.1 | 7.6, 7.2 |
+| the five runs together | 7.9 (197 in 2,484 legs) | 9.2 (225 in 2,435), x1.17 (0.88 to 1.50) |
+| Cars per hour through the I-10 eastbound lane drop, PC seeds 1, 2, 3 | 1,944, 1,743, 1,920 | 1,692, 1,755, 1,764 |
+| the same, cloud seeds 2, 3 | 1,851, 1,746 | 1,668, 1,887 |
+| the five runs together | 1,841 | 1,753, -5% |
+
+(Ranges: the ratio of the two builds' totals with the runs drawn again 20,000 times.) On the PC the larger count
+says the same as the smaller one, more missed splits with asking ahead in each of the three seeds; in the cloud
+the two seeds say level and fewer. Over the five runs the corrected build has 10 to 17% more missed splits of
+regular cars and 5% less flow at the lane drop, and neither is told apart from no difference: one run differs
+from the next by more than the builds do (5.5 to 10.1 per 100 legs within v8; the lane drop's flow over five
+minutes is anywhere between 1,570 and 2,320 cars an hour within one run). v7 on the PC's three seeds:
+9.4 per 100 legs of the window (11.2, 10.1, 7.0), so the corrected build is at v7's level and v8 as first checked
+may be below it. **Where** the splits are missed does not move: in the four cloud runs 82 to 87% of regular
+cars' missed splits of the measured window are at the two short exits with standing queues where they have been
+since v5 (the ends of `w519326495` and `w969805084`: 82 of 98 and 74 of 85 with asking ahead, 77 of 94 and 94 of
+108 with v8), and no road has misses with one build that it does not have with the other. Ten seeds a build at
+2,000 cars would settle whether there is a cost of this size; these five do not.
 
 **A rule that was tried and dropped.** Judging a yield with the asking car's own braking, and giving it up when it
 can no longer be reached, so that the two do not slow each other down: 170 full stops in four seeds against 23
@@ -702,8 +735,72 @@ it that may ease off at no more than 2 m/s² cannot fall back from it**, and the
 Up to that point the rules do their work; what is left are the times when the lane beside the ramp car is taken
 until that point by cars that cannot be asked, or that go by. Not corrected here: a car that yields harder near a
 lane's end is a change to what the pact may ask of a car, and a pact that keeps a yield when a nearer car asks
-changes one decision in ten (143 yields in ten minutes of one seed would have been kept) and needs its own
-thirty seeds.
+was tried and is not a gain (next paragraph).
+
+**A pact that keeps its yields: tried in a copy outside the tree, not taken.** The rule: a yield stands for as long
+as the car is behind the car it yielded to, whichever car is the nearest; a car may hold several and keeps to the
+lowest of their speeds (a unit test with two asking cars; with the setting off the arm above is the same run, every
+frame of seed 8). On the event it was written for it works: seed 14 run again with the setting switched on four
+seconds before the two lines meet, the same run to that moment frame for frame, has no full stop where eight cars
+stopped. All four ramp cars are in the through lane 18 s after the first came onto the road, and the slowest of the
+nine cars is at 17 mph. Over the ten seeds it is not a gain: 26 full stops against 15 (by seed 1, 2, 0, 10, 2, 1, 0,
+1, 1, 8 against 1, 3, 0, 1, 0, 3, 0, 7, 0, 0), 6 of them at the I-10 lane drop where the ten seeds without it have
+none; 1,732 yields kept among 21,644; mean speeds the same (54.2 and 55.9 mph); 0 collisions. Ten seeds do not rank
+two builds, and most of the difference is jams of the kinds above that fall in other seeds. One stand is the rule's
+own (seed 10, minute 2:09 to 2:24): two ramp cars are blocked from the middle lane and slow to a stand; a through
+car that yielded to them from 100 m back eases off all the way down from 58 mph, and when it is beside them at 9
+mph, where the rule above takes the nearest asking car and goes by, it goes on yielding and stands with the road
+ahead open; the car behind it stands too. So the two faults are the two sides of one decision: going by a car that
+asks strands it (the rule dropped above, correction 5 of the candidate, the line of seed 14), and yielding on to a
+car that is losing speed takes the through lane down with it. What tells the two apart at the moment of deciding,
+whether the asking car will still be moving when the room is there, was not found here.
+
+**The dense check of the three** (tags `v8-own-dense` and `v8-own-1400`, commit d6a7ade, the PC; 2,000 and 1,400
+cars, 80%, seeds 1 to 3, beside the cells of v8 and `av-v8-ahead` on the same seeds from the check above; 18
+runs, 0 collisions, 0 teleports, strict check without problems):
+
+| 2,000 cars | v8 | `av-v8-ahead` | `av-v8-own` | `av-v8-pace` | `av-v8-own-pace` | `av-v8-own` against v8, by seed |
+| --- | --- | --- | --- | --- | --- | --- |
+| Distance, whole fleet | 29,628 km | 30,109 km | 29,264 km | 29,136 km | 29,820 km | -1.2% (-2.5, +5.8, -6.0) |
+| Share of time standing | 21.3% | 21.8% | 22.9% | 23.6% | 22.3% | higher in two seeds, lower in one |
+| Hard brakes over 3 m/s² per 1,000 car-steps | 0.642 | 0.647 | 0.643 | 0.608 | 0.621 | +0.1% (-0.3, -3.5, +3.8) |
+| Hard brakes over 4.5 m/s² per 1,000 km | 32.4 | 32.0 | 32.4 | 31.0 | 34.0 | level |
+| Jerk over 10 m/s³ per 1,000 car-steps | 8.71 | 8.93 | 8.68 | 8.81 | 9.00 | -0.3% |
+| Fuel per 100 km | 9.53 l | 9.47 l | 9.60 l | 9.65 l | 9.52 l | +0.8% |
+| Missed splits per 100 scored legs, regular cars | 3.14 | 4.42 | 4.87 | 4.35 | 4.45 | 3.6, 5.1, 5.9 against 3.1, 3.0, 3.3 |
+| the same per 100 legs of the measured window | 7.4 | 10.5 | 10.6 | 10.3 | 9.1 | 9.2, 9.8, 12.6 against 5.5, 10.0, 6.8 |
+| Cars per hour through the I-10 eastbound lane drop | 1,869 | 1,737 | 1,735 | 1,733 | 1,793 | -7% (-13, +7, -13) |
+
+| 1,400 cars | v8 | `av-v8-ahead` | `av-v8-own` | `av-v8-pace` | `av-v8-own-pace` | `av-v8-own` against v8, by seed |
+| --- | --- | --- | --- | --- | --- | --- |
+| Distance, whole fleet | 30,146 km | 30,895 km | 30,374 km | 30,119 km | 30,761 km | +0.8% (+5.5, +2.0, -4.8) |
+| Share of time standing | 12.1% | 11.7% | 11.4% | 12.9% | 11.6% | lower in two seeds, higher in one |
+| Hard brakes over 3 m/s² per 1,000 car-steps | 0.371 | 0.354 | 0.388 | 0.407 | 0.357 | +4.4% (+5.1, -2.8, +10.6) |
+| Hard brakes over 4.5 m/s² per 1,000 km | 23.0 | 19.7 | 22.7 | 23.9 | 25.0 | level |
+| Jerk over 10 m/s³ per 1,000 car-steps | 7.16 | 7.10 | 7.43 | 7.33 | 7.32 | +3.8% |
+| Fuel per 100 km | 8.17 l | 8.10 l | 8.14 l | 8.21 l | 8.13 l | -0.4% |
+| Missed splits per 100 scored legs, regular cars | 1.69 | 1.49 | 1.70 | 2.66 | 1.66 | 0.6, 2.2, 2.3 against 1.3, 2.4, 1.4 |
+| the same per 100 legs of the measured window | 3.4 | 2.8 | 3.1 | 4.6 | 3.6 | |
+| Cars per hour through the I-10 eastbound lane drop | 1,794 | 1,731 | 1,810 | 1,739 | 1,795 | +0.9% |
+
+By the bar of the check above (against v8 on the same seeds: mean distance not more than 2% lower and not lower
+in every seed, hard brakes over 3 m/s² not more than 5% higher in every seed, time standing not higher in every
+seed, 0 collisions) the car's own figure passes at both densities and so do the two rules together; the pace
+rule alone does not (more time standing than v8 in every seed at 2,000 cars). The car's own figure passes
+without room to spare at 2,000 cars: 1.2% less distance than v8 and 2.8% less than `av-v8-ahead`, more time
+standing in two seeds of three, where single seeds differ by 6% either way. By the rule set before its thirty
+seeds (full stops and hivemind stops with the road open not above `av-v8-ahead`'s, no more jams begun by a
+hivemind car at the I-10 lane drop, this bar passed) **`av-v8-own` is the corrected build to put forward as
+release v8**, ahead of `av-v8-ahead`: one more cause removed that is shown in SUMO itself, a quarter fewer splits
+missed by hivemind cars over thirty seeds, and nothing that thirty seeds or this check tell apart in stops,
+distance or braking.
+
+Regular cars' missed splits at 2,000 cars read as they did for asking ahead of time: each of the five corrected
+variants is above v8's three cells (8.8 to 10.6 per 100 legs of the window against 7.4; v7 9.4) and passes 4 to
+7% fewer cars through the lane drop. All five are set against the same three cells of v8, and the cloud's two
+further runs of v8 are higher than those three (7.4 and 10.1). Whether v8 as first checked is better here than
+the corrected builds or its three cells were light ones, three seeds do not say. Seven more seeds of v7, v8 and
+`av-v8-own` at 2,000 cars are the check for it (tag `v8-dense-10`, not in this note yet).
 
 **The same figure is in every release's car-following.** The IDM uses it for how much room a car wants while it
 closes on the car ahead (speed x closing speed / the figure). Every car of the uniform AV type, hivemind or plain
@@ -713,9 +810,9 @@ the AV type's values say. A seed's cars carry the same draws in every arm, so di
 touched by it; the AV arms' own numbers are those of this type as it runs. It is not changed here: that would
 move every arm's cells (a new baseline).
 
-**None of these arms is release v8.** `av-v8-room` and `av-v8-ahead` have their thirty seeds and their dense
-check and are candidates until one of them is made the release. The three after them have their thirty seeds and
-no dense check yet.
+**None of these arms is release v8.** `av-v8-room`, `av-v8-ahead`, `av-v8-own` and `av-v8-own-pace` have their
+thirty seeds and their dense check and are candidates until one of them is made the release; `av-v8-pace` did
+not pass the dense check.
 
 ## 10. Limits
 
@@ -745,7 +842,7 @@ no dense check yet.
    (cause 5) is a gain over thirty seeds and the other four, each alone, add nothing (section 9); it and the rule
    for what was left after it are candidate arms (`av-v8-room`, `av-v8-ahead`): 67 full stops over thirty seeds
    where v8 has 618, no loss of distance or braking at 1,400 and 2,000 cars, and at 2,000 cars regular cars'
-   missed splits back at v7's level (section 9).
+   missed splits at v7's level, 10 to 17% above v8's over five runs and not told apart from it (section 9).
 10. **SUMO's emergency braking on zipper approach lanes** (a lane change that finishes at the junction) is in
     every arm. Holding the lane before zipper junctions, as release v6 does before ten other junctions, would
     change every arm's baseline; it was not tried.
