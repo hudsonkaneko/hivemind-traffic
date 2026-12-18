@@ -180,6 +180,35 @@ KINDS = (('Sumo', SUMO_COLOR), ('Policy', POLICY_COLOR), ('Asking', ASKING_COLOR
 FLEET_MODES = ('points', 'instanceable', 'plain')
 SHARE_SCENES = ('la-integrated', 'la-sumo-hive')    # scenes whose frames carry roles and whose share is of all cars
 VIEWS = ('overview', 'merge', 'follow', 'chase', 'free')
+# The LA model's detailed interchange: |x|, |y| <= about 705 m in the model frame (ENU metres, origin where the I-10
+# and I-110 mainlines cross; highway_usd/la_10_110*/lanegraph.json). The four simulation loops lie outside it and hold
+# 62% of all lane length, so a car picked at random spends most of its time on them.
+DETAIL_HALF_M = 700.
+CHASE_PICK_HALF_M = 520.    # the follow and chase cameras only take up a car this far in
+
+
+def in_detail(x, y, half=DETAIL_HALF_M):
+    return abs(x) <= half and abs(y) <= half
+
+
+def pick_follow(cars, current, detail=True):
+    """The car the follow and chase cameras track. cars: {id: (x, y, z, yaw radians, hivemind)}.
+    detail=False: the old rule (keep the current hivemind car; else the first hivemind id). detail=True: keep the
+    current hivemind car while it is inside the detailed interchange; else a hivemind car inside CHASE_PICK_HALF_M
+    heading inwards, the farthest from the centre (the longest stay ahead of it), else the one nearest the centre;
+    with none inside, the old rule."""
+    if current in cars and cars[current][4] and (not detail or in_detail(*cars[current][:2])):
+        return current
+    ours = sorted(v for v, c in cars.items() if c[4])
+    if detail:
+        inside = [v for v in ours if in_detail(*cars[v][:2], CHASE_PICK_HALF_M)]
+        inbound = [v for v in inside
+                   if -cars[v][0] * math.cos(cars[v][3]) - cars[v][1] * math.sin(cars[v][3]) > 0.]
+        if inbound:
+            return max(inbound, key=lambda v: math.hypot(*cars[v][:2]))
+        if inside:
+            return min(inside, key=lambda v: math.hypot(*cars[v][:2]))
+    return ours[0] if ours else (next(iter(cars)) if cars else None)
 
 
 # --- the link to the traffic server --------------------------------------------------------------------------
@@ -1976,9 +2005,11 @@ class Viewer:
     def _track(self, cars):
         if self.view not in ('follow', 'chase'):
             return
-        if self.follow_id not in cars or not cars[self.follow_id][4]:
-            ours = sorted(v for v, c in cars.items() if c[4])
-            self.follow_id = ours[0] if ours else (next(iter(cars)) if cars else None)
+        picked = pick_follow(cars, self.follow_id, detail=self.la and self.args.chase_area == 'detail')
+        if picked != self.follow_id:
+            self.follow_id = picked
+            if picked is not None:
+                self.log('follow', car=picked, at=[round(v, 1) for v in cars[picked][:2]])
         if self.follow_id is None:
             return
         x, y, z, yaw, _ = cars[self.follow_id]
@@ -2428,6 +2459,10 @@ def main():
     parser.add_argument('--window-port', type=int, default=47111)
     parser.add_argument('--view', choices=VIEWS, default='merge',
                         help='the camera at the start (free: the camera the person flies, scripts/free_camera.py)')
+    parser.add_argument('--chase-area', choices=('detail', 'any'), default='detail',
+                        help='LA scenes: detail (default) keeps the follow and chase cameras on hivemind cars inside '
+                             'the detailed interchange (|x|, |y| <= 700 m), switching car when one drives out onto a '
+                             'simulation loop; any: the first hivemind car, wherever it goes')
     parser.add_argument('--no-window-process', action='store_true', help='do not start scripts/live_window.py')
     parser.add_argument('--width', type=int, default=1280)
     parser.add_argument('--height', type=int, default=720)
