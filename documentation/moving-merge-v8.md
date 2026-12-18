@@ -735,8 +735,25 @@ it that may ease off at no more than 2 m/s² cannot fall back from it**, and the
 Up to that point the rules do their work; what is left are the times when the lane beside the ramp car is taken
 until that point by cars that cannot be asked, or that go by. Not corrected here: a car that yields harder near a
 lane's end is a change to what the pact may ask of a car, and a pact that keeps a yield when a nearer car asks
-changes one decision in ten (143 yields in ten minutes of one seed would have been kept) and needs its own
-thirty seeds.
+was tried and is not a gain (next paragraph).
+
+**A pact that keeps its yields: tried in a copy outside the tree, not taken.** The rule: a yield stands for as long
+as the car is behind the car it yielded to, whichever car is the nearest; a car may hold several and keeps to the
+lowest of their speeds (a unit test with two asking cars; with the setting off the arm above is the same run, every
+frame of seed 8). On the event it was written for it works: seed 14 run again with the setting switched on four
+seconds before the two lines meet, the same run to that moment frame for frame, has no full stop where eight cars
+stopped. All four ramp cars are in the through lane 18 s after the first came onto the road, and the slowest of the
+nine cars is at 17 mph. Over the ten seeds it is not a gain: 26 full stops against 15 (by seed 1, 2, 0, 10, 2, 1, 0,
+1, 1, 8 against 1, 3, 0, 1, 0, 3, 0, 7, 0, 0), 6 of them at the I-10 lane drop where the ten seeds without it have
+none; 1,732 yields kept among 21,644; mean speeds the same (54.2 and 55.9 mph); 0 collisions. Ten seeds do not rank
+two builds, and most of the difference is jams of the kinds above that fall in other seeds. One stand is the rule's
+own (seed 10, minute 2:09 to 2:24): two ramp cars are blocked from the middle lane and slow to a stand; a through
+car that yielded to them from 100 m back eases off all the way down from 58 mph, and when it is beside them at 9
+mph, where the rule above takes the nearest asking car and goes by, it goes on yielding and stands with the road
+ahead open; the car behind it stands too. So the two faults are the two sides of one decision: going by a car that
+asks strands it (the rule dropped above, correction 5 of the candidate, the line of seed 14), and yielding on to a
+car that is losing speed takes the through lane down with it. What tells the two apart at the moment of deciding,
+whether the asking car will still be moving when the room is there, was not found here.
 
 **The same figure is in every release's car-following.** The IDM uses it for how much room a car wants while it
 closes on the car ahead (speed x closing speed / the figure). Every car of the uniform AV type, hivemind or plain
