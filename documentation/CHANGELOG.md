@@ -5,6 +5,29 @@ Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures. Release entries state what changed, how it affects tests
 and results, what was tested, and the limits.
 
+## 2026-12-17 - The live 3D view can draw the textured city model
+
+- **Changed:** new `highway_usd/la_10_110_city/`, a teammate's environment build of the LA model (December 15): the
+  same road decks, lane paint, lane graph, spawn points, signs, origin and units as `highway_usd/la_10_110`, with
+  procedural PBR textures, a textured sky dome, detailed buildings, landscaping, sidewalks and street paint, and
+  about 10,000 trees, lights, signals and street furniture. Barriers, piers, bridge structure and light poles have
+  new shapes inside their old envelopes. `scripts/live_isaac_viewer.py --road-model city` draws it (default
+  `standard`, the model as before); with it the view's own sky dome is left off, so the model's textured sky lights
+  the scene. `PROVENANCE.md` in the new folder lists the source, what was left out (the flattened `.usdc`) and the
+  checks.
+- **Effect on tests and results:** view only. SUMO, the sweep, the traffic server and every test still use
+  `highway_usd/la_10_110`; no cell changes. New `tests/test_road_model_city.py` checks that both models keep the
+  same lane graph, signs, origin, units and deck geometry.
+- **Tested:** before adding it, every layer compared with the current model: decks and paint have the same points
+  and faces, lane graph and signs byte-identical, sim layer the same apart from materials and the sky; no building,
+  tree, prop, sidewalk or landscape geometry inside any lane's space (1.63 m either side of the centre, 0.15 to
+  4.2 m up). Repository audit clean. Isaac Sim, headless, `la-sumo-hive` with 600 cars, five fixed cameras on each
+  model: cars sit on the city model's lanes as on the standard one, the sky and textures show, 57.1 frames per
+  second against 57.2 with the standard model (the PC's RTX 5070).
+- **Limits:** about 94 MB more in the repository. Frame rate measured at 600 cars only, not at 1,400 or 2,000.
+  `--light dusk` dims only the view's own sun with this model (the model's textured sky and sun stay at day
+  strength, as the standard model's own lights already did).
+
 ## 2026-12-15 - The repository keeps only what the releases use
 
 - **Changed:** main keeps what release v7 runs or documents: the sweep and every arm from v2 to v7 with the no-link

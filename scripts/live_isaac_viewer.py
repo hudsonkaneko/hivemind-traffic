@@ -68,6 +68,10 @@ NETWORK = ROOT / 'outputs/highway-flow-rl/v02/network-screen-01/candidate/networ
 LA_NETWORK = ROOT / 'outputs/live-loop/la-net-01/network.net.xml'     # traffic/la_loop_network.py builds it
 LA_CORRIDOR_NETWORK = ROOT / 'outputs/highway-flow-rl/v12/la-corridors-exact-01/la-110-sb-adams-onramp/network.net.xml'
 LA_MODEL = ROOT / 'highway_usd/la_10_110/la_10_110.usda'
+# --road-model: the LA model the view draws. Both have the same decks, lane paint, lane graph, origin and units
+# (highway_usd/la_10_110_city/PROVENANCE.md); city adds textures, a textured sky, buildings, sidewalks and street
+# props. Only the drawing changes: SUMO and the traffic server use the same lanes with either.
+ROAD_MODELS = {'standard': LA_MODEL, 'city': ROOT / 'highway_usd/la_10_110_city/la_10_110.usda'}
 LA_VIEWS = dict(overview='Overview_FromSouth', merge='Interchange_FromSE', loops='TopDown_WithLoops')
 SANDBOX_LEVEL = (2000, 80)          # experiments/live_traffic_server.DEFAULTS['la-sandbox']
 # Where the sandbox's free camera starts (eye, target; metres): 60 m up beside the I-10 main lanes, looking along
@@ -1651,10 +1655,14 @@ class Viewer:
         stage.SetDefaultPrim(world.GetPrim())
         road = stage.DefinePrim('/World/Road', 'Xform')
         # the road: the LA model itself (its own layers, unchanged) or the corridor built from the SUMO lanes
-        road.GetPayloads().AddPayload(str(LA_MODEL) if self.la else str(self.out / 'layers/road.usda'))
+        road_model = ROAD_MODELS[getattr(args, 'road_model', 'standard')]
+        road.GetPayloads().AddPayload(str(road_model) if self.la else str(self.out / 'layers/road.usda'))
         stage.DefinePrim('/World/Traffic', 'Xform')
         dusk = getattr(args, 'light', 'day') == 'dusk'
-        UsdLux.DomeLight.Define(stage, '/World/Lights/Sky').CreateIntensityAttr(110. if dusk else 900.)
+        # the city model brings its own textured sky dome (/World/Road/Lights/Sky): the view's plain dome is left off,
+        # so the sky shows and the scene is not lit by two domes
+        if not (self.la and getattr(args, 'road_model', 'standard') == 'city'):
+            UsdLux.DomeLight.Define(stage, '/World/Lights/Sky').CreateIntensityAttr(110. if dusk else 900.)
         sun = UsdLux.DistantLight.Define(stage, '/World/Lights/Sun')
         sun.CreateIntensityAttr(250. if dusk else 2500.)
         sun.AddRotateXYZOp().Set(Gf.Vec3f(-40., -15., 30.))
@@ -2265,6 +2273,10 @@ def main():
                              'on rerouting reports); beads: moving beads only')
     parser.add_argument('--light', choices=('day', 'dusk'), default='day',
                         help='dusk: a dim sky and sun, so the glowing links and the hivemind marks stand out')
+    parser.add_argument('--road-model', choices=tuple(ROAD_MODELS), default='standard',
+                        help='LA scenes: standard (highway_usd/la_10_110, default) or city (highway_usd/la_10_110_city: '
+                             'the same roads and lanes with textures, a textured sky, buildings, sidewalks and street '
+                             "props; the view's own sky dome is off, the model's lights the scene)")
     parser.add_argument('--link-capacity', type=int, default=1500, help='links drawn at once at most')
     parser.add_argument('--launch-server', action='store_true', help='start experiments/live_traffic_server.py')
     parser.add_argument('--test', help='a JSON list of [seconds, action, value] steps, or @file holding one: a scripted test')
@@ -2300,6 +2312,8 @@ def main():
     parser.add_argument('--jpeg-quality', type=int, default=85,
                         help='of the frames sent to the desktop window and to scripts/record_live_frames.py')
     args = parser.parse_args()
+    if args.road_model != 'standard' and not (args.replay or args.scene.startswith('la')):
+        parser.error('--road-model applies to the LA scenes only')
     if args.replay:
         # the replay is of the LA model; the window's slider is a share of all cars; no server to start
         args.scene, args.launch_server = 'la-sumo-hive', False
