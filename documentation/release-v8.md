@@ -185,7 +185,8 @@ Every limit in the v3 to v7 guides still applies. New in v8:
     `av-v8-own`, `av-v8-pace` and `av-v8-own-pace` are `av-v8-ahead` with a correction for the cause of the
     hivemind stops still left (item 11). `av-v8-room` and `av-v8-ahead` passed the dense check at 1,400 and 2,000
     cars against v8 (0 collisions, distance +2% on average, hard braking level), with regular cars' missed splits
-    at 2,000 cars back at v7's level (4.4 per 100 legs against v8's 3.1); over thirty seeds the last three
+    at 2,000 cars at v7's level in three seeds (4.4 per 100 legs against v8's 3.1) and 10 to 17% above v8's over
+    five runs, which those runs do not tell apart from no difference; over thirty seeds the last three
     count 51 to 61 full stops, not told from `av-v8-ahead`'s 67, with a quarter fewer splits missed by hivemind
     cars, and have no dense check ([moving-merge-v8.md](moving-merge-v8.md), sections 8 and 9).
 11. **The speed a car keeps to behind a merging car is too fast for five hivemind cars in six.** The rule takes
