@@ -138,11 +138,9 @@ arms show what each layer adds.
 | `av-tight-brake-room` | v4 + the link brakes a follower early + room for a merging human | v5 hivemind arm |
 | `av-v6` | v5 + a linked car closes on its hivemind leader slowly | v6 hivemind arm |
 | `av-v7` | v6 + when the link stops braking a car, the braking is eased off instead of dropped at once | v7 hivemind arm |
-| `av-v8` | v7 + hivemind cars behind a car that needs their lane make room at speed, and a line opens a slot before a zipper merge | **v8 hivemind arm (latest)** |
-| `av-v8-next` | v8 + five corrections for stops traced in v8 | a candidate, **not a release arm**: over thirty seeds no better than one of the five alone, not run dense ([moving-merge-v8.md](moving-merge-v8.md), sections 8 and 9) |
-| `av-v8-room` | v8 + a regular car that asks to merge is given more road than SUMO's rule | a candidate, **not a release arm**: a third of v8's full stops over thirty seeds of the view's traffic; dense check not done |
-| `av-v8-ahead` | `av-v8-room` + before a lane that ends, a car asks for the lanes its route needs ahead of time | a candidate, **not a release arm**: 67 full stops over thirty seeds of the view's traffic (v8 618, v7 1,705); dense check passed against v8; regular cars' missed splits at 2,000 cars are at v7's level, and five runs do not tell them from v8's |
-| `av-v8-own`, `av-v8-pace`, `av-v8-own-pace` | `av-v8-ahead` + the speed a car keeps to behind a merging car worked out with the braking figure SUMO has for that car; or a car that yields close behind it no faster than it; or both | candidates, **not release arms**: over thirty seeds 51 to 61 full stops, not told from `av-v8-ahead`'s 67, and a quarter fewer splits missed by hivemind cars; dense check passed against v8 by `av-v8-own` and `av-v8-own-pace`, not by `av-v8-pace` ([moving-merge-v8.md](moving-merge-v8.md), section 9) |
+| `av-v8` | v7 + hivemind cars behind a car that needs their lane make room at speed (a regular car is given more room, a car asks ahead of time before a lane that ends, and the speed is worked out with SUMO's braking figure for each car), and a line opens a slot before a zipper merge | **v8 hivemind arm (latest)** |
+| `av-v8-first`, `av-v8-room`, `av-v8-ahead` | `av-v8` as it was first checked, without those three corrections, and the two steps from it to v8 | **not release arms**: in the tree so that the tables of [moving-merge-v8.md](moving-merge-v8.md) can be run again. Over thirty seeds of the view's traffic 618, 205 and 67 full stops (v8 55, v7 1,705) |
+| `av-v8-pace`, `av-v8-own-pace`, `av-v8-next` | corrections that were measured and left out of v8 | **not release arms** ([moving-merge-v8.md](moving-merge-v8.md), sections 8 and 9) |
 | `av-tight-app` | `av-off` + 0.4 s behind anyone + a navigation app | no-link control of v4 to v8 (command line only) |
 
 Parts and side arms (`av-follow`, `av-reroute`, `av-app`, `av-gap`, `av-tight`, `av-tight-brake`, `av-tight-room`,
