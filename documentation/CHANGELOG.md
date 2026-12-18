@@ -5,6 +5,28 @@ Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures. Release entries state what changed, how it affects tests
 and results, what was tested, and the limits.
 
+## 2026-12-17 - The live 3D view marks lone hivemind cars with a green dot
+
+- **Changed:** in `scripts/live_isaac_viewer.py`, each hivemind car with no link drawn carries a small glowing green
+  dot (0.25 m radius, one size at every distance) hovering over its roof. The dot shrinks away over 0.4 s once one of
+  the car's links is drawn and grows back over 0.4 s when the car is on its own again, so a link drawn for a single
+  frame barely dents it. A car counts as linked by the same rule that draws its
+  roof node (not a report, under 60 m), now one function, `linked_cars`, shared by both. With `--links off` every
+  hivemind car has a dot. The panel has a **Lone-car dots: on / off** button (desktop window and in-app panel),
+  `--lone-dots on|off` sets the start (on by default), the panel text counts the dots, and scripted tests take a
+  `dots` step. Dots cast no shadow and never appear or vanish as instances: a hidden dot rides inside its car.
+- **Effect on tests and results:** view only. The traffic server, SUMO, the sweep and every result are unchanged.
+  New tests in `tests/test_hive_links.py`: dots only over unlinked hivemind cars (never SUMO cars, never a car with
+  a drawn link; reports and links over 60 m do not count), the fade out and back in, a new car in a slot starting
+  from nothing, the switch, and the panel button reaching the viewer.
+- **Tested:** whole suite 221 passed, 18 skipped; repository audit clean; the USD tests in
+  `tests/test_hive_links.py`, skipped without `pxr`, pass with it. In Isaac Sim 6.0.1 (`la-sumo-hive`, 600 cars,
+  50% hivemind with the v7 layers, city model, kinematic SUMO replay): dots over the lone hivemind cars and none
+  over linked ones; the `dots` step switched them off and on; the log counted dots part way through a fade; 0
+  collisions.
+- **Limits:** at a fixed size the dots are too small to see in the widest shots (hundreds of metres away). No
+  still caught a dot part way through its fade; the fade is checked by the test and the log.
+
 ## 2026-12-17 - Release v7.1: the textured city in the 3D view, and a 3D view launcher
 
 - **Changed:** release v7 plus the changes since it, none to driving code: the textured city model for the 3D view

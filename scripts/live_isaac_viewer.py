@@ -988,6 +988,14 @@ def node_points(cars):
             for vid, p in cars.items()}
 
 
+def linked_cars(cars, links, nodes=None):
+    """The cars at either end of a link the nodes style draws: not a report, both cars on the road, and the
+    segment shorter than LINK_NODES_MAX_M."""
+    nodes = node_points(cars) if nodes is None else nodes
+    return {v for src, dst, kind in links if kind != 4 and src in nodes and dst in nodes
+            and math.dist(nodes[src], nodes[dst]) < LINK_NODES_MAX_M for v in (src, dst)}
+
+
 class RoofNodes:
     """One PointInstancer of white spheres, an instance per fleet slot that follows its car."""
 
@@ -1033,8 +1041,7 @@ class RoofNodes:
                     self.slot_of[vid] = self.free.pop()
             slot_of = self.slot_of
         nodes = node_points(cars)
-        linked = {v for src, dst, kind in links if kind != 4 and src in nodes and dst in nodes
-                  and math.dist(nodes[src], nodes[dst]) < LINK_NODES_MAX_M for v in (src, dst)}
+        linked = linked_cars(cars, links, nodes)
         used = np.zeros(self.capacity, bool)
         n = 0
         for vid, (x, y, z) in nodes.items():
@@ -1049,6 +1056,111 @@ class RoofNodes:
         self._write()
         self.shown = n
         return n
+
+
+# --- lone-car dots --------------------------------------------------------------------------------------------------
+# A hivemind car with no link drawn gets a small glowing green dot hovering over its roof, so it stands apart from the
+# grey SUMO cars; the dot goes while one of its links is drawn. A dot is one car on its own, lines are cars working
+# together. One size at every distance: far away the dot is small.
+DOT_COLOR, DOT_GLOW = (.02, 1., .08), 2.     # (.15, 1, .3) x 3 read pale mint in Isaac, not green
+DOT_RADIUS_M = .25
+DOT_FADE_S = .4                 # a dot grows in or shrinks away over this long; a link drawn for one frame only dents it
+DOT_GAP_M = .5                  # roof to the dot's underside
+DOT_TUCK_Z = .6                 # a dot not shown rides inside its car's body (instances never appear or vanish: the
+                                # denoiser dropped instances that did, Isaac check 3 of the brake lights)
+
+
+def lone_dot_place(x, y, z, yaw):
+    return x - LINK_BACK_M * math.cos(yaw), y - LINK_BACK_M * math.sin(yaw), z + MARK_ROOF_M + DOT_GAP_M + DOT_RADIUS_M
+
+
+def lone_dots(cars, linked):
+    """{id: (x, y, z)}: the centre of the dot over each hivemind car (role 1) that has no drawn link."""
+    return {vid: lone_dot_place(x, y, z, yaw) for vid, (x, y, z, yaw, role) in cars.items()
+            if role == 1 and vid not in linked}
+
+
+class LoneDots:
+    """One PointInstancer of glowing green spheres, an instance per fleet slot that follows its car. Each slot keeps a
+    level, 0 to 1, that moves toward 1 while its car is a lone hivemind car and toward 0 otherwise, DOT_FADE_S end to
+    end; the dot's scale is its level."""
+
+    def __init__(self, stage, capacity=4000, on=True):
+        from pxr import Gf, Sdf, UsdGeom, UsdShade
+        import numpy as np
+        self.capacity, self.shown = int(capacity), 0
+        root = '/World/Traffic/LoneDots'
+        if stage.GetPrimAtPath(root):
+            stage.RemovePrim(root)
+        self.instancer = UsdGeom.PointInstancer.Define(stage, root)
+        look = UsdShade.Material.Define(stage, f'{root}/Looks/Dot')
+        shader = UsdShade.Shader.Define(stage, f'{root}/Looks/Dot/Shader')
+        shader.CreateIdAttr('UsdPreviewSurface')
+        shader.CreateInput('diffuseColor', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*DOT_COLOR))
+        shader.CreateInput('emissiveColor', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(*DOT_COLOR) * DOT_GLOW)
+        shader.CreateInput('roughness', Sdf.ValueTypeNames.Float).Set(.4)
+        look.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), 'surface')
+        ball = UsdGeom.Sphere.Define(stage, f'{root}/Prototypes/Dot')
+        ball.CreateRadiusAttr(DOT_RADIUS_M)
+        ball.CreateDisplayColorAttr([Gf.Vec3f(*DOT_COLOR)])
+        UsdShade.MaterialBindingAPI.Apply(ball.GetPrim()).Bind(look)
+        no_shadow(ball.GetPrim())
+        self.instancer.CreatePrototypesRel().SetTargets([ball.GetPath()])
+        self.instancer.CreateProtoIndicesAttr().Set([0] * self.capacity)
+        self._pos = np.zeros((self.capacity, 3), np.float32)
+        self._pos[:, 2] = -500.
+        self._level = np.zeros(self.capacity, np.float32)
+        self._owner = [None] * self.capacity
+        self._last, self.fading = None, 0
+        self._write()
+        self.set_on(on)
+
+    def _write(self):
+        from pxr import Vt
+        import numpy as np
+        self.instancer.GetPositionsAttr().Set(Vt.Vec3fArray.FromNumpy(self._pos))
+        scale = np.where(self._level > 0., self._level, 1.).astype(np.float32)
+        self.instancer.GetScalesAttr().Set(Vt.Vec3fArray.FromNumpy(np.repeat(scale[:, None], 3, axis=1)))
+
+    def set_on(self, on):
+        from pxr import UsdGeom
+        self.on = bool(on)
+        imageable = UsdGeom.Imageable(self.instancer)
+        imageable.MakeVisible() if self.on else imageable.MakeInvisible()
+        if not self.on:
+            self.shown, self._last = 0, None
+
+    def draw(self, cars, linked, slot_of, now):
+        """Dots over the lone hivemind cars, fading with their levels; a dot at level 0 rides inside its car.
+        Returns how many cars are lone."""
+        import numpy as np
+        if not self.on:
+            return 0
+        step = 1. if self._last is None else min(1., max(0., now - self._last) / DOT_FADE_S)
+        self._last = now
+        dots = lone_dots(cars, linked)
+        used = np.zeros(self.capacity, bool)
+        for vid, (x, y, z, yaw, _) in cars.items():
+            slot = slot_of.get(vid)
+            if slot is None or slot >= self.capacity:
+                continue
+            used[slot] = True
+            if self._owner[slot] != vid:
+                self._owner[slot], self._level[slot] = vid, 0.
+            level = self._level[slot]
+            level = self._level[slot] = level + min(max((1. if vid in dots else 0.) - level, -step), step)
+            if level > 0.:
+                self._pos[slot] = lone_dot_place(x, y, z, yaw)
+            else:
+                self._pos[slot] = (x - LINK_BACK_M * math.cos(yaw), y - LINK_BACK_M * math.sin(yaw), z + DOT_TUCK_Z)
+        self._pos[~used, 2] = -500.
+        self._level[~used] = 0.
+        for slot in np.flatnonzero(~used):
+            self._owner[slot] = None
+        self.fading = int(((self._level > 0.) & (self._level < 1.)).sum())
+        self._write()
+        self.shown = len(dots)
+        return self.shown
 
 
 # --- brake lights ---------------------------------------------------------------------------------------------------
@@ -1330,6 +1442,7 @@ class Panel:
                     ui.Button('New scene', clicked_fn=lambda: viewer.link.send(cmd='restart'))
                     self.pause_button = ui.Button('Pause', clicked_fn=self._pause)
                     ui.Button('Detail: full/proxy', clicked_fn=viewer.toggle_detail)
+                    ui.Button('Lone-car dots', clicked_fn=viewer.toggle_dots)
                 with ui.HStack(height=26, spacing=4):
                     ui.Button('Overview', clicked_fn=lambda: viewer.set_view('overview'))
                     ui.Button('Merge', clicked_fn=lambda: viewer.set_view('merge'))
@@ -1421,6 +1534,8 @@ class RemotePanel:
             self.viewer.log('command', cmd='pause', value=self.paused)
         elif cmd == 'detail':
             self.viewer.toggle_detail()
+        elif cmd == 'dots':
+            self.viewer.toggle_dots()
         elif cmd == 'view' and message.get('value') in VIEWS:
             self.viewer.set_view(message['value'])
         elif cmd == 'fly':                      # keys held, mouse drag, wheel: the free camera's input
@@ -1692,6 +1807,12 @@ class Viewer:
                 self.link_lines = LinkLines(stage, flat=True)
             except Exception as error:
                 print('link lines unavailable, beads only:', repr(error), flush=True)
+        self.dots = None
+        if self.fleet is not None:
+            try:
+                self.dots = LoneDots(stage, args.capacity, on=getattr(args, 'lone_dots', 'on') == 'on')
+            except Exception as error:
+                print('lone-car dots unavailable:', repr(error), flush=True)
         self.brakes = None
         if self.fleet is not None and getattr(args, 'brake_lights', 'on') == 'on':
             try:
@@ -1838,6 +1959,11 @@ class Viewer:
         get_active_viewport().camera_path = path
         self.log('view', view=name)
 
+    def toggle_dots(self):
+        if self.dots is not None:
+            self.dots.set_on(not self.dots.on)
+            self.log('lone dots', on=self.dots.on)
+
     def toggle_detail(self):
         self.detail = 'proxy' if self.detail == 'full' else 'full'
         if self.detail == 'full' and not self.full_car:
@@ -1923,6 +2049,9 @@ class Viewer:
                          f"{counts.get('closing', 0)} allowed it, not that close (violet); "
                          f"{counts.get('report', 0)} rerouted on a report (pink); "
                          f"{counts.get('linked_cars', 0)} cars linked" + ('' if self.links is not None else ' (hidden)'))
+        if self.dots is not None:
+            lines.append(f'Lone-car dots: {self.dots.shown} hivemind cars with no link drawn (green)' if self.dots.on
+                         else 'Lone-car dots: off')
         if isinstance(self.link, BufferedLink):
             b = self.link.status()
             state = f"playing at {b['speed']:.1f}x" if b['playing'] else \
@@ -2012,7 +2141,15 @@ class Viewer:
                 self.log('links', counts=frames[-1].get('link_counts'), drawn=self.links_drawn,
                          bead_radius_m=self.links.sizes, eye=self.fleet.eye,
                          lines=self.link_lines.shown if self.link_lines is not None else None,
-                         line_wide=self.link_lines.wide if self.link_lines is not None else None)
+                         line_wide=self.link_lines.wide if self.link_lines is not None else None,
+                         lone_dots=None if self.dots is None else dict(lone=self.dots.shown, fading=self.dots.fading))
+        if self.dots is not None:
+            try:
+                drawn_links = [] if self.links is None else links
+                self.dots.draw(cars, linked_cars(cars, drawn_links), self.fleet.slot_of, now)
+            except Exception as error:
+                self.log('lone-car dots failed', error=repr(error))
+                self.dots = None
         self._track(cars)
         return frames[-1], drawn
 
@@ -2149,6 +2286,9 @@ def scripted_test(steps):
             elif action == 'detail':
                 if viewer.detail != value:
                     viewer.toggle_detail()
+            elif action == 'dots':
+                if viewer.dots is not None and viewer.dots.on != (value == 'on'):
+                    viewer.toggle_dots()
             elif action == 'restart':
                 viewer.link.send(cmd='restart')
             elif action == 'end':
@@ -2263,6 +2403,9 @@ def main():
     parser.add_argument('--links', choices=('on', 'tight', 'off'), default='on',
                         help='la-sumo-hive: draw the links between hivemind cars (arcs of moving beads, coloured by '
                              'kind); tight: without the violet ones (allowed the short gap, not that close)')
+    parser.add_argument('--lone-dots', choices=('on', 'off'), default='on',
+                        help='a glowing green dot over each hivemind car with no link drawn; it goes while one of '
+                             'the car\'s links is drawn (the panel\'s "Lone-car dots" button switches it)')
     parser.add_argument('--brake-lights', choices=('on', 'off'), default='on',
                         help='red lamps at each car\'s tail while it slows or stands, brighter while it brakes hard')
     parser.add_argument('--link-style', choices=('nodes', 'lines', 'ribbon', 'beads'), default='nodes',
