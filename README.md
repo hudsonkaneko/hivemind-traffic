@@ -27,7 +27,8 @@ Python 3.11, from the project folder:
     sweep-launcher.cmd                                      # the launcher window (Windows)
     python experiments/sumo_sweep.py run --totals 2000 --shares 0 80 --seeds 3 --minutes 40 --measure-from 1200 --arms av-off av-hive av-v6 av-v7 av-tight-app --tag my-sweep
 
-The live 3D view needs Isaac Sim (Windows, GPU):
+The live 3D view needs Isaac Sim (Windows, GPU). `view-launcher.cmd` opens a window to choose the scene, the
+hivemind layers, the cars and the map (a **City model** tick box), then starts it. The same from the command line:
 
     C:\isaacsim\python.bat scripts/live_isaac_viewer.py --scene la-sumo-hive --launch-server --view free --vehicle proxy --out outputs/live-loop/sumo-hive
 
@@ -41,6 +42,7 @@ with textures, a textured sky, buildings, sidewalks and street props).
 | `experiments/` | `sumo_sweep.py` (run, smoke, collect, check, plan, bench), `live_traffic_server.py` (traffic side of the live view), `shared_brake_test.py` (the braking model behind the safety claim) and the sweep's helpers |
 | `traffic/` | the LA sandbox (`la_sandbox.py`), the hivemind layers (`sumo_follow`, `sumo_reroute`, `sumo_chain`, `sumo_link`, `sumo_room`, `sumo_queue`, ...), drivers, goals, ledgers and scoring |
 | `tools/sweep_launcher/` | the launcher window, and `sweep-launcher.cmd` at the top to open it |
+| `tools/view_launcher/` | the 3D view launcher window, and `view-launcher.cmd` at the top to open it |
 | `scripts/` | the live Isaac view (`live_isaac_viewer.py`) and its helpers, plus older build scripts the sandbox imports |
 | `highway_usd/la_10_110/` | the LA road model (OpenUSD and lane graph); licence and sources in its [README](highway_usd/la_10_110/README.md) |
 | `highway_usd/la_10_110_city/` | the same model with the textured city around it, drawn by the live view's `--road-model city`; what was checked in its [PROVENANCE](highway_usd/la_10_110_city/PROVENANCE.md) |

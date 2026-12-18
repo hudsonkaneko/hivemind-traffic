@@ -27,3 +27,6 @@ traffic/v15_training_rows.py text eol=lf
 experiments/v15_pool.py text eol=lf
 # Repository cleanup (November 27): a new v15 runner may pin the shared module's exact LF bytes.
 experiments/v15_runner.py text eol=lf
+# The 3D view launcher's Windows scripts: CRLF on every checkout.
+view-launcher.cmd text eol=crlf
+tools/view_launcher/*.bat text eol=crlf
