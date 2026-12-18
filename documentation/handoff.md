@@ -1,9 +1,10 @@
-# Handoff guide: running the hivemind sweeps (releases v3 to v7.1)
+# Handoff guide: running the hivemind sweeps (releases v3 to v8)
 
 The one page to start from, for the person who runs the sweeps and writes the analysis. Updated December 17, 2026
 for release v7.1. The release guides hold the detail and the measured tables: [v3](release-v3.md) (the simulation,
 every arm, every output file), [v4](release-v4.md), [v5](release-v5.md), [v6](release-v6.md),
-[v7](release-v7.md), [v7.1](release-v7.1.md) (the 3D view only: no arm or cell changed). Where this page and a
+[v7](release-v7.md), [v7.1](release-v7.1.md) (the 3D view only: no arm or cell changed), [v8](release-v8.md) (a new
+hivemind arm, `av-v8`: merging while moving; no other arm or cell changed). Where this page and a
 release guide disagree, this page is newer.
 
 The code is `main` (tag `v7.1`, the GitHub Release marked Latest). Nothing here picks the experiment matrix (car
@@ -60,10 +61,12 @@ seeds, press Start. The window shows the exact command it will run. Under "More 
 | Link braking (v5) | `av-tight-brake-room` | v5 |
 | Slow close-up (v6) | `av-v6` | v6 |
 | Eased let-off (v7) | `av-v7` | v7 |
+| Moving merges (v8) | `av-v8` | v8 |
 | Chain forming (old), Link outages, Each feature alone | side experiments | not a release arm |
 
 The all-human run (share 0) is always added. The "Dense v7 test" preset fills in 2,000 cars, 80%, 3 seeds with
-v4 to v7 ticked: plain AVs, v3, v4, v5, v6 and v7 on identical traffic (21 runs). **Set "Parallel jobs" to your
+v4 to v7 ticked: plain AVs, v3, v4, v5, v6 and v7 on identical traffic (21 runs); "Dense v8 test" does the same
+with v7 and v8 ticked (15 runs). **Set "Parallel jobs" to your
 core count minus 2** (the default 14 is for a 16-core PC, and the time estimate assumes that PC). The launcher
 needs Edge or Chrome. It does **not** offer the no-link controls: add them from the command line under the same
 name, then `collect` again (below).
@@ -134,8 +137,9 @@ arms show what each layer adds.
 | `av-tight-chain` | `av-off` + 0.4 s setting behind a hivemind car + rerouting + lines forming | v4 hivemind arm |
 | `av-tight-brake-room` | v4 + the link brakes a follower early + room for a merging human | v5 hivemind arm |
 | `av-v6` | v5 + a linked car closes on its hivemind leader slowly | v6 hivemind arm |
-| `av-v7` | v6 + when the link stops braking a car, the braking is eased off instead of dropped at once | **v7 hivemind arm (latest)** |
-| `av-tight-app` | `av-off` + 0.4 s behind anyone + a navigation app | no-link control of v4 to v7 (command line only) |
+| `av-v7` | v6 + when the link stops braking a car, the braking is eased off instead of dropped at once | v7 hivemind arm |
+| `av-v8` | v7 + hivemind cars behind a car that needs their lane make room at speed, and a line opens a slot before a zipper merge | **v8 hivemind arm (latest)** |
+| `av-tight-app` | `av-off` + 0.4 s behind anyone + a navigation app | no-link control of v4 to v8 (command line only) |
 
 Parts and side arms (`av-follow`, `av-reroute`, `av-app`, `av-gap`, `av-tight`, `av-tight-brake`, `av-tight-room`,
 `hive-off`, and more) are listed in the release guides.
@@ -145,8 +149,8 @@ Three rules:
 - **Report a no-link control beside every hivemind arm.** Most of the gain needs no communication (short gaps and
   rerouting do it). What the link adds is measured as hivemind arm against its control.
 - **Do not mix cells from before v6 with cells from v6 on.** v6 added a junction lane hold that changes how every
-  arm drives, plain AVs and all-human traffic included (section 6). v6 and v7 cells of the same arm and seed are
-  comparable.
+  arm drives, plain AVs and all-human traffic included (section 6). v6, v7 and v8 cells of the same arm and seed
+  are comparable.
 - **`av-hive` has meant different things in tags before v3.** `run.json` in each cell records the layer stack, the
   code commit and the `junction_hold` block, so a cell's build can always be checked.
 
@@ -224,7 +228,7 @@ The full lists are "Known limits" in each release guide.
 ## 7. Live 3D view
 
 Needs Isaac Sim on a Windows PC with a GPU, and `.venv-traffic` from section 1. Open `view-launcher.cmd` (separate
-from the sweep launcher): choose the scene, the hivemind layers (v7 by default; the same layers as the sweep's
+from the sweep launcher): choose the scene, the hivemind layers (v8 by default; the same layers as the sweep's
 arms), the cars, the share and the map, then press Start. **City model**, ticked by default, draws the textured city
 (`highway_usd/la_10_110_city/`: the same roads and lanes as the model SUMO runs on); unticked, the standard model.
 The window shows the exact command; the [v7.1 guide](release-v7.1.md) explains each choice. From the command line,

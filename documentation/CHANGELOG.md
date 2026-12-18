@@ -5,6 +5,45 @@ Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures. Release entries state what changed, how it affects tests
 and results, what was tested, and the limits.
 
+## 2026-12-18 - Release v8: hivemind cars merge while moving
+
+- **Changed:** one new hivemind arm, `av-v8` = `av-v7` with two merging rules ahead of the link
+  (`traffic/sumo_merge.py`) and `traffic.sumo_link:LinkBrakeWish` as the link. *Lane changes*
+  (`MergePactAll`): when a car's route needs the next lane and SUMO blocks the change, each hivemind car within
+  120 m behind it on that lane either yields (it keeps to the fastest speed at which SUMO's own lane-change check
+  lets the car in, easing off at no more than 2 m/s²) or, if it could not be slow enough before it is beside the
+  car, goes by first at its own speed; when the route needs two lanes, the lane beyond starts at once. *Zipper
+  merges* (`ZipperSlots`): from 250 m out, a hivemind car that would reach the merge point too soon behind a car
+  from the other road eases off so that it arrives one car and a link gap behind it. Both only send a wish to go
+  slower, which `LinkBrakeWish` (v7's link) sends as the lowest of its own braking and the wishes; SUMO's driver
+  and every check stay on, no lane change is commanded and nobody is sped up. The 3D view launcher offers v8 and
+  starts on it; the sweep launcher has a **Moving merges (v8)** box and a "Dense v8 test" preset; `smoke` runs
+  `av-v8`. New `experiments/merge_stops.py` counts full stops in the 3D view's traffic without the view. Fixed in
+  the 3D view only: the live scene now tells the layers which cars are regular, as the sweep does, so v5's "room
+  for a regular car" rule runs there too.
+- **Effect on tests and results:** `av-v8` is a new arm with new cells. No other arm, the junction hold, the
+  runner's columns or repeatability changed, so cells of v7 and earlier arms stay valid. run.json `layer_counts`
+  gains the pact, slot and wish counts. In the 3D view the layers of v5 to v7 now also open for regular cars, as
+  they always did in sweeps. New `tests/test_sumo_merge.py` (the arithmetic, both rules against a fake SUMO, the
+  link sending the lowest wish, a lane drop in SUMO itself) and `tests/test_merge_stops.py`; the launcher tests
+  hold `av-v8` and the launchers together.
+- **Tested:** whole suite 241 passed, 18 skipped (the skips need the Isaac `pxr` package, tkinter or map files
+  that the cloud install lacks); repository audit clean. A lane drop in SUMO (one car at 37 mph beside a line
+  at 60 mph): without the pact the car stands 27 s and 14 line cars stop, with it the car changes lane after 6 s
+  at 35 mph and nobody stops. The 3D view's traffic, 600 cars, 50% share, 20 minutes, two seeds, v7's layers
+  against v8's: full stops 41 to 15 and 65 to 4 (at the I-10 eastbound ramp, where most of v7's are, 85 to 3),
+  seconds stood 1,717 to 64, hivemind hard brakes over 3 m/s² 209 to 109, distance within 0.6%, 0 collisions. The
+  sweep's traffic, 1,400 cars, 80% share, one seed in the cloud, 30 minutes, on the commit before the last change:
+  0 collisions; against v7, distance +13.6%, time standing 17.1% to 11.6%, hard brakes over 3 m/s² -18% and over
+  4.5 m/s² -49%, jerk over 10 m/s³ +6%, fuel per km -5.1%.
+- **Limits:** the three-seed runs at 1,400 and 2,000 cars are not in this entry (see the pull request); the dense
+  figures above are one seed. Stop counts come from the view's traffic (regular cars without goals) and vary by a
+  factor of four between seeds under v8, because what is left are rare events that each stop several cars. Most of
+  v7's stops were at one place whose shape is partly the looped model's (a dead-end exit lane). A car that does
+  come to a stand is not helped; regular cars behind a merging car cannot be asked; shares under 50% were not
+  measured; the two zipper merges at n129 where two lanes of the same road join are not covered by the slots.
+  [How-to](release-v8.md), [the measurements behind it](moving-merge-v8.md).
+
 ## 2026-12-17 - Release v7.1: the textured city in the 3D view, and a 3D view launcher
 
 - **Changed:** release v7 plus the changes since it, none to driving code: the textured city model for the 3D view

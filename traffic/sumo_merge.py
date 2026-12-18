@@ -1,16 +1,15 @@
-"""Merging while moving: two hivemind rules on SUMO's driver (release v8 candidate, December 17, 2026).
+"""Merging while moving: two hivemind rules on SUMO's driver (release v8, December 17, 2026).
 
-The user, watching the live view: "why do the hivemind cars like completely stop to wait for a merge instead of
-slowly going ... these things should be happening like during movement not stopped", and "hivemind cars should not be
-allowed to just completely stop to try and merge somewhere".
+What was seen in the live view of release v7: hivemind cars came to a complete stop to merge, and the car letting
+them in stopped too. Where the stops came from (600 cars, 50% share, 20 minutes; documentation/moving-merge-v8.md):
 
-Where the stops came from (600 cars, 50% share, release v7, 20 minutes; documentation/moving-merge-v8.md):
-
-- A lane change into a full lane. SUMO lets a car move in front of another only if the road behind it is at least the
-  FOLLOWER's time gap x its speed at that instant (measured at 45 mph: 8 m behind a car at the 0.4 s link gap, 29.5 m
-  behind a car at 1.5 s), plus more while the follower is closing. A car whose lane does not lead on slows for the
-  lane's end, the car behind it in the lane it wants slows with it and keeps closing, and the change only becomes
-  legal when both stand. 36 of 44 full stops were this, at one ramp.
+- A lane change into a full lane. SUMO lets a car move in front of another only if the road behind it is at least
+      follower's time gap x its speed + its speed x (its speed - the merging car's) / (2 sqrt(accel x decel))
+  (measured: 8 m behind a car at the 0.4 s link gap and 29.5 m behind one at 1.5 s, both at 45 mph and equal speeds;
+  104 m behind a car at 62 mph for a car at 37 mph). A car whose lane does not lead on is slowed by SUMO so that it
+  could stop at the lane's end, and slowed again to let a faster car behind it go by; the slower it gets, the more
+  road it needs, and in the end the change is only legal with both cars standing. 36 of 44 full stops were this, at
+  one ramp.
 - A zipper merge. SUMO ranks single cars by arrival time and makes the later one fall in behind, from about 3 s
   before the merge point. A line at the 0.4 s link gap has no slot: the line car braked at 4.7 m/s^2 to 6 mph and the
   cars behind it stopped.
@@ -18,14 +17,18 @@ Where the stops came from (600 cars, 50% share, release v7, 20 minutes; document
 Neither is a hivemind rule; release v7 had no hivemind rule for merging. The two here settle the order earlier, by
 what the link gives: each car's position, speed and wish to change lane.
 
-`MergePact`   A hivemind car whose route needs a lane and is blocked (SUMO's own lane-change state). Every hivemind
-              car within `reach_m` behind it on that lane keeps to the LEGAL SPEED: the fastest it may go for SUMO
-              to let the asking car in front of it, by SUMO's rule above. Far back that is a few mph off; close
-              behind it is the asking car's own speed. Nobody brakes harder than `ease_m_s2` for it or is sent
-              under `floor_m_s`; a car about to be beside the asking car goes by first. The near ones take the link
-              gap towards the asking car at once (it is about to be their link leader), if that cannot bring them
-              close to a regular car. Blocked by a hivemind car AHEAD on the wanted lane: the asking car takes the
-              link gap towards that car, on the same condition.
+`MergePact`   A hivemind car whose route needs a lane and is blocked (SUMO's own lane-change state). Each hivemind
+              car within `reach_m` behind it on that lane is decided once: if, easing off at `ease_m_s2`, it can be
+              down to the LEGAL SPEED (the fastest it may go for SUMO to let the asking car in front of it, by the
+              rule above) before it is beside the asking car, it YIELDS and keeps to that speed: far back a few mph
+              off, close behind the asking car's own speed. If it cannot, it GOES BY FIRST at its own speed, and
+              the cars behind it make the room (slowing a car that ends up beside the asking car blocks it for
+              longer, and makes SUMO slow the asking car more). A car that yields within `hold_m` takes the link
+              gap towards the asking car at once (it is about to be its link leader), if that cannot bring it
+              close to a regular car. When the route needs two lanes, the cars on the lane beyond start as soon
+              as the asking car appears. Nobody is sent under `floor_m_s`. Blocked by a hivemind car AHEAD on the
+              wanted lane: the asking car takes the link gap towards that car, on the same condition.
+`MergePactAll`  ...and for a regular car that asks, by the helpers' own time gap (release v8's arm).
 `ZipperSlots` Before a merge of two roads (the sandbox network's 10), the cars on both roads in the order they will
               arrive. A hivemind car that would arrive too soon behind a car from the OTHER road eases off early
               (at most `ease_m_s2`, from `range_m` out) so that it arrives a link gap, or behind a regular car
@@ -33,13 +36,15 @@ what the link gives: each car's position, speed and wish to change lane.
 
 What neither does: command a lane change, speed a car up, or switch off a check. Every speed here is a wish to go
 SLOWER, left in `env.speed_wishes` for this step; `traffic.sumo_link:LinkBrakeWish` sends the lowest of the link's
-braking and the wishes, with SUMO's safe speed still on top. The time gap is the only other thing changed
-(`env.tau_holds`, which close following reads). SUMO's lane-change checks and junction rules decide every manoeuvre.
+braking and the wishes, with SUMO's safe speed still on top (a command to go faster would do nothing: SUMO takes the
+lower of a commanded speed and its own). The time gap is the only other thing changed (`env.tau_holds`, which close
+following reads). SUMO's lane-change checks and junction rules decide every manoeuvre.
 
-Stack: UniformAV+traffic.sumo_follow:TightFollow+...+traffic.sumo_merge:MergePact+traffic.sumo_merge:ZipperSlots
+Stack (arm av-v8): UniformAV+traffic.sumo_follow:TightFollow+traffic.sumo_reroute:RerouteSolo
++traffic.sumo_chain:ChainFormEase+traffic.sumo_merge:MergePactAll+traffic.sumo_merge:ZipperSlots
 +traffic.sumo_link:LinkBrakeWish+traffic.sumo_room:MergeRoom. Without LinkBrakeWish after them in the stack the
 wishes are dropped. `MergePactSilent` / `ZipperSlotsSilent` count and change nothing.
-Layer interface: Class(env, legs, seed), tick(), counts, release().
+Layer interface: Class(env, legs, seed), tick(), counts, jobs / helping (the view's role colours), release().
 """
 from __future__ import annotations
 
@@ -152,7 +157,7 @@ class MergePact:
         self.steps = 0
         self.pacts = {}                  # follower -> dict(asker, gap, until, linked, tau)
         self.tight = {}                  # asking car -> until: it holds the link gap towards a hivemind car ahead
-        self.mine = set()                # cars whose time gap this layer holds
+        self.mine = {}                   # cars whose time gap this layer holds -> held at least until
         self.helping = {}                # for the view's role colours: follower -> asking car
         self.jobs = {}                   # asking car -> True
         self.counts = defaultdict(int)
@@ -292,10 +297,13 @@ class MergePact:
                 except Exception:
                     continue
                 holds[car] = tau
-                self.mine.add(car)
-            for car in [x for x in self.mine if x not in want]:
-                holds.pop(car, None)                           # close following goes on from the value it last saw
-                self.mine.discard(car)
+                self.mine[car] = t + s['hold_s']
+            # A hold is kept `hold_s` after it was last wanted: close following (traffic/sumo_follow.py, a decision
+            # every 0.5 s) must have seen it, or it would go on from a time gap the car no longer has and never open
+            # it again behind a regular car. Once it has, it opens the gap by its own gentle steps.
+            for car in [x for x, until in self.mine.items() if x not in want and (t >= until or x not in states)]:
+                holds.pop(car, None)
+                self.mine.pop(car, None)
         self.helping = {helper: pact['asker'] for helper, pact in self.pacts.items() if pact['yields']}
         self.jobs = {pact['asker']: True for pact in self.pacts.values()}
 

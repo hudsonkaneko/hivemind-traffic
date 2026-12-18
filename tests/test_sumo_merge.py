@@ -152,6 +152,22 @@ def test_cars_behind_on_the_wanted_lane_keep_to_the_legal_speed_or_go_by_first()
     assert env.tau_holds == {} and pact.pacts == {}
 
 
+def test_a_time_gap_the_pact_took_stays_held_long_enough_for_close_following_to_see_it():
+    cars = _Cars(wants={('ask', LEFT): BLOCKED})
+    env, legs = _road(cars, {'ask': ('e_0', 300., 16.5), 'mid': ('e_1', _behind(45.), 16.5)}, hive=['ask', 'mid'])
+    pact = M.MergePact(env, legs, 1)
+    pact.tick()
+    assert env.tau_holds == {'mid': pact.s['link_tau_s']}
+    cars.wants.clear()                               # the asking car gives up at once
+    held = 0
+    for k in range(1, 40):
+        env.time = k * M.DT
+        pact.tick()
+        held += 'mid' in env.tau_holds
+    assert pact.s['hold_s'] / M.DT - 3 <= held <= 2 * pact.s['hold_s'] / M.DT + 3      # well over 0.5 s, then let go
+    assert env.tau_holds == {} and not pact.mine
+
+
 def test_the_legal_speed_is_the_target_not_the_asking_cars_speed():
     cars = _Cars(wants={('ask', LEFT): BLOCKED})
     env, legs = _road(cars, {'ask': ('e_0', 300., 16.5), 'far': ('e_1', _behind(70.), 27.7)}, hive=['ask', 'far'])
