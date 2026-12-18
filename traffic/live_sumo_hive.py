@@ -161,6 +161,7 @@ class LiveSumoHive:
         self.legs = GoalLegs(env.conn, self.roads, hive, self.seed, out, starts=starts, warmup_s=0.,
                              sample_s=NO_SAMPLES_S)
         self._av(hive, ())
+        self._everyone()
         self.layer = layer_for(self.behaviour, env, self.legs, self.seed)
         self.hive, self.share, self.pending = frozenset(hive), share, set()
         self._links()
@@ -168,6 +169,12 @@ class LiveSumoHive:
             ours=len(hive), share=round(share, 1), behaviour=self.behaviour, assignment=self.assignment,
             layer=getattr(self.layer, 'name', None) or self.behaviour,
             stack="SUMO's own driver + goal legs + " + (self.behaviour if self.layer is not None else 'no layer'))
+
+    def _everyone(self):
+        """The layers' `legs.all_cars`: every car of the scene, as experiments/sumo_sweep.py gives it (LegsView). A layer
+        that acts for regular cars reads it (traffic.sumo_room:MergeRoom: a hivemind car opens for a regular car that
+        wants its lane). Until release v8 the live scene left it out, so that layer found no car to open for here."""
+        self.legs.all_cars = frozenset(self.box.env.states)
 
     def _links(self):
         from traffic.hive_links import LinkView
@@ -322,6 +329,7 @@ class LiveSumoHive:
         env.committed = set(legs.hive)
         self._take_on()
         self.assignment += 1
+        self._everyone()
         self.layer = layer_for(self.behaviour, env, legs, self.seed)
         self.hive, self.share = new, share
         self._links()

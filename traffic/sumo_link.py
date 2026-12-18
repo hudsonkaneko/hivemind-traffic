@@ -239,3 +239,56 @@ class LinkBrakeEase(LinkBrakeSmooth):
                 except Exception:
                     self._free(car)
         self.cmd_a = nxt
+
+
+class LinkBrakeWish(LinkBrakeEase):
+    """Release v8 candidate: v7's link, which also sends the wishes to go slower that the merging rules leave in
+    `env.speed_wishes` each step (traffic/sumo_merge.py: a follower easing back for a hivemind car that needs its lane,
+    a line opening a slot before a zipper merge). Per car the LOWEST of the link's braking and the wishes is sent; a
+    wish above the car's speed is dropped (it would be a command to speed up). When a wish ends the car is let off
+    as after link braking (`let_off_jerk`). SUMO's safe speed stays on top, as for every command of this file."""
+    name = 'sumo-link-brake-wish-v01'
+
+    def tick(self):
+        wishes = self.env.__dict__.get('speed_wishes')
+        if not wishes or not self.act:
+            super().tick()
+            if wishes:
+                wishes.clear()
+            return
+        real, sent = self.v, {}
+
+        class _Rec:                      # what the link sends this step: a wish only ever goes lower
+            def __getattr__(_, k):
+                return getattr(real, k)
+
+            def setSpeed(_, car, x):
+                if x >= 0:
+                    sent[car] = x
+                else:
+                    sent.pop(car, None)
+                real.setSpeed(car, x)
+        states = self.env.states
+        self.v = _Rec()
+        try:
+            super().tick()
+        finally:
+            self.v = real
+        c = self.counts
+        for car, want in wishes.items():
+            st = states.get(car)
+            if st is None or car not in self.hive or want > st['speed'] + 1e-9:
+                continue
+            if car in sent and sent[car] <= want:
+                continue
+            try:
+                if car not in self.held:
+                    mode = self.v.getSpeedMode(car)
+                    self.held[car] = mode
+                    self.v.setSpeedMode(car, mode & ~MAX_DECEL_BIT)      # the safe-speed check stays on
+                self.v.setSpeed(car, max(0., want))
+                self.cmd_a[car] = min(0., (want - st['speed']) / DT)
+                c['wish_steps'] += 1
+            except Exception:
+                self._free(car)
+        wishes.clear()
