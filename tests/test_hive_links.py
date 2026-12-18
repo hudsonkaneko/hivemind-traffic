@@ -302,3 +302,41 @@ def test_nodes_style_drops_segments_too_long_to_read_and_their_lone_nodes():
     stage = Usd.Stage.CreateInMemory()
     nodes = V.RoofNodes(stage, capacity=2)
     assert nodes.draw(cars, [['a', 'far', 2]], slot_of={'a': 0, 'far': 1}) == 0
+
+
+def test_lone_dot_over_each_hivemind_car_until_one_of_its_links_is_drawn():
+    cars = {'a': (100., 0., 5., 0., 1), 'b': (90., 0., 5., 0., 1), 'alone': (40., 0., 5., 0., 1),
+            'reported': (20., 0., 5., 0., 1), 'far': (-60., 7., 5., 0., 1), 'sumo': (0., 0., 5., 0., 0)}
+    links = [['a', 'b', 1], ['reported', 'a', 4], ['far', 'alone', 2]]     # a report and a 100 m link draw nothing
+    dots = V.lone_dots(cars, V.linked_cars(cars, links))
+    assert set(dots) == {'alone', 'reported', 'far'}                       # never a SUMO car, never a linked one
+    x, y, z = dots['alone']
+    assert (x, y) == pytest.approx((40. - V.LINK_BACK_M, 0.))
+    assert z - V.DOT_RADIUS_M == pytest.approx(5. + V.MARK_ROOF_M + V.DOT_GAP_M)     # hovering clear of the roof
+    assert set(V.lone_dots(cars, V.linked_cars(cars, links + [['alone', 'reported', 1]]))) == {'far'}
+
+
+def test_lone_dots_instancer_moves_dots_out_of_and_back_into_the_body():
+    pytest.importorskip('pxr')
+    from pxr import Usd, UsdGeom
+    stage = Usd.Stage.CreateInMemory()
+    dots = V.LoneDots(stage, capacity=4)
+    cars = {'a': (100., 0., 5., 0., 1), 'b': (90., 0., 5., 0., 1), 'sumo': (80., 0., 5., 0., 0)}
+    slots = {'a': 0, 'b': 1, 'sumo': 2}
+    assert dots.draw(cars, set(), slots) == 2
+    pos = dots.instancer.GetPositionsAttr().Get()
+    assert pos[0][2] > 5. + V.MARK_ROOF_M and pos[2][2] == pytest.approx(5. + V.DOT_TUCK_Z) and pos[3][2] == -500.
+    assert dots.draw(cars, V.linked_cars(cars, [['a', 'b', 1]]), slots) == 0      # linked: both dots go
+    assert dots.instancer.GetPositionsAttr().Get()[0][2] == pytest.approx(5. + V.DOT_TUCK_Z)
+    dots.set_on(False)
+    assert dots.draw(cars, set(), slots) == 0
+    assert UsdGeom.Imageable(dots.instancer).ComputeVisibility() == UsdGeom.Tokens.invisible
+
+
+def test_lone_dots_button_reaches_the_viewer():
+    toggled = []
+    viewer = SimpleNamespace(args=SimpleNamespace(total=600, ours=300), toggle_dots=lambda: toggled.append(1))
+    V.RemotePanel(viewer).handle(dict(cmd='dots'))
+    assert toggled == [1]
+    text = (Path(__file__).resolve().parents[1] / 'scripts/live_window.py').read_text(encoding='utf-8')
+    assert "dict(cmd='dots')" in text

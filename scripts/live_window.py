@@ -99,7 +99,7 @@ class Window:
         self.share = tk.Label(side, text='', fg='#ff8a3d', bg='#1d1f22', font=('Segoe UI', 10, 'bold'))
         self.share.pack(anchor='w', pady=(4, 8))
         rows = (('New scene', dict(cmd='restart')), ('Pause / resume', dict(cmd='pause')),
-                ('Car detail: full / proxy', dict(cmd='detail')))
+                ('Car detail: full / proxy', dict(cmd='detail')), ('Lone-car dots: on / off', dict(cmd='dots')))
         for text, message in rows:
             tk.Button(side, text=text, width=30, command=lambda m=message: self.send(**m)).pack(anchor='w', pady=2)
         views = tk.Frame(side, bg='#1d1f22')
