@@ -198,7 +198,11 @@ let-off and sawtooth counts in the v7 guide came from a separate probe used whil
    v5 10.9; at 1,400 cars there is no gap (4.8, 3.1, 3.4). Over all legs of the run at 2,000 cars: v3 6.02, v6
    7.13, v7 6.40. Almost all of the extra misses are at two short exit roads with a standing queue (the ends of
    `w969805084` and `w519326495`), which is longer because more traffic arrives; elsewhere human miss rates are flat
-   or lower. **State the counting next to every missed-exit number**, and report the two exits separately.
+   or lower. With v8 over ten seeds: 9.8 against v7's 8.7 per 100 human legs of the measured window, not told apart
+   (x 1.13, 0.95 to 1.36). A missed exit is a car that came to a stand in the last 100 m of a lane that does not
+   lead where it is going; in logged runs of v7 and v8 the lane it needed was a standing or crawling queue beside
+   it in 96% and 97% of the cases ([moving-merge-v8.md](moving-merge-v8.md), section 9). **State the counting
+   next to every missed-exit number**, and report the two exits separately.
 2. **Hard braking is about twice v3's.** Over 3 m/s², per 1,000 car-steps, 2,000 cars, 80%, with the junction hold:
    v3 0.30, v5 0.81, v6 0.71, v7 0.61. The hardest brakes (over 4.5 m/s²) stay about 3.6 times v3's (v7 0.050
    against 0.014). Hard braking rises steeply with the share (v5 at 1,400 cars, 100%: 1.84 against 0.04 for plain AVs).

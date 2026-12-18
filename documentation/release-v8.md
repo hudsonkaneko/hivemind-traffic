@@ -12,11 +12,10 @@ diagnosis, the measurements behind the rules and the versions that were tried ar
 **The sweep to report has not been run for this release.** The numbers below were made while building and
 checking it (on the 16-core PC). They tell the analysis what to expect and are not results.
 
-**v8 nearly ends full stops at merges. It does not end them.** In the 3D view's traffic it has 55 full
-stops over thirty seeds where v7 has 1,705 (a seed: 0.5 at the median, v7 57.5), 18 of them hivemind
-cars that halted with the road ahead of them open (v7: 503). In dense traffic the fleet covers 9%
-more distance than v7 at 2,000 cars and 17% more at 1,400. What is left is limit 1; what it costs is limits 7
-and 8.
+**v8 nearly ends full stops at merges. It does not end them.** In the 3D view's traffic it has 55 full stops over
+thirty seeds where v7 has 1,705 (a seed: 0.5 at the median, v7 57.5), 18 of them hivemind cars that halted with the
+road ahead of them open (v7: 503). In dense traffic the fleet covers 8% more distance than v7 at 2,000 cars (in every
+one of ten seeds) and 17% more at 1,400. What is left is limit 1; what it costs is limits 7 and 8.
 
 ## 1. What changed: merging while moving
 
@@ -101,26 +100,29 @@ rank two builds that thirty told apart.
 
 ### Denser traffic
 
-The sweep's own traffic (every car has goals), 80% share, three seeds, 40 minutes with the last 20 measured, on
-identical traffic (tags `v8-dense`, `v8-1400`, `v8-own-dense`, `v8-own-1400`; in the last two the arm's cells are
-named `av-v8-own`): 0 collisions, 0 teleports, and `check --strict` finds no problems. Means of three seeds, v8
-against v7:
+The sweep's own traffic (every car has goals), 80% share, 40 minutes with the last 20 measured, v7 and v8 on identical
+traffic: ten seeds at 2,000 cars, three at 1,400 (tags `v8-dense-10`, `v8-1400` and `v8-own-1400`; cells made before
+this release carry the arm's old name, `av-v8-own`). 0 collisions, 0 teleports, and `check --strict` finds no
+problems. Means over the seeds; a range is the ratio of the two means with the seeds drawn again, 95% of the draws:
 
-| | 2,000 cars: v7 | v8 | | 1,400 cars: v7 | v8 | |
+| | 2,000 cars (ten seeds): v7 | v8 | | 1,400 cars (three seeds): v7 | v8 | |
 | --- | --- | --- | --- | --- | --- | --- |
-| Distance, whole fleet | 26,786 km | 29,264 km | **+9.3%** | 26,035 km | 30,374 km | **+16.7%** |
-| Share of time standing | 26.7% | 22.9% | -14% | 17.2% | 11.4% | -34% |
-| Hard brakes over 3 m/s² per 1,000 car-steps | 0.610 | 0.643 | **+5.4%** | 0.593 | 0.388 | -35% |
-| Jerk over 10 m/s³ per 1,000 car-steps | 7.59 | 8.68 | +14% | 7.11 | 7.43 | +4.5% |
-| Fuel per 100 km | 10.05 l | 9.60 l | -4.5% | 8.67 l | 8.14 l | -6.1% |
-| Missed splits per 100 counted legs, regular cars | 4.03 | 4.87 | +21% | 2.73 | 1.70 | -38% |
-| Cars per hour through the I-10 eastbound lane drop | 1,800 | 1,735 | -3.6% | 1,693 | 1,810 | +6.9% |
+| Distance, whole fleet | 27,779 km | 29,939 km | **+7.8%** (+6.2 to +9.1), every seed | 26,035 km | 30,374 km | **+16.7%** |
+| Share of time standing | 25.3% | 21.9% | -13%, every seed | 17.2% | 11.4% | -34% |
+| Fuel per 100 km | 9.85 l | 9.47 l | -3.8%, every seed | 8.67 l | 8.14 l | -6.1% |
+| Hard brakes over 3 m/s² per 1,000 car-steps | 0.604 | 0.620 | +2.7% (-3.2 to +8.9) | 0.593 | 0.388 | -35% |
+| Hard brakes over 4.5 m/s² per 1,000 km | 45.3 | 33.6 | -26% (-37 to -12) | | | |
+| Jerk over 10 m/s³ per 1,000 car-steps | 7.37 | 8.73 | **+18%**, every seed | 7.11 | 7.43 | +4.5% |
+| Cars per hour through the I-10 eastbound lane drop | 1,737 | 1,782 | +2.6% (-3.5 to +8.3) | 1,693 | 1,810 | +6.9% |
+| Missed splits per 100 scored legs, regular cars | 3.44 | 4.13 | x 1.20 (0.96 to 1.63) | 2.73 | 1.70 | -38% |
+| the same per 100 legs of the measured window | 8.72 | 9.84 | x 1.13 (0.95 to 1.36) | | | |
+| Missed splits per 100 legs of the whole run, hivemind cars | 2.92 | 2.34 | x 0.80 (0.74 to 0.87), every seed | | | |
 
-v8 is ahead of v7 on distance, time standing and fuel at both densities. What it costs at 2,000 cars: more hard brakes
-over 3 m/s² and more jerk per car-step, regular cars' missed splits not below v7's, and slightly fewer cars through
-the I-10 lane drop (limits 7 and 8). Three seeds carry the first group; they do not carry the missed splits (11 to 25
-events a run). Plain automated cars and v3 on the same traffic, `av-v8-first` and the steps between it and v8, and the
-per-kilometre figures, are in [moving-merge-v8.md](moving-merge-v8.md), sections 6 and 9.
+At 2,000 cars v8 is ahead of v7 in every one of the ten seeds on distance, time standing and fuel, and the hardest
+brakes are a quarter fewer per km. Jerk per car-step is higher in every seed (limit 8). Hard brakes over 3 m/s² and
+the flow through the I-10 lane drop are not told apart from v7's. Regular cars' missed splits lean higher and hivemind
+cars' are lower (limit 7). Plain automated cars and v3 on the same traffic, `av-v8-first` and the steps between it and
+v8, and the per-kilometre figures, are in [moving-merge-v8.md](moving-merge-v8.md), sections 6 and 9.
 
 ## How to run it
 
@@ -179,14 +181,20 @@ Every limit in the v3 to v7 guides still applies. New in v8:
 5. **Regular cars behind a merging car cannot be asked**, so the rules do less at a low hivemind share. Shares
    under 50% were not measured.
 6. **Nobody is sped up.** A ramp car merges at its own speed and the through cars slow for it.
-7. **Regular cars miss as many splits at 2,000 cars as with v7, or more**: 4.9 per 100 scored legs against 4.0 over
-   three seeds, 10.6 against 9.4 counted over every leg of the measured window; at 1,400 cars fewer (1.7 against 2.7).
-   At 2,000 cars a run has 11 to 25 such events and one run differs from the next by more than the builds do, so three
-   seeds do not tell a rise from none. Every missed split in these runs is a car standing at the end of a lane that
-   does not lead where it is going (the counting rule of `traffic/goal_legs.py`). `av-v8-first` had fewer in its three
-   seeds (3.1); whether the corrections cost them or those cells were light ones is not settled.
-8. **Hard braking at 2,000 cars**: hard brakes over 3 m/s² per car-step are 5% above v7's and jerk over 10 m/s³ 14%
-   above (three seeds); at 1,400 cars hard brakes are 35% below v7's and jerk is 5% above.
+7. **Regular cars' missed splits at 2,000 cars are not below v7's, and may be above**: over ten seeds 9.8 per 100 legs
+   of the measured window against 8.7 (x 1.13, 0.95 to 1.36; higher in five seeds, lower in five), and no difference
+   over every leg of the run (x 0.96, 0.89 to 1.03). Hivemind cars miss a fifth fewer than with v7 over the run, in
+   every seed. At 1,400 cars regular cars miss fewer (1.7 against 2.7 per 100 scored legs, three seeds). **What a
+   missed split is here:** a car that came to a stand in the last 100 m of a lane that does not lead where it is going
+   (the counting rule of `traffic/goal_legs.py`; a car is not driven past its exit). In four further runs at 2,000
+   cars (v7 and v8, two seeds each) every missed split of the measured window was logged with the cars around it, 505
+   with v7 and 478 with v8: the lane the car needed was a queue standing or crawling beside it in 96% of v7's and 97%
+   of v8's, and moving traffic, the case the pact acts on, in 3% and 2%; seven in ten are at two short exits (the ends
+   of `w519326495` and `w969805084`). The pact acts on moving traffic and slows nobody under 7 mph, so it does nothing
+   for a car beside a standing queue ([moving-merge-v8.md](moving-merge-v8.md), section 9).
+8. **Jerk at 2,000 cars**: jerk over 10 m/s³ per car-step is 18% above v7's, in every one of ten seeds (+4.5% at 1,400
+   cars, three seeds). Hard brakes over 3 m/s² per car-step are not told apart from v7's over ten seeds (+2.7%, -3.2
+   to +8.9; three seeds had said +5%), and those over 4.5 m/s² are a quarter fewer per km.
 9. **The speed a car keeps to behind a merging car uses SUMO's braking figure for that car, and that figure is not
    the hivemind car type's.** SUMO 1.27.1 works 2 x sqrt(acceleration x braking) out once, when a driver type is
    made. A hivemind car is made with a regular driver's draw and given the type's values afterwards, which do not

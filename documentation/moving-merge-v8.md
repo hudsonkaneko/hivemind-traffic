@@ -805,8 +805,97 @@ Regular cars' missed splits at 2,000 cars read as they did for asking ahead of t
 variants is above v8-first's three cells (8.8 to 10.6 per 100 legs of the window against 7.4; v7 9.4) and passes 4 to
 7% fewer cars through the lane drop. All five are set against the same three cells of v8-first, and the cloud's two
 further runs of v8-first are higher than those three (7.4 and 10.1). Whether v8 as first checked is better here than
-the corrected builds or its three cells were light ones, three seeds do not say. Seven more seeds of v7, v8-first and
-`av-v8` at 2,000 cars are the check for it (tag `v8-dense-10`, not in this note yet).
+the corrected builds or its three cells were light ones, three seeds do not say. Ten seeds of v7, v8-first and
+`av-v8` at 2,000 cars are the check for it:
+
+**Ten seeds at 2,000 cars** (tag `v8-dense-10`, commit d6a7ade, the PC: `av-v7`, v8-first and release v8, seeds 1
+to 10, 80%, 40 minutes with the last 20 measured; 30 runs, 0 collisions, 0 teleports, strict check without
+problems; seeds 1 to 3 repeat the cells of the checks above in every field). Means of ten seeds; a range is the
+ratio of the two means with the seeds drawn again 20,000 times, 95% of the draws; in brackets after a rate, the
+number of missed splits:
+
+| 2,000 cars, ten seeds | v7 | v8-first | release v8 | release v8 against v7 | against v8-first |
+| --- | --- | --- | --- | --- | --- |
+| Distance, whole fleet | 27,779 km | 29,711 km | 29,939 km | **+7.8%** (+6.2 to +9.1), every seed | +0.8% (-1.6 to +3.1) |
+| Share of time standing | 25.3% | 21.2% | 21.9% | **-13%** (-15 to -12), every seed | +3.0% (-1.4 to +8.2) |
+| Hard brakes over 3 m/s² per 1,000 car-steps | 0.604 | 0.620 | 0.620 | +2.7% (-3.2 to +8.9), 8 seeds of 10 | 0.0% (-5.3 to +5.1) |
+| Hard brakes over 4.5 m/s² per 1,000 km | 45.3 | 34.0 | 33.6 | -26% (-37 to -12), 8 seeds of 10 | -1.1% (-8.6 to +7.7) |
+| Jerk over 10 m/s³ per 1,000 car-steps | 7.37 | 8.63 | 8.73 | **+18%** (+16 to +21), every seed | +1.1% (-0.9 to +3.8) |
+| Fuel per 100 km | 9.85 l | 9.49 l | 9.47 l | **-3.8%** (-4.4 to -3.1), every seed | -0.2% (-1.3 to +1.0) |
+| Cars per hour through the I-10 eastbound lane drop | 1,737 | 1,806 | 1,782 | +2.6% (-3.5 to +8.3) | -1.3% (-7.3 to +4.8) |
+| Regular cars' missed splits per 100 scored legs | 3.44 (134) | 3.31 (143) | 4.13 (181) | x 1.20 (0.96 to 1.63), 7 seeds of 10 | x 1.25 (1.00 to 1.51), 8 of 10 |
+| the same per 100 legs of the measured window | 8.72 (410) | 8.19 (405) | 9.84 (500) | x 1.13 (0.95 to 1.36), 5 of 10 | x 1.20 (0.96 to 1.50), 7 of 10 |
+| per 100 legs begun in the measured window | 7.34 (669) | 6.49 (642) | 7.36 (728) | x 1.00 (0.88 to 1.14) | x 1.13 (0.95 to 1.35) |
+| per 100 legs of the whole run | 6.82 (1,553) | 6.35 (1,540) | 6.55 (1,592) | x 0.96 (0.89 to 1.03) | x 1.03 (0.91 to 1.17) |
+| Hivemind cars' missed splits per 100 legs of the measured window | 3.34 (731) | 3.35 (772) | 3.26 (771) | x 0.98 (0.83 to 1.17) | x 0.97 (0.85 to 1.13) |
+| the same per 100 legs of the whole run | 2.92 (2,871) | 2.53 (2,617) | 2.34 (2,439) | x 0.80 (0.74 to 0.87), every seed | x 0.92 (0.84 to 1.02) |
+
+Against v7, release v8 covers more distance, stands less and uses less fuel in every one of the ten seeds, and
+has more jerk in every one. Two readings of the three seeds do not hold: hard brakes over 3 m/s² per car-step,
+5% above v7's in three seeds, are 2.7% above over ten and not told apart from v7's; the lane drop's flow, 3.6%
+below v7's in three seeds, is 2.6% above and not told apart either. Against v8-first nothing in distance, time
+standing, braking, fuel or the lane drop's flow differs (the three seeds' -1.2% of distance is +0.8%).
+
+Regular cars' missed splits are the one thing that leans against the corrections. By each count of the measured
+window release v8 has more than v8-first (x 1.13 to x 1.25, the ranges beginning at 0.95 to 1.00): a cost of
+the order of a fifth is the likely reading, and ten seeds do not quite establish it. Against v7 it is x 1.00 to
+x 1.20 and not told apart; over every leg of the run there is no difference with either. Three seeds had
+overstated it (10.6 against 7.4 per 100 legs of the window): v8-first's three cells were light ones (5.5, 10.0
+and 6.8, where its ten seeds average 8.2). Hivemind cars miss a fifth fewer splits than with v7 over the whole
+run, in every seed.
+
+**What a missed split is at 2,000 cars: a car that stood beside a queue.** The count is a count of stands. A
+split is counted as missed when a car is under 1 m/s within 100 m of the end of a lane that does not lead to its
+route's next road (`LATE_M`, `LATE_MPS` in `traffic/goal_legs.py`); the car is then sent on by that lane and
+finds another way to the same goal. A car is never driven past its exit: SUMO brakes it for the end of its lane,
+and the other kind the code knows (a car on a road off its plan) does not occur with these arms. So the question
+is not whether the cars stood but what they stood beside.
+
+Four runs with a log around `GoalLegs` (scratch, not in the tree: at each missed split the cars on the car's own
+lane and on the lane it needed, from 60 m behind it to 120 m ahead, and the car's own speed over the half minute
+before): `av-v7` and release v8, seeds 2 and 3, 2,000 cars, 80%, in the cloud on commit b06a27e's code (at this
+density the cloud's runs are not the PC's runs of those seeds; 0 collisions and 0 teleports in the two that ran to
+the end; the two of release v8 were cut off by a restart of the machine, their logs ending at minutes 38.9 and
+39.5, so all four are counted from minute 20 to minute 38.8). Missed splits of that window, the two seeds together:
+
+| | v7: hivemind cars | regular cars | v8: hivemind cars | regular cars |
+| --- | --- | --- | --- | --- |
+| Missed splits | 325 | 180 | 304 | 174 |
+| at the end of `w519326495`; of `w969805084`; elsewhere | 131; 76; 118 | 61; 84; 35 | 160; 41; 103 | 87; 63; 24 |
+| The lane the car needed, within 30 m of it: standing (under 2 m/s) | 278 (86%) | 166 (92%) | 251 (83%) | 151 (87%) |
+| crawling (2 to 5 m/s) | 33 (10%) | 9 (5%) | 43 (14%) | 20 (11%) |
+| moving (over 5 m/s) | 11 (3%) | 5 (3%) | 6 (2%) | 3 (2%) |
+| empty | 3 (1%) | 0 (0%) | 4 (1%) | 0 (0%) |
+| The car had been over 10 m/s in the half minute before | 306 (94%) | 169 (94%) | 280 (92%) | 169 (97%) |
+| It stood first in its lane (no standing car within 20 m ahead of it) | 220 (68%) | 164 (91%) | 251 (83%) | 150 (86%) |
+| The queue also stood 35 to 60 m behind it | 211 (65%) | 140 (78%) | 168 (55%) | 114 (66%) |
+| Hivemind cars among the cars beside it | 75% | 80% | 70% | 72% |
+
+- **Beside a queue.** In 96% of v7's missed splits and 97% of release v8's, the cars within 30 m of the car on
+  the lane it needed were standing or crawling (under 5 m/s on average; under 2 m/s in 86 to 91% of those). The
+  car came up its own, freer lane at speed (94% had been over 10 m/s in the half minute before), past cars that
+  were already standing (in 59 to 70% the queue also stood 35 to 60 m behind it), and SUMO braked it to a stand
+  for the end of its lane, usually as the first car of that lane. There is no moving gap to be had, the pact
+  slows nobody under 3 m/s, and nothing in v8 acts here.
+- **Beside moving traffic.** 16 of v7's 505, typically a line of hivemind cars passing at 20 to 30 mph and 14 m
+  apart: the stop the pact was built for. Release v8 has 9 of 478. Before the queues have filled it is a larger
+  part: from minute 5 to minute 20 of the same runs, 37 of v7's 315 missed splits and 7 of release v8's 269.
+- **Where.** 70% (v7) and 73% (release v8) are at the two short exits named above: the left lane of the
+  three-lane road that ends in `w519326495` (its two right lanes are the queue for the I-10 eastbound mainline
+  and its lane drop; the left lane leaves for another road), and the end of `w969805084` at n92.
+- **Who.** 64% of the cars are hivemind cars, which are 80% of the fleet; of the cars beside them, 70 to 80%
+  are hivemind cars.
+
+So the part of the missed splits that is a merge failed at speed is small at this density, 53 of v7's 820 from
+minute 5 on, and release v8 takes most of it away (16 of 747). The rest is a car beside a queue that is there
+because more cars want the exit than it passes. That is why the corrections do not lower the count at 2,000 cars
+(505 and 478 in the window of these four runs), and why the count follows the queue: at 1,400 cars, where the
+queues are short, v8 has fewer missed splits of regular cars than v7 (1.7 against 2.7 per 100 scored legs).
+What would act on it is outside this release: a shorter queue, cars that take their lane before the queue's end,
+or cars in the queue that let a car in. The last was tried in v5 (`MergeRoomQueue`, not in the tree) and cost
+distance and braking for little; the second asks for lane changes or holds a car in the free lane, and was not
+tried. A car that misses goes round by the other road, so letting every such car in would lengthen the queue;
+whether it would move more cars was not measured.
 
 **The same figure is in every release's car-following.** The IDM uses it for how much room a car wants while it
 closes on the car ahead (speed x closing speed / the figure). Every car of the uniform AV type, hivemind or plain
@@ -825,8 +914,8 @@ that the tables of this note can be run again. None of them is a release.
 1. **Where it was measured.** The stop counts are from the 3D view's traffic, where regular cars drive random
    routes without goals, at 600 cars and 50% share. Stops come in jams: with v8-first one seed in five carried
    most of them, with release v8 a seed has none or a dozen. Quote thirty seeds (section 9: ten could not rank two
-   builds). The sweep's traffic is covered at 1,400 and 2,000 cars, 80% share, three seeds, by distance, standing
-   and braking, not by stop counts.
+   builds). The sweep's traffic is covered at 2,000 cars (ten seeds) and 1,400 cars (three), 80% share, by
+   distance, standing and braking, not by stop counts.
 2. **One place carried most of v7's stops and nearly all of v8-first's**, and its shape is partly the model's:
    the Grand Ave exit lane is a dead end only because exits leave the looped model. On a road without such a
    funnel v7 already stopped rarely.
@@ -846,9 +935,10 @@ that the tables of this note can be run again. None of them is a release.
    cost no distance where measured; it is not limited by distance to the lane's end.
 7. **The hivemind arm's cells change.** `av-v8` is a new arm; `av-v7` and every older arm are untouched, so their
    cells stay comparable with earlier releases.
-8. **Hard braking at 2,000 cars.** Hard brakes over 3 m/s² per car-step are 5% above v7's there, with v8-first
-   (every seed) and with release v8 (0.642 and 0.643 against 0.610, means of three seeds), and jerk over 10 m/s³
-   is 14 to 15% above; both are lower or level at 1,400 cars (sections 6 and 9).
+8. **Jerk at 2,000 cars.** Jerk over 10 m/s³ per car-step is 18% above v7's with release v8, in every one of ten
+   seeds (17% with v8-first); at 1,400 cars it is within 5% (three seeds). Hard brakes over 3 m/s² per car-step,
+   5% above v7's in three seeds, are 2.7% above over ten and not told apart from v7's, and the hardest (over
+   4.5 m/s²) are a quarter fewer per km (section 9).
 9. **Causes 2 to 4 of section 7 are still in release v8.** Of the five corrections for causes 2 to 5, the room for
    a regular car (cause 5) is a gain over thirty seeds and is in the release; the other four, each alone, add
    nothing (section 9) and are not.
@@ -862,6 +952,7 @@ that the tables of this note can be run again. None of them is a release.
 12. **The uniform AV type is not uniform in one term of SUMO's car-following**, for the same reason, in every arm
     of every release since v2 (section 9). Differences between arms are not touched by it; a text that describes
     the AV type by its acceleration and braking should say so. Not changed here: it would move every arm's cells.
-13. **Regular cars' missed splits at 2,000 cars are not below v7's with release v8**, and may be above: 4.9 per
-    100 scored legs against 4.0 over three seeds (10.6 against 9.4 over every leg of the measured window), where
-    v8-first had 3.1 (7.4). Three seeds do not carry a difference of that size (section 9).
+13. **Regular cars' missed splits at 2,000 cars are not below v7's with release v8**, and may be above: over ten
+    seeds 9.8 per 100 legs of the measured window against 8.7 (x 1.13, 0.95 to 1.36), against v8-first's 8.2
+    x 1.20 (0.96 to 1.50); no difference over every leg of the run. A missed split there is a car that stood
+    beside a queue in the lane it needed (section 9), which the rules of this release do not act on.
