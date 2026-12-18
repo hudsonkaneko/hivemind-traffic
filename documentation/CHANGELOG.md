@@ -57,7 +57,7 @@ and results, what was tested, and the limits.
   sweep's traffic on the PC, 80% share, ten seeds at 2,000 cars and three at 1,400 (0 collisions, 0 teleports, `check
   --strict` without problems), v8 against v7 at 2,000 / 1,400 cars: distance +7.8% (every seed; +6.2 to +9.1 in 95% of
   seeds drawn again) / +16.7%, time standing 21.9% against 25.3% / 11.4% against 17.2%, fuel per km -3.8% / -6.1%,
-  hard brakes over 3 m/s² per car-step +2.7% (-3.2 to +8.9) / -35%, over 4.5 m/s² per km -26% at 2,000 cars, jerk over
+  hard brakes over 3 m/s² per car-step +2.7% (-3.2 to +8.9) / -35%, over 4.5 m/s² per km -26% / -54%, jerk over
   10 m/s³ per car-step +18% (every seed) / +5%, cars per hour through the I-10 lane drop +2.6% (-3.5 to +8.3) / +7%;
   regular cars' missed splits per 100 legs of the measured window 9.8 against 8.7 at 2,000 cars (x 1.13, 0.95 to 1.36)
   and per 100 scored legs 1.7 against 2.7 at 1,400; hivemind cars' missed splits over the whole run x 0.80 (0.74 to
@@ -67,8 +67,10 @@ and results, what was tested, and the limits.
   (v7 and v8, two seeds each) every missed split of the measured window was logged with the cars around it, 505 with
   v7 and 478 with v8: the lane the car needed was a queue standing or crawling beside it in 96% of v7's and 97% of
   v8's, and moving traffic, the case the pact acts on, in 3% and 2%; seven in ten are at two short exits (the ends of
-  `w519326495` and `w969805084`). The arm's layer stack is the one those checks ran under the name `av-v8-own` (commit
-  d6a7ade). Left out after measuring: `av-v8-pace` (more time standing than `av-v8-first` in every seed at 2,000
+  `w519326495` and `w969805084`). Those checks ran under the arm's earlier name, `av-v8-own` (commit
+  d6a7ade); on the released code (08ead33) `av-v8` repeats them car for car (thirty seeds of the view's traffic
+  equal in every field of every seed, three seeds at 2,000 cars with `legs.csv` and `cars.csv` identical byte for
+  byte), and `smoke` runs 29 cells with `check --strict` finding 0 problems and 0 flags. Left out after measuring: `av-v8-pace` (more time standing than `av-v8-first` in every seed at 2,000
   cars), `av-v8-own-pace` (passes; 51 full stops over thirty seeds, not told from 55), `av-v8-next` (302 full stops
   over thirty seeds), and a pact that keeps a yield when a nearer car asks (not in the tree: it ends the one
   line-on-line stand it was traced from and counts 26 full stops over ten seeds where v8 has 15).

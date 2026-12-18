@@ -909,6 +909,17 @@ move every arm's cells (a new baseline).
 (the steps to it) and `av-v8-pace`, `av-v8-own-pace` and `av-v8-next` (measured and left out) stay in the tree so
 that the tables of this note can be run again. None of them is a release.
 
+**The release arm repeats the measured cells.** The tables above were measured under the arm's earlier name,
+`av-v8-own` (commit d6a7ade). On the released code (08ead33, the PC) `av-v8` gives the same runs car for car:
+thirty seeds of the view's traffic (tag `v8-release-30`) equal those of `v8-jams-30d` in every field of every
+seed (55 full stops, 22 jams, 18 hivemind stops with the road open), and three seeds at 2,000 cars (tag
+`v8-release-dense`) give `legs.csv` and `cars.csv` identical byte for byte to `v8-own-dense` (28,380.47,
+29,060.47 and 30,350.48 km). The release smoke on 08ead33 (tag `smoke-v8-08ead33`): 29 cells, 0 collisions, 0
+teleports, strict check 0 problems, 0 flags. Of release v8's 55 full stops over thirty seeds, 15 are at a lane
+change the car could not make, 5 at a zipper merge and 35 elsewhere; against v7 the count is x 0.032 (0.017 to
+0.050 with the seeds drawn again). At 1,400 cars hard brakes over 4.5 m/s² per 1,000 km are 22.7 against v7's
+49.0 (three seeds, lower in each).
+
 ## 10. Limits
 
 1. **Where it was measured.** The stop counts are from the 3D view's traffic, where regular cars drive random

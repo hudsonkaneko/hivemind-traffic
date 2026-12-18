@@ -94,9 +94,9 @@ checked first, without the room for a regular car, asking ahead of time and SUMO
 | Distance, hivemind / regular cars | 234,305 / 241,635 km | 233,994 / 241,983 km | 235,171 / 242,125 km |
 | Collisions, teleports | 0 | 0 | 0 |
 
-v8 against v7: 3% of its full stops, and fewer in every one of the thirty seeds (v7's least is 32, v8's
-most is 10). **Use thirty seeds.** What is left comes in jams, so a seed has none or a dozen: ten seeds could not
-rank two builds that thirty told apart.
+v8 against v7: 3% of its full stops (x 0.032, 0.017 to 0.050 in 95% of seeds drawn again), and fewer in every one of
+the thirty seeds (v7's least is 32, v8's most is 10). **Use thirty seeds.** What is left comes in jams, so a seed has
+none or a dozen: ten seeds could not rank two builds that thirty told apart.
 
 ### Denser traffic
 
@@ -111,7 +111,7 @@ problems. Means over the seeds; a range is the ratio of the two means with the s
 | Share of time standing | 25.3% | 21.9% | -13%, every seed | 17.2% | 11.4% | -34% |
 | Fuel per 100 km | 9.85 l | 9.47 l | -3.8%, every seed | 8.67 l | 8.14 l | -6.1% |
 | Hard brakes over 3 m/s² per 1,000 car-steps | 0.604 | 0.620 | +2.7% (-3.2 to +8.9) | 0.593 | 0.388 | -35% |
-| Hard brakes over 4.5 m/s² per 1,000 km | 45.3 | 33.6 | -26% (-37 to -12) | | | |
+| Hard brakes over 4.5 m/s² per 1,000 km | 45.3 | 33.6 | -26% (-37 to -12) | 49.0 | 22.7 | -54% |
 | Jerk over 10 m/s³ per 1,000 car-steps | 7.37 | 8.73 | **+18%**, every seed | 7.11 | 7.43 | +4.5% |
 | Cars per hour through the I-10 eastbound lane drop | 1,737 | 1,782 | +2.6% (-3.5 to +8.3) | 1,693 | 1,810 | +6.9% |
 | Missed splits per 100 scored legs, regular cars | 3.44 | 4.13 | x 1.20 (0.96 to 1.63) | 2.73 | 1.70 | -38% |
@@ -218,5 +218,12 @@ Every limit in the v3 to v7 guides still applies. New in v8:
     tables of [moving-merge-v8.md](moving-merge-v8.md) can be run again.
 
 ## Checks for this release
+
+On the released code (commit 08ead33, the 16-core PC): `sumo_sweep.py smoke` runs its 29 cells with 0 collisions and
+0 teleports, and `check --strict` finds 0 problems and 0 flags (tag `smoke-v8-08ead33`). The tables of this page were
+measured before the release, when the arm was named `av-v8-own`. On the released code `av-v8` repeats those cells
+car for car: thirty seeds of the view's traffic (tag `v8-release-30`) are equal in every field of every seed (55 full
+stops, 22 jams), and three seeds at 2,000 cars (tag `v8-release-dense`) give `legs.csv` and `cars.csv` identical
+byte for byte.
 
 See the pull request for the test and smoke output of the released commit.
