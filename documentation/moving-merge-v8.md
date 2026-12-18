@@ -560,6 +560,40 @@ same way when the car beside is faster and it is 22 m behind.
 
 In the three-car test the asking car is in after 4.4, 4.3 and 4.3 s and nobody is under 33 mph.
 
+Ten seeds of each in the view's traffic (recordings in the cloud, the machine of `av-v8-ahead`'s ten above; ten
+seeds do not rank builds, they show whether the event is gone and whether something else got worse):
+
+| Ten seeds, 600 cars, 50% | `av-v8-ahead` | `av-v8-own` | `av-v8-pace` | `av-v8-own-pace` |
+| --- | --- | --- | --- | --- |
+| Full stops | 36 | 15 | 24 | 23 |
+| a seed | 0, 24, 5, 1, 2, 0, 1, 2, 0, 1 | 1, 3, 0, 1, 0, 3, 0, 7, 0, 0 | 7, 0, 3, 3, 0, 1, 8, 0, 0, 2 | 0, 0, 0, 0, 0, 4, 16, 0, 0, 3 |
+| at the I-10 lane drop | 4 | **0** | **0** | **0** |
+| on the five-lane loops; at zipper merges; elsewhere | 24; 7; 1 | 12; 3; 0 | 10; 9; 5 | 5; 4; 14 |
+| hivemind car, road ahead open | 9 | 8 | 8 | 8 |
+| Car-seconds under 5 mph | 818 | 248 | 322 | 386 |
+| Mean speed, hivemind / regular cars | 54.12 / 55.86 mph | 54.17 / 55.86 mph | 54.21 / 55.93 mph | 54.12 / 55.84 mph |
+| Steps in which a car eased off for a pact | 168,559 | 156,915 | 201,284 | 199,866 |
+| Collisions | 0 | 0 | 0 | 0 |
+
+The event at the I-10 lane's end is gone with each of the three: no full stop there in ten seeds, and 2
+car-seconds under 5 mph on its roads with the car's own figure, where `av-v8-ahead` has 85, v8 1,824 and v7
+10,439. With the car's own figure the cars ease off in fewer steps than before (a car made to brake harder than
+the AV type was being slowed more than SUMO asked), with the pace rule in a fifth more. Speeds are not lower. The
+totals (15, 24, 23) do not rank the three: one jam of 16 behind a regular car is most of the last column, as one
+of 23 is most of `av-v8-ahead`'s. The hivemind stops with the road ahead open are as many as before, 8 against 9
+in each, and they are elsewhere:
+
+- **The end of the east five-lane loop** (`w9000000004`, lane 3; 5 of the 8 under `av-v8-own`, 1 of the 9 under
+  `av-v8-ahead`, which may be chance at these counts). One event each time, read from the frames: a hivemind car
+  two lanes left of the lanes its route needs begins to change about 700 m before the split, as SUMO's driver
+  does. A regular car is 10 to 30 m behind it on the next lane, or beside it, and slows in step with it from 60
+  mph to a stand; no hivemind car is in the way. It is section 7's second cause: a regular car cannot be
+  asked, and dropping back from it (correction 1) was no gain over thirty seeds. What would reach it is the
+  hivemind car changing lane earlier, where there is room (`traffic/sumo_lanes.py` has such a layer; it asks
+  SUMO for the change, which the rules of this note do not, and it was not tried here).
+- **The approach lanes of the zipper merges** (`w113403571_0`, `w399273685_1`): SUMO's emergency braking of
+  limit 10.
+
 **The same figure is in every release's car-following.** The IDM uses it for how much room a car wants while it
 closes on the car ahead (speed x closing speed / the figure). Every car of the uniform AV type, hivemind or plain
 (`av-off`), therefore follows with its own draw's figure: the AV type is uniform in time gap, acceleration,
