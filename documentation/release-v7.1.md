@@ -99,4 +99,4 @@ All on the 16-core PC (Windows 11, Isaac Sim 6.0.1, RTX 5070), December 17:
   model drawn, 600 cars on the road of which 300 hivemind cars with the v7 layers (as the traffic server reported
   them), 75 s of traffic, 0 collisions, 0 teleports, 44.6 frames per second on average (lowest 38.5) with the
   detailed car models.
-- Windows and Linux CI on the pull request: see the pull request.
+- Windows CI (the repository's CI job: clean clone, audit, whole suite) passed on the pull request.
