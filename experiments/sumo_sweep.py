@@ -53,6 +53,9 @@ What a cell is (one SUMO run of the whole LA model, traffic/la_sandbox.py, `ours
                 to the speed at which SUMO lets it in (traffic.sumo_merge:MergePactAll), and a hivemind car that would
                 reach a zipper merge too soon behind a car from the other road eases off early
                 (traffic.sumo_merge:ZipperSlots); the link sends those wishes (traffic.sumo_link:LinkBrakeWish)
+    av-v8-next  a candidate, not a release: av-v8 with five corrections for hivemind cars that still halted with the
+                road ahead open (traffic.sumo_merge:MergePactDropBack, ZipperSlotsLanes and
+                traffic.sumo_link:LinkBrakeWishShort). Not shown to be a gain (documentation/moving-merge-v8.md)
     av-tight-app  the no-link control of av-tight-chain: 0.4 s behind anyone + the navigation app
                 (documentation/release-v4.md; none of the three is in the default arms)
     The default arms of `run` are av-off, av-hive, av-follow, av-gap, av-app and av-gap-app (release v3,
@@ -160,6 +163,12 @@ ARMS = {
     'av-v8': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE
               + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_merge:MergePactAll+traffic.sumo_merge:ZipperSlots'
               + '+traffic.sumo_link:LinkBrakeWish+traffic.sumo_room:MergeRoom'),
+    # CANDIDATE, not a release (documentation/moving-merge-v8.md, section 8): av-v8 with five corrections for hivemind
+    # cars that still halted with the road ahead open. Same stack, the three v8 layers swapped for their corrected
+    # classes. Command line and the 3D view only; compare it with av-v8 on the same seeds before adopting any of it.
+    'av-v8-next': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE
+                   + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_merge:MergePactDropBack'
+                   + '+traffic.sumo_merge:ZipperSlotsLanes+traffic.sumo_link:LinkBrakeWishShort+traffic.sumo_room:MergeRoom'),
     # ...the two halves of release v5 alone
     'av-tight-brake': ('traffic.driver_traits:UniformAV+traffic.sumo_follow:TightFollow+' + REROUTE
                        + '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrake'),
@@ -176,6 +185,7 @@ V5 = 'av-tight-brake-room'    # release v5's hivemind arm
 V6 = 'av-v6'                  # release v6's hivemind arm (v5 + slow close-up; every arm runs with the junction hold)
 V7 = 'av-v7'                  # release v7's hivemind arm (v6 + eased let-off of link braking)
 V8 = 'av-v8'                  # release v8's hivemind arm (v7 + merging while moving)
+V8_NEXT = 'av-v8-next'        # a candidate: av-v8 + five corrections (not a release, not in any default)
 DRIVERS = 'baseline-v4'      # the trait set of SUMO's drivers (traffic/driver_traits.DEFAULT); 'v2' is the old scene
 BASE = 'none'
 # measured ms per 0.1 s step, one core, 4-core cloud container (documentation/sumo-sweep-v01.md); `plan` scales by it

@@ -248,6 +248,109 @@ def test_once_the_asking_car_is_in_the_pair_is_sumos():
     assert not env.speed_wishes
 
 
+def test_a_car_that_yields_and_still_ends_up_beside_the_asking_car_goes_by_after_all():
+    """Seen at the I-10 lane drop (seeds 1 and 2 of the fixed build's check, its last three full stops): SUMO slowed
+    the asking car, to let the car behind go by, while that car eased off to let it in. They slowed side by side
+    until both stood, and the hivemind cars behind them queued."""
+    cars = _Cars(wants={('ask', LEFT): BLOCKED})
+    env, legs = _road(cars, {'ask': ('e_0', 300., 16.5), 'far': ('e_1', _behind(70.), 27.7)}, hive=['ask', 'far'])
+    pact = M.MergePactDropBack(env, legs, 1)
+    pact.tick()
+    assert pact.pacts['far']['yields'] and 'far' in env.speed_wishes
+    # the asking car has been slowed to 10 m/s; the yielding car is down to 12 m/s and 2 m short of beside it
+    env.states['ask']['speed'] = 10.
+    env.states['far'].update(lane_position=_behind(2.), speed=12.)
+    env.speed_wishes.clear()
+    _ticks(pact, env, 3)                                      # the next decision: beside it, but only just
+    assert pact.pacts['far']['yields'] and pact.counts['pact_yields_given_up'] == 0
+    for _ in range(int(pact.s['beside_s'] / M.DT) + 3):      # ...and still beside it and faster a second later
+        env.states['far'].update(lane_position=_behind(2.), speed=12.)
+        env.speed_wishes.clear()
+        _ticks(pact, env, 1)
+    assert pact.pacts['far']['yields'] is False and pact.counts['pact_yields_given_up'] == 1
+    assert 'far' not in env.speed_wishes and pact.helping == {}
+    # beside it but the slower of the two: it is dropping back already, and goes on
+    env.states['far'].update(lane_position=_behind(2.), speed=9.)
+    _ticks(pact, env, 3)
+    assert pact.pacts['far']['yields'] and env.speed_wishes['far'] < 9.
+    assert pact.counts['pact_yields_given_up'] == 1
+
+
+def _ticks(pact, env, n):
+    for _ in range(n):
+        env.time = round(env.time + M.DT, 1)
+        pact.tick()
+
+
+def test_an_asking_car_paced_by_a_regular_car_drops_back_behind_it_and_then_follows_it():
+    """Seen in the view: a regular car beside the asking car at its speed for 75 s; the asking car stood at the
+    end of its lane. Only hivemind cars can be made to yield, so the asking car lets the regular car go by."""
+    cars = _Cars(wants={('ask', LEFT): BLOCKED})
+    env, legs = _road(cars, {'ask': ('e_0', 300., 25.), 'pacer': ('e_1', 295., 24.6)}, hive=['ask'], regular=['pacer'])
+    pact = M.MergePactDropBack(env, legs, 1)
+    s = pact.s
+    pact.tick()
+    assert 'ask' not in env.__dict__.get('speed_wishes', {}) and not pact.back        # not at once: it may pass
+    _ticks(pact, env, int(s['back_after_s'] / M.DT) + 3)
+    assert pact.back['ask']['speed'] == pytest.approx(24.6 - s['back_dv_m_s'])
+    assert env.speed_wishes['ask'] == pytest.approx(25. - s['back_ease_m_s2'] * M.DT)    # eased, never a hard brake
+    assert pact.counts['pact_drops_back'] == 1
+    # the regular car is past, a following distance ahead: no faster than it, until SUMO lets the asking car in
+    env.states['ask']['speed'] = 26.
+    env.states['pacer']['lane_position'] = 300. + M.CAR_M + cars.getTau('ask') * 24.6 + s['room_m'] + 5.
+    env.speed_wishes.clear()
+    _ticks(pact, env, 3)
+    assert pact.back['ask']['speed'] == pytest.approx(24.6)
+    assert env.speed_wishes['ask'] == pytest.approx(26. - s['back_ease_m_s2'] * M.DT)
+    # ...and once SUMO no longer calls it blocked the pact lets go
+    cars.wants.clear()
+    env.speed_wishes.clear()
+    _ticks(pact, env, int(s['hold_s'] / M.DT) + 4)
+    env.speed_wishes.clear()                                  # (the link clears the wishes every step)
+    _ticks(pact, env, 1)
+    assert not pact.back and not pact.blocked and 'ask' not in env.speed_wishes
+
+
+def test_it_does_not_drop_back_for_a_hivemind_car_that_makes_the_room_or_in_a_queue():
+    cars = _Cars(wants={('ask', LEFT): BLOCKED})
+    env, legs = _road(cars, {'ask': ('e_0', 300., 16.5), 'mid': ('e_1', _behind(30.), 16.5)}, hive=['ask', 'mid'])
+    pact = M.MergePactDropBack(env, legs, 1)
+    _ticks(pact, env, 40)
+    assert pact.pacts['mid']['yields'] and not pact.back
+    cars = _Cars(wants={('ask', LEFT): BLOCKED})                         # a queue: the order is SUMO's
+    env, legs = _road(cars, {'ask': ('e_0', 300., 5.), 'pacer': ('e_1', 297., 5.)}, hive=['ask'], regular=['pacer'])
+    pact = M.MergePactDropBack(env, legs, 1)
+    _ticks(pact, env, 40)
+    assert 'ask' not in env.__dict__.get('speed_wishes', {})
+    # near the lane's end (SUMO calls the change urgent) it does not ease off for the regular car either: SUMO
+    # slows that car for it, and both easing off for each other ended with both standing
+    cars = _Cars(wants={('ask', LEFT): BLOCKED | M.URGENT})
+    env, legs = _road(cars, {'ask': ('e_0', 300., 25.), 'pacer': ('e_1', 295., 24.6)}, hive=['ask'], regular=['pacer'])
+    pact = M.MergePactDropBack(env, legs, 1)
+    _ticks(pact, env, 40)
+    assert not pact.back and 'ask' not in env.__dict__.get('speed_wishes', {})
+
+
+def test_a_regular_car_that_asks_is_given_more_road_than_sumos_rule():
+    """A regular driver in the sandbox may want up to 1 / 0.8 of SUMO's gap (lcAssertive 0.8 to 1.3): at SUMO's own
+    figure the hivemind car held back from 75 m away and the regular car still stood at the end of its lane."""
+    def wish_of(asker_is_regular):
+        cars = _Cars(wants={('ask', LEFT): BLOCKED})
+        env, legs = _road(cars, {'ask': ('e_0', 300., 16.5), 'far': ('e_1', _behind(70.), 22.)},
+                          hive=['far'] if asker_is_regular else ['far', 'ask'], regular=['ask'] if asker_is_regular else [])
+        pact = M.MergePactDropBack(env, legs, 1)
+        cars.tau['far'] = 1.5
+        pact.s['hold_m'] = 0.                                # no link gap in either case: only the margin differs
+        pact.s['ease_m_s2'] = 50.                            # ...and show the target, not the easing
+        pact.tick()
+        return env.speed_wishes.get('far'), pact.s
+    regular, s = wish_of(True)
+    linked, _ = wish_of(False)
+    gap = 70. + (16.5 - 22.) * M.DT                           # one step nearer by the time the wish is made
+    assert regular == pytest.approx(M.legal_speed(gap / s['regular_margin'], 16.5, 1.5, s))
+    assert linked == pytest.approx(M.legal_speed(gap, 16.5, 1.5, s)) and regular < linked
+
+
 def test_the_link_sends_the_lowest_wish_and_never_a_higher_speed():
     cars = _Cars()
     states = {'h': dict(speed=20., lane_id='e_0', lane_position=50.), 'up': dict(speed=20., lane_id='e_0', lane_position=250.),
@@ -268,6 +371,78 @@ def test_the_link_sends_the_lowest_wish_and_never_a_higher_speed():
         link.tick()
         assert cars.sent['h'] == -1 or 19.8 <= cars.sent['h'] < 20.
     assert cars.sent['h'] == -1 and cars.mode['h'] == 31 and not link.held
+
+
+def _after_one_step_of_emergency_braking(layer, braking=9., speed=12.):
+    """A hivemind car 8 m behind a hivemind leader that brakes at `braking` for one step and is then gone (it took
+    the zipper, it changed lane). (the follower's speed each step, the braking it was sent each step.)"""
+    cars = _Cars(leaders={'h': ('lead', 8.)})
+    states = {'h': dict(speed=speed, lane_id='e_0', lane_position=50.),
+              'lead': dict(speed=speed, lane_id='e_0', lane_position=62.8)}
+    env = SimpleNamespace(conn=SimpleNamespace(vehicle=cars), states=states, time=0.)
+    link = layer(env, SimpleNamespace(hive=frozenset(['h', 'lead'])), 1)
+    link.tick()                                              # the link has both cars' speeds
+    states['lead']['speed'] -= braking * M.DT
+    speeds, sent, last = [], [], None
+    for k in range(40):
+        cars.sent.pop('h', None)
+        link.tick()
+        was = states['h']['speed']
+        last = cars.sent.get('h', last)
+        if cars.sent.get('h', -1) >= 0:
+            states['h']['speed'] = cars.sent['h']            # SUMO does as told (its own speed would be higher)
+        speeds.append(states['h']['speed'])
+        sent.append((states['h']['speed'] - was) / M.DT)
+        if k == 0:
+            cars.leaders.clear()                             # the leader is out of its lane
+    assert last == -1 and not link.held                      # handed back to SUMO in the end
+    return speeds, sent
+
+
+def test_a_let_off_after_copied_emergency_braking_does_not_stand_the_car():
+    """Seen in the first check of v8's fixes (seed 1, t=643 and t=1017): a leader braked at SUMO's 9 m/s^2 for a
+    step at a zipper, the follower copied it, and v7's let-off at 4 m/s^3 braked it for 2 s more, to a halt on an
+    open road. The candidate's link takes at most `let_off_dv` off in a let-off; v7's and v8's are as they were."""
+    speeds, sent = _after_one_step_of_emergency_braking(K.LinkBrakeEase)
+    assert sent[0] == pytest.approx(-9.) and min(speeds) < 3.          # v7: 12 m/s -> under 7 mph
+    assert sum(1 for a in sent[1:] if a < 0.) >= 20                    # ...over 2 s of let-off
+    speeds, sent = _after_one_step_of_emergency_braking(K.LinkBrakeWishShort)
+    dv = K.LinkBrakeWishShort.SETTINGS['let_off_dv']
+    assert sent[0] == pytest.approx(-9.)                               # the copy itself is unchanged
+    assert speeds[0] - min(speeds) <= dv + 1e-6 and min(speeds) > 9.   # the let-off: at most 1.5 m/s more
+    assert sum(1 for a in sent[1:] if a < 0.) <= 4
+    steps = [b - a for a, b in zip(sent[1:4], sent[2:5])]              # one rate for all of it
+    assert steps[0] == pytest.approx(steps[1])
+    # braking that v7's rate lets off within the bound is let off exactly as in v7
+    for braking in (2., 3.4):
+        assert _after_one_step_of_emergency_braking(K.LinkBrakeWishShort, braking) == \
+            _after_one_step_of_emergency_braking(K.LinkBrakeEase, braking)
+    assert _after_one_step_of_emergency_braking(K.LinkBrakeWish) == _after_one_step_of_emergency_braking(K.LinkBrakeEase)
+
+
+def test_release_v8_is_without_the_corrections_and_the_candidate_arm_swaps_three_layers():
+    """Release v8's classes are as its 2,000-car check ran them; the corrections are classes of their own, in an arm
+    of their own (av-v8-next), so that the two run on identical traffic."""
+    from experiments import sumo_sweep as S
+    assert (M.PACT['back_after_s'], M.PACT['beside_s'], M.PACT['regular_margin']) == (None, None, 1.)
+    assert not M.ZipperSlots.same_road and 'let_off_dv' not in K.LinkBrakeWish.SETTINGS
+    assert (M.MergePactAll.name, M.ZipperSlots.name, K.LinkBrakeWish.name) == (
+        'sumo-merge-pact-all-v03', 'sumo-zipper-slots-v01', 'sumo-link-brake-wish-v01')
+    assert (M.MergePactDropBack.name, M.ZipperSlotsLanes.name, K.LinkBrakeWishShort.name) == (
+        'sumo-merge-pact-all-v04', 'sumo-zipper-slots-v02', 'sumo-link-brake-wish-v02')
+    assert S.ARMS[S.V8_NEXT] == (S.ARMS[S.V8].replace(':MergePactAll+', ':MergePactDropBack+')
+                                 .replace(':ZipperSlots+', ':ZipperSlotsLanes+')
+                                 .replace(':LinkBrakeWish+', ':LinkBrakeWishShort+'))
+    assert S.V8_NEXT not in S.RELEASE_ARMS
+    # the pact of release v8 does not drop back where the candidate's does (the test above)
+    cars = _Cars(wants={('ask', LEFT): BLOCKED})
+    env, legs = _road(cars, {'ask': ('e_0', 300., 25.), 'pacer': ('e_1', 295., 24.6)}, hive=['ask'], regular=['pacer'])
+    for cls, drops in ((M.MergePactAll, False), (M.MergePactDropBack, True)):
+        env.__dict__.pop('speed_wishes', None)
+        pact = cls(env, legs, 1)
+        assert pact.s['for_regular'] and (pact.s['back_after_s'] is not None) == drops
+        _ticks(pact, env, 40)
+        assert bool(pact.back) == drops
 
 
 def test_zipper_slots_ease_the_line_car_that_would_arrive_too_soon():
@@ -292,6 +467,35 @@ def test_zipper_slots_ease_the_line_car_that_would_arrive_too_soon():
     assert zipper.helping == {'h': 'r'}
     assert env.speed_wishes == {'h': pytest.approx(20. - M.SLOTS['ease_m_s2'] * M.DT)}
     assert zipper.counts['slots_made'] == 1
+
+
+def test_two_lanes_of_one_road_that_zip_together_get_slots_too():
+    """The west join of the sandbox network: lanes 1 and 2 of one road zip into one lane (SUMO link state Z).
+    A pair of one road with a minor link is a lane that ends: the pact's, not a zipper."""
+    lanes = {f'a_{i}': dict(length=300., edge='a', internal=False) for i in range(4)}
+    lanes.update({'out_0': dict(length=500., edge='out', internal=False), 'out_1': dict(length=500., edge='out', internal=False),
+                  ':z_0': dict(length=10., edge=':z', internal=True), ':z_1': dict(length=10., edge=':z', internal=True),
+                  ':z_2': dict(length=10., edge=':z', internal=True), ':z_3': dict(length=10., edge=':z', internal=True)})
+    graph = SimpleNamespace(lanes=lanes, links={'a_0': ['out_0'], 'a_1': ['out_0'], 'a_2': ['out_1'], 'a_3': ['out_1']},
+                            bindings={':z_0': ('a_0', 'out_0'), ':z_1': ('a_1', 'out_0'),
+                                      ':z_2': ('a_2', 'out_1'), ':z_3': ('a_3', 'out_1')})
+    state = {'a_0': 'm', 'a_1': 'M', 'a_2': 'Z', 'a_3': 'Z'}
+    lane_api = SimpleNamespace(getMaxSpeed=lambda lane: 20.,
+                               getLinks=lambda lane: [(graph.links[lane][0], True, True, True, '', state[lane], 's', 10.)])
+    assert M.merges_of(graph) == {}                                    # not a merge of two roads
+    assert M.same_road_zippers(graph, lane_api) == {'out_1': ['a_2', 'a_3']}
+    assert M.same_road_zippers(graph, None) == {}                      # no SUMO to ask: none, not an error
+    cars = _Cars()
+    cars.getRoute = lambda car: ('a', 'out')
+    cars.getRouteIndex = lambda car: 0
+    states = {'r': dict(lane_id='a_3', lane_position=200., speed=20.),       # arrives first
+              'h': dict(lane_id='a_2', lane_position=196., speed=20.),       # 0.2 s later, beside it
+              'x': dict(lane_id='a_0', lane_position=196., speed=20.)}       # on the lane that ends: not a zipper
+    env = SimpleNamespace(conn=SimpleNamespace(vehicle=cars, lane=lane_api), graph=graph, states=states, time=0.)
+    zipper = M.ZipperSlotsLanes(env, SimpleNamespace(hive=frozenset(['h', 'x'])), 1)
+    zipper.tick()
+    assert zipper.helping == {'h': 'r'}
+    assert env.speed_wishes == {'h': pytest.approx(20. - M.SLOTS['ease_m_s2'] * M.DT)}
 
 
 # ------------------------------------------------------------------------------------------------ in SUMO itself
@@ -333,7 +537,12 @@ def _lane_drop(tmp, pact, spacing_m=40., stream=27., merger=16.5, secs=90):
         graph = SimpleNamespace(lanes=lanes, links={'a_0': [], 'a_1': ['b_0'], 'b_0': []}, bindings={})
         env = SimpleNamespace(conn=libsumo, graph=graph, states={}, time=0.)
         legs = SimpleNamespace(hive=frozenset(ids), all_cars=frozenset(ids))
-        layers = [M.MergePact(env, legs, 1), K.LinkBrakeWish(env, legs, 1)] if pact else [K.LinkBrakeEase(env, legs, 1)]
+        if pact == 'next':                                   # the candidate's classes (arm av-v8-next)
+            layers = [M.MergePactDropBack(env, legs, 1), K.LinkBrakeWishShort(env, legs, 1)]
+        elif pact:
+            layers = [M.MergePact(env, legs, 1), K.LinkBrakeWish(env, legs, 1)]
+        else:
+            layers = [K.LinkBrakeEase(env, legs, 1)]
         slowest, hardest, moved_at, moved_speed, crashes = {}, 0., None, None, 0
         before = {}
         for k in range(secs * 10):
@@ -370,9 +579,10 @@ def test_without_the_pact_the_car_on_the_ending_lane_stands_and_stops_the_line(t
     assert out.moved_speed < 1.                               # it changes lane only from a standstill
 
 
+@pytest.mark.parametrize('pact', [True, 'next'])
 @pytest.mark.parametrize('spacing_m', [40., 25.])
-def test_with_the_pact_it_goes_in_at_speed_and_nobody_stops(tmp_path, spacing_m):
-    out = _lane_drop(tmp_path, pact=True, spacing_m=spacing_m)
+def test_with_the_pact_it_goes_in_at_speed_and_nobody_stops(tmp_path, spacing_m, pact):
+    out = _lane_drop(tmp_path, pact=pact, spacing_m=spacing_m)
     assert out.crashes == 0
     assert out.stopped == []
     assert out.moved_at < 15. and out.moved_speed > 13.       # in within seconds, still near its 37 mph

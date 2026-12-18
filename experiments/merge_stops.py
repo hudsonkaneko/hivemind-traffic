@@ -5,7 +5,8 @@ drivers, a share of the cars hivemind with goals) with the layers of one sweep a
 without Isaac Sim. The sweep (experiments/sumo_sweep.py) reports time standing, not how often a car that was driving
 came to a halt; this counts that, and where.
 
-    python experiments/merge_stops.py --arms av-v7 av-v8 --seeds 2
+    python experiments/merge_stops.py --arms av-v7 av-v8 --seeds 10
+    python experiments/merge_stops.py --arms av-v8 av-v8-next --seeds 10          (the candidate beside the release)
     python experiments/merge_stops.py --arms av-off av-v7 av-v8 --cars 1400 --share 80 --minutes 30 --jobs 3
 
 Counted after `--warmup` seconds, for hivemind and regular cars apart:
@@ -23,10 +24,20 @@ and each stop by where it happened:
   lane change   elsewhere, and SUMO says the car wants another lane for its route (it could not change in time)
   other         neither: behind a stopped car, at a junction, yielding
 
+and each stop by what was ahead of the car in its own lane when it halted:
+
+  road open        no car within 12 m ahead that was under 2 m/s: nothing in its lane made it stop (it waited to
+                   change lane, for its turn at a zipper, at a junction). For hivemind cars this is the number
+                   release v8 is judged on: a hivemind car should not halt with the road ahead of it open
+  behind hivemind  it halted in a queue (each car within 12 m of the next and under 2 m/s) whose first car is a
+                   hivemind car
+  behind regular   ...whose first car is a regular car: a queue the hivemind cars cannot prevent
+
 Each run is its own process with PYTHONHASHSEED=0 (the layers iterate sets: runs differ otherwise) and writes
 outputs/live-loop/merge-stops/<tag>/<arm>-n<cars>-p<share>-s<seed>.json; the table is printed at the end and written
-to table.txt beside them. One seed is an example, not a result: stops come in clusters (one standing car stops the
-cars behind it), so seeds differ by half.
+to table.txt beside them. One seed is an example, not a result: stops come in jams (one standing car stops the
+cars behind it). Under release v8 ten seeds counted 0 to 68 each: use ten or more, and do not rank two builds on
+fewer.
 """
 from __future__ import annotations
 
@@ -49,16 +60,19 @@ DT = .1
 STOP_M_S, SLOW_M_S, MOVING_M_S, MEMORY_S = .3, 2.2, 4., 30.
 HARD = (3., 4.5)
 ZIPPER_M = 40.
+QUEUE_M, QUEUE_M_S = 12., 2.                         # a car this near ahead and this slow: the stop was behind it
 STRATEGIC, WANTS = 1 << 3, (1 << 1) | (1 << 2)       # SUMO lane-change state: for its route; wants left or right
 PLACES = ('lane change', 'zipper', 'other')
 
 
 class Stops:
-    """The counts of one run. `add` once per 0.1 s step with every car's speed and lane; `place_of(car, lane)` is
-    asked only when a car comes to a stop."""
+    """The counts of one run. `add` once per 0.1 s step with every car's speed and lane; `place_of(car, lane)` and
+    `ahead_of(car)` (the car within QUEUE_M ahead in its lane if that is under QUEUE_M_S, or None) are asked only
+    when a car comes to a stop."""
 
-    def __init__(self, hive, place_of):
-        self.hive, self.place_of = frozenset(hive), place_of
+    def __init__(self, hive, place_of, ahead_of=None):
+        self.hive, self.place_of, self.ahead_of = frozenset(hive), place_of, ahead_of
+        self.why, self._head = Counter(), {}         # _head: a standing car -> who the first car of its queue is
         self.stops, self.under5, self.stood_s, self.hard, self.km = Counter(), Counter(), Counter(), Counter(), Counter()
         self.edges = Counter()
         self._moving, self._standing, self._slow, self._speed, self._accel = {}, {}, set(), {}, {}
@@ -77,6 +91,7 @@ class Stops:
             if speed > MOVING_M_S:
                 self._moving[car] = t
                 self._standing.pop(car, None)
+                self._head.pop(car, None)
                 self._slow.discard(car)
                 continue
             if not count:
@@ -90,11 +105,26 @@ class Stops:
                     place = self._standing[car] = self.place_of(car, st['lane_id'])
                     self.stops[f'{place}/{who}'] += 1
                     self.edges[st['lane_id'].rpartition('_')[0]] += 1
+                    if self.ahead_of is not None:
+                        lead, head = self.ahead_of(car), who
+                        if lead is not None:
+                            first, seen = lead, {car, lead}        # along the queue to its first car
+                            while True:
+                                ahead = self.ahead_of(first)
+                                if ahead is None or ahead in seen:
+                                    break
+                                seen.add(ahead)
+                                first = ahead
+                            # a first car that is itself standing in a queue whose head has driven off: that head
+                            head = self._head.get(first) or ('hive' if first in self.hive else 'regular')
+                        self._head[car] = head
+                        self.why[f'{who}/road open' if lead is None else
+                                 f"{who}/behind {'hivemind' if head == 'hive' else 'regular'}"] += 1
                 if car in self._standing:
                     self.stood_s[who] += DT
 
     def result(self):
-        return dict(stops=dict(self.stops), under_5_mph=dict(self.under5),
+        return dict(stops=dict(self.stops), why=dict(self.why), under_5_mph=dict(self.under5),
                     stood_s={k: round(v, 1) for k, v in self.stood_s.items()}, hard_brakes=dict(self.hard),
                     km={k: round(v, 1) for k, v in self.km.items()}, stop_edges=dict(self.edges.most_common(8)))
 
@@ -133,7 +163,16 @@ def one(arm, cars, share, seed, minutes, warmup, out):
                     return 'lane change'
             return 'other'
 
-        stops, started = Stops(scene.hive, place_of), time.time()
+        def ahead_of(car):
+            try:
+                lead = vehicle.getLeader(car, QUEUE_M + 5.)
+                if lead and lead[0] and lead[1] < QUEUE_M and vehicle.getSpeed(lead[0]) < QUEUE_M_S:
+                    return lead[0]
+            except Exception:
+                pass
+            return None
+
+        stops, started = Stops(scene.hive, place_of, ahead_of), time.time()
         for _ in range(int(round(minutes * 60. / DT))):
             states = scene.step()
             t = env.time - env.start_time
@@ -157,14 +196,16 @@ def both(counts, prefix=''):
 
 def table(results):
     head = (f"{'arm':20s} {'seed':>4s} | {'full stops':>10s} {'lane ch.':>8s} {'zipper':>6s} {'other':>5s} | "
+            f"{'hive: road open':>15s} {'behind hive':>11s} {'behind reg.':>11s} | "
             f"{'<5 mph':>6s} {'stood s':>7s} | {'hard>3 hive':>11s} {'reg':>4s} {'>4.5 hive':>9s} | "
             f"{'km hive':>8s} {'km reg':>7s} | {'coll':>4s}")
     lines = [head, '-' * len(head)]
     for r in sorted(results, key=lambda r: (r['seed'], r['arm'])):
-        s, hb, km = r['stops'], r['hard_brakes'], r['km']
+        s, hb, km, why = r['stops'], r['hard_brakes'], r['km'], r.get('why') or {}
         lines.append(
             f"{r['arm']:20s} {r['seed']:4d} | {both(s):10d} {both(s, 'lane change'):8d} {both(s, 'zipper'):6d} "
-            f"{both(s, 'other'):5d} | {both(r['under_5_mph']):6d} {both(r['stood_s']):7.0f} | "
+            f"{both(s, 'other'):5d} | {why.get('hive/road open', 0):15d} {why.get('hive/behind hivemind', 0):11d} "
+            f"{why.get('hive/behind regular', 0):11d} | {both(r['under_5_mph']):6d} {both(r['stood_s']):7.0f} | "
             f"{hb.get('hive/3', 0):11d} {hb.get('regular/3', 0):4d} {hb.get('hive/4.5', 0):9d} | "
             f"{km.get('hive', 0.):8.0f} {km.get('regular', 0.):7.0f} | {r['collisions'] + r['teleports']:4d}")
     return '\n'.join(lines)

@@ -44,6 +44,30 @@ Stack (arm av-v8): UniformAV+traffic.sumo_follow:TightFollow+traffic.sumo_rerout
 +traffic.sumo_chain:ChainFormEase+traffic.sumo_merge:MergePactAll+traffic.sumo_merge:ZipperSlots
 +traffic.sumo_link:LinkBrakeWish+traffic.sumo_room:MergeRoom. Without LinkBrakeWish after them in the stack the
 wishes are dropped. `MergePactSilent` / `ZipperSlotsSilent` count and change nothing.
+
+CANDIDATE, not release v8 (arm av-v8-next; December 18, 2026). A check of release v8 frame by frame in the 3D view's
+traffic found hivemind cars that still halted with the road ahead open. Five corrections, each for one traced cause
+and each with a test; over ten seeds they have not been shown to be a gain (documentation/moving-merge-v8.md,
+section 8), so they are classes of their own and release v8's are as its 2,000-car check ran them:
+
+`MergePactDropBack`  `MergePactAll` with three corrections.
+              The asking car DROPS BACK when the cars in its way are ones the pact cannot move: a regular car that
+              paces it on the wanted lane (seen for 75 s and 1.8 km on a five-lane road, the car then stood at
+              the road's end), or a hivemind car that was to go by and is not going by. After `back_after_s` of
+              that it eases off (at most `back_ease_m_s2`) to `back_dv_m_s` under the slowest of them, never
+              under `back_floor_m_s`, until they are past; then it keeps to the speed of the regular car it will
+              be behind until SUMO lets it in. Only while SUMO does not call the change urgent: near the lane's
+              end SUMO slows the regular car behind for the asking car, and an asking car that eased off for it
+              at the same time ended with both standing, the regular car in the only lane that went on (seen
+              once, a queue of 50 cars).
+              A REGULAR car that asks gets `regular_margin` more road than SUMO's rule: a regular driver of the
+              sandbox wants up to 1 / 0.8 of it (its lcAssertive), and at SUMO's own figure it never took the gap
+              that was held open for it.
+              A car that yields and is still beside the asking car and the faster of the two after `beside_s`
+              (SUMO slowed the asking car as fast as it eased off) GOES BY after all.
+`ZipperSlotsLanes`  `ZipperSlots` also where two lanes of one road zip into a lane (the network's 2, at n129).
+`traffic.sumo_link:LinkBrakeWishShort`  the link with a bounded let-off after copied emergency braking.
+
 Layer interface: Class(env, legs, seed), tick(), counts, jobs / helping (the view's role colours), release().
 """
 from __future__ import annotations
@@ -56,6 +80,7 @@ DT = .1
 LEFT, RIGHT = 1, -1
 WANTS = {LEFT: 1 << 1, RIGHT: 1 << 2}               # SUMO lane-change state: wants left, wants right
 STRATEGIC = 1 << 3                                   # ...for its route
+URGENT = 1 << 8                                      # ...and the road left for the change is running out
 BLOCKED_BY_LEADER = {LEFT: 1 << 9, RIGHT: 1 << 11}
 BLOCKED_BY_FOLLOWER = {LEFT: 1 << 10, RIGHT: 1 << 12}
 OVERLAP = 1 << 13
@@ -99,7 +124,16 @@ PACT = dict(
     own_leader_far_s=2.,  # a car takes the link gap only if its own leader is a hivemind car or this far ahead
     two_root_ab=2. * (1.5 * 2.0) ** .5,   # 2 x sqrt(accel x decel) of the hivemind car type (driver_traits.AV)
     for_regular=False,   # also keep to the legal speed behind a REGULAR car that asks (own time gap, no link gap)
+    # the three corrections of `MergePactDropBack`, off here (release v8's pact is as its 2,000-car check ran it)
+    regular_margin=1.,   # ...with this much more road than SUMO's rule (a regular driver may want up to 1 / 0.8 of it)
+    back_after_s=None,   # an asking hivemind car blocked this long by cars the pact cannot move DROPS BACK...
+    back_dv_m_s=2.5,     # ...this much slower than the slowest of them, until they are past it
+    back_ease_m_s2=1.5,  # ...easing off at most this fast
+    back_floor_m_s=8.,   # ...and never under this: in a queue the order is SUMO's
+    regular_tau_s=1.5,   # the time gap taken for a regular car behind (the link does not know its own)
+    beside_s=None,       # a car that yields but has been beside the asking car this long, still faster, goes by
 )
+CORRECTIONS = dict(regular_margin=1.3, back_after_s=2., beside_s=1.)
 
 
 def legal_speed(gap, lead_speed, tau, s=PACT):
@@ -158,6 +192,8 @@ class MergePact:
         self.pacts = {}                  # follower -> dict(asker, gap, until, linked, tau)
         self.tight = {}                  # asking car -> until: it holds the link gap towards a hivemind car ahead
         self.mine = {}                   # cars whose time gap this layer holds -> held at least until
+        self.blocked = {}                # asking hivemind car -> since when SUMO has called its change blocked
+        self.back = {}                   # asking hivemind car -> dict(speed, until): it lets cars go by, or follows
         self.helping = {}                # for the view's role colours: follower -> asking car
         self.jobs = {}                   # asking car -> True
         self.counts = defaultdict(int)
@@ -205,6 +241,40 @@ class MergePact:
         return not (own and own[0] and own[0] not in self.hive
                     and own[1] < self.s['own_leader_far_s'] * speed + 5.)
 
+    def _in_the_way(self, car, st, wanted, by_lane, states):
+        """The cars on the lane `car` wants that the pact cannot move and that are too near for SUMO to let it in
+        even at their own speed: regular cars (behind: by `regular_tau_s`; ahead: by the asking car's own time gap)
+        and hivemind cars that were to go by first but are not going by. (their lowest speed or None, the speed of
+        the nearest regular car ahead within the asking car's time gap and 20 m, or None.)"""
+        s, hive = self.s, self.hive
+        pos, mine = st['lane_position'], st['speed']
+        try:
+            tau = self.v.getTau(car)
+        except Exception:
+            tau = 1.5
+        slowest, ahead = None, None
+        for p, other in by_lane.get(wanted, ()):
+            speed = states[other]['speed']
+            pact = self.pacts.get(other)
+            if other in hive and pact is not None and pact['asker'] == car and pact['yields']:
+                continue                                       # it makes the room itself
+            if p < pos:
+                if other in hive and speed > mine + 1.:
+                    continue                                   # it is going by
+                need = (s['link_tau_s'] if other in hive else s['regular_tau_s']) * speed + s['room_m']
+                gap = pos - p - CAR_M
+            else:
+                if other in hive:
+                    continue                                   # a hivemind car ahead: the link gap (self.tight)
+                gap = p - pos - CAR_M
+                level = min(mine, speed)                       # ...once the asking car is no faster than it
+                need = tau * level + s['room_m']
+                if gap < need + 20. and (ahead is None or gap < ahead[0]):
+                    ahead = (gap, speed)
+            if gap < need:
+                slowest = speed if slowest is None else min(slowest, speed)
+        return slowest, (ahead[1] if ahead else None)
+
     # -- who asks whom -------------------------------------------------------------------------------------------
     def _decide(self, states, t):
         s, c, v = self.s, self.counts, self.v
@@ -212,7 +282,7 @@ class MergePact:
         by_lane = defaultdict(list)
         for car, st in states.items():
             by_lane[st['lane_id']].append((st['lane_position'], car))
-        asked = {}
+        asked, still = {}, set()
         for car in list(self.hive) + self.regular:
             st = states.get(car)
             if st is None or st['lane_id'].startswith(':'):
@@ -235,6 +305,17 @@ class MergePact:
                 wanted = f'{edge}_{int(index) + side}'
                 if wanted not in self.length:
                     continue
+                if linked and (by_follower or by_leader) and s['back_after_s'] is not None and not state & URGENT:
+                    still.add(car)
+                    since = self.blocked.setdefault(car, t)
+                    slowest, ahead = self._in_the_way(car, st, wanted, by_lane, states)
+                    if slowest is not None and t - since >= s['back_after_s']:
+                        if car not in self.back:
+                            c['pact_drops_back'] += 1
+                        self.back[car] = dict(speed=slowest - s['back_dv_m_s'], until=t + s['hold_s'])
+                    elif car in self.back and ahead is not None:
+                        # they are past: no faster than the car it will be behind, until SUMO lets it in
+                        self.back[car] = dict(speed=ahead, until=t + s['hold_s'])
                 for n in range(1, lanes + 1):
                     lane = f'{edge}_{int(index) + n * side}'
                     if lane not in self.length or (n == 1 and not (by_follower or by_leader)):
@@ -253,6 +334,10 @@ class MergePact:
                     if car in holds and car not in self.mine:
                         continue                               # another layer holds its time gap
                     self.tight[car] = t + s['hold_s']
+        for car in [x for x in self.blocked if x not in still]:
+            self.blocked.pop(car)
+        for car in [x for x, b in self.back.items() if t >= b['until'] or x not in states]:
+            self.back.pop(car)
         for helper, (asker, gap, linked) in asked.items():
             pact = self.pacts.get(helper)
             if pact is None or pact['asker'] != asker:
@@ -277,9 +362,23 @@ class MergePact:
                     pact['tau'] = 1.5
             if not pact['yields']:                             # decided once it can; a car that yields goes on yielding
                 was = pact['yields']
-                pact['yields'] = can_yield(pact['gap'], me['speed'], states[pact['asker']]['speed'], pact['tau'], s)
+                room = pact['gap'] if pact['linked'] else pact['gap'] / s['regular_margin']
+                pact['yields'] = can_yield(room, me['speed'], states[pact['asker']]['speed'], pact['tau'], s)
                 if was is None:
                     c['pact_yields' if pact['yields'] else 'pact_goes_by_first'] += 1
+            elif s['beside_s'] is None:
+                pass
+            elif pact['gap'] <= s['room_m'] and me['speed'] > states[pact['asker']]['speed']:
+                # ...unless the yield has failed: it has been beside the asking car for `beside_s` and is still
+                # the faster of the two (SUMO slowed the asking car, to let it by, while it eased off to let the
+                # asking car in: seen at the I-10 lane drop, both slowing for each other until they stood). It
+                # goes by. A car that is about to be the slower one is beside it only for a moment.
+                if t - pact.setdefault('beside', t) >= s['beside_s']:
+                    pact['yields'] = False
+                    pact.pop('beside')
+                    c['pact_yields_given_up'] += 1
+            else:
+                pact.pop('beside', None)
             if pact['yields'] and pact['tau'] == s['link_tau_s'] and pact['linked'] and pact['gap'] <= s['hold_m']:
                 want[helper] = s['link_tau_s']
         for car, until in list(self.tight.items()):
@@ -324,6 +423,8 @@ class MergePact:
                 c['pact_pass_steps'] += 1
                 continue                                       # it goes by first; the cars behind it make the room
             tau = pact['tau'] or 1.5
+            if not pact['linked']:
+                gap /= s['regular_margin']                     # a regular driver may want more than SUMO's rule
             target = legal_speed(gap, v_other, tau, s)
             if target < v_other:                               # too close even at the same speed: drop back
                 missing = tau * v_other + s['room_m'] - gap
@@ -333,6 +434,14 @@ class MergePact:
             c['pact_ease_steps'] += 1
             if self.act:
                 wish(self.env, helper, max(target, v_me - s['ease_m_s2'] * DT, s['floor_m_s']))
+        for car, back in self.back.items():                    # the asking car lets them by, then follows
+            me = states.get(car)
+            target = max(back['speed'], s['back_floor_m_s'])
+            if me is None or me['speed'] <= target:
+                continue
+            c['pact_drop_back_steps'] += 1
+            if self.act:
+                wish(self.env, car, max(target, me['speed'] - s['back_ease_m_s2'] * DT))
 
     def tick(self):
         if self.steps % self.every == 0:
@@ -347,6 +456,8 @@ class MergePact:
         self.mine.clear()
         self.pacts.clear()
         self.tight.clear()
+        self.blocked.clear()
+        self.back.clear()
         self.helping, self.jobs = {}, {}
 
 
@@ -357,6 +468,16 @@ class MergePactAll(MergePact):
 
     def __init__(self, env, legs, seed, settings=None):
         super().__init__(env, legs, seed, dict(settings or {}, for_regular=True))
+
+
+class MergePactDropBack(MergePactAll):
+    """...with the three corrections of December 18 (the module's text): an asking car blocked by cars the pact cannot
+    move drops back, a regular car that asks gets more road than SUMO's rule, and a car whose yield has failed goes
+    by. A candidate (arm av-v8-next), not release v8's pact."""
+    name = 'sumo-merge-pact-all-v04'
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, dict(CORRECTIONS, **(settings or {})))
 
 
 class MergePactSilent(MergePact):
@@ -409,9 +530,35 @@ def slots(arrivals, hive, s=SLOTS):
     return out
 
 
+def same_road_zippers(graph, lane_api):
+    """{merge lane: [source lanes]} where two lanes of ONE road zip into a lane (SUMO link state 'Z': it ranks the
+    two lanes' cars by arrival, as where two roads meet). `merges_of` wants two roads; a pair of one road with a
+    minor link is a lane that ends, which is the pact's. Asked of SUMO once (`lane.getLinks`): the graph does not
+    keep link states."""
+    into = defaultdict(set)
+    for lane, outs in graph.links.items():
+        if graph.lanes[lane]['internal']:
+            continue
+        for out in outs:
+            if not graph.lanes[out]['internal']:
+                into[out].add(lane)
+    found = {}
+    for merge, sources in into.items():
+        if len(sources) < 2 or len({graph.lanes[x]['edge'] for x in sources}) != 1:
+            continue
+        try:
+            states = [link[5] for x in sources for link in lane_api.getLinks(x) if link[0] == merge]
+        except Exception:
+            continue
+        if len(states) == len(sources) and all(state == 'Z' for state in states):
+            found[merge] = sorted(sources)
+    return found
+
+
 class ZipperSlots:
     name = 'sumo-zipper-slots-v01'
     act = True
+    same_road = False                    # also where two lanes of ONE road zip into a lane (ZipperSlotsLanes)
 
     def __init__(self, env, legs, seed, settings=None):
         self.env, self.legs, self.seed = env, legs, seed
@@ -419,7 +566,9 @@ class ZipperSlots:
         self.v = env.conn.vehicle
         self.hive = frozenset(legs.hive)
         graph = env.graph
-        self.merges = merges_of(graph)
+        self.merges = dict(merges_of(graph))
+        if self.same_road:
+            self.merges.update(same_road_zippers(graph, getattr(env.conn, 'lane', None)))
         self.table = {m: approaches(graph, srcs, self.s['range_m']) for m, srcs in self.merges.items()}
         self.lane_merge = defaultdict(list)          # lane -> [(merge, branch, metres after the lane's end)]
         for m, table in self.table.items():
@@ -503,6 +652,13 @@ class ZipperSlots:
 
     def release(self):
         self.plans, self.helping = {}, {}
+
+
+class ZipperSlotsLanes(ZipperSlots):
+    """...and where two lanes of one road zip into a lane (the sandbox network's 2, at n129). A candidate (arm
+    av-v8-next), not release v8's slots."""
+    name = 'sumo-zipper-slots-v02'
+    same_road = True
 
 
 class ZipperSlotsSilent(ZipperSlots):

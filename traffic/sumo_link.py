@@ -195,6 +195,10 @@ class LinkBrakeEase(LinkBrakeSmooth):
         super().__init__(env, legs, seed, settings)
         self.cmd_a = {}                  # car -> the braking (m/s^2, < 0) it was sent last step
 
+    def _let_off_jerk(self, car, a):
+        """How fast (m/s^3) the braking `a` of a car the link has let go is wound down this step."""
+        return self.s['let_off_jerk']
+
     def tick(self):
         real, sent, freed = self.v, {}, []
 
@@ -226,7 +230,7 @@ class LinkBrakeEase(LinkBrakeSmooth):
                 st = states.get(car)
                 if a is None or a >= 0 or st is None or car in sent:
                     continue
-                a = min(0., a + s['let_off_jerk'] * DT)
+                a = min(0., a + self._let_off_jerk(car, a) * DT)
                 if a >= -1e-6:
                     continue
                 try:
@@ -292,3 +296,32 @@ class LinkBrakeWish(LinkBrakeEase):
             except Exception:
                 self._free(car)
         wishes.clear()
+
+
+class LinkBrakeWishShort(LinkBrakeWish):
+    """...with a bounded let-off. A candidate (arm av-v8-next), not release v8's link. v7 winds any braking down at
+    4 m/s^3. After braking of up to 3.5 m/s^2 that takes at most 1.5 m/s more off the car. After a copy of SUMO's
+    emergency braking (9 m/s^2: a leader that a zipper or a lane change stopped short for a step or two) it took
+    2.3 s and another 10 m/s: the follower came to a halt on an open road, its leader long gone (two full stops of
+    release v8 in the 3D view's traffic were traced to this). A let-off here takes at most `let_off_dv` m/s off: its
+    rate is set when it starts, to braking^2 / (2 x let_off_dv) if that is more than `let_off_jerk`. Braking under
+    3.5 m/s^2 is let off as in v7."""
+    name = 'sumo-link-brake-wish-v02'
+    SETTINGS = dict(LinkBrakeWish.SETTINGS, let_off_dv=1.5)
+
+    def __init__(self, env, legs, seed, settings=None):
+        super().__init__(env, legs, seed, settings)
+        self.letting = {}                # car -> (the rate of its let-off, the braking it will have next step)
+
+    def _let_off_jerk(self, car, a):
+        jerk, expected = self.letting.get(car, (None, None))
+        if jerk is None or abs(a - expected) > 1e-6:           # a new let-off: one rate for all of it
+            jerk = max(self.s['let_off_jerk'], a * a / (2. * self.s['let_off_dv']))
+            if jerk > self.s['let_off_jerk']:
+                self.counts['let_offs_shortened'] += 1
+        self.letting[car] = (jerk, min(0., a + jerk * DT))
+        return jerk
+
+    def release(self):
+        super().release()
+        self.letting.clear()
