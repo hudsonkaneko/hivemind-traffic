@@ -37,7 +37,7 @@ and results, what was tested, and the limits.
   SUMO, the link sending the lowest wish, a lane drop in SUMO itself, each correction of the candidates, a car with
   two lanes to cross in SUMO itself, and that release v8's classes are without them) and `tests/test_merge_stops.py`; the launcher tests hold the arms and the
   launchers together.
-- **Tested:** whole suite 258 passed, 18 skipped (the skips need the Isaac `pxr` package, tkinter or map files
+- **Tested:** whole suite 260 passed, 19 skipped (the skips need the Isaac `pxr` package, tkinter or map files
   that the cloud install lacks); repository audit clean. A lane drop in SUMO (one car at 37 mph beside a line
   at 60 mph): without the pact the car stands 27 s and 14 line cars stop, with it the car changes lane after 6 s
   at 35 mph and nobody stops. The 3D view's traffic, 600 cars, 50% share, 20 minutes, v7's layers against v8's:
@@ -68,6 +68,44 @@ and results, what was tested, and the limits.
   of the same road join are not covered by the slots. The three candidate arms are not the release: none
   has had the dense check, and `av-v8-ahead` has ten seeds, not thirty. Do not report them.
   [How-to](release-v8.md), [the measurements behind it](moving-merge-v8.md).
+
+## 2026-12-17 - Release v7.2: a green dot on lone hivemind cars in the 3D view
+
+- **Changed:** release v7.1 plus one change to the live 3D view, none to driving code: each hivemind car with no link
+  drawn carries a small glowing green dot over its roof, which fades out over 0.4 s while one of its links is drawn
+  and back in when the car is on its own (entry below). The panel's **Lone-car dots: on / off** button switches
+  the dots; `--lone-dots on|off` sets the start (on, so the 3D view launcher shows them).
+- **Effect on tests and results:** none on the sweep: every arm, the junction hold and repeatable runs are v7's, so
+  v7 cells stay valid. The dot tests are in `tests/test_hive_links.py`.
+- **Tested:** whole suite 221 passed, 18 skipped; repository audit clean. The 3D view launcher's default command in
+  Isaac Sim (600 cars, city model, headless): 0 collisions, 118 to 196 dots shown at each log line. Frame rate, with
+  other programs using the GPU: dots on 37.7 against off 38.4 frames per second, and in a second pair v7.2 25.8
+  against v7.1 29.0.
+- **Limits:** no sweep was run again (no driving code changed). The dots are one size, too small to see in the
+  widest shots; the fade was checked by a test and the view's log, not caught on camera; the dots cost about 2% to
+  11% of the frame rate, measured on a busy GPU only; one PC only. [How-to](release-v7.2.md).
+
+## 2026-12-17 - The live 3D view marks lone hivemind cars with a green dot
+
+- **Changed:** in `scripts/live_isaac_viewer.py`, each hivemind car with no link drawn carries a small glowing green
+  dot (0.25 m radius, one size at every distance) hovering over its roof. The dot shrinks away over 0.4 s once one of
+  the car's links is drawn and grows back over 0.4 s when the car is on its own again, so a link drawn for a single
+  frame barely dents it. A car counts as linked by the same rule that draws its
+  roof node (not a report, under 60 m), now one function, `linked_cars`, shared by both. With `--links off` every
+  hivemind car has a dot. The panel has a **Lone-car dots: on / off** button (desktop window and in-app panel),
+  `--lone-dots on|off` sets the start (on by default), the panel text counts the dots, and scripted tests take a
+  `dots` step. Dots cast no shadow and never appear or vanish as instances: a hidden dot rides inside its car.
+- **Effect on tests and results:** view only. The traffic server, SUMO, the sweep and every result are unchanged.
+  New tests in `tests/test_hive_links.py`: dots only over unlinked hivemind cars (never SUMO cars, never a car with
+  a drawn link; reports and links over 60 m do not count), the fade out and back in, a new car in a slot starting
+  from nothing, the switch, and the panel button reaching the viewer.
+- **Tested:** whole suite 221 passed, 18 skipped; repository audit clean; the USD tests in
+  `tests/test_hive_links.py`, skipped without `pxr`, pass with it. In Isaac Sim 6.0.1 (`la-sumo-hive`, 600 cars,
+  50% hivemind with the v7 layers, city model, kinematic SUMO replay): dots over the lone hivemind cars and none
+  over linked ones; the `dots` step switched them off and on; the log counted dots part way through a fade; 0
+  collisions.
+- **Limits:** at a fixed size the dots are too small to see in the widest shots (hundreds of metres away). No
+  still caught a dot part way through its fade; the fade is checked by the test and the log.
 
 ## 2026-12-17 - Release v7.1: the textured city in the 3D view, and a 3D view launcher
 

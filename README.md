@@ -11,8 +11,8 @@ all-human run; a live 3D view draws a running scene in Isaac Sim.
 
 - **[Handoff guide](documentation/handoff.md)**: install, check the machine, run a sweep, which arm is which, what
   the output columns mean, known issues.
-- Release guides, newest first: [v8](documentation/release-v8.md), [v7.1](documentation/release-v7.1.md),
-  [v7](documentation/release-v7.md), [v6](documentation/release-v6.md),
+- Release guides, newest first: [v8](documentation/release-v8.md), [v7.2](documentation/release-v7.2.md),
+  [v7.1](documentation/release-v7.1.md), [v7](documentation/release-v7.md), [v6](documentation/release-v6.md),
   [v5](documentation/release-v5.md), [v4](documentation/release-v4.md), [v3](documentation/release-v3.md) (the
   simulation, every arm and every output file), [v2](documentation/release-v2.md).
 - [Change log](documentation/CHANGELOG.md).

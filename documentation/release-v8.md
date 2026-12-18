@@ -1,6 +1,6 @@
 # Release v8: hivemind cars merge while moving (December 18, 2026)
 
-What this release is: release v7.1 ([release-v7.1.md](release-v7.1.md)) plus one new hivemind arm, **`av-v8`** =
+What this release is: release v7.2 ([release-v7.2.md](release-v7.2.md)) plus one new hivemind arm, **`av-v8`** =
 `av-v7` with two merging rules ahead of the link and the link that sends their wishes. Every other arm, the junction
 lane hold and repeatable runs are unchanged, so v7 cells and v8 cells of the same arm and seed are comparable;
 `av-v8` itself is a new arm with new cells.
