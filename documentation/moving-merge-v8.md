@@ -6,7 +6,8 @@ check of that build against its bar (no full stop at a merge unless something ah
 meet; section 8 is a candidate with five corrections; section 9 is thirty seeds of it, the one correction that
 counts, a rule for what was left after it (arms `av-v8-room` and `av-v8-ahead`), the cause of the hivemind stops
 left after that (SUMO's braking figure for a car is the one it was made with), the build that corrects it, which
-is the release, and what that build still leaves.
+is the release, what that build still leaves, where its higher jerk comes from, and its dense runs scored with
+real roads and return loops apart.
 
 **Names.** Two builds carry "v8" in this note. **v8-first** (arm `av-v8-first`) is the build as it was first
 checked: sections 1 to 8 are about it, and it is not a release. **Release v8** (arm `av-v8`) is v8-first with
@@ -920,6 +921,117 @@ change the car could not make, 5 at a zipper merge and 35 elsewhere; against v7 
 0.050 with the seeds drawn again). At 1,400 cars hard brakes over 4.5 m/s² per 1,000 km are 22.7 against v7's
 49.0 (three seeds, lower in each).
 
+**Where the higher jerk comes from: the cars' own commands, at speed.** The count is of car-steps in which a car's
+acceleration changed by more than 1 m/s² within the 0.1 s step (`traffic/car_ledger.py`). Over the ten seeds it is the
+hivemind cars' count that rises (8.42 to 10.14 per 1,000 car-steps, +20%, every seed); regular cars' does not (3.19 to
+3.09). Seeds 1 to 3 of the ten were run again on the released code with a logger outside the tree that writes, for
+every counted car-step, what was commanding the car in that step and in the step before (2,000 cars, `av-v7` and
+`av-v8`, the measured half; in each of the six cells the logged count equals the ledger's and `legs.csv` is identical
+byte for byte to the measured cell; 0 collisions). There v7 has 7.59 and release v8 8.68 counted car-steps per 1,000
+(+1.09, +14%; +12.6%, +17.5% and +13.0% by seed):
+
+| Counted car-steps per 1,000 car-steps, by what commanded the car | release v8 minus v7 |
+| --- | --- |
+| The pact or a zipper slot easing the car: the step it starts, the step it ends, the steps between | +0.78 (the pact's starts alone +0.54) |
+| The link handing the car back to SUMO's driver | +0.44 |
+| A braking command of the link: the step it starts, the steps between | +0.30 |
+| SUMO's driver alone, nothing commanded | -0.44 |
+| All | +1.09 |
+
+By speed, +0.67 of the +1.09 is above 15 m/s (34 mph), +0.36 between 5 and 15 m/s and +0.06 under 5 m/s: it is made in
+moving traffic, not in queues. By road, +0.36 is on the north-east return loop (`w9000000007`) and +0.28 on the
+north-west one (`w9000000001`): over half of the rise is on two roads. By car, hivemind cars go from 8.63 to 10.07 and
+regular cars from 3.42 to 3.10. Recordings of single merges at 2,000 cars show four shapes behind it:
+
+1. **The first step of a yield.** The pact and the slots wish a speed 0.2 m/s under the car's own from one step to the
+   next: 2 m/s² at once, without a ramp. 71% of the pact's counted starts are changes of 1 to 1.5 m/s², a car that was
+   gaining a little speed and is told to lose a little.
+2. **A wish made in one step and not in the next.** A yielding car that has reached the legal speed is at the edge of
+   the rule: it wishes in one step and not in the next, and its acceleration alternates between about +0.9 and -0.6
+   m/s² while its speed moves by about 0.1 mph.
+3. **The hand-back.** The link lets its braking off to 0 at 4 m/s³ (v7's let-off), and SUMO's driver then takes the
+   car at about +1.3 m/s² in one step.
+4. **The line that forms behind the merged car.** `ChainFormEase` makes the car that has just merged the head of a
+   line (92% of the speed until its follower has closed up): it brakes at about 2.3 m/s² and the car behind copies it,
+   a larger change than the yield that let it in.
+
+A yield for a car two lanes away costs the most. Of 62 pact starts sampled from one run of release v8, 30 were for an
+asking car two lanes from the yielding car's lane (the lane beyond starts at once, section 4). That car was in the
+lane between within 10 s in 2 of the 30, against 20 of the 32 that asked from the next lane, and the yielding car's
+median over the following 18 s was 19 counted steps against 5.
+
+**A link that ramps its commands: tried in a copy outside the tree, not taken.** The copy sends a wish as a braking
+that grows at 4 m/s³ and, after the let-off, raises its command at 4 m/s³ to +1.5 m/s² before SUMO's driver takes the
+car. One seed at 2,000 cars (a cloud run, not one of the PC's cells), v7, release v8 and the copy: jerk 7.37, 9.05 and
+6.45 per 1,000 car-steps; distance 28,302, 28,958 and 27,324 km; time standing 22.4%, 23.1% and 26.5%; fuel 9.68, 9.63
+and 9.97 l per 100 km; 0 collisions. In the view's traffic over ten seeds the copy has 27 full stops where release v8
+has 15 on the same seeds (more in seven seeds, fewer in none; v7 507). So the jerk is the shape of the commands, and
+on that seed the ramp takes it below v7's; but a yield that starts gently starts late, and stops that this release
+removed come back. Not tried: the first step of a yield left as it is, a wish held over the steps where the rule
+flips, and a ramp for the hand-back only.
+
+**Real roads and return loops scored apart.** Of the 29.1 km of road that goals are drawn on, 14.4 km are the model's
+return loops: four five-lane roads of 2.8 to 4.3 km (`w9000000001`, `w9000000004`, `w9000000007`, `w9000000012`) and
+ten joins of 41 to 99 m, which close the map so that no car leaves it. In a 600-car run 40% of the goals were on them,
+and at 2,000 cars they carry 64% of the fleet's car-time and 70% of its distance (56% and 70% at 1,400 cars). Every
+fleet-wide figure of this note is therefore mostly traffic on the return loops. The ten seeds at 2,000 cars and the
+three at 1,400, `av-v7` and `av-v8`, were run again on the released code (08ead33, the PC) with a scorer outside the
+tree. After every step it books the change of each car's row in the sweep's own ledger (car-steps, metres, fuel,
+hard-brake steps, jerk steps, standing steps) to the way the car is on, a car inside a junction to the way it came
+from, and each missed split of the measured window to the lane the car stood on. In all 26 cells the sums by road
+equal the cell's ledger with no car-step left over, `legs.csv` and `cars.csv` are identical byte for byte to the
+measured cell of the same seed, and there are 0 collisions and 0 teleports: these are the measured runs, split by
+road. Release v8 against v7; ranges as above (the seeds drawn again in pairs, 95% of the draws):
+
+| 2,000 cars, ten seeds | real roads: v7 | v8 | | return loops: v7 | v8 | |
+| --- | --- | --- | --- | --- | --- | --- |
+| Share of the fleet's car-time, of its distance (v7) | 36%, 30% | | | 64%, 70% | | |
+| Distance | 8,244 km | 8,883 km | +7.7% (+6.2 to +9.1), every seed | 19,535 km | 21,057 km | +7.8% (+6.2 to +9.2), every seed |
+| Mean speed | 21.1 mph | 22.4 mph | **+6.2%** (+4.6 to +7.5), every seed | 28.6 mph | 31.1 mph | **+8.7%** (+6.6 to +10.7), every seed |
+| Share of time standing | 26.2% | 23.5% | -10.3% (-12.4 to -8.0), every seed | 24.8% | 20.9% | -15.5% (-18.7 to -12.0), every seed |
+| Fuel per 100 km | 10.91 l | 10.45 l | -4.2% (-5.1 to -3.2), every seed | 9.39 l | 9.05 l | -3.6% (-4.4 to -2.7), every seed |
+| Hard brakes over 3 m/s² per 1,000 car-steps | 0.516 | 0.406 | **-21.3%** (-30.3 to -10.0), 9 seeds of 10 | 0.654 | 0.745 | **+14.0%** (+4.1 to +23.6), 8 seeds of 10 |
+| Hard brakes over 4.5 m/s² per 1,000 km | 120.8 | 64.3 | **-46.8%** (-56.4 to -34.3), every seed | 13.4 | 20.7 | **+53.7%** (+24.8 to +93.3), 9 seeds of 10 |
+| Jerk over 10 m/s³ per 1,000 car-steps | 7.40 | 8.45 | +14.1% (+11.0 to +17.6), every seed | 7.36 | 8.90 | +20.9% (+18.2 to +23.5), every seed |
+| Missed splits of the measured window, a run | 236.8 | 236.4 | -0.2% (-9.3 to +10.1) | 9.6 | 10.9 | +13.5% (-28.4 to +53.7) |
+| the same per 1,000 km | 28.72 | 26.61 | -7.3% (-15.8 to +2.0) | 0.49 | 0.52 | +5.3% (-32.8 to +41.5) |
+
+| 1,400 cars, three seeds | real roads: v7 | v8 | | return loops: v7 | v8 | |
+| --- | --- | --- | --- | --- | --- | --- |
+| Share of the fleet's car-time, of its distance (v7) | 44%, 30% | | | 56%, 70% | | |
+| Distance | 7,714 km | 9,020 km | +16.9% (+11.9 to +21.1), every seed | 18,321 km | 21,355 km | +16.6% (+11.6 to +21.9), every seed |
+| Mean speed | 23.6 mph | 26.2 mph | **+10.9%** (+6.8 to +15.9), every seed | 43.2 mph | 52.5 mph | **+21.6%** (+8.8 to +35.5), every seed |
+| Share of time standing | 23.0% | 18.6% | -19.4% (-28.5 to -14.0), every seed | 12.6% | 5.3% | -58.2% (-85.9 to -32.8), every seed |
+| Fuel per 100 km | 10.05 l | 9.25 l | -8.0% (-9.9 to -6.0), every seed | 8.09 l | 7.67 l | -5.1% (-8.0 to -2.0), every seed |
+| Hard brakes over 3 m/s² per 1,000 car-steps | 0.639 | 0.445 | **-30.3%** (-39.0 to -24.2), every seed | 0.557 | 0.339 | **-39.2%** (-62.0 to -17.0), every seed |
+| Hard brakes over 4.5 m/s² per 1,000 km | 149.1 | 52.6 | **-64.7%** (-67.7 to -56.8), every seed | 6.5 | 10.1 | +53.5% (-2.9 to +150.5) |
+| Jerk over 10 m/s³ per 1,000 car-steps | 7.41 | 7.87 | +6.1% (+2.1 to +15.1), every seed | 6.88 | 7.06 | +2.6% (-7.9 to +16.8) |
+| Missed splits of the measured window, a run | 106.3 | 91.7 | -13.8% (-64.9 to +20.4) | 6.3 | 1.0 | -84.2% (-100.0 to -50.0), every seed |
+| the same per 1,000 km | 13.78 | 10.16 | -26.3% (-68.6 to -0.6), every seed | 0.35 | 0.05 | -86.5% (-100.0 to -55.2), every seed |
+
+- **Distance cannot differ by road.** Cars circulate, so the loops have 70% of the distance in every cell and the
+  change on any group of roads is the fleet's. What a group of roads shows on its own is speed (its distance over the
+  car-time spent on it) and time standing.
+- **The gains are not made on the loops alone.** On the real roads release v8 is faster (+6.2%, +4.6 to +7.5), stands
+  less and uses less fuel per km than v7 in every one of the ten seeds. The gain in speed is smaller there than on the
+  loops (+8.7%), and more so at 1,400 cars (+11% against +22%).
+- **Hard brakes are two opposite results.** Fleet-wide, hard brakes over 3 m/s² per car-step were not told apart from
+  v7's (+2.7%, -3.2 to +8.9). On the real roads they are a fifth fewer (-21%, -30 to -10; nine seeds of ten) and those
+  over 4.5 m/s² are nearly halved per km (-47%, every seed). On the return loops there are more of both: +14% (+4 to
+  +24) and +54% per km (+25 to +93; nine seeds of ten), from a low level (13.4 to 20.7 per 1,000 km, where the real
+  roads have 120.8 to 64.3). At 1,400 cars hard brakes over 3 m/s² are fewer on both (-30% and -39%, every seed of
+  three).
+- **Jerk is higher on both**: +14% on the real roads and +21% on the loops, every seed, in line with the split by
+  cause above.
+- **Missed splits are a real-road count, and do not differ.** 96% of them are on real roads (236.8 of v7's 246.4 a
+  run). Release v8 has 236.4 there (-0.2%, -9.3 to +10.1), and 7% fewer per km, not told apart (-15.8 to +2.0).
+  Regular cars' on the real roads lean higher a run (92.7 against 86.1, +7.7%, +0.1 to +16.2; seven seeds of ten) and
+  do not differ per km (-1.1%, -8.8 to +7.5). The first five seeds alone had said 12.5% more a run on real roads, more
+  in all five; ten do not.
+- **What this does not show.** The loops are still in the traffic: cars reach the real roads from them, and four goals
+  in ten are on them. Runs with goals on real roads only were not made. Why release v8 brakes hard more often on the
+  loops was not traced; the split of jerk by cause puts the commands' cost at speed and on the loops.
+
 ## 10. Limits
 
 1. **Where it was measured.** The stop counts are from the 3D view's traffic, where regular cars drive random
@@ -946,10 +1058,14 @@ change the car could not make, 5 at a zipper merge and 35 elsewhere; against v7 
    cost no distance where measured; it is not limited by distance to the lane's end.
 7. **The hivemind arm's cells change.** `av-v8` is a new arm; `av-v7` and every older arm are untouched, so their
    cells stay comparable with earlier releases.
-8. **Jerk at 2,000 cars.** Jerk over 10 m/s³ per car-step is 18% above v7's with release v8, in every one of ten
-   seeds (17% with v8-first); at 1,400 cars it is within 5% (three seeds). Hard brakes over 3 m/s² per car-step,
-   5% above v7's in three seeds, are 2.7% above over ten and not told apart from v7's, and the hardest (over
-   4.5 m/s²) are a quarter fewer per km (section 9).
+8. **Jerk at 2,000 cars.** Jerk over 10 m/s³ per car-step is 18% above v7's with release v8, in every one of ten seeds
+   (17% with v8-first); at 1,400 cars it is within 5% (three seeds). It is made by the hivemind cars' own commands at
+   speed (the first step of a yield, a wish made in one step and not in the next, the link's hand-back, the line
+   forming behind a merged car), +14% on the real roads and +21% on the return loops; a link that ramps its commands
+   took it away on one seed and brought full stops back, and is not in the release (section 9). Hard brakes over 3
+   m/s² per car-step, 5% above v7's in three seeds, are 2.7% above over ten and not told apart from v7's fleet-wide (a
+   fifth fewer on the real roads, 14% more on the return loops), and the hardest (over 4.5 m/s²) are a quarter fewer
+   per km (section 9).
 9. **Causes 2 to 4 of section 7 are still in release v8.** Of the five corrections for causes 2 to 5, the room for
    a regular car (cause 5) is a gain over thirty seeds and is in the release; the other four, each alone, add
    nothing (section 9) and are not.
@@ -967,3 +1083,8 @@ change the car could not make, 5 at a zipper merge and 35 elsewhere; against v7 
     seeds 9.8 per 100 legs of the measured window against 8.7 (x 1.13, 0.95 to 1.36), against v8-first's 8.2
     x 1.20 (0.96 to 1.50); no difference over every leg of the run. A missed split there is a car that stood
     beside a queue in the lane it needed (section 9), which the rules of this release do not act on.
+14. **Fleet-wide figures are mostly traffic on the return loops** (64% of the car-time and 70% of the distance at
+    2,000 cars), in this note and in every release's guide. Release v8's gains over v7 hold on the real roads alone
+    (section 9); hard brakes and the size of the gain in speed read differently by road. The scorer that splits a run
+    by road is not in the tree, a real-road figure still comes from traffic that the loops feed, and runs with goals
+    on real roads only were not made.

@@ -228,6 +228,12 @@ let-off and sawtooth counts in the v7 guide came from a separate probe used whil
    property of how SUMO merges there. Quote changes between arms, not absolute capacity.
 9. **Seed 2 at 2,000 cars places 1,999 cars** in every arm (a placement limit). Comparisons are fair; that seed's
    totals are 0.05% short.
+10. **Most of the fleet's traffic is on the return loops.** The four five-lane return loops and their joins close the
+    map. They are half of the road that goals are drawn on and carry 64% of the car-time and 70% of the distance at
+    2,000 cars (56% and 70% at 1,400). Every column of the sweep is fleet-wide. v7 and v8 were scored by road once
+    (ten seeds at 2,000 cars, three at 1,400; [release-v8.md](release-v8.md), "Denser traffic"): v8's gains over v7
+    hold on the real roads alone, hard brakes are fewer on the real roads and more on the loops, and missed exits are
+    nearly all on real roads. The scorer is not in the tree. **Say which roads a figure covers.**
 
 The full lists are "Known limits" in each release guide.
 

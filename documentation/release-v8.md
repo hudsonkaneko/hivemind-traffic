@@ -15,7 +15,9 @@ checking it (on the 16-core PC). They tell the analysis what to expect and are n
 **v8 nearly ends full stops at merges. It does not end them.** In the 3D view's traffic it has 55 full stops over
 thirty seeds where v7 has 1,705 (a seed: 0.5 at the median, v7 57.5), 18 of them hivemind cars that halted with the
 road ahead of them open (v7: 503). In dense traffic the fleet covers 8% more distance than v7 at 2,000 cars (in every
-one of ten seeds) and 17% more at 1,400. What is left is limit 1; what it costs is limits 7 and 8.
+one of ten seeds) and 17% more at 1,400. What is left is limit 1; what it costs is limits 7 and 8. Two thirds of that
+dense traffic is on the model's return loops: the gains hold on the real roads alone, and hard braking reads
+differently by road (limit 14).
 
 ## 1. What changed: merging while moving
 
@@ -124,6 +126,34 @@ the flow through the I-10 lane drop are not told apart from v7's. Regular cars' 
 cars' are lower (limit 7). Plain automated cars and v3 on the same traffic, `av-v8-first` and the steps between it and
 v8, and the per-kilometre figures, are in [moving-merge-v8.md](moving-merge-v8.md), sections 6 and 9.
 
+**The same runs with real roads and return loops scored apart.** The model's return loops (four five-lane roads and
+their joins, which close the map) carry 64% of the fleet's car-time and 70% of its distance at 2,000 cars, so the
+table above is mostly traffic on them. All 26 runs were made again on the released code with every car-step booked to
+the road the car is on; they repeat the measured runs car for car, and the sums by road equal each run's totals. v8
+against v7:
+
+| 2,000 cars, ten seeds | real roads: v7 | v8 | | return loops: v7 | v8 | |
+| --- | --- | --- | --- | --- | --- | --- |
+| Share of the fleet's car-time, of its distance (v7) | 36%, 30% | | | 64%, 70% | | |
+| Distance | 8,244 km | 8,883 km | +7.7% (+6.2 to +9.1), every seed | 19,535 km | 21,057 km | +7.8% (+6.2 to +9.2), every seed |
+| Mean speed | 21.1 mph | 22.4 mph | **+6.2%** (+4.6 to +7.5), every seed | 28.6 mph | 31.1 mph | **+8.7%** (+6.6 to +10.7), every seed |
+| Share of time standing | 26.2% | 23.5% | -10.3% (-12.4 to -8.0), every seed | 24.8% | 20.9% | -15.5% (-18.7 to -12.0), every seed |
+| Fuel per 100 km | 10.91 l | 10.45 l | -4.2% (-5.1 to -3.2), every seed | 9.39 l | 9.05 l | -3.6% (-4.4 to -2.7), every seed |
+| Hard brakes over 3 m/s² per 1,000 car-steps | 0.516 | 0.406 | **-21.3%** (-30.3 to -10.0), 9 seeds of 10 | 0.654 | 0.745 | **+14.0%** (+4.1 to +23.6), 8 seeds of 10 |
+| Hard brakes over 4.5 m/s² per 1,000 km | 120.8 | 64.3 | **-46.8%** (-56.4 to -34.3), every seed | 13.4 | 20.7 | **+53.7%** (+24.8 to +93.3), 9 seeds of 10 |
+| Jerk over 10 m/s³ per 1,000 car-steps | 7.40 | 8.45 | +14.1% (+11.0 to +17.6), every seed | 7.36 | 8.90 | +20.9% (+18.2 to +23.5), every seed |
+| Missed splits of the measured window, a run | 236.8 | 236.4 | -0.2% (-9.3 to +10.1) | 9.6 | 10.9 | +13.5% (-28.4 to +53.7) |
+| the same per 1,000 km | 28.72 | 26.61 | -7.3% (-15.8 to +2.0) | 0.49 | 0.52 | +5.3% (-32.8 to +41.5) |
+
+On the real roads alone v8 is ahead of v7 in every seed on speed, time standing and fuel (distance cannot differ by
+road: cars circulate). **Hard braking is two opposite results**: on the real roads a fifth fewer hard brakes and
+nearly half as many of the hardest per km, on the return loops more of both, from a low level; the fleet-wide "not
+told apart" is their sum. Jerk is higher on both. Missed splits are nearly all on real roads and do not differ. At
+1,400 cars (three seeds) on the real roads: speed +10.9%, time standing 18.6% against 23.0%, fuel -8.0%, hard brakes
+over 3 m/s² -30%, over 4.5 m/s² per km -65%, jerk +6.1%, missed splits per km -26%. The 1,400-car table, and where the
+jerk comes from, are in [moving-merge-v8.md](moving-merge-v8.md), section 9. **Say which roads a figure covers**
+(limit 14).
+
 ## How to run it
 
 Setup, commands and output files are those of release v3.
@@ -193,8 +223,14 @@ Every limit in the v3 to v7 guides still applies. New in v8:
    of `w519326495` and `w969805084`). The pact acts on moving traffic and slows nobody under 7 mph, so it does nothing
    for a car beside a standing queue ([moving-merge-v8.md](moving-merge-v8.md), section 9).
 8. **Jerk at 2,000 cars**: jerk over 10 m/s³ per car-step is 18% above v7's, in every one of ten seeds (+4.5% at 1,400
-   cars, three seeds). Hard brakes over 3 m/s² per car-step are not told apart from v7's over ten seeds (+2.7%, -3.2
-   to +8.9; three seeds had said +5%), and those over 4.5 m/s² are a quarter fewer per km.
+   cars, three seeds); +14% on the real roads and +21% on the return loops. It is the hivemind cars' count that rises
+   (+20%; regular cars' does not), and it is made at speed by the commands themselves: the first step of a yield (2
+   m/s² at once), a wish made in one step and not in the next, the link handing a car back to SUMO's driver, and the
+   line that forms behind a car that has just merged. A link that ramps its commands took the rise away on one seed
+   and brought full stops back (27 against 15 over ten seeds of the view's traffic); it is not in the release
+   ([moving-merge-v8.md](moving-merge-v8.md), section 9). Hard brakes over 3 m/s² per car-step are not told apart from
+   v7's over ten seeds fleet-wide (+2.7%, -3.2 to +8.9; three seeds had said +5%): there are fewer on the real roads
+   and more on the return loops (limit 14). Those over 4.5 m/s² are a quarter fewer per km.
 9. **The speed a car keeps to behind a merging car uses SUMO's braking figure for that car, and that figure is not
    the hivemind car type's.** SUMO 1.27.1 works 2 x sqrt(acceleration x braking) out once, when a driver type is
    made. A hivemind car is made with a regular driver's draw and given the type's values afterwards, which do not
@@ -216,6 +252,14 @@ Every limit in the v3 to v7 guides still applies. New in v8:
     build as first checked; `av-v8-room` and `av-v8-ahead` are the steps from it to v8; `av-v8-pace`,
     `av-v8-own-pace` and `av-v8-next` are corrections that were measured and left out. They are there so that the
     tables of [moving-merge-v8.md](moving-merge-v8.md) can be run again.
+14. **Fleet-wide figures are mostly traffic on the return loops.** The four five-lane return loops and their joins are
+    half of the road that goals are drawn on, and carry 64% of the car-time and 70% of the distance at 2,000 cars (56%
+    and 70% at 1,400). That is true of every release's figures; only v7 and v8 were scored by road. The sweep's
+    columns are fleet-wide: the split in "Denser traffic" was made with a scorer that is not in the tree. v8's gains
+    over v7 hold on the real roads alone, and two readings change with the roads: hard brakes (fewer on the real
+    roads, more on the loops) and the size of the gain in speed (smaller on the real roads). A real-road figure still
+    comes from traffic that the loops feed: runs with goals on real roads only were not made. Why v8 brakes hard more
+    often on the loops was not traced.
 
 ## Checks for this release
 
@@ -225,5 +269,9 @@ measured before the release, when the arm was named `av-v8-own`. On the released
 car for car: thirty seeds of the view's traffic (tag `v8-release-30`) are equal in every field of every seed (55 full
 stops, 22 jams), and three seeds at 2,000 cars (tag `v8-release-dense`) give `legs.csv` and `cars.csv` identical
 byte for byte.
+
+The table by road is from the ten seeds at 2,000 cars and the three at 1,400, `av-v7` and `av-v8`, run again on the
+released code (26 runs, 0 collisions, 0 teleports): `legs.csv` and `cars.csv` are identical byte for byte to the
+measured cells, and each run's sums by road equal its own totals.
 
 See the pull request for the test and smoke output of the released commit.
