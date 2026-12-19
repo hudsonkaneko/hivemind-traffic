@@ -1,10 +1,11 @@
-# Handoff guide: running the hivemind sweeps (releases v3 to v7.2)
+# Handoff guide: running the hivemind sweeps (releases v3 to v8)
 
 The one page to start from, for the person who runs the sweeps and writes the analysis. Updated December 17, 2026
 for release v7.2. The release guides hold the detail and the measured tables: [v3](release-v3.md) (the simulation,
 every arm, every output file), [v4](release-v4.md), [v5](release-v5.md), [v6](release-v6.md),
 [v7](release-v7.md), [v7.1](release-v7.1.md) and [v7.2](release-v7.2.md) (both the 3D view only: no arm or cell
-changed). Where this page and a release guide disagree, this page is newer.
+changed), [v8](release-v8.md) (a new hivemind arm, `av-v8`: merging while moving; no other arm or cell changed).
+Where this page and a release guide disagree, this page is newer.
 
 The code is `main` (tag `v7.2`, the GitHub Release marked Latest). Nothing here picks the experiment matrix (car
 counts, shares, seeds, primary outcome): that is yours.
@@ -60,10 +61,12 @@ seeds, press Start. The window shows the exact command it will run. Under "More 
 | Link braking (v5) | `av-tight-brake-room` | v5 |
 | Slow close-up (v6) | `av-v6` | v6 |
 | Eased let-off (v7) | `av-v7` | v7 |
+| Moving merges (v8) | `av-v8` | v8 |
 | Chain forming (old), Link outages, Each feature alone | side experiments | not a release arm |
 
 The all-human run (share 0) is always added. The "Dense v7 test" preset fills in 2,000 cars, 80%, 3 seeds with
-v4 to v7 ticked: plain AVs, v3, v4, v5, v6 and v7 on identical traffic (21 runs). **Set "Parallel jobs" to your
+v4 to v7 ticked: plain AVs, v3, v4, v5, v6 and v7 on identical traffic (21 runs); "Dense v8 test" does the same
+with v7 and v8 ticked (15 runs). **Set "Parallel jobs" to your
 core count minus 2** (the default 14 is for a 16-core PC, and the time estimate assumes that PC). The launcher
 needs Edge or Chrome. It does **not** offer the no-link controls: add them from the command line under the same
 name, then `collect` again (below).
@@ -134,8 +137,11 @@ arms show what each layer adds.
 | `av-tight-chain` | `av-off` + 0.4 s setting behind a hivemind car + rerouting + lines forming | v4 hivemind arm |
 | `av-tight-brake-room` | v4 + the link brakes a follower early + room for a merging human | v5 hivemind arm |
 | `av-v6` | v5 + a linked car closes on its hivemind leader slowly | v6 hivemind arm |
-| `av-v7` | v6 + when the link stops braking a car, the braking is eased off instead of dropped at once | **v7 hivemind arm (latest)** |
-| `av-tight-app` | `av-off` + 0.4 s behind anyone + a navigation app | no-link control of v4 to v7 (command line only) |
+| `av-v7` | v6 + when the link stops braking a car, the braking is eased off instead of dropped at once | v7 hivemind arm |
+| `av-v8` | v7 + hivemind cars behind a car that needs their lane make room at speed (a regular car is given more room, a car asks ahead of time before a lane that ends, and the speed is worked out with SUMO's braking figure for each car), and a line opens a slot before a zipper merge | **v8 hivemind arm (latest)** |
+| `av-v8-first`, `av-v8-room`, `av-v8-ahead` | `av-v8` as it was first checked, without those three corrections, and the two steps from it to v8 | **not release arms**: in the tree so that the tables of [moving-merge-v8.md](moving-merge-v8.md) can be run again. Over thirty seeds of the view's traffic 618, 205 and 67 full stops (v8 55, v7 1,705) |
+| `av-v8-pace`, `av-v8-own-pace`, `av-v8-next` | corrections that were measured and left out of v8 | **not release arms** ([moving-merge-v8.md](moving-merge-v8.md), sections 8 and 9) |
+| `av-tight-app` | `av-off` + 0.4 s behind anyone + a navigation app | no-link control of v4 to v8 (command line only) |
 
 Parts and side arms (`av-follow`, `av-reroute`, `av-app`, `av-gap`, `av-tight`, `av-tight-brake`, `av-tight-room`,
 `hive-off`, and more) are listed in the release guides.
@@ -145,8 +151,8 @@ Three rules:
 - **Report a no-link control beside every hivemind arm.** Most of the gain needs no communication (short gaps and
   rerouting do it). What the link adds is measured as hivemind arm against its control.
 - **Do not mix cells from before v6 with cells from v6 on.** v6 added a junction lane hold that changes how every
-  arm drives, plain AVs and all-human traffic included (section 6). v6 and v7 cells of the same arm and seed are
-  comparable.
+  arm drives, plain AVs and all-human traffic included (section 6). v6, v7 and v8 cells of the same arm and seed
+  are comparable.
 - **`av-hive` has meant different things in tags before v3.** `run.json` in each cell records the layer stack, the
   code commit and the `junction_hold` block, so a cell's build can always be checked.
 
@@ -192,7 +198,11 @@ let-off and sawtooth counts in the v7 guide came from a separate probe used whil
    v5 10.9; at 1,400 cars there is no gap (4.8, 3.1, 3.4). Over all legs of the run at 2,000 cars: v3 6.02, v6
    7.13, v7 6.40. Almost all of the extra misses are at two short exit roads with a standing queue (the ends of
    `w969805084` and `w519326495`), which is longer because more traffic arrives; elsewhere human miss rates are flat
-   or lower. **State the counting next to every missed-exit number**, and report the two exits separately.
+   or lower. With v8 over ten seeds: 9.8 against v7's 8.7 per 100 human legs of the measured window, not told apart
+   (x 1.13, 0.95 to 1.36). A missed exit is a car that came to a stand in the last 100 m of a lane that does not
+   lead where it is going; in logged runs of v7 and v8 the lane it needed was a standing or crawling queue beside
+   it in 96% and 97% of the cases ([moving-merge-v8.md](moving-merge-v8.md), section 9). **State the counting
+   next to every missed-exit number**, and report the two exits separately.
 2. **Hard braking is about twice v3's.** Over 3 m/s², per 1,000 car-steps, 2,000 cars, 80%, with the junction hold:
    v3 0.30, v5 0.81, v6 0.71, v7 0.61. The hardest brakes (over 4.5 m/s²) stay about 3.6 times v3's (v7 0.050
    against 0.014). Hard braking rises steeply with the share (v5 at 1,400 cars, 100%: 1.84 against 0.04 for plain AVs).
@@ -218,13 +228,19 @@ let-off and sawtooth counts in the v7 guide came from a separate probe used whil
    property of how SUMO merges there. Quote changes between arms, not absolute capacity.
 9. **Seed 2 at 2,000 cars places 1,999 cars** in every arm (a placement limit). Comparisons are fair; that seed's
    totals are 0.05% short.
+10. **Most of the fleet's traffic is on the return loops.** The four five-lane return loops and their joins close the
+    map. They are half of the road that goals are drawn on and carry 64% of the car-time and 70% of the distance at
+    2,000 cars (56% and 70% at 1,400). Every column of the sweep is fleet-wide. v7 and v8 were scored by road once
+    (ten seeds at 2,000 cars, three at 1,400; [release-v8.md](release-v8.md), "Denser traffic"): v8's gains over v7
+    hold on the real roads alone, hard brakes are fewer on the real roads and more on the loops, and missed exits are
+    nearly all on real roads. The scorer is not in the tree. **Say which roads a figure covers.**
 
 The full lists are "Known limits" in each release guide.
 
 ## 7. Live 3D view
 
 Needs Isaac Sim on a Windows PC with a GPU, and `.venv-traffic` from section 1. Open `view-launcher.cmd` (separate
-from the sweep launcher): choose the scene, the hivemind layers (v7 by default; the same layers as the sweep's
+from the sweep launcher): choose the scene, the hivemind layers (v8 by default; the same layers as the sweep's
 arms), the cars, the share and the map, then press Start. **City model**, ticked by default, draws the textured city
 (`highway_usd/la_10_110_city/`: the same roads and lanes as the model SUMO runs on); unticked, the standard model.
 The window shows the exact command; the [v7.1 guide](release-v7.1.md) explains each choice. From the command line,

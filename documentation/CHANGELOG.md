@@ -5,6 +5,110 @@ Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures. Release entries state what changed, how it affects tests
 and results, what was tested, and the limits.
 
+## 2026-12-18 - Release v8: hivemind cars merge while moving
+
+- **Changed:** one new hivemind arm, `av-v8` = `av-v7` with two merging rules ahead of the link
+  (`traffic/sumo_merge.py`) and `traffic.sumo_link:LinkBrakeWish` as the link. *Lane changes* (`MergePactOwn`):
+  when a car's route needs the next lane and SUMO blocks the change, each hivemind car within 120 m behind it on
+  that lane either yields (it keeps to the fastest speed at which SUMO's own lane-change check lets the car in,
+  worked out with the braking figure SUMO has for that car, easing off at no more than 2 m/s²) or, if it could not
+  be slow enough before it is beside the car, goes by first at its own speed; when the route needs two lanes, the
+  lane beyond starts at once; a regular car that asks is given 1.3 times the road SUMO's rule asks for; on the
+  roads before a lane that leads nowhere a car asks for each lane its route needs from the moment it is there.
+  *Zipper merges* (`ZipperSlots`): from 250 m out, a hivemind car that would reach the merge point too soon behind
+  a car from the other road eases off so that it arrives one car and a link gap behind it. Both only send a wish
+  to go slower, which `LinkBrakeWish` (v7's link) sends as the lowest of its own braking and the wishes; SUMO's
+  driver and every check stay on, no lane change is commanded and nobody is sped up. The 3D view launcher offers
+  v8 and starts on it; the sweep launcher has a **Moving merges (v8)** box and a "Dense v8 test" preset; `smoke`
+  runs `av-v8`. New `experiments/merge_stops.py` counts full stops in the 3D view's traffic without the view, by
+  where they happened, by what was ahead of the car in its lane when it halted (road open, in a queue behind a
+  hivemind car, behind a regular car) and as jams (one standing car and the cars it stops). Fixed in the 3D view
+  only: the live scene now tells the layers which cars are regular, as the sweep does, so v5's "room for a regular
+  car" rule runs there too. Also in the tree, not part of the release and in no default, preset or smoke run, six
+  arms that the measurements behind the release can be run again with: `av-v8-first` (`MergePactAll`: the pact
+  without the room for a regular car, asking ahead and the car's own figure), `av-v8-room` (`MergePactRoom`) and
+  `av-v8-ahead` (`MergePactAhead`), the two steps between it and `av-v8`; and three sets of corrections that were
+  measured and left out, `av-v8-pace` (`MergePactPace`), `av-v8-own-pace` (`MergePactOwnPace`) and `av-v8-next`
+  (`MergePactDropBack`, `ZipperSlotsLanes`, `traffic.sumo_link:LinkBrakeWishShort`). The 3D view launcher lists
+  `av-v8-first` beside v8, marked as not a release.
+- **Effect on tests and results:** `av-v8` is a new arm with new cells. No other arm, the junction hold, the
+  runner's columns or repeatability changed, so cells of v7 and earlier arms stay valid (`LinkBrakeEase` gained a
+  hook for its let-off rate; what it sends is unchanged, and the `av-hive` and `av-v7` cells of the dense check
+  reproduce release v7's to the kilometre). run.json `layer_counts` gains the pact, slot and wish counts. In the
+  3D view the layers of v5 to v7 now also open for regular cars, as they always did in sweeps. Outputs made before
+  this release name the arms differently: their `av-v8` cells are today's `av-v8-first` and their `av-v8-own`
+  cells are today's `av-v8` (the layer stack in each cell's `run.json` says which). New `tests/test_sumo_merge.py`
+  (the arithmetic, both rules against a fake SUMO, the link sending the lowest wish, a lane drop, a car with two
+  lanes to cross and two cars from a ramp in SUMO itself, each correction, and which corrections each arm has)
+  and `tests/test_merge_stops.py`; the launcher tests hold the arms and the launchers together.
+- **Tested:** whole suite 263 passed, 19 skipped (the skips need the Isaac `pxr` package, tkinter or map files that
+  the cloud install lacks); repository audit clean. In SUMO itself: a lane drop (one car at 37 mph beside a line at 60
+  mph): without the pact the car stands 27 s and 14 line cars stop, with it the car changes lane after 6 s at 35 mph
+  and nobody stops; two cars from a ramp (an asking car, a car beside it, a hivemind car 20 m behind on the wanted
+  lane that was made as a gentle regular draw): the asking car stands when the speed is worked out with the AV type's
+  figure and is in after 4.4 s with nobody under 33 mph with the car's own. The 3D view's traffic (600 cars, 50%
+  share, 18 counted minutes a seed, thirty seeds a build on the 16-core PC, 0 collisions and 0 teleports in every
+  run), v7 against v8: full stops 1,705 to 55 (fewer in every seed; a seed's median 57.5 to 0.5, 15 seeds of thirty
+  without one), jams 479 to 22, hivemind cars halting with the road ahead open 503 to 18, stops at the I-10 eastbound
+  lane drop 1,355 to 11, seconds stood 19,663 to 194, hard brakes over 3 m/s² 6,444 to 4,380, distance +0.3%. The
+  steps to it over the same thirty seeds, full stops: `av-v8-first` 618, `av-v8-room` 205, `av-v8-ahead` 67, `av-v8`
+  55 (the last step is not told apart on stops, x 0.82, 0.35 to 2.02 in 95% of seeds drawn again; it removes a cause
+  shown in SUMO itself, and hivemind cars miss a quarter fewer splits, 172 against 223, x 0.77, 0.66 to 0.90). The
+  sweep's traffic on the PC, 80% share, ten seeds at 2,000 cars and three at 1,400 (0 collisions, 0 teleports, `check
+  --strict` without problems), v8 against v7 at 2,000 / 1,400 cars: distance +7.8% (every seed; +6.2 to +9.1 in 95% of
+  seeds drawn again) / +16.7%, time standing 21.9% against 25.3% / 11.4% against 17.2%, fuel per km -3.8% / -6.1%,
+  hard brakes over 3 m/s² per car-step +2.7% (-3.2 to +8.9) / -35%, over 4.5 m/s² per km -26% / -54%, jerk over 10
+  m/s³ per car-step +18% (every seed) / +5%, cars per hour through the I-10 lane drop +2.6% (-3.5 to +8.3) / +7%;
+  regular cars' missed splits per 100 legs of the measured window 9.8 against 8.7 at 2,000 cars (x 1.13, 0.95 to 1.36)
+  and per 100 scored legs 1.7 against 2.7 at 1,400; hivemind cars' missed splits over the whole run x 0.80 (0.74 to
+  0.87) at 2,000 cars. Against `av-v8-first` on the same ten seeds nothing in distance, time standing, braking, fuel
+  or the lane drop's flow differs (distance +0.8%, -1.6 to +3.1; the bar set before the runs is passed at both
+  densities), and regular cars' missed splits lean higher (x 1.20, 0.96 to 1.50). In four further runs at 2,000 cars
+  (v7 and v8, two seeds each) every missed split of the measured window was logged with the cars around it, 505 with
+  v7 and 478 with v8: the lane the car needed was a queue standing or crawling beside it in 96% of v7's and 97% of
+  v8's, and moving traffic, the case the pact acts on, in 3% and 2%; seven in ten are at two short exits (the ends of
+  `w519326495` and `w969805084`). Those checks ran under the arm's earlier name, `av-v8-own` (commit d6a7ade); on the
+  released code (08ead33) `av-v8` repeats them car for car (thirty seeds of the view's traffic equal in every field of
+  every seed, three seeds at 2,000 cars with `legs.csv` and `cars.csv` identical byte for byte), and `smoke` runs 29
+  cells with `check --strict` finding 0 problems and 0 flags. Left out after measuring: `av-v8-pace` (more time
+  standing than `av-v8-first` in every seed at 2,000 cars), `av-v8-own-pace` (passes; 51 full stops over thirty seeds,
+  not told from 55), `av-v8-next` (302 full stops over thirty seeds), and a pact that keeps a yield when a nearer car
+  asks (not in the tree: it ends the one line-on-line stand it was traced from and counts 26 full stops over ten seeds
+  where v8 has 15). The dense runs scored by road (the 26 runs made again on the released code with every car-step
+  booked to the road the car is on; `legs.csv` identical byte for byte, sums by road equal to each run's totals): the
+  model's return loops carry 64% of the car-time and 70% of the distance at 2,000 cars. On the real roads alone, v8
+  against v7 over ten seeds: speed +6.2% (+4.6 to +7.5), time standing 23.5% against 26.2%, fuel per km -4.2% (each in
+  every seed), hard brakes over 3 m/s² per car-step -21% (-30 to -10), over 4.5 m/s² per km -47% (-56 to -34), jerk
+  +14%, missed splits a run 236.4 against 236.8. On the return loops: speed +8.7%, hard brakes over 3 m/s² +14% (+4 to
+  +24), over 4.5 m/s² per km +54% (+25 to +93), jerk +21%. At 1,400 cars on the real roads (three seeds): speed
+  +10.9%, fuel -8.0%, hard brakes over 3 m/s² -30%. Jerk by cause (seeds 1 to 3 at 2,000 cars with every counted
+  car-step logged; logged count equal to the ledger's): of +1.09 counted car-steps per 1,000, +0.78 while the pact or
+  a slot eases a car, +0.44 at the link's hand-back to SUMO's driver, +0.30 at the link's braking commands and -0.44
+  in SUMO's own driving; +0.67 of it above 34 mph, and all of it in hivemind cars. A copy of the link that ramps its
+  commands (not in the tree): jerk 6.45 against v8's 9.05 and v7's 7.37 on one seed at 2,000 cars with less distance
+  and more time standing, and 27 full stops over ten seeds of the view's traffic where v8 has 15.
+- **Limits:** v8 does not end full stops at merges: 18 hivemind stops with the road ahead open in 540 minutes of the
+  view's traffic, at the end of the east five-lane loop (a regular car paces a hivemind car that needs two lanes), at
+  the I-10 dead-end lane's end (three stands in nine hours, twice with a regular car passing as the lane ran out) and
+  on the approach lanes of two zipper merges (SUMO's emergency braking). At 2,000 cars jerk over 10 m/s³ per car-step
+  is 18% above v7's in every seed: it is made by the hivemind cars' commands at speed, and a link that ramps them
+  brought full stops back and is not in the release. Regular cars miss as many splits as with v7 or more (x 1.13, 0.95
+  to 1.36, over ten seeds). Fleet-wide figures are mostly traffic on the model's return loops (64% of the car-time at
+  2,000 cars), in this and every release; the sweep has no columns by road and the scorer used here is not in the
+  tree; hard brakes read differently by road (fewer on the real roads, more on the loops), and runs with goals on real
+  roads only were not made. A missed split is a car that came to a stand at the end of a lane that does not lead where
+  it is going, nearly always beside a standing queue in the lane it needed, where the pact, which slows nobody under 7
+  mph, does nothing. Stop counts come from the view's traffic (regular cars without goals) and come in jams: report
+  thirty seeds. Most of v7's stops were at one place whose shape is partly the looped model's (a dead-end exit lane).
+  A car that does come to a stand is not helped; regular cars behind a merging car cannot be asked; shares under 50%
+  were not measured; the two zipper merges at n129 where two lanes of the same road join are not covered by the slots.
+  SUMO 1.27.1 keeps 2 x sqrt(acceleration x braking) from the driver type a car was made with (`setAccel` and
+  `setDecel` on a car do not reach it), which is why the pact reads each car's own figure; the same figure is in the
+  car-following of every car of the uniform AV type in every release since v2, hivemind or plain, so that type is not
+  uniform in how hard a car reacts to closing on the car ahead. The same cars carry the same draws in every arm, so
+  differences between arms are not touched; nothing was changed there. The six arms beside `av-v8` are not releases.
+  Do not report them. [How-to](release-v8.md), [the measurements behind it](moving-merge-v8.md).
+
 ## 2026-12-17 - Release v7.2: a green dot on lone hivemind cars in the 3D view
 
 - **Changed:** release v7.1 plus one change to the live 3D view, none to driving code: each hivemind car with no link

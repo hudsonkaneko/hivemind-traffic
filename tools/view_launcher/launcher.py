@@ -44,6 +44,13 @@ UNIFORM_AV = 'traffic.driver_traits:UniformAV+'   # the sweep's AV type; the liv
 # The hivemind layers of each release, as experiments/sumo_sweep.ARMS names them without the AV type
 # (tests/test_view_launcher.py holds the two files together). The live scene ticks them on its hivemind cars.
 LAYERS = {
+    'v8': ('av-v8', 'traffic.sumo_follow:TightFollow+traffic.sumo_reroute:RerouteSolo+traffic.sumo_chain:ChainFormEase'
+                    '+traffic.sumo_merge:MergePactOwn+traffic.sumo_merge:ZipperSlots+traffic.sumo_link:LinkBrakeWish'
+                    '+traffic.sumo_room:MergeRoom'),
+    'v8-first': ('av-v8-first', 'traffic.sumo_follow:TightFollow+traffic.sumo_reroute:RerouteSolo'
+                                '+traffic.sumo_chain:ChainFormEase+traffic.sumo_merge:MergePactAll'
+                                '+traffic.sumo_merge:ZipperSlots+traffic.sumo_link:LinkBrakeWish'
+                                '+traffic.sumo_room:MergeRoom'),
     'v7': ('av-v7', 'traffic.sumo_follow:TightFollow+traffic.sumo_reroute:RerouteSolo+traffic.sumo_chain:ChainFormEase'
                     '+traffic.sumo_link:LinkBrakeEase+traffic.sumo_room:MergeRoom'),
     'v6': ('av-v6', 'traffic.sumo_follow:TightFollow+traffic.sumo_reroute:RerouteSolo+traffic.sumo_chain:ChainFormEase'
@@ -56,12 +63,15 @@ LAYERS = {
     'v3': ('av-hive', 'traffic.sumo_follow:CloseFollow+traffic.sumo_reroute:RerouteSolo'),
     'none': ('av-off', 'none'),
 }
-LAYER_LABELS = {'v7': 'v7: eased let-off (latest release)', 'v6': 'v6: slow close-up', 'v5': 'v5: early braking, room',
+LAYER_LABELS = {'v8': 'v8: merging while moving (latest release)',
+                'v8-first': 'v8 as first checked: cars still halt at merges (not a release)',
+                'v7': 'v7: eased let-off',
+                'v6': 'v6: slow close-up', 'v5': 'v5: early braking, room',
                 'v4': 'v4: tight following in lines', 'v3': 'v3: close following, rerouting',
                 'none': 'none: automated cars, no cooperation'}
 CARS = (600, 1000, 1400, 2000)
 SHARES = (0, 10, 25, 50, 80, 100)
-DEFAULTS = dict(scene='la-sumo-hive', layers='v7', cars=600, share=50, city=True, detailed=True, view='free')
+DEFAULTS = dict(scene='la-sumo-hive', layers='v8', cars=600, share=50, city=True, detailed=True, view='free')
 
 
 def isaac_python(root=ROOT):

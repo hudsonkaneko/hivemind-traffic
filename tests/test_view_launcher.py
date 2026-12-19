@@ -27,7 +27,7 @@ def test_default_is_the_latest_release_on_the_city_model():
     assert args[:2] == [ISAAC, 'scripts/live_isaac_viewer.py']
     assert value(args, '--scene') == 'la-sumo-hive' and '--launch-server' in args
     assert value(args, '--road-model') == 'city'
-    assert value(args, '--behaviour') == L.LAYERS['v7'][1]
+    assert value(args, '--behaviour') == L.LAYERS['v8'][1]
     assert value(args, '--total') == '600' and value(args, '--share') == '50'
     assert value(args, '--out') == 'outputs/live-loop/test'
 

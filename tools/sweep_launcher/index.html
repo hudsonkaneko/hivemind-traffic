@@ -73,6 +73,7 @@ details[open] summary { margin-bottom: 10px; }
       <button class="btn small" id="p-v5" type="button">Dense v5 test</button>
       <button class="btn small" id="p-v6" type="button">Dense v6 test</button>
       <button class="btn small" id="p-v7" type="button">Dense v7 test</button>
+      <button class="btn small" id="p-v8" type="button">Dense v8 test</button>
       <span class="d" id="p-note"></span>
     </div>
   </div>
@@ -109,6 +110,8 @@ details[open] summary { margin-bottom: 10px; }
       <span class="d" id="f7-d">Adds one more run: v5, plus a hivemind car closes in on the hivemind car ahead slowly, so it already matches its speed when that car brakes. About 13% less hard braking than v5 at 2,000 cars, same distance. See release-v6.md.</span>
       <label id="f8-l"><input type="checkbox" id="f8"> <span class="rec">Eased let-off (v7)</span></label>
       <span class="d" id="f8-d">Adds one more run: v6, plus when the link stops braking a hivemind car it lets go gradually instead of all at once, so cars in merge queues no longer brake in a sawtooth. About 74% less sawtooth braking than v6 at 1,400 cars; hard-braking count and distance about the same. See release-v7.md.</span>
+      <label id="f9-l"><input type="checkbox" id="f9"> <span class="rec">Moving merges (v8)</span></label>
+      <span class="d" id="f9-d">Adds one more run: v7, plus hivemind cars make room at speed for a car that needs their lane, and open a slot in their line before a zipper merge, so cars no longer stop to merge. In the 3D view's traffic (600 cars, half hivemind) full stops fell from 40 to 3; see release-v8.md for the dense check.</span>
       <label id="f3-l"><input type="checkbox" id="f3"> Chain forming (old)</label>
       <span class="d" id="f3-d">The first chain experiment: cars catch up by driving over the limit. Measured worse than without it. Not v4.</span>
       <label id="f4-l"><input type="checkbox" id="f4"> Link outages</label>
@@ -180,7 +183,7 @@ const choices = () => ({
   name: $('nm').value, cars: picked('cars'), shares: picked('sh'), seeds: $('sd').value, minutes: $('mn').value,
   warmup: $('wu').value, jobs: $('jb').value, drivers: $('dr').value, hivemind: $('hv').checked,
   follow: $('f1').checked, reroute: $('f2').checked, chain: $('f3').checked, outage: $('f4').checked,
-  tight: $('f5').checked, v5: $('f6').checked, v6: $('f7').checked, v7: $('f8').checked,
+  tight: $('f5').checked, v5: $('f6').checked, v6: $('f7').checked, v7: $('f8').checked, v8: $('f9').checked,
   outage_pct: parseInt($('lo').value), alone: $('c2').checked,
 });
 function fill(c) {
@@ -189,9 +192,10 @@ function fill(c) {
   $('hv').checked = c.hivemind; $('f1').checked = c.follow; $('f2').checked = c.reroute; $('f3').checked = c.chain;
   $('f4').checked = c.outage; $('lo').value = c.outage_pct + '%'; $('c2').checked = c.alone;
   $('f5').checked = !!c.tight; $('f6').checked = !!c.v5; $('f7').checked = !!c.v6; $('f8').checked = !!c.v7;
+  $('f9').checked = !!c.v8;
 }
 const BASE = {minutes: 40, warmup: 1200, jobs: 14, drivers: 'baseline-v4', hivemind: true, follow: true, reroute: true,
-              chain: false, outage: false, outage_pct: 10, alone: false, tight: false, v5: false, v6: false, v7: false};
+              chain: false, outage: false, outage_pct: 10, alone: false, tight: false, v5: false, v6: false, v7: false, v8: false};
 function preset(o, note) { fill({...BASE, ...o}); up(); $('p-note').textContent = note; }
 $('p-rec').onclick = () => preset({name: 'pilot-80pct', cars: [1000], shares: [80], seeds: 3},
   '1,000 cars, 80% AVs, 3 seeds, hivemind on vs off.');
@@ -207,6 +211,8 @@ $('p-v6').onclick = () => preset({name: 'dense-v6', cars: [2000], shares: [80], 
   '2,000 cars, 80% AVs, 3 seeds: plain AVs, v3, v4, v5 and v6 on the same traffic.');
 $('p-v7').onclick = () => preset({name: 'dense-v7', cars: [2000], shares: [80], seeds: 3, tight: true, v5: true, v6: true, v7: true},
   '2,000 cars, 80% AVs, 3 seeds: plain AVs, v3, v4, v5, v6 and v7 on the same traffic.');
+$('p-v8').onclick = () => preset({name: 'dense-v8', cars: [2000], shares: [80], seeds: 3, v7: true, v8: true},
+  '2,000 cars, 80% AVs, 3 seeds: plain AVs, v3, v7 and v8 on the same traffic.');
 
 async function api(path, body) {
   const r = await fetch(path, body === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
@@ -243,6 +249,9 @@ async function up() {
   for (const x of ['f8-l', 'f8-d']) $(x).classList.toggle('off', !p.v7_available);
   if (!p.v7_available) $('f8').checked = false;
   $('p-v7').hidden = !p.v7_available;
+  for (const x of ['f9-l', 'f9-d']) $(x).classList.toggle('off', !p.v8_available);
+  if (!p.v8_available) $('f9').checked = false;
+  $('p-v8').hidden = !p.v8_available;
   for (const x of ['f4-l', 'f4-d']) $(x).classList.toggle('off', !p.outage_possible);
   $('more-sum').textContent = p.more; $('cmd').textContent = p.summary;
   const bad = Object.keys(E).length;
