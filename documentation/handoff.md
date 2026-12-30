@@ -285,8 +285,10 @@ of a new Isaac Sim install may take longer).
   every result column the same as before). `selftest.py` PASS in 2.5 minutes; `python -m pytest -q` 266 passed,
   16 skipped; `tools/repo_audit.py` clean. The 3D view, with the launcher's default command: block cars as section 7
   says, 600 cars, 300 of them hivemind, about 30 frames per second, 0 collisions and 0 teleports in 97 simulated
-  seconds. The viewer had fallen back to the maintainer's checkout for the car models; it now uses only the
-  checkout's own, or for a git worktree its main checkout's.
+  seconds. Opened with `view-launcher.cmd`, the window greyed out "Detailed car models (not prepared on this PC:
+  blocks)" and showed `--vehicle proxy` in its command; Start opened the view, with cars on the road 42 seconds
+  later, about 25 frames per second, 0 collisions and 0 teleports in 306 simulated seconds. The viewer had fallen
+  back to the maintainer's checkout for the car models; it now uses only the checkout's own, or for a git worktree
+  its main checkout's.
 
-Not covered here: pressing Start in the 3D view launcher's window (it was opened, and the same command was run
-directly), and a first start of a newly installed Isaac Sim.
+Not covered here: a first start of a newly installed Isaac Sim.
