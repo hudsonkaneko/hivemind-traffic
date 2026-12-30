@@ -173,6 +173,33 @@ Two checks of what the viewer draws against SUMO and the LA model, with no rende
     python experiments/view_fidelity_probe.py --total 1000 --share 80 --seconds 300 --out outputs/view-fidelity
     python experiments/view_fidelity_lanes.py --total 1000 --seconds 60 --out outputs/view-fidelity-lanes
 
+### Cars hopping along the road at a lane change (December 29)
+
+SUMO keeps one position along a way for all of its lanes and draws a car at that position on its own lane's line in
+proportion to the line's length. On a bend the outer lane's line is longer, so one position lands at different
+cross-sections on two lanes, and a car that changes lanes (SUMO moves it across half-way through the change, its
+position kept) was drawn jumping along the road: up to 4.5 m backwards or forwards on the return loops and on two
+curved 10/110 connectors. The live scenes now draw every lane of a way at the cross-section of its middle lane
+(`traffic/lane_sections.py`, called by each scene's `frame()` before the road height): cars at one position are
+drawn beside each other, as SUMO's model has them, and the shift fades out over the last 20 m of a lane, so a car
+is drawn where SUMO draws it where it moves on to the next lane. Only the drawn x and y change; SUMO, the map, the
+driving and the sweep numbers do not. Release v8, 600 cars, 50%, seed 1, 5 minutes after a 60 s warm-up:
+
+| Jumps over 0.5 m in one 0.1 s step (1.8 M car-steps, same run) | SUMO's position | drawn now |
+| --- | ---: | ---: |
+| at a lane change, backwards (over 1.5 m; worst) | 413 (174; 4.4 m) | 0 |
+| at a lane change, forwards (worst) | 430 (4.4 m) | 0 |
+| at a lane end or junction lane, backwards (worst) | 270 (2.5 m) | 271 (2.5 m) |
+| steps where the car moved backwards at all | 31 | 1 |
+| 2,000 cars, 80%, 2 minutes: lane-change jumps / steps moving backwards | 1,158 / 190 | 0 / 0 |
+
+What is left is SUMO's own: on very short junction lanes whose length is far above the length of their line
+(`:n73_0_0` is 2.06 m long on a 0.68 m line) SUMO draws a car at a fraction of its speed for a step, a stall of up
+to about 1.4 m that it makes up on the next lane, and once a car mid-change on the 0.39 m junction lane `:n51_0_0`
+was drawn 1.4 m back. `tests/test_lane_sections.py` holds the shift to a bend like the return loops'. Seen in Isaac Sim on Hudson's PC (December 30): one
+recorded run drawn by main and by this change, side by side at quarter speed on the south return loop; the cars
+that stalled or stepped back at a lane change on main move evenly (backward jumps over 1.5 m 28 -> 0 in 60 s).
+
 ## Run it (Hudson's PC)
 
 Live, 600 cars at 50%:
