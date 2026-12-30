@@ -1,14 +1,15 @@
 # Handoff guide: running the hivemind sweeps (releases v3 to v8)
 
-The one page to start from, for the person who runs the sweeps and writes the analysis. Updated December 17, 2026
-for release v7.2. The release guides hold the detail and the measured tables: [v3](release-v3.md) (the simulation,
+The one page to start from, for the person who runs the sweeps and writes the analysis. Updated December 29, 2026
+for release v8. The release guides hold the detail and the measured tables: [v3](release-v3.md) (the simulation,
 every arm, every output file), [v4](release-v4.md), [v5](release-v5.md), [v6](release-v6.md),
 [v7](release-v7.md), [v7.1](release-v7.1.md) and [v7.2](release-v7.2.md) (both the 3D view only: no arm or cell
 changed), [v8](release-v8.md) (a new hivemind arm, `av-v8`: merging while moving; no other arm or cell changed).
 Where this page and a release guide disagree, this page is newer.
 
-The code is `main` (tag `v7.2`, the GitHub Release marked Latest). Nothing here picks the experiment matrix (car
-counts, shares, seeds, primary outcome): that is yours.
+The code is `main`, which holds release v8 (commit `6858a02`). The tag `v8` and its GitHub Release are not made yet,
+so the Release marked Latest is still v7.2, which does not have `av-v8`: clone `main`, not the v7.2 download. Nothing
+here picks the experiment matrix (car counts, shares, seeds, primary outcome): that is yours.
 
 ## 1. Install
 
@@ -40,10 +41,10 @@ models for it (local files, never pushed).
 Run this first in every fresh copy: the first cells build the map, and several parallel cells starting on an
 unbuilt map can race on its `manifest.json` (one may fail). Once built, parallel sweeps are fine.
 
-It runs 27 short cells (300 cars, 6 minutes, shares 0 / 50 / 100, every arm of section 4), two at a time, then
-builds `outputs/sumo-sweep/smoke/cells.csv` and runs the strict check. A good run ends with
-`27 cells, 0 problems, ... flags` and exit code 0. Flags that say "goal given with too little notice" are known and
-harmless. A problem, a collision or a teleport is not: stop and report it.
+It runs 29 short cells (300 cars, 6 minutes, shares 0 / 50 / 100; every release arm of section 4, the no-link
+controls and the v3 parts), two at a time, then builds `outputs/sumo-sweep/smoke/cells.csv` and runs the strict
+check. A good run ends with `29 cells, 0 problems, ... flags` and exit code 0. Flags that say "goal given with too
+little notice" are known and harmless. A problem, a collision or a teleport is not: stop and report it.
 
 Then, once per machine, the launcher's own test (about 5 minutes, prints PASS or FAIL):
 
@@ -74,7 +75,7 @@ name, then `collect` again (below).
 **From the command line** (the same thing, any system; `^` continues a line in cmd, use `\` on Linux):
 
     python experiments/sumo_sweep.py run --totals 2000 --shares 0 80 --seeds 3 --minutes 40 --measure-from 1200 ^
-        --jobs 14 --arms av-off av-hive av-tight-chain av-tight-brake-room av-v6 av-v7 av-tight-app --tag my-sweep
+        --jobs 14 --arms av-off av-hive av-tight-chain av-tight-brake-room av-v6 av-v7 av-v8 av-tight-app --tag my-sweep
     python experiments/sumo_sweep.py collect --tag my-sweep
     python experiments/sumo_sweep.py check --tag my-sweep --strict
 
@@ -84,7 +85,7 @@ name, then `collect` again (below).
   launcher's default); longer runs give more measured time per cell.
 - A stopped sweep resumes: the same command runs only the missing cells. Reusing a `--tag` adds to it.
 - **Without `--arms`, `run` uses the v3 set only** (`av-off av-hive av-follow av-gap av-app av-gap-app`). The v4
-  to v7 arms must be named.
+  to v8 arms must be named.
 - Repeat runs are identical from v6 on (`run` starts every cell with `PYTHONHASHSEED=0`): re-running a cell gives
   the same numbers, so more seeds, not repeats, give more information.
 - Price a sweep before starting it: `bench --arm av-hive --tag bench-mine`, then `plan ... --cost-from bench-mine`
@@ -218,9 +219,10 @@ let-off and sawtooth counts in the v7 guide came from a separate probe used whil
    hold) v6 cuts hard braking 85% in every seed and drives 4.5% further, but the control's median gap at speed is
    1.11 s against 0.57 s, because lines do not form without the link. It is not a pure "same gap, no link"
    comparison, and humans miss 12% more exits under v6 than under the control.
-6. **Few conditions are measured.** v6 and v7 at 80% share, 1,400 and 2,000 cars, 3 seeds; v5 also at 1,400 cars for
-   shares 25 / 50 / 80 / 100; light traffic at one seed. Anything else is new ground. Three seeds give a direction,
-   not an interval: plan for 10 or more.
+6. **Few conditions are measured.** v6 and v7 at 80% share, 1,400 and 2,000 cars, 3 seeds; v8 at 80% share, 2,000
+   cars (ten seeds) and 1,400 cars (three seeds), and in the 3D view's traffic (600 cars, 50%, thirty seeds); v5
+   also at 1,400 cars for shares 25 / 50 / 80 / 100; light traffic at one seed. Anything else is new ground. Three
+   seeds give a direction, not an interval: plan for 10 or more.
 7. **Safety of the short gap is not shown by the loop.** SUMO cars are collision-free at these gaps with or
    without the link. The safety claim rests on the separate braking model (`experiments/shared_brake_test.py`,
    `documentation/shared-brake-test-v01.md`).

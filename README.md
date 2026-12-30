@@ -5,7 +5,9 @@ are linked into a "hivemind": they follow each other closely, reroute on road sp
 brake together over the link. The sweep runner measures the whole fleet against plain automated cars and an
 all-human run; a live 3D view draws a running scene in Isaac Sim.
 
-**Current release: v7** ([GitHub Releases](https://github.com/hudsonkaneko/hivemind-traffic/releases)).
+**Current release: v8**, on `main` ([what is new in v8](documentation/release-v8.md)). Its tag and GitHub Release
+are not made yet, so the newest entry on the [Releases page](https://github.com/hudsonkaneko/hivemind-traffic/releases)
+is still v7.2, which does not have the v8 arm (`av-v8`). Clone `main`.
 
 ## Start here
 
@@ -26,7 +28,7 @@ Python 3.11, from the project folder:
     python experiments/sumo_sweep.py smoke                  # the machine check: every release arm, strict check
     python tools/sweep_launcher/selftest.py                 # the launcher's own check
     sweep-launcher.cmd                                      # the launcher window (Windows)
-    python experiments/sumo_sweep.py run --totals 2000 --shares 0 80 --seeds 3 --minutes 40 --measure-from 1200 --arms av-off av-hive av-v6 av-v7 av-tight-app --tag my-sweep
+    python experiments/sumo_sweep.py run --totals 2000 --shares 0 80 --seeds 3 --minutes 40 --measure-from 1200 --arms av-off av-hive av-v7 av-v8 av-tight-app --tag my-sweep
 
 The live 3D view needs Isaac Sim (Windows, GPU). `view-launcher.cmd` opens a window to choose the scene, the
 hivemind layers, the cars and the map (a **City model** tick box), then starts it. The same from the command line:
