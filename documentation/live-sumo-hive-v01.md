@@ -196,7 +196,9 @@ driving and the sweep numbers do not. Release v8, 600 cars, 50%, seed 1, 5 minut
 What is left is SUMO's own: on very short junction lanes whose length is far above the length of their line
 (`:n73_0_0` is 2.06 m long on a 0.68 m line) SUMO draws a car at a fraction of its speed for a step, a stall of up
 to about 1.4 m that it makes up on the next lane, and once a car mid-change on the 0.39 m junction lane `:n51_0_0`
-was drawn 1.4 m back. `tests/test_lane_sections.py` holds the shift to a bend like the return loops'.
+was drawn 1.4 m back. `tests/test_lane_sections.py` holds the shift to a bend like the return loops'. Seen in Isaac Sim on Hudson's PC (December 30): one
+recorded run drawn by main and by this change, side by side at quarter speed on the south return loop; the cars
+that stalled or stepped back at a lane change on main move evenly (backward jumps over 1.5 m 28 -> 0 in 60 s).
 
 ## Run it (Hudson's PC)
 

@@ -23,7 +23,12 @@ and results, what was tested, and the limits.
   SUMO's position and the drawn one in the same run: jumps over 0.5 m in one 0.1 s step at a lane change 843 (174
   backwards over 1.5 m, worst 4.4 m) -> 0; steps in which a car moved backwards at all 31 -> 1; 0 collisions.
   At 2,000 cars, 80%, 2 minutes: lane-change jumps 1,158 -> 0; steps in which a car moved backwards 190 -> 0.
-- **Limits:** not yet looked at in Isaac Sim. Left as SUMO draws them: a stall of up to about 1.4 m for a step on
+  In Isaac Sim 6.0.1 on the maintainer's PC (December 30): the same 60 s of that run recorded on main and on this
+  change (identical cars in all 600 frames) and played back side by side at quarter speed with the city model and
+  a fixed camera on the south return loop: backward jumps over 1.5 m 28 -> 0 (worst 4.41 m -> 1.44 m), cars drawn
+  moving backwards 3 -> 0, and the cars that stalled or stepped back at a lane change on main move evenly; 25-27
+  FPS, no errors.
+- **Limits:** left as SUMO draws them: a stall of up to about 1.4 m for a step on
   very short junction lanes whose length is far above that of their line (the car makes it up on the next lane),
   and one car mid-change on the 0.39 m junction lane `:n51_0_0` drawn 1.4 m back. A car crossing from one junction
   lane to another connection's is not covered.
