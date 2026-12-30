@@ -2362,7 +2362,7 @@ class Sandbox(LiveLoop):
             x, y, z = v.getPosition3D(vid)
             cars.append([vid, round(x, 3), round(y, 3), round(z, 3), round(v.getAngle(vid), 2),
                          round(v.getSpeed(vid), 2), int(vid in ours), int(vid in env.maneuvers)])
-        along_lane_sections(cars, v, env.network)
+        along_lane_sections(cars, v, env.network, env.states)
         on_model_road(cars)
         return dict(t=round(env.time, 2), cars=cars, present=env.present(), ours_on_road=len(ours),
                     health=dict(self.health), density={},

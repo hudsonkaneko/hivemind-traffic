@@ -145,21 +145,28 @@ class LaneSections:
                 tables.append(shift)
                 rows += len(pos)
         self.table = np.vstack(tables) if tables else np.zeros((0, 2))
+        # the same per lane as arrays, by a number per lane, for looking many cars up at once
+        self.slot = {lid: i for i, lid in enumerate(self.lanes)}
+        first, count, step, length = (np.array(v, float) for v in zip(*self.lanes.values())) if self.lanes \
+            else (np.zeros(0),) * 4
+        self.first, self.count, self.step, self.length = first.astype(np.int64), count, step, length
 
     def shifts(self, lane_ids, positions):
-        """(n, 2) x/y shifts for cars on `lane_ids` at `positions` (metres along the lane, SUMO's)."""
-        out = np.zeros((len(lane_ids), 2))
-        hit = [(k, self.lanes[lid]) for k, lid in enumerate(lane_ids) if lid in self.lanes]
-        if not hit:
+        """(n, 2) x/y shifts for cars on `lane_ids` at `positions` (metres along the lane, SUMO's); a lane without a
+        table gets none."""
+        slot = self.slot
+        idx = np.fromiter((slot.get(lid, -1) for lid in lane_ids), np.int64, len(lane_ids))
+        out = np.zeros((len(idx), 2))
+        hit = idx >= 0
+        if not hit.any():
             return out
-        k = np.array([h[0] for h in hit])
-        first, count, step, length = (np.array(v, float) for v in zip(*(h[1] for h in hit)))
-        p = np.clip(np.asarray(positions, float)[k], 0., length)
-        u = p / step
-        i = np.clip(np.floor(u), 0, count - 2)
-        t = (u - i)[:, None]
-        row = (first + i).astype(np.int64)
-        out[k] = self.table[row] * (1. - t) + self.table[row + 1] * t
+        i = idx[hit]
+        p = np.clip(np.asarray(positions, float)[hit], 0., self.length[i])
+        u = p / self.step[i]
+        row = np.clip(np.floor(u), 0, self.count[i] - 2)
+        t = (u - row)[:, None]
+        row = self.first[i] + row.astype(np.int64)
+        out[hit] = self.table[row] * (1. - t) + self.table[row + 1] * t
         return out
 
 
@@ -171,23 +178,28 @@ def sections_for(network):
     return _CACHE[key]
 
 
-def along_lane_sections(cars, vehicle, network):
+def along_lane_sections(cars, vehicle, network, states=None):
     """Frame rows [id, x, y, ...] of SUMO's cars (ids as SUMO has them), x and y moved to the reference cross-section
-    of each car's way; changed in place and returned. `vehicle`: SUMO's vehicle API (libsumo or TraCI)."""
+    of each car's way; changed in place and returned. `vehicle`: SUMO's vehicle API (libsumo or TraCI). `states`:
+    the scene's car states of this step ({id: {'lane_id', 'lane_position', ...}}), if it keeps them, which saves two
+    SUMO calls a car (about 5 ms a frame at 2,000 cars); a car missing from them is asked of SUMO."""
     if not cars:
         return cars
     sections = sections_for(network)
     if not sections.lanes:
         return cars
-    lanes = [vehicle.getLaneID(c[0]) for c in cars]
-    want = [k for k, lane in enumerate(lanes) if lane in sections.lanes]
+    states = states or {}
+    lanes, pos, want = [], [], []
+    for k, c in enumerate(cars):
+        st = states.get(c[0])
+        lane = st['lane_id'] if st is not None else vehicle.getLaneID(c[0])
+        if lane in sections.lanes:
+            want.append(k)
+            lanes.append(lane)
+            pos.append(st['lane_position'] if st is not None else vehicle.getLanePosition(c[0]))
     if not want:
         return cars
-    pos = np.zeros(len(cars))
-    for k in want:
-        pos[k] = vehicle.getLanePosition(cars[k][0])
-    shift = sections.shifts([lanes[k] for k in want], pos[want])
-    for k, (dx, dy) in zip(want, shift):
-        cars[k][1] = round(cars[k][1] + float(dx), 3)
-        cars[k][2] = round(cars[k][2] + float(dy), 3)
+    xy = np.array([cars[k][1:3] for k in want], float) + sections.shifts(lanes, pos)
+    for k, (x, y) in zip(want, np.round(xy, 3).tolist()):
+        cars[k][1], cars[k][2] = x, y
     return cars

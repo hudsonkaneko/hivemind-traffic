@@ -415,7 +415,7 @@ class LiveSumoHive:
             x, y, z = v.getPosition3D(vid)
             cars.append([vid, round(x, 3), round(y, 3), round(z, 3), round(v.getAngle(vid), 2),
                          round(v.getSpeed(vid), 2), roles.get(vid, 0), int(vid in maneuvers)])
-        along_lane_sections(cars, v, env.network)
+        along_lane_sections(cars, v, env.network, env.states)
         on_model_road(cars)
         layer, view = self.layer, self.linkview
         asking = sum(1 for c in cars if c[6] == 2)

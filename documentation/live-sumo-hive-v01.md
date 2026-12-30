@@ -191,6 +191,7 @@ driving and the sweep numbers do not. Release v8, 600 cars, 50%, seed 1, 5 minut
 | at a lane change, forwards (worst) | 430 (4.4 m) | 0 |
 | at a lane end or junction lane, backwards (worst) | 270 (2.5 m) | 271 (2.5 m) |
 | steps where the car moved backwards at all | 31 | 1 |
+| 2,000 cars, 80%, 2 minutes: lane-change jumps / steps moving backwards | 1,158 / 190 | 0 / 0 |
 
 What is left is SUMO's own: on very short junction lanes whose length is far above the length of their line
 (`:n73_0_0` is 2.06 m long on a 0.68 m line) SUMO draws a car at a fraction of its speed for a step, a stall of up

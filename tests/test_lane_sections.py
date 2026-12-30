@@ -118,3 +118,17 @@ def test_frame_rows_are_moved_in_place_and_others_left_alone(tmp_path):
     assert cars[0][1] == pytest.approx(x + shift[0], abs=1e-3) and cars[0][2] == pytest.approx(y + shift[1], abs=1e-3)
     assert cars[1][:4] == ['b', 0., 10., 1.] and cars[2][:4] == ['c', 1., 2., 3.]
     assert L.along_lane_sections([], vehicle, path) == []
+
+
+def test_the_scenes_states_stand_in_for_sumo_calls(tmp_path):
+    path, centre = network(tmp_path)
+    x, y = sumo_point(bend(WIDTH), centre, 614.)
+
+    class NoCalls:
+        def __getattr__(self, name):
+            raise AssertionError('asked SUMO although the states had the car')
+
+    cars = [['a', float(x), float(y), 1., 90., 25., 1, 0]]
+    L.along_lane_sections(cars, NoCalls(), path, states={'a': dict(lane_id='w1_0', lane_position=614.)})
+    shift = L.sections_for(path).shifts(['w1_0'], [614.])[0]
+    assert cars[0][1] == pytest.approx(x + shift[0], abs=1e-3) and cars[0][2] == pytest.approx(y + shift[1], abs=1e-3)
