@@ -34,7 +34,7 @@ requirements-ci.txt`. No `SUMO_HOME` is needed: the pip packages bring SUMO 1.27
 Not needed for sweeps and not in the repository: Isaac Sim (only for the live 3D view, section 7) and the car
 models for it (local files, never pushed).
 
-## 2. Check the machine (15 to 25 minutes)
+## 2. Check the machine (a few minutes on a 16-core PC, about 20 on 4 cores)
 
     python experiments/sumo_sweep.py smoke
 
@@ -42,7 +42,8 @@ Run this first in every fresh copy: the first cells build the map, and several p
 unbuilt map can race on its `manifest.json` (one may fail). Once built, parallel sweeps are fine.
 
 It runs 29 short cells (300 cars, 6 minutes, shares 0 / 50 / 100; every release arm of section 4, the no-link
-controls and the v3 parts), two at a time, then builds `outputs/sumo-sweep/smoke/cells.csv` and runs the strict
+controls and the v3 parts), as many at once as the machine has logical processors minus two (`--jobs`; 30 on a
+16-core PC with 32 threads, 2 on 4 cores), then builds `outputs/sumo-sweep/smoke/cells.csv` and runs the strict
 check. A good run ends with `29 cells, 0 problems, ... flags` and exit code 0. Flags that say "goal given with too
 little notice" are known and harmless. A problem, a collision or a teleport is not: stop and report it.
 
