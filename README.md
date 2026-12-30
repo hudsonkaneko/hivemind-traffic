@@ -5,12 +5,13 @@ are linked into a "hivemind": they follow each other closely, reroute on road sp
 brake together over the link. The sweep runner measures the whole fleet against plain automated cars and an
 all-human run; a live 3D view draws a running scene in Isaac Sim.
 
-![The live 3D view of release v8: lines of yellow hivemind block cars joined by cyan links among white human-driven cars on the I-10, with red and green pins over cars that are asking for or opening a gap](documentation/media/live-view-v8.gif)
+![The live 3D view of release v8: the stacked I-10/I-110 interchange with lines of yellow hivemind block cars joined by cyan and violet links, and red and green pins over cars asking for or opening a gap on a flyover](documentation/media/live-view-v8.gif)
 
-*The live 3D view, release v8: 600 cars, half of them hivemind, drawn as block cars on the textured city model (9 s,
-real time). Yellow cars are hivemind, white cars are human drivers. A cyan line joins a car to the hivemind car it
-follows closely and turns red while that leader brakes. A red pin marks a hivemind car asking for a gap, green pins
-the hivemind cars opening one for it. Map data © OpenStreetMap contributors (ODbL).*
+*The live 3D view, release v8, eight minutes into a run: 1,000 cars, 80% of them hivemind, drawn as block cars on
+the textured city model (9 s, real time). Yellow cars are hivemind, white cars are human drivers. A cyan line joins
+a car to the hivemind car it follows closely, a violet line one it is closing up on, and a line turns red while the
+leader brakes. A red pin marks a hivemind car asking for a gap, green pins the hivemind cars opening one for it. Map
+data © OpenStreetMap contributors (ODbL).*
 
 **Current release: v8**, on `main` ([what is new in v8](documentation/release-v8.md)). Its tag and GitHub Release
 are not made yet, so the newest entry on the [Releases page](https://github.com/hudsonkaneko/hivemind-traffic/releases)
