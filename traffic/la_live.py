@@ -19,6 +19,7 @@ from pathlib import Path
 
 from traffic.highway_v05_demand import CAP, LENGTH, MIN_GAP, PROFILES, RAMP_ROUTE
 from traffic.la_loop_network import build, extend_route
+from traffic.lane_sections import along_lane_sections
 from traffic.live_profiles import LIVE_PROFILES
 
 NETWORK_DIR = 'outputs/live-loop/la-net-02'     # v02: merge nodes are zipper nodes
@@ -284,6 +285,7 @@ class LaLoop(LaLive):
 
     def frame(self):
         out = super().frame()
+        along_lane_sections(out['cars'], self.conn.vehicle, self.network)
         on_model_road(out['cars'])
         out.update(present=self.present(), ours_on_road=len(self.agents), health=dict(self.health),
                    density=self.density(), loop={k: v for k, v in self._loop.items() if isinstance(v, int)})

@@ -92,6 +92,7 @@ from pathlib import Path
 from environments.highway_environment_v05 import ContinuousMotionLaneGraph
 from traffic.highway_v05_demand import CAP, DemandManifest, LENGTH, PROFILES
 from traffic.la_live import NETWORK_DIR, START_AHEAD_M, START_END_M, START_GAP_M, START_SPEED, on_model_road
+from traffic.lane_sections import along_lane_sections
 from traffic.la_loop_network import build, extend_route
 from traffic.live_loop import CONTROL, LA_ROW, LIVE_MERGE_PROFILES, LiveLoop, LiveLoopEnv, ZIPPER_DRIVER, \
     _OpenLedger, cache_lane_graph, forget, vehicle_types
@@ -2361,6 +2362,7 @@ class Sandbox(LiveLoop):
             x, y, z = v.getPosition3D(vid)
             cars.append([vid, round(x, 3), round(y, 3), round(z, 3), round(v.getAngle(vid), 2),
                          round(v.getSpeed(vid), 2), int(vid in ours), int(vid in env.maneuvers)])
+        along_lane_sections(cars, v, env.network, env.states)
         on_model_road(cars)
         return dict(t=round(env.time, 2), cars=cars, present=env.present(), ours_on_road=len(ours),
                     health=dict(self.health), density={},
