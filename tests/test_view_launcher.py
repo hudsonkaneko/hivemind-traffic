@@ -72,3 +72,24 @@ def test_print_mode(capsys):
     assert L.main(['--print', '--map', 'standard', '--layers', 'v3', '--cars', '1000']) == 0
     line = capsys.readouterr().out
     assert '--road-model standard' in line and '--total 1000' in line and 'CloseFollow' in line
+
+
+def test_a_worktree_takes_the_car_models_of_its_main_checkout_and_a_clone_its_own(tmp_path):
+    """A fresh clone draws block cars unless it has the models itself, wherever another checkout has them."""
+    main = tmp_path / 'main'
+    (main / '.git' / 'worktrees' / 'view').mkdir(parents=True)
+    (main / '.git' / 'worktrees' / 'view' / 'commondir').write_text('../..\n', encoding='utf-8')
+    tree = tmp_path / 'view'
+    tree.mkdir()
+    (tree / '.git').write_text(f"gitdir: {main / '.git' / 'worktrees' / 'view'}\n", encoding='utf-8')
+    clone = tmp_path / 'clone'
+    (clone / '.git').mkdir(parents=True)
+    copy = tmp_path / 'copy'
+    copy.mkdir()
+    assert V.main_checkout(tree) == main.resolve()
+    assert V.main_checkout(clone) == clone and V.main_checkout(copy) == copy
+    car = main / 'vehicles/sim_ready/americano-i7-ev/v14/assets/vehicle.usda'
+    car.parent.mkdir(parents=True)
+    car.write_text('#usda 1.0\n', encoding='utf-8')
+    assert V.simready_vehicle(tree, V.main_checkout(tree)) == car
+    assert not V.simready_vehicle(clone, V.main_checkout(clone)).is_file()

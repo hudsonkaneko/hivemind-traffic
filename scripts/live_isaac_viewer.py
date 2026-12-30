@@ -77,13 +77,32 @@ SANDBOX_LEVEL = (2000, 80)          # experiments/live_traffic_server.DEFAULTS['
 # Where the sandbox's free camera starts (eye, target; metres): 60 m up beside the I-10 main lanes, looking along
 # them, where cars and the pins over policy cars can be told apart
 SANDBOX_FREE_START = ((600., -420., 60.), (396., -163., 7.))
-MAINTAINER = Path(r'C:\Users\hudso\Documents\highwaysim')       # the maintainer's checkout (worktrees share its venvs)
+def main_checkout(root=ROOT):
+    """The checkout a git worktree was made from (the folder that holds the shared `.git`); `root` itself for a
+    main checkout or a copy without git. Worktrees use its environment and its local car models."""
+    try:
+        pointer = (root / '.git').read_text(encoding='utf-8')
+    except OSError:                     # a folder (a main checkout) or nothing (a copy without git)
+        return root
+    if not pointer.startswith('gitdir:'):
+        return root
+    gitdir = Path(pointer.split(':', 1)[1].strip())
+    gitdir = gitdir if gitdir.is_absolute() else root / gitdir
+    try:
+        common = Path((gitdir / 'commondir').read_text(encoding='utf-8').strip())
+    except OSError:
+        return root
+    return (common if common.is_absolute() else gitdir / common).resolve().parent
 
 
-def traffic_python(root=ROOT, environ=None, maintainer=MAINTAINER):
+MAIN = main_checkout()
+
+
+def traffic_python(root=ROOT, environ=None, main=MAIN):
     """The traffic environment's Python (SUMO and the policy; never Isaac's): HIVEMIND_TRAFFIC_PYTHON, then
     `traffic_python` in the checkout's hivemind.local.json (documentation/portable-demos.md), then the checkout's
-    own .venv-traffic or .venv (documentation/clean-clone.md), then the maintainer's. The first that exists."""
+    own .venv-traffic or .venv (documentation/clean-clone.md), then the main checkout's for a git worktree
+    (`main_checkout`). The first that exists."""
     environ = os.environ if environ is None else environ
     named = [environ.get('HIVEMIND_TRAFFIC_PYTHON')]
     try:
@@ -91,7 +110,7 @@ def traffic_python(root=ROOT, environ=None, maintainer=MAINTAINER):
     except (OSError, ValueError, AttributeError):
         pass
     exe = 'Scripts/python.exe' if os.name == 'nt' else 'bin/python'
-    last = maintainer / '.venv-traffic' / exe
+    last = main / '.venv-traffic' / exe
     for candidate in [*named, root / '.venv-traffic' / exe, root / '.venv' / exe, last]:
         if candidate:
             path = Path(os.path.expandvars(str(candidate))).expanduser()
@@ -101,22 +120,23 @@ def traffic_python(root=ROOT, environ=None, maintainer=MAINTAINER):
     return last
 
 
-def simready_vehicle(root=ROOT, maintainer=MAINTAINER):
-    """The prepared car (a local asset, not in the repository): the checkout's, else the maintainer's. Without it
-    the viewer draws the block car (`--vehicle proxy`)."""
+def simready_vehicle(root=ROOT, main=MAIN):
+    """The prepared car (a local asset, not in the repository): the checkout's, else for a git worktree the main
+    checkout's. Without it the viewer draws the block car (`--vehicle proxy`)."""
     relative = 'vehicles/sim_ready/americano-i7-ev/v14/assets/vehicle.usda'
-    return root / relative if (root / relative).is_file() else maintainer / relative
+    return root / relative if (root / relative).is_file() else main / relative
 
 
 HUMAN = 'Human_'        # name prefix of the human-driven (SUMO) car prototypes, one per model and paint
 
 
-def traffic_models(root=ROOT, maintainer=MAINTAINER):
+def traffic_models(root=ROOT, main=MAIN):
     """The models human-driven (SUMO) cars are drawn with, one entry per model and paint: local assets that
     scripts/prepare_traffic_models.py writes from the vehicle pack (not in the repository), the checkout's, else
-    the maintainer's. [] without them: every SUMO car is then the one Sumo prototype, as before."""
+    for a git worktree the main checkout's. [] without them: every SUMO car is then the one Sumo prototype, as
+    before."""
     relative = 'vehicles/sim_ready/traffic-pack/v01/manifest.json'
-    path = root / relative if (root / relative).is_file() else maintainer / relative
+    path = root / relative if (root / relative).is_file() else main / relative
     try:
         models = json.loads(path.read_text(encoding='utf-8'))['models']
     except (OSError, ValueError, KeyError):
