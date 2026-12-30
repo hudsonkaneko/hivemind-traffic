@@ -192,3 +192,36 @@ def test_cells_on_the_la_model_pair_and_hive_off_drives_as_share_zero(monkeypatc
     with open(tmp_path / 't' / 'cells.csv', encoding='utf-8') as f:
         cells = {r['arm']: r for r in csv.DictReader(f)}
     assert float(cells['hive-off']['vs0_D_s_per_request']) == 0. and cells['hive']['vsoff_treated_places'] == '60'
+
+
+def test_run_builds_the_shared_network_once_before_any_cell_starts(monkeypatch, tmp_path):
+    """Cells started side by side on a fresh copy each built the network files and read each other's half-written
+    ones: `run` builds them first, in a process started as a cell's is, and only when a cell is left to run."""
+    monkeypatch.setattr(SS, 'OUT', tmp_path)
+    started = []
+
+    class Cell:
+        def __init__(self, cmd, **kw):
+            started.append(('cell', cmd, kw['env']))
+
+        def poll(self):
+            return 0
+
+        def wait(self):
+            return 0
+
+    monkeypatch.setattr(SS.subprocess, 'run', lambda cmd, **kw: started.append(('prepare', cmd, kw['env'])))
+    monkeypatch.setattr(SS.subprocess, 'Popen', Cell)
+    monkeypatch.setattr(SS, 'cmd_check', lambda a, fail=True: None)
+    a = SimpleNamespace(totals=[120], seeds=1, shares=[0, 50], arms=['hive-off', 'hive'], jobs=3, tag='t',
+                        minutes=1., legs=SS.LEGS, measure_from=10., goal_km=list(SS.GOAL_KM),
+                        goal_notice=[str(x) for x in SS.GOAL_NOTICE_M], drivers=SS.DRIVERS, behaviour=None,
+                        arm_spec=[], verbose=False)
+    SS.cmd_run(a)
+    assert [kind for kind, _, _ in started] == ['prepare', 'cell', 'cell', 'cell']
+    assert started[0][1][-1] == 'prepare' and all(env == started[0][2] for _, _, env in started)
+    for total, seed, share, arm in SS.cells(a.totals, [1], a.shares, a.arms):
+        (SS.cell_dir('t', total, seed, share, arm) / 'run.json').write_text('{}', encoding='utf-8')
+    started.clear()
+    SS.cmd_run(a)
+    assert started == []
