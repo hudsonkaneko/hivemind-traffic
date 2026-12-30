@@ -19,7 +19,8 @@ all-human run; a live 3D view draws a running scene in Isaac Sim.
 
 ## Quick commands
 
-Python 3.11, from the project folder:
+Python 3.11, from the project folder. After the first two lines, `python` stands for
+`.venv-traffic\Scripts\python.exe`: the system's own Python does not have the packages.
 
     py -3.11 -m venv .venv-traffic
     .venv-traffic\Scripts\python.exe -m pip install -r requirements-ci.txt
