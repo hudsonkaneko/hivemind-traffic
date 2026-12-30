@@ -28,8 +28,9 @@ Python 3.11, from the project folder:
     sweep-launcher.cmd                                      # the launcher window (Windows)
     python experiments/sumo_sweep.py run --totals 2000 --shares 0 80 --seeds 3 --minutes 40 --measure-from 1200 --arms av-off av-hive av-v6 av-v7 av-tight-app --tag my-sweep
 
-The live 3D view needs Isaac Sim (Windows, GPU). `view-launcher.cmd` opens a window to choose the scene, the
-hivemind layers, the cars and the map (a **City model** tick box), then starts it. The same from the command line:
+The live 3D view needs Isaac Sim (Windows, GPU). `view-launcher.cmd` opens a window that runs the latest release:
+choose the cars, the hivemind share and the map (a **City model** tick box), then press Start.
+`python tools/view_launcher/launcher.py --print` prints its command. By hand (without `--behaviour`, the v3 layers):
 
     C:\isaacsim\python.bat scripts/live_isaac_viewer.py --scene la-sumo-hive --launch-server --view free --vehicle proxy --out outputs/live-loop/sumo-hive
 

@@ -240,11 +240,14 @@ The full lists are "Known limits" in each release guide.
 ## 7. Live 3D view
 
 Needs Isaac Sim on a Windows PC with a GPU, and `.venv-traffic` from section 1. Open `view-launcher.cmd` (separate
-from the sweep launcher): choose the scene, the hivemind layers (v8 by default; the same layers as the sweep's
-arms), the cars, the share and the map, then press Start. **City model**, ticked by default, draws the textured city
+from the sweep launcher). It always runs the latest release's hivemind layers on SUMO's own driver (`LATEST_ARM` in
+`experiments/sumo_sweep.py`, now `av-v8`; its title shows at the top of the window): choose the cars, the hivemind
+share and the map, then press Start. **City model**, ticked by default, draws the textured city
 (`highway_usd/la_10_110_city/`: the same roads and lanes as the model SUMO runs on); unticked, the standard model.
-The window shows the exact command; the [v7.1 guide](release-v7.1.md) explains each choice. From the command line,
-without `--behaviour` the viewer runs the v3 layers. A hivemind car with no link drawn carries a small green dot over
+**Copy command** copies the exact command, and `python tools/view_launcher/launcher.py --print` prints it. An older
+release, another scene or another starting camera is a command-line option of the viewer: `--behaviour` takes an
+arm's layers from `ARMS` in `experiments/sumo_sweep.py` without `traffic.driver_traits:UniformAV+`, and without
+`--behaviour` the viewer runs the v3 layers. A hivemind car with no link drawn carries a small green dot over
 its roof, which fades out while one of its links is drawn; the panel's **Lone-car dots** button switches the dots
 ([v7.2 guide](release-v7.2.md)). It is a kinematic replay of SUMO, not physics, for looking only, and writes no
 data. Hard stops at the zipper merge n35 (8 to 9 m/s²) show in every

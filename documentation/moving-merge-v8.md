@@ -325,7 +325,7 @@ their own, so that v8-first stays exactly the code of sections 4 to 6 and the tw
 | 5 | a car that yields ends up beside the asking car, the faster of the two: SUMO slows the asking car to let it by while the pact slows it to let the asking car in, and both slow to a stand | after 1 s of that it goes by after all | `MergePactDropBack` |
 
 Arm `av-v8-next` = `av-v8-first` with those three classes in place of `MergePactAll`, `ZipperSlots` and
-`LinkBrakeWish`; "v8-first + five corrections" in the 3D view launcher. run.json `layer_counts` gains `pact_drops_back`
+`LinkBrakeWish`; in the 3D view, the viewer's `--behaviour` with that arm's layers. run.json `layer_counts` gains `pact_drops_back`
 (about 360 to 420 a run), `pact_drop_back_steps`, `pact_yields_given_up` (11 to 45) and `let_offs_shortened`
 (2 to 12).
 

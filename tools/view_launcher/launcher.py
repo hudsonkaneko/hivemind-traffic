@@ -1,14 +1,15 @@
-"""Hivemind 3D view launcher: a small desktop window that starts the live Isaac Sim view (scripts/live_isaac_viewer.py).
+"""Hivemind 3D view launcher: a small desktop window that starts the live Isaac Sim view of the latest release.
 
-Pick the scene, the cars, the hivemind layers and the map, then press Start. Isaac Sim's log opens in a console window
-and, about a minute later, the view opens in its own window ("Live loop test", scripts/live_window.py) with its
-sliders and camera buttons. Close that window or the console to stop. The view is a kinematic replay of SUMO, not
-physics, and writes no results. Python standard library only (tkinter); the sweep launcher is separate
-(tools/sweep_launcher).
+It always runs the newest release's hivemind layers (experiments/sumo_sweep.LATEST_ARM) on SUMO's own driver. Choose
+the cars, the hivemind share and the map, then press Start. Isaac Sim's log opens in a console window and, about a
+minute later, the view opens in its own window ("Live loop test", scripts/live_window.py) with its sliders and camera
+buttons. Close that window or the console to stop. The view is a kinematic replay of SUMO, not physics, and writes no
+results. Python standard library only (tkinter); the sweep launcher is separate (tools/sweep_launcher). Older
+releases, the other scenes and the starting camera are command-line options of scripts/live_isaac_viewer.py.
 
     python tools/view_launcher/launcher.py                  # open the window
     python tools/view_launcher/launcher.py --print          # print the command for the default choices, then exit
-    python tools/view_launcher/launcher.py --print --map standard --layers v3 --cars 1400 --share 80
+    python tools/view_launcher/launcher.py --print --map standard --cars 1400 --share 80
 
 The window holds no logic of its own: `command()` turns the choices into the exact command, and is what
 tests/test_view_launcher.py tests.
@@ -28,6 +29,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+from experiments import sumo_sweep  # noqa: E402  (standard library only)
 from scripts import live_isaac_viewer as V  # noqa: E402  (no Isaac Sim imports at module level)
 
 VIEWER = 'scripts/live_isaac_viewer.py'
@@ -35,43 +37,25 @@ LAST = ROOT / 'outputs' / 'live-loop' / 'view-launcher-last.json'     # the choi
 SWEEP_ACTIVE = ROOT / 'outputs' / 'sumo-sweep' / 'launcher-active.json'  # written by the sweep launcher while it runs
 WINDOW_PORT = 47111     # the viewer's --window-port default: a running view holds it and V.PORT
 
-SCENES = {
-    'la-sumo-hive': 'Hivemind on SUMO: a share of the cars with the release layers',
-    'la-sumo': 'SUMO only: every car one of SUMO\'s drivers, no hivemind',
-    'la-sandbox': 'Sandbox: the older rule driver, 2,000 cars, 80 policy cars',
-}
+SCENE = 'la-sumo-hive'                            # hivemind on SUMO's own driver: a share of the cars get the layers
+VIEW = 'free'                                     # the camera it starts on; the view's own buttons change it
 UNIFORM_AV = 'traffic.driver_traits:UniformAV+'   # the sweep's AV type; the live scene sets it itself
-# The hivemind layers of each release, as experiments/sumo_sweep.ARMS names them without the AV type
-# (tests/test_view_launcher.py holds the two files together). The live scene ticks them on its hivemind cars.
-LAYERS = {
-    'v8': ('av-v8', 'traffic.sumo_follow:TightFollow+traffic.sumo_reroute:RerouteSolo+traffic.sumo_chain:ChainFormEase'
-                    '+traffic.sumo_merge:MergePactOwn+traffic.sumo_merge:ZipperSlots+traffic.sumo_link:LinkBrakeWish'
-                    '+traffic.sumo_room:MergeRoom'),
-    'v8-first': ('av-v8-first', 'traffic.sumo_follow:TightFollow+traffic.sumo_reroute:RerouteSolo'
-                                '+traffic.sumo_chain:ChainFormEase+traffic.sumo_merge:MergePactAll'
-                                '+traffic.sumo_merge:ZipperSlots+traffic.sumo_link:LinkBrakeWish'
-                                '+traffic.sumo_room:MergeRoom'),
-    'v7': ('av-v7', 'traffic.sumo_follow:TightFollow+traffic.sumo_reroute:RerouteSolo+traffic.sumo_chain:ChainFormEase'
-                    '+traffic.sumo_link:LinkBrakeEase+traffic.sumo_room:MergeRoom'),
-    'v6': ('av-v6', 'traffic.sumo_follow:TightFollow+traffic.sumo_reroute:RerouteSolo+traffic.sumo_chain:ChainFormEase'
-                    '+traffic.sumo_link:LinkBrakeSmooth+traffic.sumo_room:MergeRoom'),
-    'v5': ('av-tight-brake-room', 'traffic.sumo_follow:TightFollow+traffic.sumo_reroute:RerouteSolo'
-                                  '+traffic.sumo_chain:ChainFormEase+traffic.sumo_link:LinkBrake'
-                                  '+traffic.sumo_room:MergeRoom'),
-    'v4': ('av-tight-chain', 'traffic.sumo_follow:TightFollow+traffic.sumo_reroute:RerouteSolo'
-                             '+traffic.sumo_chain:ChainFormEase'),
-    'v3': ('av-hive', 'traffic.sumo_follow:CloseFollow+traffic.sumo_reroute:RerouteSolo'),
-    'none': ('av-off', 'none'),
-}
-LAYER_LABELS = {'v8': 'v8: merging while moving (latest release)',
-                'v8-first': 'v8 as first checked: cars still halt at merges (not a release)',
-                'v7': 'v7: eased let-off',
-                'v6': 'v6: slow close-up', 'v5': 'v5: early braking, room',
-                'v4': 'v4: tight following in lines', 'v3': 'v3: close following, rerouting',
-                'none': 'none: automated cars, no cooperation'}
+RELEASE = sumo_sweep.LATEST_RELEASE
+# The latest release's hivemind layers as the sweep's arm names them, without the AV type
+BEHAVIOUR = sumo_sweep.ARMS[sumo_sweep.LATEST_ARM].removeprefix(UNIFORM_AV) or 'none'
 CARS = (600, 1000, 1400, 2000)
 SHARES = (0, 10, 25, 50, 80, 100)
-DEFAULTS = dict(scene='la-sumo-hive', layers='v8', cars=600, share=50, city=True, detailed=True, view='free')
+DEFAULTS = dict(cars=600, share=50, city=True, detailed=True)
+
+
+def release_title(root=ROOT):
+    """'hivemind cars merge while moving': the latest release guide's title, without its number and date."""
+    try:
+        line = (root / 'documentation' / f'release-{RELEASE}.md').read_text(encoding='utf-8').splitlines()[0]
+    except (OSError, IndexError):
+        return ''
+    title = line.lstrip('# ').split(':', 1)[-1].strip()
+    return title.rsplit(' (', 1)[0] if title.endswith(')') else title
 
 
 def isaac_python(root=ROOT):
@@ -92,23 +76,14 @@ def has_car_models(root=ROOT):
 def command(choices, isaac=None, out=None):
     """The choices -> (ok, the command as a list, or the reason it cannot run)."""
     c = dict(DEFAULTS, **choices)
-    if c['scene'] not in SCENES:
-        return False, f"unknown scene {c['scene']!r}"
-    if c['view'] not in V.VIEWS:
-        return False, f"unknown camera {c['view']!r}"
-    args = [str(isaac or isaac_python()), VIEWER, '--scene', c['scene'], '--launch-server', '--view', c['view'],
-            '--vehicle', 'full' if c['detailed'] else 'proxy', '--road-model', 'city' if c['city'] else 'standard']
-    if c['scene'] in ('la-sumo-hive', 'la-sumo'):
-        if int(c['cars']) not in CARS:
-            return False, f"cars must be one of {', '.join(map(str, CARS))}"
-        args += ['--total', str(int(c['cars']))]
-    if c['scene'] == 'la-sumo-hive':
-        if c['layers'] not in LAYERS:
-            return False, f"unknown layers {c['layers']!r}"
-        if not 0 <= float(c['share']) <= 100:
-            return False, 'the hivemind share is a percent, 0 to 100'
-        args += ['--share', f"{float(c['share']):g}", '--behaviour', LAYERS[c['layers']][1]]
-    args += ['--out', out or f"outputs/live-loop/view-{time.strftime('%Y%m%d-%H%M%S')}"]
+    if int(c['cars']) not in CARS:
+        return False, f"cars must be one of {', '.join(map(str, CARS))}"
+    if not 0 <= float(c['share']) <= 100:
+        return False, 'the hivemind share is a percent, 0 to 100'
+    args = [str(isaac or isaac_python()), VIEWER, '--scene', SCENE, '--launch-server', '--view', VIEW,
+            '--vehicle', 'full' if c['detailed'] else 'proxy', '--road-model', 'city' if c['city'] else 'standard',
+            '--total', str(int(c['cars'])), '--share', f"{float(c['share']):g}", '--behaviour', BEHAVIOUR,
+            '--out', out or f"outputs/live-loop/view-{time.strftime('%Y%m%d-%H%M%S')}"]
     return True, args
 
 
@@ -139,13 +114,17 @@ def window():
     except (OSError, ValueError):
         pass
     start_with = dict(DEFAULTS, **{k: v for k, v in saved.items() if k in DEFAULTS})
+    try:
+        start_with['share'] = float(start_with['share'])
+        start_with['cars'] = int(start_with['cars']) if int(start_with['cars']) in CARS else DEFAULTS['cars']
+    except (TypeError, ValueError):     # a choices file from an older launcher, or edited by hand
+        start_with = dict(DEFAULTS)
     cars_found = has_car_models()
-    v = dict(scene=tk.StringVar(value=SCENES[start_with['scene']]),
-             layers=tk.StringVar(value=LAYER_LABELS[start_with['layers']]),
-             cars=tk.StringVar(value=str(start_with['cars'])), share=tk.StringVar(value=str(start_with['share'])),
+    isaac_found = isaac_python().is_file()
+    v = dict(cars=tk.StringVar(value=str(start_with['cars'])), share=tk.StringVar(value=f"{start_with['share']:g}"),
              city=tk.BooleanVar(value=start_with['city']),
              detailed=tk.BooleanVar(value=start_with['detailed'] and cars_found),
-             view=tk.StringVar(value=start_with['view']), isaac=tk.StringVar(value=str(isaac_python())))
+             isaac=tk.StringVar(value=str(isaac_python())))
     row = 0
 
     def label(text, r):
@@ -154,34 +133,26 @@ def window():
     ttk.Label(frame, text='Live 3D view (Isaac Sim)', font=('Segoe UI', 13, 'bold')).grid(row=row, column=0,
                                                                                         columnspan=2, sticky='w')
     row += 1
+    title = release_title()
+    ttk.Label(frame, text=f'Release {RELEASE}' + (f': {title}' if title else '') + ' (the latest)',
+              font=('Segoe UI', 10, 'bold')).grid(row=row, column=0, columnspan=2, sticky='w')
+    row += 1
     ttk.Label(frame, text='A kinematic replay of SUMO, not physics. Writes no results.',
               foreground='#555').grid(row=row, column=0, columnspan=2, sticky='w', pady=(0, 8))
     row += 1
-    label('Scene', row)
-    scene_box = ttk.Combobox(frame, textvariable=v['scene'], values=list(SCENES.values()), state='readonly', width=58)
-    scene_box.grid(row=row, column=1, sticky='w')
-    row += 1
-    label('Hivemind layers', row)
-    layers_box = ttk.Combobox(frame, textvariable=v['layers'], values=list(LAYER_LABELS.values()), state='readonly',
-                              width=58)
-    layers_box.grid(row=row, column=1, sticky='w')
-    row += 1
     label('Cars in the scene', row)
-    cars_box = ttk.Combobox(frame, textvariable=v['cars'], values=[str(c) for c in CARS], state='readonly', width=10)
-    cars_box.grid(row=row, column=1, sticky='w')
-    row += 1
-    label('Hivemind share, %', row)
-    share_box = ttk.Combobox(frame, textvariable=v['share'], values=[str(s) for s in SHARES], width=10)
-    share_box.grid(row=row, column=1, sticky='w')
-    row += 1
-    ttk.Label(frame, text='(the view\'s own slider changes the share while it runs)', foreground='#555').grid(
+    ttk.Combobox(frame, textvariable=v['cars'], values=[str(c) for c in CARS], state='readonly', width=10).grid(
         row=row, column=1, sticky='w')
     row += 1
-    label('Map', row)
-    ttk.Checkbutton(frame, text='City model: textured roads, sky, buildings, sidewalks, trees',
-                    variable=v['city']).grid(row=row, column=1, sticky='w')
+    label('Hivemind share, %', row)
+    share = ttk.Frame(frame)
+    share.grid(row=row, column=1, sticky='w')
+    ttk.Combobox(share, textvariable=v['share'], values=[str(s) for s in SHARES], width=10).grid(row=0, column=0)
+    ttk.Label(share, text='  the view\'s slider changes it while it runs', foreground='#555').grid(row=0, column=1)
     row += 1
-    label('Cars drawn as', row)
+    ttk.Checkbutton(frame, text='City model: textured roads, sky, buildings, sidewalks, trees',
+                    variable=v['city']).grid(row=row, column=1, sticky='w', pady=(4, 0))
+    row += 1
     detailed = ttk.Checkbutton(frame, text='Detailed car models' + ('' if cars_found else
                                                                     ' (not prepared on this PC: blocks)'),
                                variable=v['detailed'])
@@ -189,44 +160,24 @@ def window():
     if not cars_found:
         detailed.state(['disabled'])
     row += 1
-    label('Camera at the start', row)
-    ttk.Combobox(frame, textvariable=v['view'], values=list(V.VIEWS), state='readonly', width=10).grid(
-        row=row, column=1, sticky='w')
-    row += 1
-    label('Isaac Sim Python', row)
-    ttk.Entry(frame, textvariable=v['isaac'], width=60).grid(row=row, column=1, sticky='w')
-    row += 1
-    ttk.Label(frame, text='Command', foreground='#555').grid(row=row, column=0, sticky='nw', pady=(10, 0))
-    text = tk.Text(frame, width=70, height=7, wrap='word', font=('Consolas', 9), relief='solid', borderwidth=1)
-    text.grid(row=row, column=1, sticky='w', pady=(10, 0))
-    row += 1
-    status = ttk.Label(frame, text='', wraplength=560, justify='left')
+    if not isaac_found:                 # asked for only when it is not where the launcher looks
+        label('Isaac Sim Python', row)
+        ttk.Entry(frame, textvariable=v['isaac'], width=52).grid(row=row, column=1, sticky='w', pady=(6, 0))
+        row += 1
+    status = ttk.Label(frame, text='', wraplength=480, justify='left')
     status.grid(row=row, column=0, columnspan=2, sticky='w', pady=(8, 0))
     row += 1
     buttons = ttk.Frame(frame)
     buttons.grid(row=row, column=0, columnspan=2, sticky='e', pady=(10, 0))
 
     def choices():
-        scene = next(k for k, t in SCENES.items() if t == v['scene'].get())
-        layers = next(k for k, t in LAYER_LABELS.items() if t == v['layers'].get())
         try:
             share = float(v['share'].get())
         except ValueError:
             share = -1.
-        return dict(scene=scene, layers=layers, cars=int(v['cars'].get()), share=share, city=v['city'].get(),
-                    detailed=v['detailed'].get(), view=v['view'].get())
+        return dict(cars=int(v['cars'].get()), share=share, city=v['city'].get(), detailed=v['detailed'].get())
 
     def refresh(*_):
-        c = choices()
-        hive = c['scene'] == 'la-sumo-hive'
-        layers_box.state(['!disabled' if hive else 'disabled'])
-        share_box.state(['!disabled' if hive else 'disabled'])
-        cars_box.state(['!disabled' if c['scene'] != 'la-sandbox' else 'disabled'])
-        ok, args = command(c, isaac=v['isaac'].get(), out='outputs/live-loop/view-<time>')
-        text.configure(state='normal')
-        text.delete('1.0', 'end')
-        text.insert('1.0', subprocess.list2cmdline(args) if ok else args)
-        text.configure(state='disabled')
         notes = []
         if SWEEP_ACTIVE.is_file():
             notes.append('A sweep from the sweep launcher is running. The 3D view slows it (by about a third, '
@@ -256,8 +207,11 @@ def window():
                               f'window opens in about a minute. Output: {args[-1]}', foreground='#060')
 
     def on_copy():
+        ok, args = command(choices(), isaac=v['isaac'].get())
         root.clipboard_clear()
-        root.clipboard_append(text.get('1.0', 'end').strip())
+        root.clipboard_append(subprocess.list2cmdline(args) if ok else args)
+        if not status.cget('text').startswith('Started'):
+            status.configure(text='Command copied.' if ok else args, foreground='#000' if ok else '#a33')
 
     ttk.Button(buttons, text='Copy command', command=on_copy).grid(row=0, column=0, padx=4)
     ttk.Button(buttons, text='Start', command=on_start).grid(row=0, column=1, padx=4)
@@ -270,20 +224,16 @@ def window():
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     p.add_argument('--print', action='store_true', help='print the command for the choices below, then exit')
-    p.add_argument('--scene', choices=tuple(SCENES), default=DEFAULTS['scene'])
-    p.add_argument('--layers', choices=tuple(LAYERS), default=DEFAULTS['layers'])
     p.add_argument('--cars', type=int, choices=CARS, default=DEFAULTS['cars'])
     p.add_argument('--share', type=float, default=DEFAULTS['share'])
     p.add_argument('--map', choices=('city', 'standard'), default='city' if DEFAULTS['city'] else 'standard',
                    help='city: the textured city model (highway_usd/la_10_110_city); standard: highway_usd/la_10_110')
     p.add_argument('--blocks', action='store_true', help='cars drawn as blocks')
-    p.add_argument('--view', choices=V.VIEWS, default=DEFAULTS['view'])
     a = p.parse_args(argv)
     if not a.print:
         window()
         return 0
-    ok, args = command(dict(scene=a.scene, layers=a.layers, cars=a.cars, share=a.share, city=a.map == 'city',
-                            detailed=not a.blocks, view=a.view))
+    ok, args = command(dict(cars=a.cars, share=a.share, city=a.map == 'city', detailed=not a.blocks))
     print(subprocess.list2cmdline(args) if ok else args)
     return 0 if ok else 1
 

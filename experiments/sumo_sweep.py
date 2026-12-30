@@ -204,6 +204,9 @@ V5 = 'av-tight-brake-room'    # release v5's hivemind arm
 V6 = 'av-v6'                  # release v6's hivemind arm (v5 + slow close-up; every arm runs with the junction hold)
 V7 = 'av-v7'                  # release v7's hivemind arm (v6 + eased let-off of link braking)
 V8 = 'av-v8'                  # release v8's hivemind arm (v7 + merging while moving)
+# The newest release and its hivemind arm: the 3D view launcher runs only this. Change both with each release (a
+# test fails once documentation/ holds a release guide newer than LATEST_RELEASE).
+LATEST_RELEASE, LATEST_ARM = 'v8', V8
 V8_FIRST = 'av-v8-first'      # not a release: the build checked first (release v8 without its three corrections)
 V8_ROOM = 'av-v8-room'        # not a release: av-v8-first + room for a regular car that asks
 V8_AHEAD = 'av-v8-ahead'      # not a release: av-v8-room + asking ahead of time before a lane that ends
