@@ -158,9 +158,10 @@ jerk comes from, are in [moving-merge-v8.md](moving-merge-v8.md), section 9. **S
 
 Setup, commands and output files are those of release v3.
 
-**3D view** (`view-launcher.cmd`): **Hivemind layers** now offers v8 and starts on it. Pick v7 in the same window
-to see the difference; the I-10 eastbound on-ramp before the Grand Ave exit is where v7 stops most. "v8 as first
-checked" in the same list is `av-v8-first`: not a release, there to see what the three corrections do.
+**3D view** (`view-launcher.cmd`): the window runs v8; since December 31 it runs only the latest release, with no
+list of layers. To see v7 in the same place, start the viewer from the command line with `--behaviour` and `av-v7`'s
+layers ([handoff guide](handoff.md), section 7); the I-10 eastbound on-ramp before the Grand Ave exit is where v7
+stops most. `av-v8-first`'s layers the same way show what the three corrections do (not a release).
 
 **Sweep launcher** (`sweep-launcher.cmd`): under "More options", tick **Moving merges (v8)**. The "Dense v8 test"
 preset fills in 2,000 cars, 80% share, 3 seeds with v7 and v8 ticked: plain AVs, v3, v7 and v8 on identical traffic
