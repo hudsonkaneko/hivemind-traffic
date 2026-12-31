@@ -660,6 +660,20 @@ def road_model_manifest(root):
     return path
 
 
+def shared_files(root):
+    """Build, where missing or out of date, every file that runs of the sandbox share: the network, its priority
+    twin, the route shares and the road model's manifest. Returns (route shares, the network's folder, the priority
+    reference). A run builds them on first use, so runs started side by side on a fresh copy read each other's
+    half-written files (the first smoke on a fresh clone at 30 jobs: 15 of 29 cells failed reading manifest.json or
+    network.net.xml, December 29, 2026); a sweep calls this once before it starts any (experiments/sumo_sweep.py)."""
+    root = Path(root)
+    shares = route_shares(root)
+    folder = sandbox_network(root)
+    reference = priority_reference(root)
+    road_model_manifest(root)
+    return shares, folder, reference
+
+
 # SUMO keeps every way a car has passed in its route, so on a loop the route grows without end (measured: 16 ways at
 # the start, 26 after 5 minutes, about 10 of them ahead throughout). The lanes of all of them count as on the car's
 # route, a search along the route goes through all of them, and searches are cached by the whole route: the helper
@@ -2140,14 +2154,11 @@ class Sandbox(LiveLoop):
         self.drivers = drivers           # None: the three driver types, every car of a type alike
         # 'balanced': SUMO's cars pick their next way by `route_shares` and start where cars are in the long run;
         # 'even': equal odds at every split and an even start, as the scene first was
-        self.routes = route_shares(ROOT) if routes == 'balanced' else None
+        shares, network_dir, self.reference = shared_files(ROOT)
+        self.routes = shares if routes == 'balanced' else None
         self.workers = WORKERS if workers is None else int(workers)
         self.helpers = None
-        root = Path(ROOT)
-        network_dir = sandbox_network(root)
         self.manifest = json.loads((network_dir / 'manifest.json').read_text(encoding='utf-8'))
-        self.reference = priority_reference(root)
-        road_model_manifest(root)
         self.approach = None if self.routes is None else approaches(
             self.manifest, _network_tables(network_dir, set(self.manifest['circulating_edges'])),
             self.routes['shares'])
