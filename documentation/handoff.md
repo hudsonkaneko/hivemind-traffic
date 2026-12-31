@@ -7,9 +7,10 @@ every arm, every output file), [v4](release-v4.md), [v5](release-v5.md), [v6](re
 changed), [v8](release-v8.md) (a new hivemind arm, `av-v8`: merging while moving; no other arm or cell changed).
 Where this page and a release guide disagree, this page is newer.
 
-The code is `main`, which holds release v8 (commit `6858a02`). The tag `v8` and its GitHub Release are not made yet,
-so the Release marked Latest is still v7.2, which does not have `av-v8`: clone `main`, not the v7.2 download. Nothing
-here picks the experiment matrix (car counts, shares, seeds, primary outcome): that is yours.
+The code is release v8: the tag `v8` and its GitHub Release, or `main`, which can be newer (the
+[change log](CHANGELOG.md) lists what changed since). v8's driving code is commit `6858a02`; the tag also holds the
+3D view and install fixes made after it (December 29 to 31). Nothing here picks the experiment matrix (car counts,
+shares, seeds, primary outcome): that is yours.
 
 ## 1. Install
 
@@ -250,15 +251,19 @@ Needs Isaac Sim on a Windows PC with a GPU, and `.venv-traffic` from section 1.
 checks each release); 6.1 to 6.3 have not been tried. NVIDIA's steps for 6.0.1: download the Windows standalone zip,
 extract it to `C:\isaacsim` and run `post_install.bat` there
 ([quick install](https://docs.isaacsim.omniverse.nvidia.com/6.0.1/installation/quick-install.html)). The launcher
-looks for `C:\isaacsim\python.bat`. Installed elsewhere, type the path into its "Isaac Sim Python" box, or, to keep
-it, copy `hivemind.example.json` to `hivemind.local.json` and set `isaac_root` to the Isaac Sim folder.
+looks for `C:\isaacsim\python.bat`. Installed elsewhere, type the path into its "Isaac Sim Python" box (it shows only
+when Isaac Sim is not found there), or, to keep it, copy `hivemind.example.json` to `hivemind.local.json` and set
+`isaac_root` to the Isaac Sim folder.
 
 Open `view-launcher.cmd` (separate
-from the sweep launcher): choose the scene, the hivemind layers (v8 by default; the same layers as the sweep's
-arms), the cars, the share and the map, then press Start. **City model**, ticked by default, draws the textured city
+from the sweep launcher). It always runs the latest release's hivemind layers on SUMO's own driver (`LATEST_ARM` in
+`experiments/sumo_sweep.py`, now `av-v8`; its title shows at the top of the window): choose the cars, the hivemind
+share and the map, then press Start. **City model**, ticked by default, draws the textured city
 (`highway_usd/la_10_110_city/`: the same roads and lanes as the model SUMO runs on); unticked, the standard model.
-The window shows the exact command; the [v7.1 guide](release-v7.1.md) explains each choice. From the command line,
-without `--behaviour` the viewer runs the v3 layers. A hivemind car with no link drawn carries a small green dot over
+**Copy command** copies the exact command, and `python tools/view_launcher/launcher.py --print` prints it. An older
+release, another scene or another starting camera is a command-line option of the viewer: `--behaviour` takes an
+arm's layers from `ARMS` in `experiments/sumo_sweep.py` without `traffic.driver_traits:UniformAV+`, and without
+`--behaviour` the viewer runs the v3 layers. A hivemind car with no link drawn carries a small green dot over
 its roof, which fades out while one of its links is drawn; the panel's **Lone-car dots** button switches the dots
 ([v7.2 guide](release-v7.2.md)). It is a kinematic replay of SUMO, not physics, for looking only, and writes no
 data. Hard stops at the zipper merge n35 (8 to 9 m/s²) show in every
@@ -288,7 +293,7 @@ of a new Isaac Sim install may take longer).
   every result column the same as before). `selftest.py` PASS in 2.5 minutes; `python -m pytest -q` 266 passed,
   16 skipped; `tools/repo_audit.py` clean. The 3D view, with the launcher's default command: block cars as section 7
   says, 600 cars, 300 of them hivemind, about 30 frames per second, 0 collisions and 0 teleports in 97 simulated
-  seconds. Opened with `view-launcher.cmd`, the window greyed out "Detailed car models (not prepared on this PC:
+  seconds. Opened with `view-launcher.cmd` (the window as it was before December 31), it greyed out "Detailed car models (not prepared on this PC:
   blocks)" and showed `--vehicle proxy` in its command; Start opened the view, with cars on the road 42 seconds
   later, about 25 frames per second, 0 collisions and 0 teleports in 306 simulated seconds. The viewer had fallen
   back to the maintainer's checkout for the car models; it now uses only the checkout's own, or for a git worktree

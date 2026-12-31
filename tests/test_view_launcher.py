@@ -1,5 +1,6 @@
 """The 3D view launcher (tools/view_launcher/launcher.py): choices -> the exact command that starts the live view."""
 import importlib.util
+import re
 from pathlib import Path
 
 from experiments import sumo_sweep
@@ -22,56 +23,63 @@ def value(args, flag):
     return args[args.index(flag) + 1]
 
 
+def version(text):
+    return tuple(int(n) for n in text.lstrip('v').split('.'))
+
+
+def test_latest_release_is_the_newest_release_guide():
+    """A newer release guide in documentation/ without LATEST_RELEASE moved on to it fails here."""
+    guides = [m.group(1) for f in (ROOT / 'documentation').glob('release-v*.md')
+              if (m := re.fullmatch(r'release-(v\d+(?:\.\d+)*)\.md', f.name))]
+    assert max(guides, key=version) == sumo_sweep.LATEST_RELEASE
+    assert sumo_sweep.LATEST_ARM in sumo_sweep.ARMS
+
+
+def test_layers_are_the_latest_release_arm_without_the_av_type():
+    layers = sumo_sweep.ARMS[sumo_sweep.LATEST_ARM].split('+')
+    assert layers[0] == L.UNIFORM_AV.rstrip('+')
+    assert ('+'.join(layers[1:]) or 'none') == L.BEHAVIOUR
+    assert L.RELEASE == sumo_sweep.LATEST_RELEASE and L.release_title()
+
+
 def test_default_is_the_latest_release_on_the_city_model():
     args = cmd()
     assert args[:2] == [ISAAC, 'scripts/live_isaac_viewer.py']
     assert value(args, '--scene') == 'la-sumo-hive' and '--launch-server' in args
-    assert value(args, '--road-model') == 'city'
-    assert value(args, '--behaviour') == L.LAYERS['v8'][1]
+    assert value(args, '--road-model') == 'city' and value(args, '--vehicle') == 'full'
+    assert value(args, '--behaviour') == L.BEHAVIOUR
     assert value(args, '--total') == '600' and value(args, '--share') == '50'
-    assert value(args, '--out') == 'outputs/live-loop/test'
+    assert value(args, '--view') == 'free' and value(args, '--out') == 'outputs/live-loop/test'
 
 
-def test_city_tick_box_off_draws_the_standard_model():
+def test_the_choices_left_in_the_window():
     assert value(cmd(city=False), '--road-model') == 'standard'
     assert set(V.ROAD_MODELS) == {'standard', 'city'}
-
-
-def test_layers_are_the_sweeps_release_arms_without_the_av_type():
-    for release, (arm, behaviour) in L.LAYERS.items():
-        layers = sumo_sweep.ARMS[arm].split('+')
-        assert layers[0] == L.UNIFORM_AV.rstrip('+'), arm
-        assert ('+'.join(layers[1:]) or 'none') == behaviour, release
-
-
-def test_scene_specific_arguments():
-    sumo = cmd(scene='la-sumo', cars=1400)
-    assert value(sumo, '--total') == '1400' and '--behaviour' not in sumo and '--share' not in sumo
-    sandbox = cmd(scene='la-sandbox')
-    assert '--total' not in sandbox and '--behaviour' not in sandbox
     assert value(cmd(detailed=False), '--vehicle') == 'proxy'
-    assert value(cmd(view='merge'), '--view') == 'merge'
+    big = cmd(cars=2000, share=80)
+    assert value(big, '--total') == '2000' and value(big, '--share') == '80'
+    assert value(big, '--behaviour') == L.BEHAVIOUR
 
 
 def test_bad_choices_are_refused():
-    for bad in (dict(cars=700), dict(share=120), dict(scene='i110'), dict(layers='v9'), dict(view='nowhere')):
+    for bad in (dict(cars=700), dict(share=120), dict(share=-1)):
         ok, reason = L.command(bad, isaac=ISAAC)
         assert not ok and isinstance(reason, str), bad
 
 
 def test_every_argument_is_one_the_viewer_takes():
     text = (ROOT / 'scripts/live_isaac_viewer.py').read_text(encoding='utf-8')
-    for args in (cmd(), cmd(scene='la-sumo'), cmd(scene='la-sandbox', detailed=False)):
+    for args in (cmd(), cmd(detailed=False, city=False)):
         for a in args[2:]:
             if a.startswith('--'):
                 assert f"parser.add_argument('{a}'" in text, a
-        assert value(args, '--scene') in text
+        assert value(args, '--scene') in text and value(args, '--view') in V.VIEWS
 
 
 def test_print_mode(capsys):
-    assert L.main(['--print', '--map', 'standard', '--layers', 'v3', '--cars', '1000']) == 0
+    assert L.main(['--print', '--map', 'standard', '--cars', '1000']) == 0
     line = capsys.readouterr().out
-    assert '--road-model standard' in line and '--total 1000' in line and 'CloseFollow' in line
+    assert '--road-model standard' in line and '--total 1000' in line and L.BEHAVIOUR in line
 
 
 def test_a_worktree_takes_the_car_models_of_its_main_checkout_and_a_clone_its_own(tmp_path):

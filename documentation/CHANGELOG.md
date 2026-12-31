@@ -5,6 +5,34 @@ Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures. Release entries state what changed, how it affects tests
 and results, what was tested, and the limits.
 
+## 2026-12-30 - The 3D view launcher runs only the latest release
+
+- **Changed:** `view-launcher.cmd` (`tools/view_launcher/launcher.py`) now has four choices: the cars, the hivemind
+  share, **City model** and **Detailed car models**. It always starts the hivemind scene on SUMO's own driver
+  (`la-sumo-hive`) with the latest release's layers: `LATEST_ARM` in `experiments/sumo_sweep.py` (new, with
+  `LATEST_RELEASE`; now `av-v8`, v8), without the AV type. The window's heading shows the release and the title of
+  its guide. Removed from the window: the scene list (SUMO only, and the older rule-driver sandbox), the hivemind
+  layers list (v3 to v8 and `av-v8-first`), the starting camera (the view's own buttons change it), the command box
+  (**Copy command** still copies it) and the Isaac Sim Python box, which now shows only when Isaac Sim is not found
+  where the launcher looks (`C:\isaacsim` or `isaac_root` in `hivemind.local.json`). `--print` takes `--cars`,
+  `--share`, `--map` and `--blocks`. Choices saved by the old window still load (only those four are read).
+- **Effect on tests and results:** none on runs, the sweep or any result; the viewer and its options are unchanged,
+  so older releases and the other scenes still run from the command line (`--behaviour`, `--scene`, `--view`). The
+  default command is the same as before, character for character. The next release must move `LATEST_RELEASE` and
+  `LATEST_ARM` on: `tests/test_view_launcher.py` fails once `documentation/` holds a release guide newer than
+  `LATEST_RELEASE`.
+- **Tested:** `tests/test_view_launcher.py` (7 tests); the whole suite in a Linux container without PyTorch
+  (a stand-in package): 267 passed, 19 skipped, and the 2 that need PyTorch fail the same way on main; repository
+  audit clean. The window opened
+  under Linux (tkinter, Python 3.12): with Isaac Sim found and not found, and with a choices file from the old
+  window; Start pressed with a stand-in Isaac Sim Python that records its arguments got the v8 command with the
+  cars and share set in the window. On the 16-core Windows PC with Isaac Sim 6.0.1 (release candidate 7), December
+  31: `view-launcher.cmd` opened the window with the release heading, the four choices, Detailed car models ticked
+  and no Isaac Sim Python box; Start started exactly the `--print` command (v8 layers, 600 cars, 50%, city model,
+  detailed cars), and the view ran 235 simulated seconds at real time with 600 cars (300 hivemind), about 35 frames
+  per second, 0 collisions and 0 teleports; closing its window stopped every process it started.
+- **Limits:** on Windows, Start was pressed by a script calling the window's own button, not by hand.
+
 ## 2026-12-30 - A fresh copy's first smoke passes; the 3D view no longer borrows from a fixed checkout
 
 - **Changed:** `experiments/sumo_sweep.py run` (and so `smoke`, `bench` and the sweep launcher) builds the map's
