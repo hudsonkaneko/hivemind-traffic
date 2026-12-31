@@ -83,6 +83,7 @@ The seed is the statistical unit: compare arms and shares within a seed and car 
     python experiments/sumo_sweep.py plan  --totals 600 1000 1400 --shares 0 25 50 80 100 --seeds 10
     python experiments/sumo_sweep.py run   --totals 600 --shares 0 80 100 --arms hive-off hive --seeds 3 --minutes 15 --jobs 14 --tag v01
     python experiments/sumo_sweep.py cell  --seed 1 --total 600 --share 80 --arm hive --minutes 3 --out outputs/sumo-sweep/x
+    python experiments/sumo_sweep.py prepare                  # build the network files cells share (run does it first)
     python experiments/sumo_sweep.py check --tag v01          # records add up, hive-off drives as share 0, collisions
     python experiments/sumo_sweep.py collect --tag v01        # cells.csv: one row per cell, paired with its share 0
 """
@@ -633,10 +634,25 @@ def cmd_cell(a):
                           driver_settings_changed=s['driver_settings_changed']), indent=1))
 
 
+def cell_env():
+    """The environment every cell process starts with (repeat runs identical from v6 on: PYTHONHASHSEED=0)."""
+    return dict(os.environ, OMP_NUM_THREADS='1', PYTHONHASHSEED=os.environ.get('PYTHONHASHSEED', '0'))
+
+
+def cmd_prepare(a):
+    """Build the network files every cell shares (traffic/la_sandbox.shared_files), where missing."""
+    from traffic import la_sandbox as S
+    print(S.shared_files(ROOT)[1], flush=True)
+
+
 def cmd_run(a):
     todo = [c for c in cells(a.totals, range(1, a.seeds + 1), a.shares, a.arms)
             if not (cell_dir(a.tag, *c) / 'run.json').exists()]
     print(f'{len(todo)} cells to run, {a.jobs} at a time', flush=True)
+    if todo:
+        # in a process started as a cell's is, so that the files are the ones a lone first cell would have written
+        subprocess.run([sys.executable, str(Path(__file__).resolve()), 'prepare'], cwd=ROOT, env=cell_env(),
+                       check=True)
     running = []
     for total, seed, share, arm in todo:
         while len(running) >= a.jobs:
@@ -656,9 +672,7 @@ def cmd_run(a):
         for spec in a.arm_spec or ():
             cmd += ['--arm-spec', spec]
         cmd += ['--verbose'] if a.verbose else []
-        running.append(subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=ROOT,
-                                        env=dict(os.environ, OMP_NUM_THREADS='1',
-                                                 PYTHONHASHSEED=os.environ.get('PYTHONHASHSEED', '0'))))
+        running.append(subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT, cwd=ROOT, env=cell_env()))
     for p in running:
         p.wait()
     cmd_check(a, fail=False)
@@ -972,6 +986,7 @@ def main():
     p.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 2))
     p.add_argument('--tag', default='smoke')
     p.set_defaults(minutes=6., measure_from=60.)
+    sub.add_parser('prepare')
     p = sub.add_parser('check'); p.add_argument('--tag', default='v01')
     p.add_argument('--strict', action='store_true', help='collisions and teleports fail the check too')
     p = sub.add_parser('collect'); p.add_argument('--tag', default='v01')
@@ -983,7 +998,7 @@ def main():
         if unknown:
             raise SystemExit(f'Unknown arms {unknown}: add them with --arm-spec NAME=module:Class')
     dict(plan=cmd_plan, smoke=cmd_smoke, run=cmd_run, cell=cmd_cell, check=cmd_check, collect=cmd_collect, window=cmd_window,
-         bench=cmd_bench)[a.cmd](a)
+         bench=cmd_bench, prepare=cmd_prepare)[a.cmd](a)
 
 
 if __name__ == '__main__':

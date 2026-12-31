@@ -5,6 +5,26 @@ Dates below use America/Los_Angeles. Existing experiment reports remain the
 authority for historical measurements and failures. Release entries state what changed, how it affects tests
 and results, what was tested, and the limits.
 
+## 2026-12-30 - A fresh copy's first smoke passes; the 3D view no longer borrows from a fixed checkout
+
+- **Changed:** `experiments/sumo_sweep.py run` (and so `smoke`, `bench` and the sweep launcher) builds the map's
+  shared files once, with the new `prepare` command (`traffic/la_sandbox.shared_files`), before it starts any cell.
+  Each cell used to build them on first use, and on a fresh copy cells started side by side read each other's
+  half-written `manifest.json` and `network.net.xml`. `scripts/live_isaac_viewer.py` looked for the traffic
+  Python, the prepared car and the human car models in a fixed path on the maintainer's PC when the checkout had
+  none; it now looks in the checkout, then, for a git worktree, in the checkout the worktree was made from. The
+  handoff guide says how to install Isaac Sim, that a new PC gets block cars, and what `python` means in the
+  README's commands.
+- **Effect on tests and results:** none on any cell: a fresh `smoke` with the change gave the same value in every
+  result column as one without it. A fresh clone on the maintainer's PC now draws block cars, as a new PC does;
+  worktrees still use the main checkout's models and environment.
+- **Tested:** Windows 11, 32 threads, fresh clone of `6858a02`: the first `smoke` without the change failed 15 of
+  29 cells (30 at a time); with it, 29 cells, 0 problems, 0 flags. New tests: `run` builds the shared files before
+  the first cell and only when a cell is left (`tests/test_sumo_sweep.py`), and the worktree fallback
+  (`tests/test_view_launcher.py`). The launcher's default 3D view command ran 97 simulated seconds with block cars.
+- **Limits:** two sweeps started at the same moment on an unbuilt map can still collide. The 3D view was checked
+  with Isaac Sim 6.0.1 release candidate 7 and warm caches only.
+
 ## 2026-12-29 - The live 3D view no longer shows cars hopping along the road at a lane change
 
 - **Changed:** the live scenes (`la-sumo-hive`, `la-sandbox`, `la-sumo`) draw every lane of a way at the
@@ -32,6 +52,7 @@ and results, what was tested, and the limits.
   very short junction lanes whose length is far above that of their line (the car makes it up on the next lane),
   and one car mid-change on the 0.39 m junction lane `:n51_0_0` drawn 1.4 m back. A car crossing from one junction
   lane to another connection's is not covered.
+
 
 ## 2026-12-18 - Release v8: hivemind cars merge while moving
 

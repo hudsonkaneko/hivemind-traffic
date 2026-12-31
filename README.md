@@ -29,7 +29,8 @@ is still v7.2, which does not have the v8 arm (`av-v8`). Clone `main`.
 
 ## Quick commands
 
-Python 3.11, from the project folder:
+Python 3.11, from the project folder. After the first two lines, `python` stands for
+`.venv-traffic\Scripts\python.exe`: the system's own Python does not have the packages.
 
     py -3.11 -m venv .venv-traffic
     .venv-traffic\Scripts\python.exe -m pip install -r requirements-ci.txt

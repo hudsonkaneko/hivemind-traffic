@@ -38,8 +38,10 @@ models for it (local files, never pushed).
 
     python experiments/sumo_sweep.py smoke
 
-Run this first in every fresh copy: the first cells build the map, and several parallel cells starting on an
-unbuilt map can race on its `manifest.json` (one may fail). Once built, parallel sweeps are fine.
+Run this first in every fresh copy: it also builds the map. Every `run` (and so `smoke`, `bench` and the launcher)
+builds the map's shared files once before it starts any cell; before December 30 each cell built them, and the
+first `smoke` on a fresh clone with 30 cells at a time failed 15 of 29 cells reading half-written files. Two sweeps
+started at the same moment on an unbuilt map can still collide: start the second once the first is running cells.
 
 It runs 29 short cells (300 cars, 6 minutes, shares 0 / 50 / 100; every release arm of section 4, the no-link
 controls and the v3 parts), as many at once as the machine has logical processors minus two (`--jobs`; 30 on a
@@ -242,7 +244,16 @@ The full lists are "Known limits" in each release guide.
 
 ## 7. Live 3D view
 
-Needs Isaac Sim on a Windows PC with a GPU, and `.venv-traffic` from section 1. Open `view-launcher.cmd` (separate
+Needs Isaac Sim on a Windows PC with a GPU, and `.venv-traffic` from section 1.
+
+**Installing Isaac Sim.** The view has only been run with Isaac Sim 6.0.1 (release candidate 7, on the PC that
+checks each release); 6.1 to 6.3 have not been tried. NVIDIA's steps for 6.0.1: download the Windows standalone zip,
+extract it to `C:\isaacsim` and run `post_install.bat` there
+([quick install](https://docs.isaacsim.omniverse.nvidia.com/6.0.1/installation/quick-install.html)). The launcher
+looks for `C:\isaacsim\python.bat`. Installed elsewhere, type the path into its "Isaac Sim Python" box, or, to keep
+it, copy `hivemind.example.json` to `hivemind.local.json` and set `isaac_root` to the Isaac Sim folder.
+
+Open `view-launcher.cmd` (separate
 from the sweep launcher): choose the scene, the hivemind layers (v8 by default; the same layers as the sweep's
 arms), the cars, the share and the map, then press Start. **City model**, ticked by default, draws the textured city
 (`highway_usd/la_10_110_city/`: the same roads and lanes as the model SUMO runs on); unticked, the standard model.
@@ -253,6 +264,13 @@ its roof, which fades out while one of its links is drawn; the panel's **Lone-ca
 data. Hard stops at the zipper merge n35 (8 to 9 m/s²) show in every
 arm, v3 included; they come from SUMO's own safe-speed check.
 
+**On a new PC the cars are blocks.** The detailed car models are local files, never in the repository, so the
+launcher greys out "Detailed car models (not prepared on this PC: blocks)": hivemind cars are yellow blocks with a
+white node on the roof, human cars white blocks, and the links between hivemind cars coloured lines. The city comes
+up first with empty roads; the cars appear once the traffic side has placed them, about 45 seconds after Start on
+the 16-core PC (Isaac Sim ready in 15 s, traffic in 29 s; Isaac's caches were already warm there, so a first start
+of a new Isaac Sim install may take longer).
+
 ## 8. What was checked on a clean install
 
 - **December 13, tag v5** (Linux, Python 3.11, 4 cores), following the release guides only. Two gaps stopped every
@@ -262,6 +280,18 @@ arm, v3 included; they come from SUMO's own safe-speed check.
   in section 5 exists. On Windows, `libsumo` from pip also failed to load its DLLs; `traffic/__init__.py` now points
   it at the eclipse-sumo wheel's, and the Windows CI job runs the libsumo tests.
 - **December 15, v7 with this guide** (same machine, fresh clone): `smoke` 27 cells (every arm through `av-v7`), 0 problems, 0 flags, 0 collisions, 20 minutes at 2 jobs.
+- **December 29 and 30, v8 on Windows 11** (the 16-core PC, 32 threads; a fresh clone of `main` at `6858a02` in a
+  folder of its own, a new `.venv-traffic`, the PC's own SUMO install hidden). The install took 2 minutes with no
+  error. The first `smoke` failed 15 of its 29 cells: 30 cells at a time each built the map and read each other's
+  half-written files. A second run passed (29 cells, 0 problems, 0 flags, 3 minutes). With the map now built before
+  the cells start (section 2), `smoke` on a fresh copy passed first time (29 cells, 0 problems, 0 flags, 6 minutes,
+  every result column the same as before). `selftest.py` PASS in 2.5 minutes; `python -m pytest -q` 266 passed,
+  16 skipped; `tools/repo_audit.py` clean. The 3D view, with the launcher's default command: block cars as section 7
+  says, 600 cars, 300 of them hivemind, about 30 frames per second, 0 collisions and 0 teleports in 97 simulated
+  seconds. Opened with `view-launcher.cmd`, the window greyed out "Detailed car models (not prepared on this PC:
+  blocks)" and showed `--vehicle proxy` in its command; Start opened the view, with cars on the road 42 seconds
+  later, about 25 frames per second, 0 collisions and 0 teleports in 306 simulated seconds. The viewer had fallen
+  back to the maintainer's checkout for the car models; it now uses only the checkout's own, or for a git worktree
+  its main checkout's.
 
-Not covered here: the launcher window on Windows (last checked on the 16-core PC with each release), and the Isaac
-view.
+Not covered here: a first start of a newly installed Isaac Sim.
