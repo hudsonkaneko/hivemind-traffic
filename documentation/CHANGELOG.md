@@ -26,8 +26,12 @@ and results, what was tested, and the limits.
   audit clean. The window opened
   under Linux (tkinter, Python 3.12): with Isaac Sim found and not found, and with a choices file from the old
   window; Start pressed with a stand-in Isaac Sim Python that records its arguments got the v8 command with the
-  cars and share set in the window.
-- **Limits:** not yet opened on Windows or with Isaac Sim (the command it starts is unchanged).
+  cars and share set in the window. On the 16-core Windows PC with Isaac Sim 6.0.1 (release candidate 7), December
+  31: `view-launcher.cmd` opened the window with the release heading, the four choices, Detailed car models ticked
+  and no Isaac Sim Python box; Start started exactly the `--print` command (v8 layers, 600 cars, 50%, city model,
+  detailed cars), and the view ran 235 simulated seconds at real time with 600 cars (300 hivemind), about 35 frames
+  per second, 0 collisions and 0 teleports; closing its window stopped every process it started.
+- **Limits:** on Windows, Start was pressed by a script calling the window's own button, not by hand.
 
 ## 2026-12-30 - A fresh copy's first smoke passes; the 3D view no longer borrows from a fixed checkout
 
