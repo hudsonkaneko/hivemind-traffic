@@ -7,9 +7,10 @@ every arm, every output file), [v4](release-v4.md), [v5](release-v5.md), [v6](re
 changed), [v8](release-v8.md) (a new hivemind arm, `av-v8`: merging while moving; no other arm or cell changed).
 Where this page and a release guide disagree, this page is newer.
 
-The code is `main`, which holds release v8 (commit `6858a02`). The tag `v8` and its GitHub Release are not made yet,
-so the Release marked Latest is still v7.2, which does not have `av-v8`: clone `main`, not the v7.2 download. Nothing
-here picks the experiment matrix (car counts, shares, seeds, primary outcome): that is yours.
+The code is release v8: the tag `v8` and its GitHub Release, or `main`, which can be newer (the
+[change log](CHANGELOG.md) lists what changed since). v8's driving code is commit `6858a02`; the tag also holds the
+3D view and install fixes made after it (December 29 to 31). Nothing here picks the experiment matrix (car counts,
+shares, seeds, primary outcome): that is yours.
 
 ## 1. Install
 

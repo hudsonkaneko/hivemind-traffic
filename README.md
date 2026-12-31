@@ -13,9 +13,9 @@ a car to the hivemind car it follows closely, a violet line one it is closing up
 leader brakes. A red pin marks a hivemind car asking for a gap, green pins the hivemind cars opening one for it. Map
 data © OpenStreetMap contributors (ODbL).*
 
-**Current release: v8**, on `main` ([what is new in v8](documentation/release-v8.md)). Its tag and GitHub Release
-are not made yet, so the newest entry on the [Releases page](https://github.com/hudsonkaneko/hivemind-traffic/releases)
-is still v7.2, which does not have the v8 arm (`av-v8`). Clone `main`.
+**Current release: v8** ([what is new in v8](documentation/release-v8.md)): the tag `v8` and its entry on the
+[Releases page](https://github.com/hudsonkaneko/hivemind-traffic/releases). `main` can be newer; the
+[change log](documentation/CHANGELOG.md) lists what changed since.
 
 ## Start here
 
